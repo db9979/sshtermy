@@ -140,6 +140,7 @@ var helpSections = []helpSection{
 		{"Alt+N", "neuer Tab: Verbindung im Manager wählen"},
 		{"Alt+L", "lokale Shell (neuer Tab)"},
 		{"Alt+W", "Tab schließen"},
+		{"exit", "Sitzung beenden, Tab geht zu"},
 		{"F10", "zum Manager"},
 		{"Strg+Q → a", "abkoppeln (Hintergrunddienst läuft weiter)"},
 		{"Abbruch", "verbindet neu (⏎ / Esc)"},

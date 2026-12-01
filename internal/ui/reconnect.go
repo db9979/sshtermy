@@ -246,6 +246,9 @@ func (a *App) onShellClosed(s *session, m shellClosedMsg) {
 		a.beginReconnect(s, cause)
 		return
 	}
+	if a.closeOnExit(s, m) {
+		return
+	}
 	a.endLog(s)
 	s.close()
 	s.err = i18n.T("Sitzung beendet")
