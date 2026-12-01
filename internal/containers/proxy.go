@@ -164,7 +164,7 @@ type Map struct {
 }
 
 var (
-	traefikHost = regexp.MustCompile("Host(?:SNI)?\\(([^)]*)\\)")
+	traefikHost = regexp.MustCompile(`Host(?:SNI)?\(([^)]*)\)`)
 	quoted      = regexp.MustCompile("[`\"']([^`\"']+)[`\"']")
 	traefikRule = regexp.MustCompile(`^traefik\.(?:http|tcp)\.routers\.([^.]+)\.rule$`)
 	traefikPort = regexp.MustCompile(`^traefik\.http\.services\.[^.]+\.loadbalancer\.server\.port$`)
