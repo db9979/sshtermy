@@ -41,15 +41,19 @@ type remoteEdit struct {
 	sum    [32]byte
 	busy   bool
 	sudo   bool // einmal mit sudo gespeichert: weitere Speichern auch (filesudo.go)
+	// compose: Compose-Datei aus der Container-Zentrale. Gespeichertes geht
+	// nicht sofort zurück, sondern wird erst geprüft und gezeigt (docker_edit.go).
+	compose *dkComposeHook
 }
 
 type editOpenedMsg struct {
-	sid    int
-	fs     *sshx.RemoteFS // neu geöffnet (nil = vorhandenes benutzt)
-	remote string
-	local  string
-	sum    [32]byte
-	err    error
+	compose *dkComposeHook
+	sid     int
+	fs      *sshx.RemoteFS // neu geöffnet (nil = vorhandenes benutzt)
+	remote  string
+	local   string
+	sum     [32]byte
+	err     error
 }
 
 type editSavedMsg struct {
@@ -95,7 +99,7 @@ func terminalEditor(cmd string) bool {
 func (a *App) editorSetting() string { return a.st.Settings().Editor }
 
 // editRemote: Datei p des Servers im Editor öffnen.
-func (a *App) editRemote(s *session, p string) tea.Cmd {
+func (a *App) editRemote(s *session, p string, hook ...*dkComposeHook) tea.Cmd {
 	if s == nil || s.client == nil {
 		a.flash(i18n.T("Bearbeiten im eigenen Editor geht nur bei SSH-Verbindungen"))
 		return nil
@@ -130,7 +134,11 @@ func (a *App) editRemote(s *session, p string) tea.Cmd {
 			p = path.Join(fs.Home(), p)
 		}
 		local, sum, err := downloadForEdit(fs, p)
-		return editOpenedMsg{sid, opened, p, local, sum, err}
+		m := editOpenedMsg{sid: sid, fs: opened, remote: p, local: local, sum: sum, err: err}
+		if len(hook) > 0 {
+			m.compose = hook[0]
+		}
+		return m
 	}
 }
 
@@ -197,7 +205,10 @@ func (a *App) editMsg(msg tea.Msg) (tea.Cmd, bool) {
 			return nil, true
 		}
 		st, _ := os.Stat(m.local)
-		e := &remoteEdit{sid: s.id, host: s.tabName(), remote: m.remote, local: m.local, sum: m.sum}
+		e := &remoteEdit{sid: s.id, host: s.tabName(), remote: m.remote, local: m.local, sum: m.sum, compose: m.compose}
+		if e.compose != nil {
+			e.compose.orig, _ = os.ReadFile(m.local)
+		}
 		if st != nil {
 			e.mod = st.ModTime()
 		}
@@ -261,6 +272,10 @@ func (a *App) editTick() tea.Cmd {
 			continue // nur angefasst, nicht geändert
 		}
 		e.busy = true
+		if e.compose != nil {
+			cmds = append(cmds, a.dkComposeCheck(s, e, data, sum))
+			continue
+		}
 		if e.sudo && s.sudo != nil && s.sudoFor == s.client && s.editFSFor() != nil {
 			cmds = append(cmds, a.editSudoSave(s, e, data, sum))
 			continue

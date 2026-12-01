@@ -110,7 +110,7 @@ func TestDangerRootGaps(t *testing.T) {
 		"unix": {"rm /var/lib/mysql -rf", "find / -name x -exec /bin/rm {} +", "truncate -s0 /etc/fstab",
 			"cp /dev/null /etc/fstab", "rm /etc/fstab", "mv /etc /tmp/x", "iptables -P INPUT DROP",
 			"ip link set eth0 down", "ifdown eth0", "systemctl restart networking", "mysql -e 'drop database x'",
-			"psql -c 'DROP TABLE x'", "kubectl delete ns prod", "docker compose down -v", "zfs destroy tank",
+			"psql -c 'DROP TABLE x'", "kubectl delete ns prod", "docker compose down -v", "zfs destroy tank", "docker volume rm pgdata", "docker builder prune -f",
 			"lvremove vg/lv", "kill -9 -1", "rsync -a --delete /empty/ /srv",
 			"docker cp /dev/stdin gitea:/data/gitea/conf/app.ini", "docker cp -a app.ini gitea:/data/gitea/conf/app.ini",
 			// falsch erkannter Switch: Netzwerkregeln gelten auch hier

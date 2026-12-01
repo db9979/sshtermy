@@ -88,6 +88,7 @@ const (
 	scrCmdSets       // Befehlssätze (cmdsets.go)
 	scrCmdSetForm    // eigener Befehlssatz bearbeiten
 	scrPlayer        // Aufnahme abspielen (player.go)
+	scrDocker        // Container-Zentrale (docker.go)
 )
 
 // App ist das Wurzel-Modell.
@@ -120,6 +121,8 @@ type App struct {
 	quickVals     map[string]string // zuletzt eingegebene Platzhalter-Werte (quickvars.go)
 	lfold         folderScanState   // Ordner-Scan (logfolder.go)
 	vscan         vulnState         // Sicherheitscheck (vuln.go)
+	dk            dockerState       // Container-Zentrale (docker.go)
+	dwatch        dkWatchState      // Container-Meldungen (dockerwatch.go)
 	vfold         vulnFolderState   // Sicherheitscheck über einen Ordner (vulnfolder.go)
 	vsum          map[string]vulnSum
 	voff          *vuln.Offline     // Offline-Datenbank (bleibt im Speicher)
@@ -808,7 +811,7 @@ func (a *App) overlayMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if a.pal != nil {
 			return a.paletteKey(k), true
 		}
-		if a.keys.is(actPalette, k.String()) && (a.scr == scrTerminal || a.scr == scrManager || a.scr == scrLogs || a.scr == scrLogScan || a.scr == scrVuln) {
+		if a.keys.is(actPalette, k.String()) && (a.scr == scrTerminal || a.scr == scrManager || a.scr == scrLogs || a.scr == scrLogScan || a.scr == scrVuln || a.scr == scrDocker) {
 			return a.openPalette(), true
 		}
 		if a.keys.is(actLocal, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil {
@@ -865,6 +868,8 @@ func (a *App) screenMsg(msg tea.Msg) tea.Cmd {
 		return a.updateVuln(msg)
 	case scrPlayer:
 		return a.updatePlayer(msg)
+	case scrDocker:
+		return a.updateDocker(msg)
 	case scrCmdSets:
 		return a.updateCmdSets(msg)
 	case scrImport:
@@ -943,6 +948,7 @@ func (a *App) onTick() tea.Cmd {
 		cmds = append(cmds, c)
 	}
 	a.watchTick()
+	a.dockerWatchTick()
 	a.restoreTick(time.Now())
 	a.aiUsageTick(time.Now())
 	a.tasksReminder(time.Now())
@@ -1037,6 +1043,8 @@ func (a *App) viewFrame() tea.View {
 		body = a.frame(a.viewVuln(), a.vulnKeys())
 	case scrPlayer:
 		body = a.frame(a.viewPlayer(), a.playerKeys())
+	case scrDocker:
+		body = a.frame(a.viewDocker(), a.dockerKeys())
 	case scrCmdSets:
 		body = a.frame(a.viewCmdSets(), a.cmdSetsKeys())
 	case scrImport:

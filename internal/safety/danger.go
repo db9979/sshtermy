@@ -42,7 +42,7 @@ var unixRules = []rule{
 	r(`:\(\)\s*\{`, "Fork-Bombe"),
 	r(`\bgit\s+(reset\s+--hard|clean\s+-[A-Za-z]*f|push\s+(\S+\s+)*(-f\b|--force\b))`, "verwirft Änderungen"),
 	r(`\b(apt|apt-get|dnf|yum|zypper|pacman)\s+(\S+\s+)*(remove|purge|autoremove|erase|-R)\b`, "entfernt Pakete"),
-	r(`\bdocker\s+(system|volume|image|container)\s+prune\b|\bdocker\s+rm\s+-f`, "löscht Docker-Daten"),
+	r(`\b(docker|podman)\s+(system|volume|image|container|network|builder)\s+prune\b|\b(docker|podman)\s+rm\s+-f|\b(docker|podman)\s+volume\s+rm\b`, "löscht Docker-Daten"),
 	r(`\bmv\s+(\S+\s+)+/dev/null\b|>\s*/etc/(passwd|shadow|sudoers|ssh/sshd_config)\b`, "überschreibt Systemdateien"),
 	r(`\bsystemctl\s+(stop|disable|mask)\s+(ssh|sshd)\b`, "sperrt dich aus (SSH-Dienst)"),
 	r(`\bcrontab\s+-r\b`, "löscht alle Cron-Jobs"),
