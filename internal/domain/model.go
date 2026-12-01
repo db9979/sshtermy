@@ -613,6 +613,9 @@ type Settings struct {
 	// NoCmdCheck: KI-Befehle nicht vorab gegen die man-Seiten des Hosts
 	// und die Frage prüfen (ui/cmdcheck.go).
 	NoCmdCheck bool `json:"no_cmd_check,omitempty"`
+	// NoContainerWatch: keine Container-Meldungen (docker events auf den
+	// Servern: Absturz-Schleife, unhealthy, OOM). Standard: an.
+	NoContainerWatch bool `json:"no_container_watch,omitempty"`
 	// PanelDock: Seitenpanel rechts (""), links ("left") oder unten ("bottom");
 	// PanelW/PanelH: mit der Maus gezogene Größe, 0 = automatisch (ui/dock.go).
 	PanelDock string `json:"panel_dock,omitempty"`
@@ -755,6 +758,7 @@ func (s Settings) SyncedPart() Settings {
 	s.RestoreTabs = ""                                                                      // Tabs vom letzten Mal: je Rechner
 	s.WebSearch, s.NoHistGhost = "", false                                                  // Suchmaschine, Ghost aus dem Verlauf: je Rechner
 	s.NoVerify, s.NoCmdCheck = false, false                                                 // Gegenprüfung, Befehle vorab prüfen: je Rechner
+	s.NoContainerWatch = false                                                              // Container-Meldungen: je Rechner
 	s.PanelDock, s.PanelW, s.PanelH, s.FilesBeside, s.NoPaneStatus = "", 0, 0, false, false // Panel-Lage passt zum Bildschirm dieses Rechners
 	s.Push = PushConfig{}                                                                   // Handy-Meldungen: je Rechner (sonst melden alle Rechner doppelt)
 	return s

@@ -83,24 +83,25 @@ func TestSettingsSyncNerdNeedsProbe(t *testing.T) {
 var localSettings = map[string]bool{
 	"UseDPAPI": true, "NoMouse": true, "LastVersion": true, "NerdFont": true, "UpdateWaitH": true,
 	"LastLayout": true, "Editor": true, "KeysHere": true, "Debug": true, "Audit": true, "MCP": true, "SyslogPort": true,
-	"SyslogAny":      true,
-	"CmdSetApproved": true,
-	"Share":          true,
-	"FilesNoPeek":    true, // Vorschau im Dateibrowser: Platz je Bildschirm
-	"FileMarks":      true, // gemerkte lokale Ordner gibt es nur auf diesem Rechner
-	"Vuln":           true, // Sicherheitscheck je Rechner
-	"Header":         true, // eigener Befehl in der Kopfzeile läuft nur hier
-	"RestoreTabs":    true, // Tabs vom letzten Mal: je Rechner
-	"WebSearch":      true, // Suchmaschine je Rechner
-	"NoHistGhost":    true, // Ghost-Text aus dem Verlauf: je Rechner
-	"NoVerify":       true, // Gegenprüfung: je Rechner
-	"NoCmdCheck":     true, // Befehle vorab prüfen: je Rechner
-	"Push":           true, // Handy-Meldungen: je Rechner
-	"PanelDock":      true, // Panel-Lage: je Bildschirm
-	"PanelW":         true,
-	"PanelH":         true,
-	"FilesBeside":    true,
-	"NoPaneStatus":   true,
+	"SyslogAny":        true,
+	"CmdSetApproved":   true,
+	"Share":            true,
+	"FilesNoPeek":      true, // Vorschau im Dateibrowser: Platz je Bildschirm
+	"FileMarks":        true, // gemerkte lokale Ordner gibt es nur auf diesem Rechner
+	"Vuln":             true, // Sicherheitscheck je Rechner
+	"Header":           true, // eigener Befehl in der Kopfzeile läuft nur hier
+	"RestoreTabs":      true, // Tabs vom letzten Mal: je Rechner
+	"WebSearch":        true, // Suchmaschine je Rechner
+	"NoHistGhost":      true, // Ghost-Text aus dem Verlauf: je Rechner
+	"NoVerify":         true, // Gegenprüfung: je Rechner
+	"NoCmdCheck":       true, // Befehle vorab prüfen: je Rechner
+	"NoContainerWatch": true, // Container-Meldungen: je Rechner (wie die Logwache-Ströme)
+	"Push":             true, // Handy-Meldungen: je Rechner
+	"PanelDock":        true, // Panel-Lage: je Bildschirm
+	"PanelW":           true,
+	"PanelH":           true,
+	"FilesBeside":      true,
+	"NoPaneStatus":     true,
 }
 
 // ownMerge: gehen mit dem Sync, aber pro Eintrag statt als Teil der

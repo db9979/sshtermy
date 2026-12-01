@@ -111,6 +111,7 @@ func (a *App) palNewCount() int {
 var palDefaults = map[string]string{
 	"Einfacher Modus: Profi-Funktionen ausblenden":            "aus",
 	"KI-Befehle vorab prüfen (man-Seiten des Hosts)":          "an",
+	"Container-Meldungen (Absturz-Schleife, unhealthy, OOM)":  "an",
 	"Maus: klicken, markieren, scrollen":                      "an",
 	"Auto-Reconnect: nach Abbruch neu verbinden":              "an",
 	"Online-Punkt: Erreichbarkeit der Hosts prüfen":           "sichtbare",

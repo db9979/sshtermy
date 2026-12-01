@@ -609,7 +609,7 @@ func (a *App) palActsTerminal(add palAdd, s *session, inTerm bool) {
 		}
 		if a.containersOK(s) {
 			add("session", palItem{icon: ic("host"), label: i18n.T("Container (Docker, Podman, Kubernetes)"), hint: i18n.T("F6 c"),
-				keys: "docker podman kubernetes k8s kubectl pods container logs", run: func() tea.Cmd { return a.openContainers(s) }})
+				keys: "docker podman kubernetes k8s kubectl pods container logs compose stats cpu ram prune aufräumen proxy karte traefik caddy nginx ereignisse events", run: func() tea.Cmd { return a.openContainers(s) }})
 		}
 		if s.client != nil {
 			add("session", palItem{icon: ic("open"), label: i18n.T("Server-Datei im eigenen Editor öffnen …"), hint: i18n.T("F5 e"),
@@ -1131,6 +1131,8 @@ func (a *App) palMenuItems() []palItem {
 
 		// Einstellungen › Protokolle & Logs
 		sub("settings/logs", palToggle(ic("sesslog"), i18n.T("Sitzungsprotokoll schreiben"), a.logsEnabled(), "log protokoll", func() tea.Cmd { return a.toggleSessionLog() })),
+		sub("settings/logs", palToggle(ic("errors"), i18n.T("Container-Meldungen (Absturz-Schleife, unhealthy, OOM)"), a.ctrWatchOn(),
+			"container docker podman meldung alarm absturz crash loop unhealthy oom events ereignisse", func() tea.Cmd { return a.toggleCtrWatch() })),
 		sub("settings/logs", palCycle(pgSetSetup, ic("errors"), i18n.T("Logwache"), watchLabel(a.watchLevel()),
 			"logwache log watch journal überwachen fehler warnungen", func(dir int) tea.Cmd { return a.cycleWatch(dir) }).at(a.watchLevel(), 3)),
 		proItem(sub("settings/logs", palCycle(pgSetSetup, ic("errors"), i18n.T("Syslog-Empfang (Switches, Firewalls)"), syslogLabel(set.SyslogPort),

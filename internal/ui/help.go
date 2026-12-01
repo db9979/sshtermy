@@ -233,6 +233,17 @@ var helpSections = []helpSection{
 		{"z", "Graphen groß"},
 		{"x", "Abfrage abbrechen"},
 	}},
+	{hcHost, "▣", "Container", "F6 c", false, [][2]string{
+		{"⏎", "Shell · auf Projekt: Logs"},
+		{"l / L", "Logs hier (alle markierten) / im Terminal"},
+		{"␣", "markieren"},
+		{"d", "Details (Geheimnisse verdeckt)"},
+		{"s/r/t/v", "sortieren / umdrehen / Summen / Gruppen"},
+		{"R / o / u", "Neustart / Start-Stopp / Update einfügen"},
+		{"e", "Compose-Datei bearbeiten (prüfen + Diff)"},
+		{"X / E / M", "aufräumen / Ereignisse / Proxy-Karte"},
+		{"/", "suchen · in den Logs: Regex-Filter"},
+	}},
 	{hcFiles, "▤", "Dateien", "F5", false, [][2]string{
 		{"Tab", "Seite wechseln"},
 		{"⏎ / 2×Klick", "öffnen, Datei ansehen"},
@@ -428,6 +439,8 @@ func (a *App) helpContext() helpCtx {
 		return hcLogScan
 	case scrVuln:
 		return hcVuln
+	case scrDocker:
+		return hcHost
 	case scrBroadcast:
 		return hcBroadcast
 	case scrScan:
@@ -534,7 +547,7 @@ type helpTabDef struct {
 }
 
 var helpTabs = []helpTabDef{
-	{"Terminal", []string{"Terminal", "Suche im Verlauf", "Tunnel", "Host-Übersicht", "Dateien", "Gefahren & Aufnahme", "Systemprofil"}},
+	{"Terminal", []string{"Terminal", "Suche im Verlauf", "Tunnel", "Host-Übersicht", "Container", "Dateien", "Gefahren & Aufnahme", "Systemprofil"}},
 	{"KI", []string{"Ziel-Modus", "KI fragen", "KI-Begleiter", "Vorgang über mehrere Fenster", "KI-Einstellungen"}},
 	{"Manager", []string{"Verbindungs-Manager", "Broadcast", "Netzwerk-Scan"}},
 	{"Logs", []string{"Log-Blick", "Sicherheitscheck", "Schlüssel-Inventar", "Patch-Runde", "Sitzungsprotokolle", "Aufnahme abspielen"}},
