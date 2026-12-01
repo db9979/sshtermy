@@ -953,6 +953,8 @@ func (a *App) palMenuItems() []palItem {
 		palCycle(pgSetBehave, ic("language"), "Sprache / Language", lang, "english deutsch german", func(int) tea.Cmd { return a.toggleLang() }).at(langIdx(), 2),
 		palToggle(ic("mouse"), i18n.T("Maus: klicken, markieren, scrollen"), a.mouseEnabled(), "mouse", func() tea.Cmd { return a.toggleMouse() }),
 		palToggle(ic("reconnect"), i18n.T("Auto-Reconnect: nach Abbruch neu verbinden"), a.autoReconnect(), "reconnect", func() tea.Cmd { return a.toggleAutoReconnect() }),
+		// nur über die Suche („exit“, „Tab schließen“)
+		hide(palToggle(ic("close"), i18n.T("Tab bei exit schließen"), a.closeTabOnExit(), "exit logout beenden schließen zu tab close quit", func() tea.Cmd { return a.toggleCloseTabOnExit() })),
 		palCycle(pgSetBehave, ic("reach"), i18n.T("Online-Punkt: Erreichbarkeit der Hosts prüfen"), reachLabel(a.reachMode()),
 			"online reach erreichbar ordner zugeklappt", func(dir int) tea.Cmd { return a.cycleReach(dir) }).at(a.reachMode(), 3),
 		palCycle(pgSetBehave, ic("news"), i18n.T("Meldung, wenn lange Befehle fertig sind"), notifyLabel(a.notifyLevel()),

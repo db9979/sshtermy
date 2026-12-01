@@ -18,7 +18,7 @@ var germanish = regexp.MustCompile(`[äöüÄÖÜß]|\b(und|oder|nicht|mit|für|
 var sameInEnglish = map[string]bool{
 	"ArubaOS-CX": true, "ArubaOS-Switch (ProCurve)": true, "BSD": true, "Cisco IOS / IOS-XE": true, "FortiOS": true,
 	"HPE Comware / H3C": true, "Huawei VRP": true, "Juniper Junos": true, "Linux/Unix-Shell": true, "MikroTik RouterOS": true,
-	"Windows PowerShell": true, "Windows cmd.exe": true, "macOS": true, "user@host": true,
+	"Windows PowerShell": true, "Windows cmd.exe": true, "macOS": true, "user@host": true, "exit": true,
 }
 
 var keyWord = regexp.MustCompile(`^(Strg|Alt|Shift|Space|Tab|Esc|F\d+)$`)

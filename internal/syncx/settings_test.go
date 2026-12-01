@@ -102,6 +102,7 @@ var localSettings = map[string]bool{
 	"PanelH":           true,
 	"FilesBeside":      true,
 	"NoPaneStatus":     true,
+	"KeepTabOnExit":    true, // Tab nach exit offen lassen: je Rechner
 }
 
 // ownMerge: gehen mit dem Sync, aber pro Eintrag statt als Teil der
