@@ -239,6 +239,39 @@ const (
 	wsaECONNRESET   syscall.Errno = 10054
 )
 
+// dialThrough öffnet den Kanal durch den Jump-Host mit Frist. Ohne Frist
+// hing der Aufbau, wenn der Jump-Host das Ziel nicht erreicht und die
+// Kanalanfrage nie beantwortet.
+func dialThrough(ctx context.Context, jump *Client, addr string, timeout time.Duration) (net.Conn, error) {
+	type res struct {
+		c   net.Conn
+		err error
+	}
+	ch := make(chan res, 1)
+	go func() {
+		c, err := jump.Dial("tcp", addr)
+		ch <- res{c, err}
+	}()
+	t := time.NewTimer(timeout)
+	defer t.Stop()
+	select {
+	case r := <-ch:
+		return r.c, r.err
+	case <-t.C:
+	case <-ctx.Done():
+	}
+	// Aufrufer schließt den Jump-Host; damit endet auch der Läufer oben.
+	go func() {
+		if r := <-ch; r.c != nil {
+			r.c.Close()
+		}
+	}()
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	return nil, fmt.Errorf(i18n.T("Jump-Host erreicht %s nicht (keine Antwort nach %s)"), addr, timeout)
+}
+
 func sleepCtx(ctx context.Context, d time.Duration) error {
 	t := time.NewTimer(d)
 	defer t.Stop()
@@ -392,7 +425,7 @@ func dial(ctx context.Context, c domain.Connection, o Options) (*Client, error) 
 		if err != nil {
 			return nil, fmt.Errorf(i18n.T("Jump-Host %s: %w"), jc.Alias, err)
 		}
-		raw, err = jump.Dial("tcp", c.Addr())
+		raw, err = dialThrough(ctx, jump, c.Addr(), o.Timeout)
 	} else {
 		d := net.Dialer{Timeout: o.Timeout, KeepAlive: 30 * time.Second}
 		raw, err = d.DialContext(ctx, "tcp", c.Addr())

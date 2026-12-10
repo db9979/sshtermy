@@ -241,7 +241,7 @@ func (a *App) offlineMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch m := msg.(type) {
 	case offlineProgMsg:
 		a.offDL.prog = m.p
-		return a.listen(), true
+		return nil, true
 	case offlineDoneMsg:
 		a.offDL.busy = false
 		a.offAt = time.Time{}

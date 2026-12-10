@@ -145,7 +145,7 @@ func (a *App) runSync() tea.Cmd {
 func (a *App) syncMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch m := msg.(type) {
 	case syncChangedMsg:
-		return tea.Batch(a.listen(), a.scheduleSync(syncDebounce)), true
+		return tea.Batch(a.scheduleSync(syncDebounce)), true
 	case syncKickMsg:
 		if m.gen == a.sync.gen {
 			return a.runSync(), true

@@ -105,6 +105,7 @@ type App struct {
 	// Absturzschutz (safety.go): letztes gutes Bild, wartende Empfänger
 	lastView  tea.View
 	listening atomic.Int32
+	armed     bool // ein Empfang aus a.events ist angestoßen (listen)
 
 	// asyncModals: Rückfragen, die von selbst kamen, während schon ein Dialog
 	// offen war (modalguard.go). Sie überschreiben ihn nicht, sie warten.
@@ -288,12 +289,26 @@ func New(st *store.Store) (*App, error) {
 	return a, nil
 }
 
+// eventMsg: eine Nachricht aus a.events. Update packt sie aus und stößt
+// danach selbst den nächsten Empfang an (safety.go), egal was der Handler
+// zurückgibt. Früher musste jeder Handler a.listen() zurückgeben; vergaß einer
+// das auf einem Pfad, kam aus a.events nichts mehr an: Host-Key-Abfrage,
+// Passwortfrage und Verbindungsschritte blieben liegen, eine neue Verbindung
+// hing bei „Verbindung aufbauen“, bis sshTermy neu gestartet wurde.
+type eventMsg struct{ m tea.Msg }
+
+// listen: Empfang aus a.events, höchstens einer gleichzeitig. Nur Init und
+// Update (safety.go) rufen das auf.
 func (a *App) listen() tea.Cmd {
+	if a.armed {
+		return nil
+	}
+	a.armed = true
 	ev := a.events
 	return func() tea.Msg {
-		a.listening.Add(1) // safety.go: nach abgefangenem Fehler neu anstoßen?
+		a.listening.Add(1)
 		defer a.listening.Add(-1)
-		return <-ev
+		return eventMsg{<-ev}
 	}
 }
 
@@ -328,7 +343,7 @@ func (a *App) init0() tea.Cmd {
 		a.intro.start = time.Now()
 		intro = introFrame()
 	}
-	return tea.Batch(a.listen(), tick(), a.tryDPAPI(), intro)
+	return tea.Batch(tick(), a.tryDPAPI(), intro)
 }
 
 func (a *App) current() *session {
@@ -463,7 +478,7 @@ func (a *App) coreMsg(msg tea.Msg) (tea.Cmd, bool) {
 			}
 			clip = tea.Batch(a.takeClipboard(s), a.aheadTick(s))
 		}
-		return tea.Batch(a.listen(), clip, a.onOutputFrame(time.Now()), a.takePixels(m.sid)), true
+		return tea.Batch(clip, a.onOutputFrame(time.Now()), a.takePixels(m.sid)), true
 	case aheadMsg:
 		return a.onAhead(m), true
 	case tea.FocusMsg:
@@ -483,7 +498,7 @@ func (a *App) coreMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 
 	case mcpCallMsg:
-		return tea.Batch(a.onMCP(m), a.listen()), true
+		return tea.Batch(a.onMCP(m)), true
 	case connTestMsg:
 		if a.modal != nil && a.modal.kind == mBusy {
 			a.modal = nil
@@ -492,10 +507,10 @@ func (a *App) coreMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case hostKeyAskMsg:
 		a.showAsync(hostKeyModal(m))
-		return a.listen(), true
+		return nil, true
 	case secretAskMsg:
 		a.showAsync(secretModal(m))
-		return a.listen(), true
+		return nil, true
 	case connectStepMsg:
 		if s := a.byID(m.sid); s != nil && m.step >= 0 && m.step < len(s.connStepAt) {
 			s.connStep = m.step
@@ -506,12 +521,12 @@ func (a *App) coreMsg(msg tea.Msg) (tea.Cmd, bool) {
 				s.connStepAt[m.step] = time.Now()
 			}
 		}
-		return a.listen(), true
+		return nil, true
 	case connectNoticeMsg:
 		if s := a.byID(m.sid); s != nil {
 			s.connNote = m.text
 		}
-		return a.listen(), true
+		return nil, true
 	case sshKeyDoneMsg:
 		return a.sshKeyDone(m), true
 	case relayMsg:
@@ -601,16 +616,16 @@ func (a *App) coreMsg(msg tea.Msg) (tea.Cmd, bool) {
 				s.detachNotice(i18n.T("Verbindung abgerissen, verbinde neu …"))
 			}
 		}
-		return a.listen(), true
+		return nil, true
 	case detachConnMsg:
 		a.onDetachConn(m)
-		return a.listen(), true
+		return nil, true
 	case detachResizeMsg:
 		a.onDetachResize(m)
-		return a.listen(), true
+		return nil, true
 	case detachEndMsg:
 		a.onDetachEnd(m)
-		return a.listen(), true
+		return nil, true
 
 	case tea.MouseClickMsg, tea.MouseReleaseMsg, tea.MouseMotionMsg, tea.MouseWheelMsg:
 		if a.lock != nil {

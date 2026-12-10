@@ -225,7 +225,7 @@ func (a *App) vulnMsgs(msg tea.Msg) (tea.Cmd, bool) {
 		if m.seq == a.vscan.seq && a.vscan.busy {
 			a.vscan.step = m.step
 		}
-		return a.listen(), true
+		return nil, true
 	case vulnMsg:
 		v := &a.vscan
 		if m.seq != v.seq {

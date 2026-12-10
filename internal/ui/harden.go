@@ -220,12 +220,8 @@ func (a *App) hardenMsgs(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, false
 	}
 	h := &a.hard
-	next := a.listen()
-	if m.viaCmd {
-		next = nil
-	}
 	if m.seq != h.seq || m.i >= len(h.hosts) {
-		return next, true
+		return nil, true
 	}
 	x := &h.hosts[m.i]
 	x.done, x.rep = true, m.rep
@@ -246,7 +242,7 @@ func (a *App) hardenMsgs(msg tea.Msg) (tea.Cmd, bool) {
 	if a.modal != nil && a.modal.harden {
 		a.showHarden()
 	}
-	return next, true
+	return nil, true
 }
 
 func (a *App) storedHarden(connID string) *harden.Report {

@@ -172,7 +172,7 @@ func (a *App) sudoMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if s := a.byID(m.sid); s != nil && s.client == m.c {
 			s.sudo, s.sudoFor = m.sx, m.c
 		}
-		return a.listen(), true
+		return nil, true
 	case sudoDoneMsg:
 		if a.byID(m.sid) == nil {
 			return nil, true

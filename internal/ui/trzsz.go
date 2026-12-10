@@ -133,11 +133,11 @@ func (a *App) trzMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case trzStartMsg:
 		s := a.byID(m.sid)
 		if s == nil {
-			return a.listen(), true
+			return nil, true
 		}
 		r := s.trz.Load()
 		if r == nil {
-			return a.listen(), true
+			return nil, true
 		}
 		switch m.mode {
 		case 'S':
@@ -154,10 +154,10 @@ func (a *App) trzMsg(msg tea.Msg) (tea.Cmd, bool) {
 				return a.trzRunCmd(s, r, func() ([]string, error) { return nil, r.t.Decline() })
 			}
 			a.showAsync(md)
-			return a.listen(), true
+			return nil, true
 		case 'D':
 			a.flashErr(i18n.T("Ordner per trz -d geht nicht; Dateien einzeln mit trz oder Ordner mit F5 (SFTP)"))
-			return tea.Batch(a.listen(), a.trzRunCmd(s, r, func() ([]string, error) { return nil, r.t.Decline() })), true
+			return tea.Batch(a.trzRunCmd(s, r, func() ([]string, error) { return nil, r.t.Decline() })), true
 		}
 		// hochladen: Pfad abfragen
 		md := inputModal(i18n.T("Datei hochladen (trz)"), i18n.T("Pfad der Datei auf diesem Rechner; mehrere mit ; trennen. Esc bricht ab."),
@@ -173,7 +173,7 @@ func (a *App) trzMsg(msg tea.Msg) (tea.Cmd, bool) {
 			return a.trzRunCmd(s, r, func() ([]string, error) { return nil, r.t.Decline() })
 		}
 		a.modal = md
-		return tea.Batch(a.listen(), md.in.Focus()), true
+		return tea.Batch(md.in.Focus()), true
 	case trzDoneMsg:
 		s := a.byID(m.sid)
 		if s == nil {
@@ -201,7 +201,7 @@ func (a *App) trzMsg(msg tea.Msg) (tea.Cmd, bool) {
 			s.term.SendRaw([]byte("\x18\x18\x18\x18\x18\x08\x08\x08\x08\x08"))
 			a.flashErr(i18n.T("ZMODEM (sz/rz) kann sshTermy nicht; auf dem Server trzsz nutzen (tsz/trz) oder F5 (SFTP)"))
 		}
-		return a.listen(), true
+		return nil, true
 	}
 	return nil, false
 }

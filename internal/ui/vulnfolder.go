@@ -215,7 +215,7 @@ func (a *App) vulnFolderMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 	f := &a.vfold
 	if m.seq != f.seq || m.i >= len(f.hosts) {
-		return a.listen(), true
+		return nil, true
 	}
 	a.finishVulnHost(&f.hosts[m.i], m.rep, m.err)
 	if f.allDone() {
@@ -224,7 +224,7 @@ func (a *App) vulnFolderMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if a.modal != nil && a.modal.kind == mText && a.modal.vuln {
 		a.showVulnFolder()
 	}
-	return a.listen(), true
+	return nil, true
 }
 
 // finishVulnHost: Ergebnis übernehmen, mit dem letzten Stand vergleichen,

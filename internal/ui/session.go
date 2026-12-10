@@ -48,6 +48,7 @@ type session struct {
 	connNote   string       // Hinweis während des Verbindens (z. B. Sicherheitsschlüssel berühren)
 	connStep   int          // Schritt beim Verbinden (sshx.Step…), Karte in motion2.go
 	connStepAt [4]time.Time // Beginn jedes Schritts
+	connCancel func()       // bricht den laufenden Verbindungsaufbau ab (Esc, Tab zu)
 	revealAt   time.Time    // Shell erscheint: Zeilen blenden von oben ein
 	panelSeen  panelKind    // Panel im letzten Bild (blendet beim Wechsel ein)
 	panelAt    time.Time
@@ -268,30 +269,63 @@ func (a *App) connectCmd(s *session) tea.Cmd {
 	if s.conn.Protocol.Raw() {
 		return a.connectRawCmd(s, cols, rows, keepTerm)
 	}
+	if s.connCancel != nil {
+		s.connCancel() // alter Versuch (z. B. erneut verbinden) gibt auf
+	}
+	// abort: Esc oder Tab schließen bricht den Aufbau ab, auch während eine
+	// Rückfrage (Host-Key, Passwort) offen ist. ctx: Gesamtfrist fürs Netz;
+	// Rückfragen warten unabhängig davon auf den Benutzer.
+	abort, cancel := context.WithCancel(context.Background())
+	s.connCancel = cancel
+	// send: Nachricht an die Oberfläche, gibt aber auf, wenn der Aufbau
+	// abgebrochen wurde. So bleibt nie ein Läufer an a.events hängen.
+	send := func(m tea.Msg) bool {
+		select {
+		case ev <- m:
+			return true
+		case <-abort.Done():
+			return false
+		}
+	}
 	return func() tea.Msg {
+		defer cancel()
+		ctx, stop := context.WithTimeout(abort, 2*time.Minute)
+		defer stop()
 		opts := sshx.Options{
 			HostKeys: hk,
 			Resolve:  st.Connection,
 			Relay:    a.relayDialer(),
 			Prompt: func(host, fp, typ string) bool {
 				r := make(chan bool, 1)
-				ev <- hostKeyAskMsg{host, fp, typ, r}
-				return <-r
+				if !send(hostKeyAskMsg{host, fp, typ, r}) {
+					return false
+				}
+				select {
+				case ok := <-r:
+					return ok
+				case <-abort.Done():
+					return false
+				}
 			},
-			Notice: func(text string) { ev <- connectNoticeMsg{s.id, text} },
-			Step:   func(n int) { ev <- connectStepMsg{s.id, n} },
+			Notice: func(text string) { send(connectNoticeMsg{s.id, text}) },
+			Step:   func(n int) { send(connectStepMsg{s.id, n}) },
 			AskSecret: sc.wrap(func(label string) (string, error) {
 				r := make(chan string, 1)
-				ev <- secretAskMsg{label, r}
-				v := <-r
+				if !send(secretAskMsg{label, r}) {
+					return "", context.Canceled
+				}
+				var v string
+				select {
+				case v = <-r:
+				case <-abort.Done():
+					return "", context.Canceled
+				}
 				if v == "\x00cancel" {
 					return "", context.Canceled
 				}
 				return v, nil
 			}),
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-		defer cancel()
 		c, err := sshx.Dial(ctx, s.conn, opts)
 		if err != nil {
 			if isAuthFailure(err) {
@@ -299,7 +333,10 @@ func (a *App) connectCmd(s *session) tea.Cmd {
 			}
 			return connectErrMsg{s.id, err}
 		}
-		ev <- connectStepMsg{s.id, sshx.StepShell}
+		if !send(connectStepMsg{s.id, sshx.StepShell}) {
+			c.Close()
+			return connectErrMsg{s.id, context.Canceled}
+		}
 		if !keepTerm {
 			s.term = termemu.New(cols, rows, shellWriter{s})
 			s.pixelImages() // pixelgenaue Bilder, wenn das Terminal es kann (pixels.go)
@@ -354,6 +391,9 @@ func (w shellWriter) Write(p []byte) (int, error) {
 }
 
 func (s *session) close() {
+	if s.connCancel != nil {
+		s.connCancel()
+	}
 	if o := s.share.Swap(nil); o != nil {
 		o.end()
 	}

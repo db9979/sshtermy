@@ -69,7 +69,7 @@ func TestUpdatePanicIsCaught(t *testing.T) {
 func TestTickPanicKeepsTicking(t *testing.T) {
 	a := safetyApp(t)
 	// Panik mitten im Takt: rearm muss den Takt neu anstoßen.
-	cmd := a.rearm(tickMsg(time.Now()))
+	cmd := a.rearm(tickMsg(time.Now()), false)
 	if cmd == nil {
 		t.Fatal("Takt nicht neu angestoßen")
 	}

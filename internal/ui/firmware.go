@@ -298,11 +298,11 @@ func (a *App) firmwareMsgs(msg tea.Msg) (tea.Cmd, bool) {
 				a.showFirmware()
 			}
 		}
-		return a.listen(), true
+		return nil, true
 	case fwDoneMsg:
 		f := &a.fwchk
 		if m.seq != f.seq {
-			return a.listen(), true
+			return nil, true
 		}
 		f.busy, f.res = false, m.res
 		for _, r := range m.res {
@@ -315,7 +315,7 @@ func (a *App) firmwareMsgs(msg tea.Msg) (tea.Cmd, bool) {
 		if a.modal != nil && a.modal.fw {
 			a.showFirmware()
 		}
-		return a.listen(), true
+		return nil, true
 	}
 	return nil, false
 }

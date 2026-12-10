@@ -319,7 +319,7 @@ func (a *App) sessionMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if s := a.byID(m.sid); s != nil && m.seq == s.ask.seq {
 			s.ask.answer.WriteString(m.text)
 		}
-		return a.listen(), true
+		return nil, true
 	case cardFixMsg:
 		a.cardFixDone(m)
 		return nil, true

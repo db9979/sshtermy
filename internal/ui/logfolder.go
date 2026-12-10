@@ -238,7 +238,7 @@ func (a *App) folderScanMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 	f := &a.lfold
 	if m.seq != f.seq || m.i >= len(f.hosts) {
-		return a.listen(), true
+		return nil, true
 	}
 	a.finishFolderHost(&f.hosts[m.i], m.rep, m.err)
 	if f.allDone() {
@@ -247,7 +247,7 @@ func (a *App) folderScanMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if f.open && a.modal != nil && a.modal.kind == mText && a.modal.copy != "" && !a.modal.vuln && !a.modal.fw && !a.modal.patch && !a.modal.harden && !a.modal.keyinv && !a.modal.inv {
 		a.showFolderScan()
 	}
-	return a.listen(), true
+	return nil, true
 }
 
 // finishFolderHost: Ergebnis eines Hosts übernehmen (Rauschen, Vergleich mit

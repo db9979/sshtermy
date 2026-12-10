@@ -437,20 +437,20 @@ func (a *App) watchMsg(msg tea.Msg) (tea.Cmd, bool) {
 			}
 			a.watchEntry(it)
 		}
-		return a.listen(), true
+		return nil, true
 	case watchEndMsg:
 		if st := w.streams[m.sid]; st != nil && st.client == m.client {
 			st.ended = time.Now()
 		}
-		return a.listen(), true
+		return nil, true
 	case watchSysErrMsg:
 		if m.port == w.sysPort {
 			w.sysErr = m.err.Error()
 		}
-		return a.listen(), true
+		return nil, true
 	case watchResolvedMsg:
 		w.resolved = m.m
-		return a.listen(), true
+		return nil, true
 	}
 	return nil, false
 }

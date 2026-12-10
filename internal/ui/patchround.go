@@ -371,7 +371,7 @@ func (a *App) patchMsgs(msg tea.Msg) (tea.Cmd, bool) {
 	}
 	p := &a.patch
 	if m.seq != p.seq || m.i >= len(p.hosts) {
-		return a.listen(), true
+		return nil, true
 	}
 	p.hosts[m.i] = m.h
 	var cmd tea.Cmd
@@ -404,9 +404,9 @@ func (a *App) patchMsgs(msg tea.Msg) (tea.Cmd, bool) {
 		a.showPatch()
 	}
 	if cmd != nil {
-		return tea.Batch(cmd, a.listen()), true
+		return tea.Batch(cmd), true
 	}
-	return a.listen(), true
+	return nil, true
 }
 
 func (a *App) patchFinished() {

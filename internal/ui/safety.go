@@ -58,12 +58,20 @@ func (a *App) onCaught(m caughtMsg) {
 func (a *App) Init() tea.Cmd {
 	var c tea.Cmd
 	if !safe.Run("ui.Init", func() { c = a.init0() }) {
+		a.armed = false
 		return a.listen()
 	}
-	return guardCmd(c)
+	return guardCmd(tea.Batch(c, a.listen()))
 }
 
 func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	// Nachricht aus a.events: Der Empfang ist damit verbraucht und wird
+	// unten in jedem Fall neu angestoßen.
+	fromEvents := false
+	if e, ok := msg.(eventMsg); ok {
+		msg, fromEvents = e.m, true
+		a.armed = false
+	}
 	if m, ok := msg.(caughtMsg); ok {
 		a.onCaught(m)
 		return a, a.listen()
@@ -73,7 +81,10 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		c     tea.Cmd
 	)
 	if !safe.Run("ui.Update", func() { model, c = a.update0(msg) }) {
-		return a, a.rearm(msg)
+		return a, a.rearm(msg, fromEvents)
+	}
+	if fromEvents {
+		c = tea.Batch(c, a.listen())
 	}
 	return model, guardCmd(c)
 }
@@ -81,14 +92,16 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // rearm: update0 ist mittendrin abgebrochen und hat die Ketten nicht neu
 // angestoßen, die sonst jede Nachricht verlängert: den Sekundentakt und den
 // Empfang aus a.events (Ausgabe der Sitzungen, Meldungen).
-func (a *App) rearm(msg tea.Msg) tea.Cmd {
+func (a *App) rearm(msg tea.Msg, fromEvents bool) tea.Cmd {
 	var cmds []tea.Cmd
 	if _, ok := msg.(tickMsg); ok {
 		cmds = append(cmds, tick())
 	}
-	if a.listening.Load() == 0 {
-		cmds = append(cmds, a.listen())
+	if fromEvents {
+		a.armed = false
 	}
+	cmds = append(cmds, a.listen()) // nichts, wenn schon einer wartet
+
 	return tea.Batch(cmds...)
 }
 

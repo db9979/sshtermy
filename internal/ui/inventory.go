@@ -141,12 +141,8 @@ func (a *App) invMsgs(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, false
 	}
 	v := &a.inv
-	next := a.listen()
-	if m.viaCmd {
-		next = nil
-	}
 	if m.seq != v.seq || m.i >= len(v.hosts) {
-		return next, true
+		return nil, true
 	}
 	x := &v.hosts[m.i]
 	x.done = true
@@ -171,7 +167,7 @@ func (a *App) invMsgs(msg tea.Msg) (tea.Cmd, bool) {
 	if a.modal != nil && a.modal.inv {
 		a.showInventory()
 	}
-	return next, true
+	return nil, true
 }
 
 var invKinds = map[string]string{
