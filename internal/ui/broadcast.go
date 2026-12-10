@@ -454,7 +454,7 @@ func (a *App) bcMsg(msg tea.Msg) (tea.Cmd, bool) {
 				a.rememberNetDeviceID(m.r.ConnID)
 			}
 		}
-		return a.listen(), true
+		return nil, true
 	case bcReviewMsg:
 		a.bcReviewDone(m)
 		return nil, true
@@ -464,7 +464,7 @@ func (a *App) bcMsg(msg tea.Msg) (tea.Cmd, bool) {
 			ok, failed, _ := broadcast.Summary(b.results)
 			a.flash(fmt.Sprintf(i18n.T("Broadcast fertig: %d ok, %d Fehler"), ok, failed))
 		}
-		return a.listen(), true
+		return nil, true
 	}
 	return nil, false
 }

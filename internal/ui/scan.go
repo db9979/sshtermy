@@ -164,19 +164,19 @@ func (a *App) scanMsg(msg tea.Msg) (tea.Cmd, bool) {
 			}
 			sc.picked[k] = !known
 		}
-		return a.listen(), true
+		return nil, true
 	case scanProgMsg:
 		if sc != nil && m.seq == sc.seq {
 			sc.done, sc.total = max(sc.done, m.done), m.total
 		}
-		return a.listen(), true
+		return nil, true
 	case scanDoneMsg:
 		if sc != nil && m.seq == sc.seq {
 			sc.running, sc.done = false, sc.total
 			sc.elapsed = time.Since(sc.started)
 			a.flash(fmt.Sprintf(i18n.T("Scan fertig: %s gefunden"), plural(len(sc.hosts), i18n.T("SSH-Gerät"), i18n.T("SSH-Geräte"))))
 		}
-		return a.listen(), true
+		return nil, true
 	}
 	return nil, false
 }

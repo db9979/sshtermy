@@ -239,7 +239,7 @@ func (a *App) keyinvMsgs(msg tea.Msg) (tea.Cmd, bool) {
 	case keyinvMsg:
 		k := &a.kinv
 		if m.seq != k.seq || m.i >= len(k.hosts) {
-			return a.listen(), true
+			return nil, true
 		}
 		x := &k.hosts[m.i]
 		x.done, x.host = true, m.host
@@ -256,7 +256,7 @@ func (a *App) keyinvMsgs(msg tea.Msg) (tea.Cmd, bool) {
 			a.keyinvMerge()
 			a.showKeyinvList()
 		}
-		return a.listen(), true
+		return nil, true
 	case keyinvRmMsg:
 		a.keyinvRmDone(m)
 		return nil, true
