@@ -20,6 +20,7 @@ var palSyn = map[string]string{
 	"Markieren per Tastatur (v, y kopiert)":       "text markieren selection auswählen",
 	"Break senden (serielle Konsole)":             "break serial seriell konsole console",
 	"Jetzt sperren":                               "sperren lock bildschirmsperre abschließen pause weg",
+	"Tab bei exit schließen":                      "exit logout beenden tab schließen zu offen lassen close quit keep",
 
 	// Schnellbefehle & Tunnel
 	"Tunnel-Panel":              "tunnel port weiterleiten forwarding portforward socks proxy weiterleitung -L -R",

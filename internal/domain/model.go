@@ -633,6 +633,9 @@ type Settings struct {
 	NoHistGhost bool `json:"no_hist_ghost,omitempty"`
 	// NoTabFrames: keine farbigen Rahmen um die Terminals (ui/tabframe.go).
 	NoTabFrames bool `json:"no_tab_frames,omitempty"`
+	// KeepTabOnExit: nach exit/logout den Tab stehen lassen statt ihn zu
+	// schließen (ui/tabexit.go).
+	KeepTabOnExit bool `json:"keep_tab_on_exit,omitempty"`
 	// Workspaces: gespeicherte Arbeitsplätze (Aufteilung + Verbindungen),
 	// LastLayout: Aufteilung beim letzten Beenden (Eintrag „Zuletzt“).
 	// Arbeitsplätze gehen mit dem Sync, „Zuletzt“ bleibt auf dem Rechner.
@@ -761,6 +764,7 @@ func (s Settings) SyncedPart() Settings {
 	s.NoContainerWatch = false                                                              // Container-Meldungen: je Rechner
 	s.PanelDock, s.PanelW, s.PanelH, s.FilesBeside, s.NoPaneStatus = "", 0, 0, false, false // Panel-Lage passt zum Bildschirm dieses Rechners
 	s.Push = PushConfig{}                                                                   // Handy-Meldungen: je Rechner (sonst melden alle Rechner doppelt)
+	s.KeepTabOnExit = false                                                                 // Tab nach exit offen lassen: je Rechner
 	return s
 }
 

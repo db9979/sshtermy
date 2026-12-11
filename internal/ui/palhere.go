@@ -114,6 +114,7 @@ var palDefaults = map[string]string{
 	"Container-Meldungen (Absturz-Schleife, unhealthy, OOM)":  "an",
 	"Maus: klicken, markieren, scrollen":                      "an",
 	"Auto-Reconnect: nach Abbruch neu verbinden":              "an",
+	"Tab bei exit schließen":                                  "an",
 	"Online-Punkt: Erreichbarkeit der Hosts prüfen":           "sichtbare",
 	"Meldung, wenn lange Befehle fertig sind":                 "+ Desktop",
 	"Tastenzeile: Tasten erklären":                            "aus",
