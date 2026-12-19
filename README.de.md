@@ -17,6 +17,7 @@ sshTermy ist eine schlanke Terminal-Anwendung (TUI, eine einzige Datei, ~9 MB, k
 - **echtem SSH-Terminal** (xterm-256color, Truecolor, vim/htop/tmux, Scrollback, Tabs, Jump-Host)
 - **Auto-Reconnect**: reißt die Leitung ab (WLAN, VPN, Standby), verbindet sshTermy die Sitzung von selbst neu, startet laufende Tunnel wieder und hängt tmux/screen wieder an (abschaltbar über die Palette). Nach **Ruhezustand oder Netzwechsel** (anderes WLAN, VPN an/aus) prüft sshTermy jede Leitung binnen Sekunden, statt auf den Keepalive-Ablauf zu warten; solange gar kein Netz da ist, wartet es, ohne Versuche zu verbrauchen. Ein sauberes `exit` oder `logout` schließt den Tab dagegen gleich (der letzte führt zurück in den Manager)
 - **Feste Sitzung** (Idee: Dominik Bornhäußer): pro Verbindung beim Verbinden immer in dieselbe tmux-/screen-Sitzung, auch von einem anderen Rechner aus. Laufen schon andere Sitzungen, fragt sshTermy, welche. Gleicher Sitzungsname in zwei Tabs oder auf zwei Rechnern = gespiegelter Bildschirm; „nur zuschauen“ hängt tmux schreibgeschützt an. Die Palette öffnet einen zweiten Tab zum Zuschauen oder kopiert einen `ssh … tmux attach -r`-Befehl für Kollegen. Nicht bei Switches, Telnet und Konsole.
+- **Mac-App**: `sshTermy.app` ist eine richtige Mac-App (Universal: Apple Silicon und Intel) mit eigener **Menüleiste** (sshTermy, Ablage, Bearbeiten, Darstellung, KI, Fenster, Hilfe), Dock-Symbol und den gewohnten Kürzeln: ⌘N neuer Tab, ⌘W Tab schließen, ⌘, Einstellungen, ⌘Q beenden (fragt bei offenen Verbindungen; ⌘Q noch einmal = beenden), ⌘H ausblenden, ⌘M ins Dock, ⌘V einfügen, ⌘+ / ⌘− / ⌘0 Schriftgröße, ⌃⌘F Vollbild. Die Menüs zeigen die sshTermy-Tasten (⌘ = Alt, F1 … F12) und folgen der eigenen Tastenbelegung und der Sprache; die Taste tut genau dasselbe wie der Menüeintrag. Installation mit `brew install --cask sshtermy`, dem Einzeiler oder `sshtermy_macos_app.zip` aus den Releases; eine App vom älteren Installer zieht beim nächsten Start selbst auf den neuen Aufbau um
 - **Eigenes Fenster** (ohne Terminal): Doppelklick auf `sshtermy.exe` im Explorer, `sshTermy.app` auf dem Mac oder `sshtermy -window`, und sshTermy öffnet ein eigenes Fenster mit eingebauter Cascadia Mono samt Nerd-Font-Symbolen und Emoji. Bilder vom Server erscheinen pixelgenau, ins Fenster gezogene Dateien werden zum Hochladen angeboten, ⇧F10 holt einen Tab in ein zweites eigenes Fenster (der Verlauf geht mit; Mausrad, ⇧Bild↑/⇧Bild↓, ⇧Pos1/⇧Ende blättern auch dort). Alle Tasten kommen an (Alt+⏎, ⇧F1 … ⇧F12, Strg+Leertaste), Strg+⇧V oder ⇧Einfg fügen ein (Windows auch Strg+V, Mac ⌘V), Strg + / Strg − / Strg 0 oder Strg + Mausrad ändern die Schriftgröße (wird gemerkt), F11 schaltet Vollbild um. Das Fenster startet standardmäßig im **Vollbild**; Palette › Einstellungen › „Fenster beim Start“ stellt auf maximiert oder „wie zuletzt“ um (Größe und Position werden gemerkt). Im Terminal gestartet läuft sshTermy wie bisher im Terminal; `-tui` erzwingt das
 - **Lokale Shell** (Alt+L): deine eigene PowerShell (Windows, über ConPTY), zsh oder bash (macOS/Linux) als Tab, mit KI-Hilfe, Ziel-/Agent-/Plan-Modus, geteilter Ansicht, Tabs und Sitzungsprotokoll. Gefahren-Check und Agent-Stufen gelten auch auf dem eigenen Rechner; der Agent legt seine Skripte in `~/.sshtermy-agent` ab. Oder als Verbindung speichern („Verbindung über: Lokal“) mit eigener Shell (`pwsh`, `cmd`, `wsl`, `bash -l` …) und Startordner
 - **PowerShell-Fernzugriff (WinRM)**: auf Windows-Server einloggen wie mit `Enter-PSSession`, ohne SSH auf dem Server („Verbindungsart: PowerShell“, Port 5985/5986). NTLM auch für Domänenkonten, Kerberos für Server ohne NTLM, Nachrichten über HTTP verschlüsselt, oder HTTPS; eigene Eingabezeile mit Verlauf, Tab-Ergänzung vom Server und mehrzeiliger Eingabe. Die KI schlägt PowerShell-Befehle vor, der Gefahren-Check nimmt die Windows-Regeln. Palette: `Enter-PSSession srv01` oder `winrm admin@srv01`
@@ -308,12 +309,14 @@ Das Bedienkonzept der KI (Vorschläge, Ziel-Modus, feste Gefahrenregeln) stammt 
 ```
 winget install db9979.sshTermy                                   # Windows (sobald im winget-Katalog freigegeben)
 brew tap db9979/sshtermy https://github.com/db9979/sshtermy      # macOS und Linux
-brew install sshtermy
+brew install --cask sshtermy                                     # macOS: die App (sshTermy.app + Befehl)
+brew install sshtermy                                            # oder nur der Befehl (macOS, Linux)
 echo "deb [trusted=yes] https://db9979.github.io/sshtermy/apt ./" | sudo tee /etc/apt/sources.list.d/sshtermy.list
 sudo apt update && sudo apt install sshtermy                     # Debian, Ubuntu, Raspberry Pi OS (amd64, arm64, armhf, riscv64)
 ```
 
-Über Homebrew oder apt installiert, tauscht sshTermy sich nicht selbst aus, sondern zeigt den Update-Befehl.
+Über die Homebrew-Formel oder apt installiert, tauscht sshTermy sich nicht selbst aus, sondern zeigt den
+Update-Befehl; die Mac-App (Cask) aktualisiert sich selbst.
 
 Oder lade die passende Datei aus den [Releases](https://github.com/db9979/sshtermy/releases/latest):
 
@@ -322,20 +325,21 @@ Oder lade die passende Datei aus den [Releases](https://github.com/db9979/sshter
 | Windows 11 ARM64 (Surface Pro X/11, Snapdragon X) | `sshtermy_windows_arm64.exe` |
 | Windows x86 32 Bit | `sshtermy_windows_386.exe` |
 | Windows x64 | `sshtermy_windows_amd64.exe` |
-| macOS Apple Silicon / Intel | `sshtermy_darwin_arm64` / `sshtermy_darwin_amd64` |
+| macOS-App (Apple Silicon + Intel) | `sshtermy_macos_app.zip` (entpacken, `sshTermy.app` nach Programme ziehen) |
+| macOS nur Befehl | `sshtermy_darwin_arm64` / `sshtermy_darwin_amd64` |
 | Linux | `sshtermy_linux_amd64` / `sshtermy_linux_arm64` / `sshtermy_linux_arm` (32 Bit ARMv7) / `sshtermy_linux_riscv64` |
 
 **macOS (und Linux): eine Zeile im Terminal** installiert die neueste Version, prüft die Prüfsumme und legt
-`~/Applications/sshTermy.app` an (Doppelklick oder Spotlight „sshTermy“ öffnet sshTermy im eigenen Fenster, ganz
-ohne Terminal; eine `.app` von einem älteren Installer öffnet das Terminal, dann die Zeile einfach noch mal
-ausführen), dazu den Befehl `~/.local/bin/sshtermy`:
+die Mac-App `~/Applications/sshTermy.app` an (Doppelklick oder Spotlight „sshTermy“ öffnet sshTermy im eigenen
+Fenster mit Mac-Menüleiste, ganz ohne Terminal), dazu den Befehl `~/.local/bin/sshtermy`:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/db9979/sshtermy/main/install.sh | sh
 ```
 
-Eine im Browser geladene Datei markiert macOS als Quarantäne und blockt sie beim Doppelklick („kann nicht
-geöffnet werden“). Wer sie trotzdem nutzen will: `xattr -d com.apple.quarantine sshtermy_darwin_arm64 && chmod +x
+sshTermy hat noch keine Apple-Developer-ID, die App ist deshalb nur ad hoc signiert. Im Browser geladen blockt
+macOS sie beim ersten Start: einmal Systemeinstellungen › Datenschutz & Sicherheit › „Dennoch öffnen“. Der
+Einzeiler und Homebrew sparen sich das beim Befehl; für eine einzelne im Browser geladene Datei: `xattr -d com.apple.quarantine sshtermy_darwin_arm64 && chmod +x
 sshtermy_darwin_arm64`, dann im Terminal mit `./sshtermy_darwin_arm64` starten.
 
 Windows: Doppelklick auf die `.exe` öffnet sshTermy im eigenen Fenster. Aus PowerShell oder cmd gestartet bleibt es
@@ -463,6 +467,7 @@ sshtermy doctor           # Selbstprüfung: Datenordner, Tresor, Schlüsselbund,
 | | F1, dann ↑↓ ⏎ / Strg+Leertaste / Alt+… | Zeile wählen und ausführen / in der Palette zeigen / Taste drücken zeigt, was sie tut |
 | | F12 → l / F12 → w | Sprache wechseln (Deutsch ↔ Englisch) / Was ist neu |
 | Eigenes Fenster | Strg+⇧V · ⇧Einfg (Windows auch Strg+V, Mac ⌘V) / Strg + · Strg − · Strg 0 (Mac: ⌘) | einfügen / Schrift größer · kleiner · Standard (auch Strg + Mausrad, wird gemerkt); F11 Vollbild; auf dem Mac wirkt ⌘ als Alt, ⌥ schreibt weiter @ [ ] { } \| ~ |
+| Mac-App | ⌘N / ⌘W / ⌘, / ⌘Q / ⌘H / ⌘M / ⌃⌘F | neuer Tab / Tab schließen / Einstellungen / beenden (noch mal = beenden) / ausblenden / ins Dock / Vollbild; alle anderen Einträge der Menüleiste zeigen ihre sshTermy-Taste (⌘ = Alt) |
 
 Warum F-Tasten statt `Strg+A`? `Strg+A` ist in bash/zsh „Zeilenanfang“ und das Präfix von GNU screen. sshTermy
 belegt nur Tasten, die Shells und Vollbildprogramme praktisch nie brauchen.

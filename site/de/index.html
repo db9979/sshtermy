@@ -41,7 +41,7 @@
       </div>
       <div class="cmd" data-copy="Kopieren" data-os="win"><pre>winget install db9979.sshTermy</pre></div>
       <div class="cmd" data-copy="Kopieren" data-os="mac" hidden><pre>brew tap db9979/sshtermy https://github.com/db9979/sshtermy
-brew install sshtermy</pre></div>
+brew install --cask sshtermy</pre></div>
       <div class="cmd" data-copy="Kopieren" data-os="linux" hidden><pre>echo "deb [trusted=yes] https://db9979.github.io/sshtermy/apt ./" | sudo tee /etc/apt/sources.list.d/sshtermy.list
 sudo apt update && sudo apt install sshtermy</pre></div>
       <p class="small">Oder <a href="https://github.com/db9979/sshtermy/releases/latest">die Datei direkt laden</a>, danach <code>sshtermy</code> starten. <a href="#installieren">Alle Wege</a></p>
@@ -115,6 +115,7 @@ sudo apt update && sudo apt install sshtermy</pre></div>
     <div class="card"><h3>Verbindungsmanager</h3><p>Ordner, Tags, Jump-Hosts, Import aus <code>~/.ssh/config</code>, PuTTY und MobaXterm.</p></div>
     <div class="card"><h3>Fehlerverzeihend</h3><p>Beenden fragt bei offenen Verbindungen nach, Löschen lässt sich 10 Sekunden lang rückgängig machen, <kbd>Strg</kbd>+<kbd>T</kbd> im Formular testet die Verbindung vor dem Speichern, und fehlgeschlagene Verbindungen erklären in Klartext, was los ist (mit Taste zum Beheben, z. B. neuen Host-Key nach Neuinstallation übernehmen). Der einfache Modus blendet Profi-Funktionen aus. Haben Client und Server kein gemeinsames SSH-Verfahren, nennt die Karte die Stufe und was der Server anbietet; <kbd>c</kbd> kopiert es für den Admin des Geräts.</p></div>
     <div class="card"><h3>Läuft weiter</h3><p>Ein Fehler an einer Stelle (eine seltsame KI-Antwort, ungewöhnliche Geräteausgabe, die Dateiansicht) reißt sshTermy nicht mehr samt allen Verbindungen mit: Er wird abgefangen, ein bereinigter Bericht entsteht, und eine Meldung erscheint. <code>sshtermy doctor</code> oder Hilfe › Fehlersuche › „Selbstprüfung“ prüft Ordner, Tresor, Schlüsselbund, SSH-Agent, Internet, Uhr und KI auf einen Blick.</p></div>
+    <div class="card"><h3>Mac-App</h3><p>Eine richtige Mac-App für Apple Silicon und Intel: Menüleiste mit Ablage, Bearbeiten, Darstellung, KI, Fenster und Hilfe, Dock-Symbol und die gewohnten Kürzel (<kbd>⌘</kbd><kbd>N</kbd> neuer Tab, <kbd>⌘</kbd><kbd>W</kbd> Tab schließen, <kbd>⌘</kbd><kbd>,</kbd> Einstellungen, <kbd>⌘</kbd><kbd>Q</kbd> beenden). Die Menüs zeigen die sshTermy-Tasten und folgen der eigenen Belegung und der Sprache.</p></div>
     <div class="card"><h3>Eigenes Fenster</h3><p>Kein Terminal nötig: Doppelklick auf die <code>.exe</code>, die <code>.app</code> öffnen oder <code>sshtermy -window</code>. Schrift, Nerd-Font-Symbole und Emoji sind eingebaut, jede Taste kommt an (Alt+⏎, ⇧F-Tasten, Strg+Leertaste), Bilder erscheinen pixelgenau, abgelegte Dateien werden hochgeladen, ⇧F10 öffnet ein zweites Fenster, das den Verlauf mitnimmt und mit Mausrad oder <kbd>⇧</kbd>+<kbd>Bild↑</kbd> blättert. Startet im Vollbild (<kbd>F11</kbd> schaltet um; maximiert oder „wie zuletzt“ in den Einstellungen), Schriftgröße und Fensterposition werden gemerkt. Im Terminal gestartet läuft es wie bisher im Terminal.</p></div>
     <div class="card"><h3>Wer auf dich wartet</h3><p>Ein Tab, der auf ein Passwort, eine <code>[j/N]</code>-Frage oder im Pager wartet, bekommt ein <code>?</code>; <kbd>Alt</kbd>+<kbd>G</kbd> springt hin. KI-Coding-Agenten im Tab (Claude Code, Codex, Gemini CLI und mehr) werden erkannt: arbeitet, wartet auf deine Freigabe (<code>◆</code> plus Desktop-Meldung) oder fertig. Ein Klick auf die Desktop-Meldung öffnet den richtigen Tab.</p></div>
     <div class="card"><h3>Sitzungen laufen weiter</h3><p>Mit dem Hintergrunddienst überleben Sitzungen das Schließen des Terminalfensters; <code>sshtermy</code> hängt sich wieder an, <kbd>Strg</kbd>+<kbd>Q</kbd> → <kbd>a</kbd> koppelt ab. Beim Start bietet sshTermy an, die Tabs und die geteilte Ansicht vom letzten Mal wieder zu öffnen.</p></div>
@@ -244,9 +245,10 @@ sudo apt update && sudo apt install sshtermy</pre></div>
       <h3>macOS <span class="tag">Apple Silicon · Intel</span></h3>
       <p>Mit Homebrew:</p>
       <div class="cmd" data-copy="Kopieren"><pre>brew tap db9979/sshtermy https://github.com/db9979/sshtermy
-brew install sshtermy</pre></div>
-      <p>Oder mit einer Zeile, die zusätzlich <code>~/Applications/sshTermy.app</code> anlegt (öffnet ein eigenes Fenster, kein Terminal nötig):</p>
+brew install --cask sshtermy</pre></div>
+      <p>Das ist die Mac-App <code>sshTermy.app</code> mit Menüleiste, Universal für Apple Silicon und Intel (nur der Befehl: <code>brew install sshtermy</code>). Oder mit einer Zeile, die die App nach <code>~/Applications</code> legt, dazu den Befehl:</p>
       <div class="cmd" data-copy="Kopieren"><pre>curl -fsSL https://raw.githubusercontent.com/db9979/sshtermy/main/install.sh | sh</pre></div>
+      <p>Oder <code>sshtermy_macos_app.zip</code> aus den <a href="https://github.com/db9979/sshtermy/releases/latest">Releases</a> laden und <code>sshTermy.app</code> nach Programme ziehen.</p>
     </div>
     <div class="card">
       <h3>Linux <span class="tag">amd64 · arm64 · armhf · riscv64</span></h3>
@@ -316,7 +318,7 @@ sudo apt update && sudo apt install sshtermy</pre></div>
 <section id="faq">
   <h2>Fragen</h2>
   <details><summary>Windows meldet „Der Computer wurde durch Windows geschützt“</summary><p>Die <code>.exe</code> ist noch nicht codesigniert, deshalb warnt SmartScreen beim ersten Start. „Weitere Informationen“ → „Trotzdem ausführen“. Mit winget installiert, kommt die Warnung meist nicht.</p></details>
-  <details><summary>macOS meldet, die App „kann nicht geöffnet werden“</summary><p>Mit dem Browser geladene Dateien bekommen eine Quarantäne-Markierung. Nimm Homebrew oder den Einzeiler, oder entferne die Markierung: <code>xattr -d com.apple.quarantine sshtermy_darwin_arm64</code>.</p></details>
+  <details><summary>macOS meldet, die App „kann nicht geöffnet werden“</summary><p>sshTermy hat noch keine Apple-Developer-ID, und mit dem Browser geladene Dateien bekommen eine Quarantäne-Markierung. Für die App: Systemeinstellungen › Datenschutz &amp; Sicherheit › „Dennoch öffnen“ (einmal). Der Einzeiler erspart die Frage. Für eine einzelne Befehlsdatei: <code>xattr -d com.apple.quarantine sshtermy_darwin_arm64</code>.</p></details>
   <details><summary>Wo liegen meine Daten?</summary><p>Windows: <code>%APPDATA%\sshtermy</code>, macOS: <code>~/Library/Application Support/sshtermy</code>, Linux: <code>~/.config/sshtermy</code>. Die Umgebungsvariable <code>SSHTERMY_HOME</code> verlegt sie, z. B. auf einen USB-Stick.</p></details>
   <details><summary>Welches Terminal soll ich nehmen?</summary><p>Unter Windows das Windows Terminal, unter macOS Terminal oder iTerm2, unter Linux jedes moderne Terminal. Funktionstasten und Truecolor sollten gehen. Nötig ist gar keins: Doppelklick auf die <code>.exe</code>, die <code>.app</code> oder <code>sshtermy -window</code> öffnet sshTermy im eigenen Fenster, dort kommt jede Taste an.</p></details>
   <details><summary>Geht das auch auf Englisch?</summary><p>Ja: <kbd>F12</kbd> → <kbd>l</kbd> oder Palette → „Sprache“. Beim ersten Start folgt sshTermy der Systemsprache.</p></details>
@@ -387,6 +389,7 @@ sudo apt update && sudo apt install sshtermy</pre></div>
     <tr><td><kbd>⇧</kbd>+<kbd>F10</kbd></td><td>Tab in ein eigenes Terminalfenster</td></tr>
     <tr><td><kbd>Strg</kbd>+<kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd></td><td>Eigenes Fenster: Schrift größer / kleiner / Standard (Mac: <kbd>⌘</kbd>), wird gemerkt</td></tr>
     <tr><td><kbd>F11</kbd></td><td>Eigenes Fenster: Vollbild an / aus</td></tr>
+    <tr><td><kbd>⌘</kbd>+<kbd>N</kbd> / <kbd>W</kbd> / <kbd>,</kbd> / <kbd>Q</kbd></td><td>Mac-App: neuer Tab / Tab schließen / Einstellungen / beenden (<kbd>⌘</kbd>+<kbd>H</kbd> ausblenden, <kbd>⌘</kbd>+<kbd>M</kbd> ins Dock, <kbd>⌃</kbd><kbd>⌘</kbd>+<kbd>F</kbd> Vollbild); die Menüleiste zeigt alle anderen Tasten</td></tr>
     <tr><td><kbd>Strg</kbd>+<kbd>Z</kbd> (Manager)</td><td>Letztes Löschen rückgängig (10 s)</td></tr>
     <tr><td><kbd>Strg</kbd>+<kbd>T</kbd> (Verbindungsformular)</td><td>Verbindung testen: erreichbar, Host-Key, Anmeldung</td></tr>
     <tr><td><kbd>e</kbd> / <kbd>k</kbd> (getrennter Tab)</td><td>Verbindung bearbeiten / geänderten Host-Key vergleichen und übernehmen</td></tr>

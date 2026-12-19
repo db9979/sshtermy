@@ -2,4 +2,4 @@
 
 package main
 
-func fixMacAppIcon() {}
+func fixMacApp() {}

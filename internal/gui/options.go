@@ -4,6 +4,8 @@ import (
 	"image"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/db9979/sshtermy/internal/appmenu"
 )
 
 // Options für Run.
@@ -17,6 +19,9 @@ type Options struct {
 	// StateDir: Ordner für window.json (Vollbild/Größe/Schrift merken,
 	// internal/winstate). Leer = nichts merken.
 	StateDir string
+	// Menu: Menüleiste (nur macOS, internal/appmenu). Ein Klick geht als
+	// appmenu.Msg an das Programm; später ersetzen per SetMenu.
+	Menu []appmenu.Menu
 
 	attach bool // zweites Fenster eines abgetrennten Tabs
 }

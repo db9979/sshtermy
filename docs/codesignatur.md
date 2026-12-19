@@ -36,9 +36,17 @@ App-Store-Connect-API-Schlüssel (Rolle „Developer“) für die Notarisierung.
 Signiert und notarisiert wird mit [rcodesign](https://github.com/indygreg/apple-platform-rs) unter
 Linux (Version und Prüfsumme im Workflow fest), mit gehärteter Laufzeit. Fehlt der API-Schlüssel,
 wird nur signiert. Eine einzelne Programmdatei lässt sich nicht „heften“ (stapling); macOS fragt die
-Notarisierung beim ersten Start online ab.
+Notarisierung beim ersten Start online ab. Die Mac-App (`sshtermy_macos_app.zip`, `sshTermy.app`) wird
+als Ganzes signiert, notarisiert und bekommt das Ticket angeheftet: Sie startet dann per Doppelklick ohne
+Rückfrage, auch über `brew install --cask sshtermy`.
+
+Ohne diese Secrets signiert der Workflow die Mac-App **ad hoc** (rcodesign ohne Zertifikat, kostet
+nichts). Das versiegelt Programm, Info.plist und Icon, ersetzt aber keine Developer ID: Eine im Browser
+geladene App blockt macOS beim ersten Start. Dann einmal Systemeinstellungen › Datenschutz &
+Sicherheit › „Dennoch öffnen“. Über `install.sh` geladen gibt es keine Rückfrage.
 
 ## Kontrolle
 
 - Windows: Rechtsklick auf `sshtermy.exe` → Eigenschaften → Digitale Signaturen.
-- macOS: `codesign -dv --verbose=2 sshtermy_darwin_arm64` und `spctl -a -vv -t install sshtermy_darwin_arm64`.
+- macOS: `codesign -dv --verbose=2 sshtermy_darwin_arm64` und `spctl -a -vv -t install sshtermy_darwin_arm64`,
+  für die App `codesign --verify --deep --strict -v sshTermy.app` und `spctl -a -vv sshTermy.app`.

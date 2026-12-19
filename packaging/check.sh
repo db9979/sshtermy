@@ -8,6 +8,7 @@ mkdir -p "$t/dist"
 for n in windows_arm64.exe windows_386.exe windows_amd64.exe darwin_arm64 darwin_amd64 linux_amd64 linux_arm64 linux_arm linux_riscv64; do
 	printf '#!/bin/sh\necho "sshTermy v1.0.0"\n' >"$t/dist/sshtermy_$n"
 done
+printf 'zip' >"$t/dist/sshtermy_macos_app.zip"
 (cd "$t/dist" && sha256sum sshtermy_* >checksums.txt)
 
 packaging/deb.sh 1.0.0 amd64 "$t/dist/sshtermy_linux_amd64" "$t/apt" >/dev/null
@@ -19,6 +20,10 @@ grep -q "^Filename: ./sshtermy_1.0.0_amd64.deb" "$t/apt/Packages"
 packaging/formula.sh 1.0.0 "$t/dist/checksums.txt" >"$t/sshtermy.rb"
 ruby -c "$t/sshtermy.rb"
 [ "$(grep -c 'sha256 "[0-9a-f]\{64\}"' "$t/sshtermy.rb")" = 4 ]
+
+packaging/cask.sh 1.0.0 "$t/dist/checksums.txt" >"$t/cask.rb"
+ruby -c "$t/cask.rb"
+[ "$(grep -c 'sha256 "[0-9a-f]\{64\}"' "$t/cask.rb")" = 1 ]
 
 d="$(packaging/winget.sh 1.0.0 "$t/dist/checksums.txt" "$t/w")"
 python3 - "$d" <<'PY'

@@ -5,7 +5,7 @@
 #
 # Lädt die neueste Version aus den GitHub Releases, prüft die SHA-256-Summe und
 # legt sie ab:
-#   macOS: ~/Applications/sshTermy.app (Doppelklick öffnet sshTermy im eigenen Fenster)
+#   macOS: ~/Applications/sshTermy.app (Mac-App mit Menüleiste, Apple Silicon + Intel)
 #   beide: Befehl ~/.local/bin/sshtermy
 # Über curl geladene Dateien bekommen keine Quarantäne-Markierung, deshalb
 # blockt Gatekeeper die App nicht. Auto-Update funktioniert danach wie gewohnt.
@@ -34,6 +34,8 @@ if [ "$os" = darwin ] && [ "$arch" = amd64 ] && [ "$(sysctl -n hw.optional.arm64
 	arch=arm64
 fi
 asset="sshtermy_${os}_${arch}"
+# macOS: die fertige App (Universal, Apple Silicon + Intel)
+[ "$os" = darwin ] && asset="sshtermy_macos_app.zip"
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT INT TERM
@@ -50,50 +52,23 @@ else
 	got="$(sha256sum "$tmp/$asset" | awk '{print $1}')"
 fi
 [ "$got" = "$want" ] || die "Prüfsumme stimmt nicht, Download verworfen"
-chmod 755 "$tmp/$asset"
 
 if [ "$os" = darwin ]; then
+	# sshTermy.app: Programm unter Contents/MacOS/sshtermy, startet per
+	# Doppelklick im eigenen Fenster mit Mac-Menüleiste (internal/gui).
 	app="$HOME/Applications/sshTermy.app"
-	c="$app/Contents"
-	mkdir -p "$c/MacOS" "$c/Resources"
-	# Programmdatei unter Resources: Contents/MacOS/sshTermy (Starter) und
-	# sshtermy würden sich auf dem Mac-Dateisystem (ohne Groß/Klein) beißen.
-	bin="$c/Resources/sshtermy"
-	mv -f "$tmp/$asset" "$bin"
-
-	cat >"$c/MacOS/sshTermy" <<'EOF'
-#!/bin/sh
-# Startet sshTermy im eigenen Fenster (internal/gui), kein Terminal nötig.
-# Wer lieber im Terminal arbeitet: sshtermy dort direkt aufrufen.
-BIN="$(cd "$(dirname "$0")/../Resources" && pwd)/sshtermy"
-exec "$BIN" -window
-EOF
-	chmod 755 "$c/MacOS/sshTermy"
-
-	cat >"$c/Info.plist" <<'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-	<key>CFBundleName</key><string>sshTermy</string>
-	<key>CFBundleDisplayName</key><string>sshTermy</string>
-	<key>CFBundleIdentifier</key><string>com.github.db9979.sshtermy</string>
-	<key>CFBundleExecutable</key><string>sshTermy</string>
-	<key>CFBundleIconFile</key><string>sshtermy</string>
-	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>1.0</string>
-	<key>LSMinimumSystemVersion</key><string>11.0</string>
-	<key>NSHighResolutionCapable</key><true/>
-</dict>
-</plist>
-EOF
-	# Das Programm legt sein Icon selbst nach Resources/sshtermy.icns.
-	"$bin" -version >/dev/null 2>&1 || true
+	mkdir -p "$tmp/app" "$HOME/Applications"
+	(cd "$tmp/app" && unzip -q "$tmp/$asset") || die "Entpacken fehlgeschlagen"
+	[ -x "$tmp/app/sshTermy.app/Contents/MacOS/sshtermy" ] || die "App unvollständig"
+	rm -rf "$app"
+	mv "$tmp/app/sshTermy.app" "$app"
+	bin="$app/Contents/MacOS/sshtermy"
 	xattr -dr com.apple.quarantine "$app" 2>/dev/null || true
 	# Finder/Launchpad sollen die neue App gleich sehen.
 	/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app" >/dev/null 2>&1 || true
 	say "App: $app (im Finder unter Programme, oder per Spotlight „sshTermy“)"
 else
+	chmod 755 "$tmp/$asset"
 	bin="$HOME/.local/share/sshtermy/sshtermy"
 	mkdir -p "$(dirname "$bin")"
 	mv -f "$tmp/$asset" "$bin"
