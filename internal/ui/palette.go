@@ -513,6 +513,14 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 		add("net", palItem{icon: ic("lock"), label: i18n.T("Härtungs-Check: letztes Ergebnis"), hint: trunc(a.hard.title, 18),
 			keys: "härtung hardening ergebnis", run: func() tea.Cmd { a.showHarden(); return nil }})
 	}
+	add("net", palItem{icon: ic("lock"), label: i18n.T("TLS-Zertifikat prüfen …"), hint: "host:443",
+		keys: "tls ssl https zertifikat certificate ablauf expiry weboberfläche webui ilo idrac proxmox gültig prüfen", run: func() tea.Cmd { return a.openTLSCheck() }},
+		palItem{icon: ic("lock"), label: i18n.T("TLS-Zertifikate: alle Hosts im Ordner …"), hint: i18n.T("Ablauf"),
+			keys: "tls ssl https zertifikate certificates ablauf expiry läuft ab ordner folder alle", run: func() tea.Cmd { return a.openTLSFolder() }})
+	if len(a.tlsc.hosts) > 0 {
+		add("net", palItem{icon: ic("lock"), label: i18n.T("TLS-Zertifikate: letztes Ergebnis"), hint: trunc(a.tlsc.title, 18),
+			keys: "tls zertifikate ergebnis", run: func() tea.Cmd { a.showTLSFolder(); return nil }})
+	}
 	add("net", palItem{icon: ic("lock"), label: i18n.T("Vertraute Host-Keys (known_hosts)"), hint: i18n.T("ansehen, löschen"),
 		keys: "host key hostkey known_hosts fingerprint vertraut trusted server schlüssel löschen remove neu installiert", run: func() tea.Cmd { return a.openKnownHosts() }})
 	add("net", palItem{icon: ic("sshkey"), label: i18n.T("Schlüssel-Inventar: authorized_keys im Ordner …"), hint: i18n.T("wer hat Zugang?"),

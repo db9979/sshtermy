@@ -130,6 +130,7 @@ type App struct {
 	fwchk         fwState           // Firmware-Hinweise (firmware.go)
 	patch         patchState        // Patch-Runde (patchround.go)
 	hard          hardenState       // Härtungs-Check (harden.go)
+	tlsc          tlsState          // TLS-Prüfer (tlsview.go)
 	kinv          keyinvState       // Schlüssel-Inventar (keyinv.go)
 	trend         trendState        // Verlaufskurven F6 (trend.go)
 	inv           invState          // Inventar & Änderungen (inventory.go)
@@ -742,6 +743,9 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return cmd, true
 	}
 	if cmd, ok := a.hardenMsgs(msg); ok {
+		return cmd, true
+	}
+	if cmd, ok := a.tlsMsgs(msg); ok {
 		return cmd, true
 	}
 	if cmd, ok := a.playerMsgs(msg); ok {

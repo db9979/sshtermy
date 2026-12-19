@@ -46,6 +46,7 @@ type modal struct {
 	fw         bool   // mText: Firmware-Hinweise (firmware.go)
 	patch      bool   // mText: Patch-Runde (patchround.go)
 	harden     bool   // mText: Härtungs-Check (harden.go)
+	tls        bool   // mText: TLS-Prüfer (tlsview.go)
 	keyinv     bool   // mText: Schlüssel-Inventar, ein Schlüssel (keyinv.go)
 	inv        bool   // mText: Inventar & Änderungen (inventory.go)
 	mail       string // mText: m öffnet diese mailto:-Adresse im Mailprogramm
