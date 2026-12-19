@@ -23,7 +23,7 @@
             │ ── ALL ACTIONS ───────────────────────────────────────────────────────── │
             │ [/] Search & logs ›  scrollback, all tabs, log glance, session logs    4 │
             │ [T] Tabs & view ›  new, split, zoom, workspaces                        3 │
-            │ [*] Several hosts & network ›  broadcast, scan, schedules, switches   11 │
+            │ [*] Several hosts & network ›  broadcast, scan, schedules, switches   17 │
             │                                                                          │
             │  ↑↓ select    ⏎ run    Esc close                                         │
             └──────────────────────────────────────────────────────────────────────────┘

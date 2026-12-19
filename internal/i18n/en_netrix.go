@@ -116,7 +116,7 @@ var enNetrix = map[string]string{
 	"wie Ordner %s: %s":        "like folder %s: %s",
 	"wie überall":              "same as everywhere",
 	"zu (abgelehnt)":           "closed (refused)",
-	"⇣ %d neue Zeilen":         "⇣ %d new lines",
+	"↓ %d neue Zeilen":         "↓ %d new lines",
 	"Leiste rechts (Klick)":    "Bar on the right (click)",
 	"beim Zurückblättern: Stelle / Befehl anspringen": "while scrolled back: jump to a spot / command",
 	"getrennt: c": "disconnected: c",

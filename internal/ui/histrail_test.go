@@ -12,7 +12,7 @@ import (
 )
 
 // Netrix-Idee 1: Verlaufsleiste beim Zurückblättern, Befehlsmarken,
-// Klick springt, „⇣ N neue Zeilen“ zählt Ausgabe während des Blätterns.
+// Klick springt, „↓ N neue Zeilen“ zählt Ausgabe während des Blätterns.
 func TestHistoryRail(t *testing.T) {
 	a := dangerApp(t)
 	s, _ := typedSession(domain.Connection{ID: "c1", Alias: "lab"}, "$ ", "")

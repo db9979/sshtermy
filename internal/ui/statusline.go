@@ -211,7 +211,7 @@ func (a *App) termHeader(s *session) string {
 	if s.scroll > 0 {
 		label := fmt.Sprintf(i18n.T("⇡ Verlauf −%d · Esc"), s.scroll)
 		if s.sbNew > 0 {
-			label += " · " + fmt.Sprintf(i18n.T("⇣ %d neue Zeilen"), s.sbNew)
+			label += " · " + fmt.Sprintf(i18n.T("↓ %d neue Zeilen"), s.sbNew)
 		}
 		goal = a.z.Click(st.Badge.Foreground(st.T.Warn).Render(label),
 			func(tea.Mouse, bool) tea.Cmd { s.scroll, s.sel = 0, nil; return nil }) + " " + goal

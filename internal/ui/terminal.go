@@ -689,7 +689,7 @@ func (a *App) paneBody(s *session, focused bool) (string, *tea.Cursor) {
 	case s.scroll > 0 || s.sel != nil || s.search.open:
 		// Rückblick im Verlauf und/oder Markierung
 		if sb := s.term.ScrollbackLen(); s.scroll > 0 && sb > s.sbSeen {
-			s.sbNew += sb - s.sbSeen                 // „⇣ N neue Zeilen“ (histrail.go)
+			s.sbNew += sb - s.sbSeen                 // „↓ N neue Zeilen“ (histrail.go)
 			s.scroll = min(sb, s.scroll+sb-s.sbSeen) // neue Ausgabe verschiebt die Ansicht nicht
 		}
 		s.scroll = min(s.scroll, s.term.ScrollbackLen())
