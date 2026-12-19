@@ -89,6 +89,7 @@ var palHelpText = map[string]string{
 	"Sprache / Language":                                      "Sprache der Oberfläche. Wirkt sofort, auch auf Hilfe und Kurzreferenz.",
 	"Maus: klicken, markieren, scrollen":                      "Aus: Das Terminal bekommt die Maus, markieren geht dann wie im normalen Terminal.",
 	"Auto-Reconnect: nach Abbruch neu verbinden":              "Bricht eine Verbindung ab, verbindet sshTermy von selbst neu und zeigt den Versuch im Tab.",
+	"Tab bei exit schließen":                                  "Endet die Sitzung mit exit oder logout, geht der Tab gleich zu. Bricht die Leitung ab, bleibt er offen.",
 	"Online-Punkt: Erreichbarkeit der Hosts prüfen":           "Grüner Punkt im Manager, wenn ein Host antwortet. Nur sichtbare oder alle Hosts.",
 	"Meldung, wenn lange Befehle fertig sind":                 "Meldet Befehle, die länger als 10 s liefen, in sshTermy oder zusätzlich auf dem Desktop.",
 	"Tastenzeile: Tasten erklären":                            "Zeigt in der Fußzeile zu jeder Taste ein Wort mehr.",
