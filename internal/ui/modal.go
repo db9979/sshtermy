@@ -68,6 +68,7 @@ type modal struct {
 	quickSID   int                  // nur Schnellbefehle: Sitzung
 	armed      int                  // nur Schnellbefehle: roter Befehl nach dem ersten ⏎
 	lines      []string             // Changelog/Text: fertig gestaltete Zeilen
+	relines    func() []string      // Text: Zeilen bei jedem Zeichnen neu (klickbare Karte, topo.go)
 	styled     bool                 // Text: Zeilen tragen schon Farben (ANSI)
 
 	paste    *pasteCheck // nur Einfügeschutz
@@ -334,6 +335,9 @@ func (m *modal) view(s Styles, w, h int) string {
 		return m.tourView(s, w)
 	}
 	if m.kind == mText {
+		if m.relines != nil {
+			m.lines = m.relines()
+		}
 		return m.textView(s, w, h)
 	}
 	d := dialog{title: m.title, keys: m.hints, width: dialogInner(w)}

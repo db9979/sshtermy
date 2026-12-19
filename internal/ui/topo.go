@@ -12,10 +12,13 @@ import (
 	"sort"
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/netmap"
+	"github.com/db9979/sshtermy/internal/ui/clickzone"
 )
 
 const (
@@ -25,6 +28,8 @@ const (
 )
 
 type topoNode struct {
+	dot      string      // Online-Punkt (reachDot), "" = keiner
+	dotFg    color.Color // Farbe des Punkts
 	name     string
 	host     string
 	leaves   []string // fremde Nachbarn, schon mit Port
@@ -41,6 +46,7 @@ type topoCell struct {
 	r    rune
 	fg   color.Color
 	bold bool
+	link string // Kasten eines Switches aus sshTermy (Alias), klickbar
 }
 
 type topoCanvas struct {
@@ -62,19 +68,44 @@ func newTopoCanvas(w, h int) *topoCanvas {
 func (c *topoCanvas) put(x, y int, s string, fg color.Color, bold bool) {
 	for _, r := range s {
 		if x >= 0 && x < c.w && y >= 0 && y < c.h {
-			c.cells[y][x] = topoCell{r, fg, bold}
+			c.cells[y][x] = topoCell{r: r, fg: fg, bold: bold}
 		}
 		x++
 	}
 }
 
-func (c *topoCanvas) lines() []string {
+// mark: Rechteck gehört zum Kasten link (Klick öffnet das Menü dazu).
+func (c *topoCanvas) mark(x, y, w, h int, link string) {
+	for yy := y; yy < y+h && yy < c.h; yy++ {
+		for xx := x; xx < x+w && xx < c.w; xx++ {
+			if xx >= 0 && yy >= 0 {
+				c.cells[yy][xx].link = link
+			}
+		}
+	}
+}
+
+// lines: Bild als Zeilen; wrap (falls gesetzt) macht Kästen klickbar.
+func (c *topoCanvas) lines(wrap ...func(link, s string) string) []string {
 	out := make([]string, 0, c.h)
 	for _, row := range c.cells {
 		var b strings.Builder
 		var run []rune
 		var fg color.Color
 		bold := false
+		link := ""
+		var zone strings.Builder // Teil der Zeile im selben Kasten
+		flushZone := func() {
+			if zone.Len() == 0 {
+				return
+			}
+			if link != "" && len(wrap) > 0 && wrap[0] != nil {
+				b.WriteString(wrap[0](link, zone.String()))
+			} else {
+				b.WriteString(zone.String())
+			}
+			zone.Reset()
+		}
 		flush := func() {
 			if len(run) == 0 {
 				return
@@ -83,7 +114,7 @@ func (c *topoCanvas) lines() []string {
 			if fg != nil {
 				st = st.Foreground(fg)
 			}
-			b.WriteString(st.Render(string(run)))
+			zone.WriteString(st.Render(string(run)))
 			run = run[:0]
 		}
 		end := len(row)
@@ -91,6 +122,11 @@ func (c *topoCanvas) lines() []string {
 			end--
 		}
 		for _, cell := range row[:end] {
+			if cell.link != link {
+				flush()
+				flushZone()
+				link = cell.link
+			}
 			if cell.fg != fg || cell.bold != bold {
 				flush()
 				fg, bold = cell.fg, cell.bold
@@ -98,6 +134,7 @@ func (c *topoCanvas) lines() []string {
 			run = append(run, cell.r)
 		}
 		flush()
+		flushZone()
 		out = append(out, b.String())
 	}
 	return out
@@ -189,7 +226,7 @@ func portPair(a, b string) string {
 
 // measure: Kastengrößen und Breite der Teilbäume.
 func (n *topoNode) measure() {
-	inner := max(runeLen(n.name), runeLen(n.host))
+	inner := max(runeLen(n.name)+2, runeLen(n.host)) // „● name“
 	for _, l := range n.leaves {
 		inner = max(inner, runeLen(l)+2)
 	}
@@ -244,6 +281,35 @@ func (n *topoNode) depth() int {
 // topoLines: Bild der Topologie; nil, wenn es nicht in w Spalten passt.
 func (a *App) topoLines(devs []netmap.Device, links []netmap.Link, w int) []string {
 	roots, extra := topoForest(devs, links)
+	byAlias := a.topoConns()
+	var dots func(n *topoNode)
+	dots = func(n *topoNode) {
+		if c, ok := byAlias[n.name]; ok {
+			n.dot, n.dotFg = a.reachDot(c)
+		}
+		for _, k := range n.kids {
+			dots(k)
+		}
+	}
+	for _, r := range roots {
+		dots(r)
+	}
+	wrap := func(link, s string) string {
+		c, ok := byAlias[link]
+		if !ok {
+			return s
+		}
+		return a.z.Mark(s, clickzone.Action{Block: true,
+			Click: func(m tea.Mouse, double bool) tea.Cmd {
+				if double {
+					a.modal = nil
+					return a.connect(c)
+				}
+				a.modal = a.topoMenu(c, m.X, m.Y)
+				return nil
+			},
+			Menu: func(m tea.Mouse) tea.Cmd { a.modal = a.topoMenu(c, m.X, m.Y); return nil }})
+	}
 	t := a.s.T
 	line := mixColor(t.Border, t.Accent, 0.45)
 	var out []string
@@ -258,7 +324,7 @@ func (a *App) topoLines(devs []netmap.Device, links []netmap.Link, w int) []stri
 		if len(out) > 0 {
 			out = append(out, "")
 		}
-		for _, l := range c.lines() {
+		for _, l := range c.lines(wrap) {
 			if lipgloss.Width(l) > w {
 				return nil
 			}
@@ -287,8 +353,16 @@ func (a *App) drawTopo(c *topoCanvas, n *topoNode, root bool, line color.Color) 
 		c.put(n.x, y, "│"+strings.Repeat(" ", inner)+"│", frame, false)
 	}
 	c.put(n.x, n.y+n.h-1, string(bc[0])+strings.Repeat("─", inner)+string(bc[1]), frame, false)
+	if n.dot != "" {
+		c.mark(n.x, n.y, n.w, n.h, n.name)
+	}
 	y := n.y + 1
-	c.put(n.x+2, y, trunc(n.name, inner-2), t.Text, true)
+	if n.dot != "" {
+		c.put(n.x+2, y, n.dot, n.dotFg, false)
+		c.put(n.x+4, y, trunc(n.name, inner-4), t.Text, true)
+	} else {
+		c.put(n.x+2, y, trunc(n.name, inner-2), t.Text, true)
+	}
 	y++
 	if n.host != "" {
 		c.put(n.x+2, y, trunc(n.host, inner-2), t.Muted, false)
@@ -362,4 +436,28 @@ func boolInt(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+// topoConns: Verbindungen nach Alias (Kästen der Karte).
+func (a *App) topoConns() map[string]domain.Connection {
+	m := map[string]domain.Connection{}
+	for _, c := range a.st.Connections() {
+		if _, ok := m[c.Alias]; !ok {
+			m[c.Alias] = c
+		}
+	}
+	return m
+}
+
+// topoMenu: Klick auf einen Kasten der Karte (Doppelklick verbindet sofort).
+func (a *App) topoMenu(c domain.Connection, x, y int) *modal {
+	back := a.modal // Karte bleibt nach dem Menü erhalten (Esc)
+	items := []menuItem{
+		{label: i18n.T("Verbinden"), hint: i18n.T("Doppelklick"), run: func() tea.Cmd { return a.connect(c) }},
+		{label: i18n.T("Verbindung bearbeiten …"), run: func() tea.Cmd { return a.openConnForm(c) }},
+	}
+	if back != nil {
+		items = append(items, menuItem{label: i18n.T("Zurück zur Karte"), sep: true, run: func() tea.Cmd { a.modal = back; return nil }})
+	}
+	return &modal{kind: mMenu, title: trunc(c.Alias, 30), items: items, at: [2]int{x, y}, anchored: true}
 }

@@ -286,6 +286,9 @@ func (a *App) showTopology(d netCache) {
 			lines = append(lines, netmap.TreeLines(d.devs, links)...)
 		}
 		lines = append(lines, "", i18n.T("· = Nachbar, der nicht in sshTermy steht (AP, Telefon, fremder Switch)"))
+		if styled {
+			lines = append(lines, i18n.T("Klick auf einen Switch: Menü · Doppelklick verbindet"))
+		}
 		if p, err := writeTopology(d.scope, d.devs, links); err == nil {
 			lines = append(lines, i18n.T("Diagramm (Mermaid): ")+p)
 		} else {
@@ -299,6 +302,16 @@ func (a *App) showTopology(d netCache) {
 	}
 	a.modal = textModal(title, lines)
 	a.modal.styled = styled
+	if styled {
+		// Bild bei jedem Zeichnen neu: Klickzonen und Online-Punkte sind frisch
+		w := len(lines)
+		a.modal.relines = func() []string {
+			if pic := a.topoLines(d.devs, links, dialog{maxW: 200}.innerMax(a.w)); pic != nil && len(pic) <= w {
+				return append(pic, lines[len(pic):]...)
+			}
+			return lines
+		}
+	}
 }
 
 func (a *App) netFooter(d netCache) []string {
