@@ -15,7 +15,7 @@ func grid(lines ...string) ([]uv.Cell, int, int) {
 	w := len([]rune(lines[0]))
 	cells := make([]uv.Cell, 0, w*len(lines))
 	for _, l := range lines {
-		for _, r := range []rune(l) {
+		for _, r := range l {
 			cells = append(cells, uv.Cell{Content: string(r), Width: 1})
 		}
 	}

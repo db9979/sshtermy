@@ -147,23 +147,27 @@ func (w *window) drawChart(dst *ebiten.Image, c chartShape, cells []uv.Cell, cw 
 	line := &vector.Path{}
 	smoothPath(line, pts, top, bottom)
 
-	// Fläche: Linie, dann runter zur Grundlinie und zurück
-	area := &vector.Path{}
-	smoothPath(area, pts, top, bottom)
-	area.LineTo(float32(pts[len(pts)-1][0]), float32(bottom))
-	area.LineTo(float32(pts[0][0]), float32(bottom))
-	area.Close()
-	vs, is := area.AppendVerticesAndIndicesForFilling(nil, nil)
-	for i := range vs {
-		k := (float64(vs[i].DstY) - top) / math.Max(1, bottom-top) // 0 oben … 1 unten
-		a := float32(0.55 * (1 - k*0.85))
-		vs[i].SrcX, vs[i].SrcY = 0.5, 0.5
-		vs[i].ColorR = float32(col.R) / 255 * a
-		vs[i].ColorG = float32(col.G) / 255 * a
-		vs[i].ColorB = float32(col.B) / 255 * a
-		vs[i].ColorA = a
+	// Fläche: Kurve abtasten, je Abschnitt ein Viereck bis zur Grundlinie,
+	// oben kräftiger, unten fast durchsichtig (Farbe je Ecke).
+	curve := sampleSmooth(pts, top, bottom, 6)
+	shade := func(yy float64) (r, g, b, a float32) {
+		k := (yy - top) / math.Max(1, bottom-top) // 0 oben … 1 unten
+		a = float32(0.55 * (1 - math.Max(0, math.Min(1, k))*0.85))
+		return float32(col.R) / 255 * a, float32(col.G) / 255 * a, float32(col.B) / 255 * a, a
 	}
-	dst.DrawTriangles(vs, is, w.white, &ebiten.DrawTrianglesOptions{FillRule: ebiten.FillRuleNonZero, AntiAlias: true})
+	vs := make([]ebiten.Vertex, 0, 2*len(curve))
+	is := make([]uint16, 0, 6*len(curve))
+	for i, pt := range curve {
+		for _, yy := range []float64{pt[1], bottom} {
+			r, g, b, a := shade(yy)
+			vs = append(vs, ebiten.Vertex{DstX: float32(pt[0]), DstY: float32(yy), SrcX: 0.5, SrcY: 0.5, ColorR: r, ColorG: g, ColorB: b, ColorA: a})
+		}
+		if i > 0 {
+			n := uint16(2 * i)
+			is = append(is, n-2, n-1, n, n-1, n+1, n)
+		}
+	}
+	dst.DrawTriangles(vs, is, w.white, &ebiten.DrawTrianglesOptions{})
 
 	sop := &vector.StrokeOptions{Width: float32(math.Max(1.5, 1.6*w.scale)), LineJoin: vector.LineJoinRound, LineCap: vector.LineCapRound}
 	dop := &vector.DrawPathOptions{AntiAlias: true}
@@ -201,6 +205,30 @@ func smoothPath(p *vector.Path, pts [][2]float64, top, bottom float64) {
 		c2x, c2y := p2[0]-(p3[0]-p1[0])/6, p2[1]-(p3[1]-p1[1])/6
 		p.CubicTo(float32(c1x), clampY(c1y), float32(c2x), clampY(c2y), float32(p2[0]), float32(p2[1]))
 	}
+}
+
+// sampleSmooth tastet dieselbe Catmull-Rom-Kurve wie smoothPath ab
+// (per Abschnitt n Punkte), für Flächen mit Farbverlauf.
+func sampleSmooth(pts [][2]float64, top, bottom float64, n int) [][2]float64 {
+	clampY := func(v float64) float64 { return math.Max(top, math.Min(bottom, v)) }
+	out := [][2]float64{pts[0]}
+	for i := 0; i+1 < len(pts); i++ {
+		p0 := pts[max(0, i-1)]
+		p1, p2 := pts[i], pts[i+1]
+		p3 := pts[min(len(pts)-1, i+2)]
+		c1 := [2]float64{p1[0] + (p2[0]-p0[0])/6, clampY(p1[1] + (p2[1]-p0[1])/6)}
+		c2 := [2]float64{p2[0] - (p3[0]-p1[0])/6, clampY(p2[1] - (p3[1]-p1[1])/6)}
+		for j := 1; j <= n; j++ {
+			t := float64(j) / float64(n)
+			u := 1 - t
+			a, b, c, d := u*u*u, 3*u*u*t, 3*u*t*t, t*t*t
+			out = append(out, [2]float64{
+				a*p1[0] + b*c1[0] + c*c2[0] + d*p2[0],
+				a*p1[1] + b*c1[1] + c*c2[1] + d*p2[1],
+			})
+		}
+	}
+	return out
 }
 
 func roundRectPath(x, y, w, h, r float64) *vector.Path {
