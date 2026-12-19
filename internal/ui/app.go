@@ -130,6 +130,7 @@ type App struct {
 	fwchk         fwState           // Firmware-Hinweise (firmware.go)
 	patch         patchState        // Patch-Runde (patchround.go)
 	hard          hardenState       // Härtungs-Check (harden.go)
+	tlsc          tlsState          // TLS-Prüfer (tlsview.go)
 	kinv          keyinvState       // Schlüssel-Inventar (keyinv.go)
 	trend         trendState        // Verlaufskurven F6 (trend.go)
 	inv           invState          // Inventar & Änderungen (inventory.go)
@@ -250,6 +251,7 @@ type App struct {
 	themePick themePicker   // Farbschema wählen
 	keys      keymap        // aktuelle Tastenbelegung
 	lookSig   string        // Theme+Tasten, zuletzt übernommen
+	tabTheme  string        // eigenes Farbschema des vorderen Tabs, gerade aktiv (conntheme.go)
 
 	z     clickzone.Map // klickbare Bereiche des letzten Bildes
 	click clickState    // für Doppel-/Dreifachklick
@@ -744,6 +746,12 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := a.hardenMsgs(msg); ok {
 		return cmd, true
 	}
+	if cmd, ok := a.tlsMsgs(msg); ok {
+		return cmd, true
+	}
+	if cmd, ok := a.portCheckMsgs(msg); ok {
+		return cmd, true
+	}
 	if cmd, ok := a.playerMsgs(msg); ok {
 		return cmd, true
 	}
@@ -1017,6 +1025,7 @@ func (a *App) onTick() tea.Cmd {
 
 func (a *App) viewFrame() tea.View {
 	a.z.Reset()
+	a.syncTabTheme() // Farbschema je Verbindung/Ordner (conntheme.go)
 	var body string
 	var cur *tea.Cursor
 	switch a.scr {

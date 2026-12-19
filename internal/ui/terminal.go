@@ -689,6 +689,7 @@ func (a *App) paneBody(s *session, focused bool) (string, *tea.Cursor) {
 	case s.scroll > 0 || s.sel != nil || s.search.open:
 		// Rückblick im Verlauf und/oder Markierung
 		if sb := s.term.ScrollbackLen(); s.scroll > 0 && sb > s.sbSeen {
+			s.sbNew += sb - s.sbSeen                 // „↓ N neue Zeilen“ (histrail.go)
 			s.scroll = min(sb, s.scroll+sb-s.sbSeen) // neue Ausgabe verschiebt die Ansicht nicht
 		}
 		s.scroll = min(s.scroll, s.term.ScrollbackLen())
@@ -696,6 +697,9 @@ func (a *App) paneBody(s *session, focused bool) (string, *tea.Cursor) {
 			body = s.term.RenderMarked(s.scroll, s.sel, a.searchMarks(s), a.markStyle(), a.termHL())
 		} else {
 			body = s.term.RenderHL(s.scroll, s.sel, a.termHL())
+		}
+		if s.scroll > 0 {
+			body = a.historyRail(s, body) // Verlaufsleiste am rechten Rand (histrail.go)
 		}
 		if x, y, vis := s.term.Cursor(); vis && focused && !s.panelFocus && s.scroll == 0 && !s.search.open {
 			cur = tea.NewCursor(tr.x+x, tr.y+y)
@@ -715,6 +719,9 @@ func (a *App) paneBody(s *session, focused bool) (string, *tea.Cursor) {
 	}
 	if s.term != nil {
 		s.sbSeen = s.term.ScrollbackLen()
+	}
+	if s.scroll == 0 {
+		s.sbNew = 0
 	}
 	if s.fixedCols > 0 {
 		body = cropView(body, cols, rows)

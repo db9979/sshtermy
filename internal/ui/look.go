@@ -54,6 +54,7 @@ func (a *App) applyLook() {
 	activeTheme = t
 	themeGen++
 	a.setStyles(t)
+	a.tabTheme = "" // eigenes Farbschema des Tabs kommt beim nächsten Bild wieder (conntheme.go)
 	a.keys = newKeymap(set.KeysNow())
 	activeKeys = a.keys
 	// Felder, die schon existieren, bekommen die neuen Farben.

@@ -27,6 +27,8 @@ type Folder struct {
 	// AIRules: Hausregeln für die KI, gelten für alle Verbindungen in diesem
 	// Ordner und seinen Unterordnern (zusätzlich zu LLMConfig.Rules).
 	AIRules string `json:"ai_rules,omitempty"`
+	// Theme: Farbschema für alle Verbindungen darin (leer = wie oben/global).
+	Theme string `json:"theme,omitempty"`
 	// Tasks: Aufgaben für alle Verbindungen in diesem Ordner (tasks.go).
 	Tasks     []Task    `json:"tasks,omitempty"`
 	CreatedAt time.Time `json:"created_at"`

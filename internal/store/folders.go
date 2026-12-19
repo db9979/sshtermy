@@ -405,3 +405,45 @@ func (s *Store) SetFolderTasks(path string, ts []domain.Task) error {
 	s.mu.Unlock()
 	return s.save()
 }
+
+// SetFolderTheme setzt das Farbschema eines Ordners ("" = keins).
+func (s *Store) SetFolderTheme(path, theme string) error {
+	s.Fresh()
+	path = domain.NormPath(path)
+	if path == "" {
+		return errors.New(i18n.T("kein Ordner gewählt"))
+	}
+	if err := s.lockData(); err != nil {
+		return err
+	}
+	now := time.Now().UTC()
+	if theme == "" && s.folderIdx(path) < 0 {
+		s.mu.Unlock()
+		return nil
+	}
+	i := s.ensureFolder(path, now)
+	if s.data.Folders[i].Theme == theme {
+		s.mu.Unlock()
+		return nil
+	}
+	s.data.Folders[i].Theme, s.data.Folders[i].UpdatedAt = theme, now
+	s.mu.Unlock()
+	return s.save()
+}
+
+// FolderTheme: Farbschema für eine Verbindung im Ordner group (der nächste
+// Ordner nach oben, der eins hat; "" = keins).
+func (s *Store) FolderTheme(group string) (theme, from string) {
+	group = domain.NormPath(group)
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.data == nil {
+		return "", ""
+	}
+	for p := group; p != ""; p = domain.PathParent(p) {
+		if i := s.folderIdx(p); i >= 0 && s.data.Folders[i].Theme != "" {
+			return s.data.Folders[i].Theme, p
+		}
+	}
+	return "", ""
+}

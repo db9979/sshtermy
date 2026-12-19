@@ -16,16 +16,16 @@
 ┃│   ⇧F1…F8      Schnellbefehl ausführen                      d           Diff zur Vorversion                         │┃
 ┃│   ⇧F10        Tab in eigenes Fenster (Sitzung bleibt       v           Sicherung ansehen                           │┃
 ┃│               offen)                                       g           Grenzwerte für Warnungen                    │┃
-┃│   Tab / →     Ghost-Text übernehmen (zuerst aus dem        t           Graphen: 5 min / 1 h                        │┃
-┃│               Verlauf)                                     z           Graphen groß                                │┃
-┃│   Alt+1…4     Folgebefehl einfügen                         x           Abfrage abbrechen                           │┃
-┃│   Alt+0       Fehler: Warum? & Fix                                                                                 │┃
-┃│   Alt+K       KI-Begleiter: Aus/Leise/Gesprächig/Coach    ▣ Container F6 c                                         │┃
-┃│   Alt+J       Begleiter-Leiste                             ⏎           Shell · auf Projekt: Logs                   │┃
-┃│   Alt+V       Vorgang über mehrere Fenster (KI sieht       l / L       Logs hier (alle markierten) / im Terminal   │┃
-┃│               alle)                                        ␣           markieren                                   │┃
-┃│   Strg+T      Aufteilung wählen (1…7)                      d           Details (Geheimnisse verdeckt)              │┃
-┃│   Strg+Pfeil  Bereich wechseln (geteilt)                   s/r/t/v     sortieren / umdrehen / Summen / Gruppen     │┃
+┃│   Tab / →     Ghost-Text übernehmen (zuerst aus dem        n           Netz-Helfer: TLS, Ports, Subnetz, Cron      │┃
+┃│               Verlauf)                                     t           Graphen: 5 min / 1 h                        │┃
+┃│   Alt+1…4     Folgebefehl einfügen                         z           Graphen groß                                │┃
+┃│   Alt+0       Fehler: Warum? & Fix                         x           Abfrage abbrechen                           │┃
+┃│   Alt+K       KI-Begleiter: Aus/Leise/Gesprächig/Coach                                                             │┃
+┃│   Alt+J       Begleiter-Leiste                            ▣ Container F6 c                                         │┃
+┃│   Alt+V       Vorgang über mehrere Fenster (KI sieht       ⏎           Shell · auf Projekt: Logs                   │┃
+┃│               alle)                                        l / L       Logs hier (alle markierten) / im Terminal   │┃
+┃│   Strg+T      Aufteilung wählen (1…7)                      ␣           markieren                                   │┃
+┃│   Strg+Pfeil  Bereich wechseln (geteilt)                   d           Details (Geheimnisse verdeckt)              │┃
 ┃│                                                                                                                    │┃
 ┃│   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. Alt+N. KI-Vorschläge werden nur eingefügt, nie ausgeführt.      │┃
 ┃│  Esc führt aus jedem Panel zurück ins Terminal.                                                                    │┃

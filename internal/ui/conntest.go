@@ -111,7 +111,9 @@ func (a *App) connTestResult(m connTestMsg) {
 		if p.hint != "" {
 			lines = append(lines, p.hint)
 		}
-		lines = append(lines, "", m.err.Error())
+		if !p.short {
+			lines = append(lines, "", m.err.Error())
+		}
 	} else if !m.tcp {
 		lines = append(lines, "", i18n.T("Alles bereit: Strg+S speichert."))
 	}

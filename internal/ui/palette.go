@@ -471,6 +471,14 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 	}
 	add("conns", a.palIOItems(inMgr)...)
 	if inMgr {
+		if r, ok := a.mgrCur(); ok && r.isFolder() {
+			path := r.node.Path
+			add("conns", palItem{icon: ic("theme"), label: i18n.T("Farbschema für diesen Ordner …"), hint: trunc(path, 18),
+				keys: "farbschema theme farbe color ordner folder produktiv prod aussehen", run: func() tea.Cmd { return a.openFolderTheme(path) }})
+		} else if c, ok := a.selectedConn(); ok {
+			add("conns", palItem{icon: ic("theme"), label: i18n.T("Farbschema für diese Verbindung …"), hint: a.connThemeHint(c),
+				keys: "farbschema theme farbe color verbindung produktiv prod rot aussehen eigene", run: func() tea.Cmd { return a.openConnTheme(c) }})
+		}
 		if c, ok := a.selectedConn(); ok && !c.Protocol.NoHost() && c.JumpHostID == "" && !a.connected(c.ID) {
 			add("conns", palItem{icon: ic("connect"), label: i18n.F("%s aufwecken (Wake-on-LAN)", c.Alias), hint: orDefault(c.MAC, i18n.T("MAC fehlt")), run: func() tea.Cmd { return a.wake(c) }})
 		}
@@ -513,6 +521,22 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 		add("net", palItem{icon: ic("lock"), label: i18n.T("Härtungs-Check: letztes Ergebnis"), hint: trunc(a.hard.title, 18),
 			keys: "härtung hardening ergebnis", run: func() tea.Cmd { a.showHarden(); return nil }})
 	}
+	add("net", palItem{icon: ic("scan"), label: i18n.T("Port-Check …"), hint: i18n.T("offen/zu"),
+		keys: "port check ports offen open zu closed firewall erreichbar tcp scan nmap telnet test", run: func() tea.Cmd { return a.openPortCheck() }},
+		palItem{icon: ic("scan"), label: i18n.T("Subnetzrechner …"), hint: "CIDR",
+			keys: "subnetz subnet rechner calculator cidr maske netmask broadcast prefix ip bereich range ipv4 ipv6", run: func() tea.Cmd { return a.openSubnetCalc() }},
+		palItem{icon: ic("runbook"), label: i18n.T("Cron-Vorschau …"), hint: i18n.T("nächste Läufe"),
+			keys: "cron crontab zeitplan schedule vorschau preview wann läuft next run", run: func() tea.Cmd { return a.openCronPreview() }})
+	add("net", palItem{icon: ic("lock"), label: i18n.T("TLS-Zertifikat prüfen …"), hint: "host:443",
+		keys: "tls ssl https zertifikat certificate ablauf expiry weboberfläche webui ilo idrac proxmox gültig prüfen", run: func() tea.Cmd { return a.openTLSCheck() }},
+		palItem{icon: ic("lock"), label: i18n.T("TLS-Zertifikate: alle Hosts im Ordner …"), hint: i18n.T("Ablauf"),
+			keys: "tls ssl https zertifikate certificates ablauf expiry läuft ab ordner folder alle", run: func() tea.Cmd { return a.openTLSFolder() }})
+	if len(a.tlsc.hosts) > 0 {
+		add("net", palItem{icon: ic("lock"), label: i18n.T("TLS-Zertifikate: letztes Ergebnis"), hint: trunc(a.tlsc.title, 18),
+			keys: "tls zertifikate ergebnis", run: func() tea.Cmd { a.showTLSFolder(); return nil }})
+	}
+	add("net", palItem{icon: ic("lock"), label: i18n.T("Vertraute Host-Keys (known_hosts)"), hint: i18n.T("ansehen, löschen"),
+		keys: "host key hostkey known_hosts fingerprint vertraut trusted server schlüssel löschen remove neu installiert", run: func() tea.Cmd { return a.openKnownHosts() }})
 	add("net", palItem{icon: ic("sshkey"), label: i18n.T("Schlüssel-Inventar: authorized_keys im Ordner …"), hint: i18n.T("wer hat Zugang?"),
 		keys: "schlüssel keys authorized_keys inventar zugang access kollege ausgeschieden entfernen ordner folder", run: func() tea.Cmd { return a.openKeyinvFolder() }})
 	if len(a.kinv.keys) > 0 {
@@ -579,6 +603,10 @@ func (a *App) palActsFind(add palAdd, s *session, inTerm, inMgr bool) {
 // palActsTerminal: weitere Aktionen der Sitzung, Ansicht und Tabs.
 func (a *App) palActsTerminal(add palAdd, s *session, inTerm bool) {
 	if inTerm {
+		if _, ok := a.st.Connection(s.conn.ID); ok {
+			add("session", palItem{icon: ic("theme"), label: i18n.T("Farbschema für diese Verbindung …"), hint: a.connThemeHint(s.conn),
+				keys: "farbschema theme farbe color verbindung produktiv prod rot aussehen eigene", run: func() tea.Cmd { return a.openConnTheme(s.conn) }})
+		}
 		if s.isSerial() && s.state == stConnected {
 			add("session", palItem{icon: ic("break"), label: i18n.T("Break senden (serielle Konsole)"), hint: i18n.T("Konsole"), run: func() tea.Cmd { return a.sendBreak(s) }})
 		}

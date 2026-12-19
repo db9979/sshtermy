@@ -168,6 +168,7 @@ type session struct {
 	// Maus im Terminal
 	scroll    int          // Zeilen zurück im Verlauf (0 = live)
 	sbSeen    int          // Scrollback-Länge beim letzten Bild
+	sbNew     int          // neue Zeilen, seit zurückgeblättert wurde (histrail.go)
 	sel       *termemu.Sel // Markierung
 	selecting bool         // linke Taste gedrückt, Markierung wächst
 	copy      *copyMode    // Markieren per Tastatur (copymode.go)

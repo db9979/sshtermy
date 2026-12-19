@@ -151,6 +151,10 @@ type Connection struct {
 	// labor → blau), "none" = keine Farbe.
 	Color string `json:"color,omitempty"`
 
+	// Theme: eigenes Farbschema für diese Verbindung (Name aus den Themes),
+	// leer = wie der Ordner bzw. wie überall. Gilt, solange ihr Tab vorn ist.
+	Theme string `json:"theme,omitempty"`
+
 	// QuickCmds: Schnellbefehle (⇧F1 …). Leer = Vorbelegung je Gerätetyp.
 	QuickCmds []string `json:"quick_cmds,omitempty"`
 	// QuickTeamChanged: Schnellbefehle kamen geändert aus dem Team; der erste
