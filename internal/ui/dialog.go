@@ -267,6 +267,12 @@ func (a *App) trackFade() tea.Cmd {
 	}
 	prev := a.fx.id
 	a.fx.id = id
+	a.popSeq++
+	if winMotion() {
+		// das eigene Fenster gleitet und blendet selbst (gui/motion.go)
+		a.fx.start, a.fx.ghost = time.Time{}, ""
+		return nil
+	}
 	if !animEnabled() || a.intro != nil {
 		a.fx.start = time.Time{}
 		return nil

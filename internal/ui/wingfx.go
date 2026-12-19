@@ -31,6 +31,10 @@ func (a *App) toggleWinGfx() tea.Cmd {
 	return nil
 }
 
+// winMotion: Das eigene Fenster bewegt Popups selbst (pixelweise), die
+// Überblendung Zelle für Zelle entfällt dann.
+func winMotion() bool { return gfx.On() && motionLevel() > 0 }
+
 // stampOver: wie stamp, und das Fenster erfährt, dass hier etwas über der
 // Server-Ausgabe liegt (dort darf es Rahmen rund malen).
 func (a *App) stampOver(base, box string, x, y int) string {
@@ -72,7 +76,12 @@ func (a *App) publishGfx() {
 			}
 		}
 	}
-	gfx.SetLayout(gfx.Layout{Raw: raw, Over: append([]gfx.Rect(nil), a.gfxOver...)})
+	gfx.SetMotion(motionLevel())
+	l := gfx.Layout{Raw: raw, Over: append([]gfx.Rect(nil), a.gfxOver...)}
+	if a.gfxPop.W > 0 {
+		l.Pop, l.PopID = a.gfxPop, a.popSeq
+	}
+	gfx.SetLayout(l)
 }
 
 func (a *App) winProseOn() bool { return a.st == nil || !a.st.Settings().NoWindowProse }

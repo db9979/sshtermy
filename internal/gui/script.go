@@ -7,13 +7,15 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
+	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
 // script steuert das Fenster für Bildschirmfotos (Webseite, Doku, Tests):
 // SSHTERMY_GUI_SCRIPT="wait:120;key:ctrl+space;wait:30;shot:/tmp/a.png;quit"
-// wait zählt Ticks (60 je Sekunde).
+// wait zählt Ticks (60 je Sekunde), wheel:up|down dreht das Mausrad.
 type script struct {
 	steps []string
 	wait  int
@@ -46,6 +48,13 @@ func (s *script) step(w *window) {
 			}
 		case "text":
 			w.sendOrdered([]byte(arg))
+		case "wheel": // wheel:up oder wheel:down, Mitte des Fensters
+			b := uv.MouseWheelDown
+			if arg == "up" {
+				b = uv.MouseWheelUp
+			}
+			w.wheelAt = time.Now()
+			w.term.SendMouse(uv.MouseWheelEvent{X: w.cols / 2, Y: w.rows / 2, Button: b})
 		case "shot":
 			s.shot = arg
 			w.forceDraw = true

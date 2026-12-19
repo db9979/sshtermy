@@ -53,3 +53,39 @@ func TestWinGfxHints(t *testing.T) {
 		t.Fatal("Schalter wirkt nicht")
 	}
 }
+
+// Im eigenen Fenster bewegt das Fenster die Popups: die Oberfläche meldet
+// das Popup mit neuer Nummer und blendet nicht selbst Zelle für Zelle.
+func TestWinMotionPop(t *testing.T) {
+	g := newGold(t, i18n.DE, 140, 40, true)
+	t.Setenv("SSHTERMY_NO_ANIM", "") // newGold schaltet Bewegung ab
+	gfx.Enable()
+	gfx.SetOff(false)
+	old := motionSetting
+	motionSetting = motionVoll
+	t.Cleanup(func() { motionSetting = old; gfx.SetMotion(0); gfx.Disable() })
+	g.a.View()
+	if l := gfx.CurrentLayout(); l.PopID != 0 || l.Pop.W != 0 {
+		t.Fatalf("ohne Popup gemeldet: %+v", l)
+	}
+	g.keys("ctrl+space")
+	g.a.View()
+	l := gfx.CurrentLayout()
+	if l.PopID == 0 || l.Pop.W == 0 {
+		t.Fatalf("Palette nicht als Popup gemeldet: %+v", l)
+	}
+	if !g.a.fx.start.IsZero() {
+		t.Fatal("Oberfläche blendet selbst, obwohl das Fenster bewegt")
+	}
+	if gfx.Motion() != 2 {
+		t.Fatalf("Stufe nicht gemeldet: %d", gfx.Motion())
+	}
+	g.keys("esc")
+	g.a.View()
+	if l := gfx.CurrentLayout(); l.PopID != 0 {
+		t.Fatalf("geschlossene Palette noch gemeldet: %+v", l)
+	}
+	if g.a.fx.ghost != "" {
+		t.Fatal("Geisterbild der Palette bleibt")
+	}
+}

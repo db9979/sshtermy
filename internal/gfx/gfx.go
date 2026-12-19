@@ -20,10 +20,12 @@ import (
 )
 
 var (
-	available atomic.Bool // eigenes Fenster läuft
-	off       atomic.Bool // Einstellung „Grafik im Fenster“ aus
-	proseOff  atomic.Bool // Einstellung „Menüschrift Inter“ aus
-	proseNo   atomic.Bool // SSHTERMY_NO_PROSE: ganz aus, gleich was eingestellt ist
+	available atomic.Bool  // eigenes Fenster läuft
+	off       atomic.Bool  // Einstellung „Grafik im Fenster“ aus
+	proseOff  atomic.Bool  // Einstellung „Menüschrift Inter“ aus
+	proseNo   atomic.Bool  // SSHTERMY_NO_PROSE: ganz aus, gleich was eingestellt ist
+	motion    atomic.Int32 // Bewegung: 0 aus, 1 dezent, 2 voll (Einstellung)
+	motionNo  atomic.Bool  // SSHTERMY_NO_MOTION
 	gen       atomic.Uint64
 
 	mu     sync.Mutex
@@ -60,6 +62,20 @@ func SetProseOff(v bool) {
 
 // ProseOn: Texte der Oberfläche in Inter (Proportionalschrift).
 func ProseOn() bool { return On() && !proseOff.Load() && !proseNo.Load() }
+
+// SetMotion meldet die Stufe aus Einstellungen › Bewegung (0 … 2).
+func SetMotion(level int) { motion.Store(int32(level)) }
+
+// DisableMotion schaltet die Bewegung im Fenster für diesen Lauf ab.
+func DisableMotion() { motionNo.Store(true) }
+
+// Motion: Stufe, mit der das Fenster bewegt (0 = gar nicht).
+func Motion() int {
+	if !On() || motionNo.Load() {
+		return 0
+	}
+	return int(motion.Load())
+}
 
 // DisableProse schaltet die Menüschrift für diesen Lauf ab (SSHTERMY_NO_PROSE).
 func DisableProse() { proseNo.Store(true) }
@@ -127,13 +143,17 @@ func (r Rect) Has(x, y int) bool { return x >= r.X && x < r.X+r.W && y >= r.Y &&
 // Oberfläche etwas darüberlegt (Over: Palette, Meldungen, Karten).
 type Layout struct {
 	Raw, Over []Rect
+	// Pop: das offene Popup (Palette, Dialog, Auswahl), W = 0: keins.
+	// PopID wechselt, sobald ein anderes Popup aufgeht (Bewegung im Fenster).
+	Pop   Rect
+	PopID uint64
 }
 
 var layout atomic.Pointer[Layout]
 
 // SetLayout meldet die Flächen des aktuellen Bildes.
 func SetLayout(l Layout) {
-	if old := layout.Load(); old != nil && sameRects(old.Raw, l.Raw) && sameRects(old.Over, l.Over) {
+	if old := layout.Load(); old != nil && sameRects(old.Raw, l.Raw) && sameRects(old.Over, l.Over) && old.Pop == l.Pop && old.PopID == l.PopID {
 		return
 	}
 	layout.Store(&l)

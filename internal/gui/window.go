@@ -71,6 +71,9 @@ func Run(model tea.Model, opts Options) (tea.Model, error) {
 	if os.Getenv("SSHTERMY_NO_GFX") == "" {
 		gfx.Enable() // echte Grafik: Rahmen rund, Kurven glatt (shapes.go)
 	}
+	if os.Getenv("SSHTERMY_NO_MOTION") != "" {
+		gfx.DisableMotion() // keine Bewegung im Fenster (motion.go)
+	}
 	if os.Getenv("SSHTERMY_NO_PROSE") != "" {
 		gfx.DisableProse() // Menüs in Festbreitenschrift (prose.go)
 	}
@@ -247,6 +250,16 @@ type window struct {
 
 	script *script
 	gfxGen uint64 // Stand der Grafik-Hinweise beim letzten Bild
+
+	// Bewegung (motion.go): fertiges Bild, Stand davor, nächstes Bild
+	cur, from, next *ebiten.Image
+	anim            motionAnim
+	animLive        bool // läuft (oder lief im letzten Bild noch)
+	prevCells       []uv.Cell
+	prevBg          color.RGBA
+	prevPop         gfx.Rect
+	prevPopID       uint64
+	wheelAt         time.Time
 }
 
 type glyphKey struct {
@@ -576,6 +589,9 @@ func (w *window) cellAt(px, py int) (int, int) {
 func (w *window) mouse() {
 	// Strg + Mausrad: Schriftgröße
 	_, wy := ebiten.Wheel()
+	if wy != 0 {
+		w.wheelAt = time.Now() // Verlauf weich schieben (motion_draw.go)
+	}
 	if wy != 0 && (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) {
 		w.zoom(math.Copysign(1, wy))
 		return
@@ -643,19 +659,31 @@ func (w *window) mouse() {
 
 func (w *window) Draw(screen *ebiten.Image) {
 	gen := w.dirty.Load()
-	if gen == w.drawn && !w.forceDraw {
+	render := gen != w.drawn || w.forceDraw
+	if !render && !w.animLive {
 		return
 	}
-	w.drawn, w.forceDraw = gen, false
 	if w.white == nil {
 		w.white = ebiten.NewImage(1, 1)
 		w.white.Fill(color.White)
 	}
+	now := time.Now()
+	if render {
+		w.drawn, w.forceDraw = gen, false
+		w.renderFrame(screen.Bounds().Dx(), screen.Bounds().Dy(), now)
+	}
+	w.present(screen, now)
+	if w.script != nil {
+		w.script.afterDraw(screen)
+	}
+}
+
+// drawCells malt das Zellbild (mit echter Grafik und Inter) nach screen.
+func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 	dFg, dBg := baseColors(w.term.DefaultColors())
 	curClr := w.term.CursorColor()
 	screen.Fill(dBg)
 
-	var cw, ch int
 	if w.opts.attach {
 		w.followScroll()
 	}
@@ -735,9 +763,7 @@ func (w *window) Draw(screen *ebiten.Image) {
 	if len(prose) > 0 {
 		w.drawProse(screen, prose, w.cells, cw, pad, dFg, dBg)
 	}
-	if w.script != nil {
-		w.script.afterDraw(screen)
-	}
+	return cw, ch, dBg
 }
 
 func (w *window) rect(dst *ebiten.Image, x, y, width, height float64, c color.RGBA) {
