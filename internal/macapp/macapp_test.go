@@ -158,3 +158,22 @@ func TestMigrate(t *testing.T) {
 		t.Error("neuer Aufbau ein zweites Mal umgezogen")
 	}
 }
+
+// Signierte App aus dem Release: Refresh fasst nichts an (Signatur bliebe
+// sonst nicht gültig, macOS ordnet die App dann nicht mehr sicher zu).
+func TestRefreshLeavesSignedApp(t *testing.T) {
+	app, err := Build(t.TempDir(), "1.0.1", []byte("bin"), []byte("ICNS"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := filepath.Join(app, "Contents")
+	if err := os.MkdirAll(filepath.Join(c, "_CodeSignature"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if Refresh(c, "1.0.2", []byte("ANDERS")) {
+		t.Fatal("signierte App verändert")
+	}
+	if b, _ := os.ReadFile(filepath.Join(c, "Info.plist")); PlistVersion(b) != "1.0.1" {
+		t.Fatal("Info.plist geändert")
+	}
+}

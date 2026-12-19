@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -207,8 +208,20 @@ func Dial(ctx context.Context, c domain.Connection, o Options) (*Client, error) 
 // eine alte Sitzung noch nicht freigegeben ist. Andere Fehler (falsches
 // Passwort, Host-Key abgelehnt, Timeout) werden nicht wiederholt.
 func dialRetry(ctx context.Context, c domain.Connection, o Options, waits ...time.Duration) (*Client, error) {
+	blocked := 0
 	for i := 0; ; i++ {
 		cl, err := dial(ctx, c, o)
+		if err != nil && LocalNetBlocked(err) && blocked < len(localNetWaits) {
+			// macOS lehnt die ersten Versuche ab, solange die Abfrage
+			// „Lokales Netzwerk erlauben?“ offen ist (Apple TN3179).
+			debuglog.Printf("ssh", "%s: macOS meldet „no route to host“ (lokales Netz gesperrt?), Versuch %d", c.Alias, blocked+2)
+			if err := sleepCtx(ctx, o.retryWait(localNetWaits[blocked])); err != nil {
+				return nil, err
+			}
+			blocked++
+			i--
+			continue
+		}
 		if err == nil || i >= len(waits) || !isHangup(err) {
 			return cl, err
 		}
@@ -217,6 +230,20 @@ func dialRetry(ctx context.Context, c domain.Connection, o Options, waits ...tim
 			return nil, err
 		}
 	}
+}
+
+// localNetWaits: Pausen, wenn macOS das lokale Netz (noch) sperrt.
+var localNetWaits = []time.Duration{1 * time.Second, 2 * time.Second, 3 * time.Second}
+
+// hostOS: Variable für Tests.
+var hostOS = runtime.GOOS
+
+// LocalNetBlocked: Unter macOS (ab 15) braucht jede App die Erlaubnis
+// „Lokales Netzwerk“. Fehlt sie, scheitert jede Verbindung ins eigene Netz
+// sofort mit EHOSTUNREACH („no route to host“), auch wenn der Rechner das
+// Gerät erreicht. Anderswo heißt der Fehler wirklich „kein Weg“.
+func LocalNetBlocked(err error) bool {
+	return hostOS == "darwin" && errors.Is(err, syscall.EHOSTUNREACH)
 }
 
 func isHangup(err error) bool {

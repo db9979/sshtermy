@@ -675,7 +675,13 @@ func (a *App) coreMsg(msg tea.Msg) (tea.Cmd, bool) {
 		}
 		return nil, true
 	case applyDoneMsg:
-		a.modal = nil
+		if a.modal != nil && a.modal.kind == mBusy {
+			a.modal = nil
+		}
+		if errors.Is(m.err, context.Canceled) {
+			a.flash(i18n.T("Update abgebrochen"))
+			return nil, true
+		}
 		if m.err != nil {
 			a.flashErr(i18n.T("Update fehlgeschlagen: ") + m.err.Error())
 			return nil, true

@@ -42,8 +42,8 @@ type skipInfo struct {
 	Told    bool   `json:"told"`    // dem Nutzer schon gemeldet
 }
 
-func pendingPath(exe string) string { return exe + ".pending" }
-func skipPath(exe string) string    { return exe + ".skip" }
+func pendingPath(p string) string { return statePath(p, ".pending") }
+func skipPath(p string) string    { return statePath(p, ".skip") }
 
 func readJSON(path string, v any) bool {
 	b, err := os.ReadFile(path)
@@ -96,35 +96,36 @@ func reportedVersion(out string) string {
 // Guard gehört an den Anfang des Programmstarts (nach -version). Zählt die
 // Starts einer frisch installierten Version und stellt die alte Datei
 // wieder her, wenn die neue wiederholt nicht bis Confirm kommt. Ohne
-// offenes Update räumt es nur auf.
-func Guard() {
-	exe, err := Executable()
+// offenes Update räumt es nur auf. true = die alte Version wird gerade neu
+// gestartet (Mac-App über das System), dieser Prozess soll sich beenden.
+func Guard() bool {
+	exe, err := target()
 	if err != nil {
-		return
+		return false
 	}
 	var p pendingInfo
 	if !readJSON(pendingPath(exe), &p) {
 		Cleanup()
-		return
+		return false
 	}
 	if p.Version != version.Version {
 		// Es läuft etwas anderes als das unbestätigte Update (von Hand
 		// ersetzt, Paketquelle): der Merker gilt nicht mehr.
 		_ = os.Remove(pendingPath(exe))
 		Cleanup()
-		return
+		return false
 	}
 	p.Starts++
 	if p.Starts <= maxUnconfirmed {
 		writeJSON(pendingPath(exe), p)
-		return
+		return false
 	}
 	if err := rollback(exe, p); err != nil {
 		_ = os.Remove(pendingPath(exe)) // nicht bei jedem Start wieder versuchen
-		return
+		return false
 	}
 	fmt.Fprintf(os.Stderr, i18n.T("sshTermy v%s ist zweimal nicht sauber gestartet: zurück zu v%s.")+"\n", p.Version, p.From)
-	_ = restart()
+	return restart() == nil
 }
 
 // restart: Variable für Tests.
@@ -137,7 +138,7 @@ func rollback(exe string, p pendingInfo) error {
 	if _, err := os.Stat(p.Old); err != nil {
 		return err
 	}
-	bad := fmt.Sprintf("%s.%d.old", exe, time.Now().UnixNano()) // räumt Cleanup später weg
+	bad := uniqueOld(exe) // räumt Cleanup später weg
 	if err := os.Rename(exe, bad); err != nil {
 		return err
 	}
@@ -153,7 +154,7 @@ func rollback(exe string, p pendingInfo) error {
 // Confirm: die laufende Version funktioniert (Oberfläche läuft seit einer
 // Weile oder wurde sauber beendet). Die alte Programmdatei darf weg.
 func Confirm() {
-	exe, err := Executable()
+	exe, err := target()
 	if err != nil {
 		return
 	}
@@ -166,7 +167,7 @@ func Confirm() {
 
 // skipped: Version, die nach einem Rückfall nicht wieder angeboten wird.
 func skipped() string {
-	exe, err := Executable()
+	exe, err := target()
 	if err != nil {
 		return ""
 	}
@@ -180,7 +181,7 @@ func skipped() string {
 // TakeRollbackNote: Wurde ein Update zurückgenommen und das noch nicht
 // gemeldet, liefert es dessen Version (einmal).
 func TakeRollbackNote() string {
-	exe, err := Executable()
+	exe, err := target()
 	if err != nil {
 		return ""
 	}

@@ -100,7 +100,11 @@ func main() {
 		fmt.Println(version.Long())
 		return
 	}
-	update.Guard() // räumt auf; nimmt ein Update zurück, das zweimal nicht sauber gestartet ist
+	windowed := wantWindow(*forceWindow, *forceTUI)
+	update.SetWindowed(windowed) // Mac-App: Neustart über das System statt exec
+	if update.Guard() {          // räumt auf; nimmt ein Update zurück, das zweimal nicht sauber gestartet ist
+		return // die alte Version startet gerade neu
+	}
 	if *doUpdate {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 		defer cancel()
@@ -123,7 +127,6 @@ func main() {
 		return
 	}
 
-	windowed := wantWindow(*forceWindow, *forceTUI)
 	// Hintergrunddienst: andocken statt selbst starten (keep.go)
 	if !windowed && *crashTest == "" && keepWanted(dir) {
 		var flags []string
@@ -187,6 +190,8 @@ func main() {
 		// Update installiert: Terminal ist wiederhergestellt, Sitzungen sind
 		// zu, Store ist gesperrt. Jetzt die neue Programmdatei starten.
 		fmt.Println(i18n.T("Starte ") + version.Name + i18n.T(" neu …"))
+		// Terminal: exec, kehrt nicht zurück. Mac-App: das System öffnet sie
+		// neu, sobald dieser Prozess beendet ist.
 		if err := update.Restart(); err != nil {
 			fail(fmt.Errorf(i18n.T("Neustart fehlgeschlagen, bitte von Hand starten: %w"), err))
 		}

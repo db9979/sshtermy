@@ -843,6 +843,13 @@ Claude Desktop (`claude_desktop_config.json`): `{"mcpServers": {"sshtermy": {"co
 - Ein Build ohne diesen Schlüssel (selbst gebaut ohne `UPDATE_PUBKEY`) sagt das im Über-Dialog (F12) und fragt vor
   dem Installieren eines Updates nach; `--update` gibt eine Warnung aus.
 - Austausch: laufende Datei → `.old`, neue an ihren Platz (geht auch unter Windows), beim nächsten Start aufgeräumt.
+- **Mac-App**: Das Update ersetzt die ganze signierte `sshTermy.app` aus `sshtermy_macos_app.zip` (die alte wartet
+  versteckt daneben als `.sshTermy.app.old`, bis die neue einmal sauber lief). In der App wird nichts mehr verändert,
+  die Signatur bleibt gültig und macOS erkennt sie für „Lokales Netzwerk“ weiter. Nach dem Update öffnet macOS die
+  App selbst neu. Esc bricht einen laufenden Download ab.
+- **Lokales Netzwerk auf dem Mac**: Sperrt macOS sshTermy das lokale Netz, scheitern Verbindungen mit „no route to
+  host“. sshTermy versucht es dann ein paar Mal (macOS lehnt ab, solange seine Abfrage offen ist) und sagt es danach im
+  Tab; `o` öffnet Systemeinstellungen › Datenschutz & Sicherheit › Lokales Netzwerk.
 
 ---
 

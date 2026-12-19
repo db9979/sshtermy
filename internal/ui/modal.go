@@ -58,6 +58,7 @@ type modal struct {
 	onYes      func() tea.Cmd
 	onText     func(string) tea.Cmd // nur Texteingabe
 	onCancel   func() tea.Cmd       // Texteingabe mit Esc verlassen (optional)
+	stop       func()               // mBusy: Esc bricht die laufende Arbeit ab (optional)
 	ctx        helpCtx              // nur Hilfe: aktueller Bereich
 	helpTab    int                  // nur Hilfe: gewählter Reiter (helpTabs)
 	filter     string               // nur Hilfe: getippter Suchtext über alle Reiter
@@ -183,6 +184,12 @@ func (a *App) modalKey(k tea.KeyPressMsg) tea.Cmd {
 	}
 	key := k.String()
 	switch m.kind {
+	case mBusy:
+		if key == "esc" && m.stop != nil {
+			m.stop()
+			a.modal = nil
+		}
+		return nil
 	case mHostKey:
 		switch yesNo(k) {
 		case 1:
@@ -235,8 +242,9 @@ func (a *App) modalKey(k tea.KeyPressMsg) tea.Cmd {
 			if a.rel != nil && update.Managed() == "" {
 				rel := a.rel
 				apply := func() tea.Cmd {
-					a.modal = &modal{kind: mBusy, title: "Update", body: i18n.T("Lade v") + rel.Version + i18n.T(", prüfe Signatur und Prüfsumme …")}
-					return func() tea.Msg { return applyDoneMsg{update.Apply(context.Background(), rel)} }
+					ctx, cancel := context.WithCancel(context.Background())
+					a.modal = &modal{kind: mBusy, title: "Update", body: i18n.T("Lade v") + rel.Version + i18n.T(", prüfe Signatur und Prüfsumme …"), stop: cancel}
+					return func() tea.Msg { defer cancel(); return applyDoneMsg{update.Apply(ctx, rel)} }
 				}
 				if !update.Signed() {
 					a.modal = confirmModal(i18n.T("Update ohne Signaturprüfung?"), unsignedNote()+"\n\n"+

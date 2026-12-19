@@ -15,6 +15,9 @@ import (
 )
 
 func TestExplainConnErr(t *testing.T) {
+	old := onMac
+	onMac = false
+	defer func() { onMac = old }()
 	c := domain.Connection{Host: "sw1", Port: 22, Username: "admin"}
 	for raw, want := range map[string]string{
 		"ssh: handshake failed: ssh: unable to authenticate, attempted methods [none password], no supported methods remain": "auth",
@@ -138,5 +141,21 @@ func TestSimpleModeWithStore(t *testing.T) {
 	a.doUndo()
 	if _, ok := a.st.Connection(c.ID); !ok {
 		t.Fatal("nicht wiederhergestellt")
+	}
+}
+
+// macOS: „no route to host“ heißt meist, dass die Erlaubnis „Lokales
+// Netzwerk“ fehlt. Hinweis mit Taste o, über einen Jump-Host nicht.
+func TestExplainConnErrLocalNetMac(t *testing.T) {
+	old := onMac
+	onMac = true
+	defer func() { onMac = old }()
+	err := errors.New("dial tcp 192.168.1.5:22: connect: no route to host")
+	p := explainConnErr(err, domain.Connection{Host: "192.168.1.5", Port: 22})
+	if p.kind != "localnet" || len(p.keys) == 0 || p.keys[0][0] != "o" {
+		t.Fatalf("%+v", p)
+	}
+	if k := explainConnErr(err, domain.Connection{Host: "x", JumpHostID: "j"}).kind; k != "unreach" {
+		t.Fatalf("über Jump-Host: %s", k)
 	}
 }
