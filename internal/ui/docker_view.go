@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/containers"
+	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/i18n"
 )
 
@@ -370,6 +371,7 @@ func (a *App) viewDkList() string {
 		return b.String()
 	}
 	cols := dockerColumns(w)
+	gfx.MonoLine(cols.header(d.totals)) // Tabelle einheitlich in Festbreitenschrift
 	b.WriteString(st.Muted.Render(cols.header(d.totals)) + "\n")
 	d.sel = clamp(d.sel, 0, len(rows)-1)
 	var graphs []string
@@ -394,7 +396,9 @@ func (a *App) viewDkList() string {
 		} else {
 			line = a.dkContainerRow(d.res.List[r.ctr], cols, r.in, i == d.sel)
 		}
-		b.WriteString(a.z.Click(ansi.Truncate(line, w, "…"), func(_ tea.Mouse, double bool) tea.Cmd {
+		line = ansi.Truncate(line, w, "…")
+		gfx.MonoLine(ansi.Strip(line))
+		b.WriteString(a.z.Click(line, func(_ tea.Mouse, double bool) tea.Cmd {
 			d.sel = i
 			if double {
 				return a.press(tea.KeyPressMsg{Code: tea.KeyEnter})

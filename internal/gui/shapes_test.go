@@ -147,3 +147,20 @@ func TestSpinnerIsNoChart(t *testing.T) {
 		t.Fatal("Spinner als Kurve erkannt")
 	}
 }
+
+// Leerer Balken aus smoothBar (unsichtbares ▏, Farbe = Grund) ist ein
+// Balken ohne Füllung, keine runde Fläche.
+func TestFindEmptySmoothBar(t *testing.T) {
+	cells, w, h := grid("▏       ")
+	bg := color.RGBA{0x2b, 0x30, 0x49, 0xff}
+	for i := range cells {
+		cells[i].Style.Fg, cells[i].Style.Bg = bg, bg
+	}
+	sh := findShapes(cells, w, h, nil, plainColors)
+	if len(sh.bars) != 1 || sh.bars[0].fillC != sh.bars[0].trackC || sh.bars[0].x1 != 7 {
+		t.Fatalf("Balken %+v", sh.bars)
+	}
+	if b := findBlocks(cells, w, h, nil, plainColors, sh.flag, nil); len(b) != 0 {
+		t.Fatalf("leerer Balken wurde Fläche: %+v", b)
+	}
+}

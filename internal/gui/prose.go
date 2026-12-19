@@ -88,7 +88,7 @@ func usableProse(s string) bool {
 
 // looksLikeCode: Befehl, Pfad, Adresse, Option – bleibt Festbreitenschrift.
 func looksLikeCode(s string) bool {
-	if strings.ContainsAny(s, "\\@$=_~|<>{}`;*") || pathSlash(s) || strings.Contains(s, "--") || strings.Contains(s, "::") {
+	if strings.ContainsAny(s, "\\@$_~|<>{}`;*") || tightEquals(s) || pathSlash(s) || strings.Contains(s, "--") || strings.Contains(s, "::") {
 		return true
 	}
 	// Dateinamen und Hosts: Punkt zwischen Buchstaben (nginx.conf, web.lan)
@@ -104,8 +104,10 @@ func looksLikeCode(s string) bool {
 			return true
 		}
 	}
-	// Namen wie web-01 oder F12: ein Wort mit Ziffer
-	if !strings.ContainsRune(s, ' ') && strings.ContainsAny(s, "0123456789") {
+	// Kürzel wie F12 oder eth0: ein Wort mit Ziffer. Gerätenamen mit
+	// Bindestrich (web-01, db-01) sind Namen und stehen in Listen neben
+	// switch-core oder nas, die sonst Inter wären.
+	if !strings.ContainsRune(s, ' ') && strings.ContainsAny(s, "0123456789") && !hostName(s) {
 		return true
 	}
 	// Zahlenreihen wie 10.0.0.11 oder 08:15:00
@@ -160,4 +162,93 @@ func codeToken(t string) bool {
 		}
 	}
 	return (len(t) >= 12 && digits > 0 && letters > 0) || (dots >= 3 && digits >= 4)
+}
+
+// dropMono nimmt Läufe heraus, die in einer gemeldeten Tabellenzeile liegen
+// (gfx.MonoLine): Tabellen bleiben ganz in Festbreitenschrift.
+func dropMono(runs []proseRun, cells []uv.Cell, cw, ch int, lines []string) []proseRun {
+	if len(lines) == 0 || len(runs) == 0 {
+		return runs
+	}
+	type span struct{ x0, x1 int }
+	mono := map[int][]span{}
+	rows := map[int]bool{}
+	for _, r := range runs {
+		rows[r.y] = true
+	}
+	var b strings.Builder
+	var xs []int // Byte-Anfang im Zeilentext → Zelle
+	for y := range rows {
+		if y < 0 || y >= ch {
+			continue
+		}
+		b.Reset()
+		xs = xs[:0]
+		for x := 0; x < cw; x++ {
+			c := &cells[y*cw+x]
+			if c.Width == 0 && c.Content == "" && x > 0 {
+				continue // zweite Hälfte eines breiten Zeichens
+			}
+			s := c.Content
+			if s == "" {
+				s = " "
+			}
+			for range len(s) {
+				xs = append(xs, x)
+			}
+			b.WriteString(s)
+		}
+		row := b.String()
+		for _, l := range lines {
+			for from := 0; from < len(row); {
+				i := strings.Index(row[from:], l)
+				if i < 0 {
+					break
+				}
+				i += from
+				mono[y] = append(mono[y], span{xs[i], xs[i+len(l)-1]})
+				from = i + len(l)
+			}
+		}
+	}
+	out := runs[:0]
+	for _, r := range runs {
+		keep := true
+		for _, s := range mono[r.y] {
+			if r.x1 >= s.x0 && r.x0 <= s.x1 {
+				keep = false
+				break
+			}
+		}
+		if keep {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// hostName: Name wie web-01 oder app-db-2 (Buchstaben vorn, Bindestrich,
+// sonst nur Buchstaben und Ziffern).
+func hostName(s string) bool {
+	rs := []rune(s)
+	if len(rs) < 4 || !unicode.IsLetter(rs[0]) || !strings.ContainsRune(s, '-') {
+		return false
+	}
+	for _, r := range rs {
+		if r != '-' && !unicode.IsLetter(r) && !unicode.IsDigit(r) {
+			return false
+		}
+	}
+	return true
+}
+
+// tightEquals: „a=b“ ist Code, „Farbe = Health“ oder „(e = CSV)“ ist Text.
+func tightEquals(s string) bool {
+	rs := []rune(s)
+	for i, r := range rs {
+		if r == '=' && (i == 0 || rs[i-1] != ' ' || i+1 == len(rs) || rs[i+1] != ' ') {
+			return true
+		}
+	}
+	return false
 }

@@ -118,9 +118,16 @@ func (w *window) drawShapes(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, 
 		if br.x0 > 0 {
 			_, outer, _ = cellColors(&at(br.x0-1, br.y).Style, dFg, dBg)
 		}
+		// links endet eine Markierung (gewählte Zeile), rechts geht die Zeile
+		// normal weiter: dann zählt rechts, sonst stehen helle Ecken am Balken
+		if br.x1+1 < cw {
+			if _, right, _ := cellColors(&at(br.x1+1, br.y).Style, dFg, dBg); right != outer && (br.x0 == 0 || sh.flag[br.y*cw+br.x0-1]&skipBg != 0 || right == dBg) {
+				outer = right
+			}
+		}
 		w.rect(dst, x, y, full, w.cellH, outer)
 		roundRect(dst, x+s, top, full-2*s, h, h/2, bg)
-		if br.fill > 0 && fg.A > 0 {
+		if br.fill > 0 && fg.A > 0 && fg != bg { // fg = bg: leerer Balken (smoothBar)
 			fw := math.Max(h, br.fill*w.cellW-2*s)
 			roundRect(dst, x+s, top, math.Min(fw, full-2*s), h, h/2, fg)
 		}
@@ -145,13 +152,25 @@ func (w *window) drawChart(dst *ebiten.Image, c chartShape, cells []uv.Cell, cw 
 		vals = c.vals
 		col, _, _ = cellColors(&cells[c.y1*cw+c.x0].Style, dFg, dBg)
 	}
-	if len(vals) < 2 || col.A == 0 {
+	if col.A == 0 {
+		return
+	}
+	inset := math.Max(1, w.scale)
+	top, bottom := y+inset+w.scale, y+height-inset
+	// Spur: zarte Fläche und Grundlinie über die ganze Breite, damit eine
+	// junge Kurve (wenige Werte rechts) oder eine flache (alles 0 %) nicht
+	// als verlorener Strich dasteht
+	tr := col
+	tr.A = 0x12
+	roundRect(dst, x+inset, y+inset, width-2*inset, height-2*inset, math.Min(6*w.scale, height/4), premul(tr))
+	base := col
+	base.A = 0x50
+	w.rect(dst, x+inset, bottom-math.Max(1, w.scale)/2, width-2*inset, math.Max(1, w.scale), premul(base))
+	if len(vals) < 2 {
 		return
 	}
 	off := slots - len(vals)
 	step := width / float64(slots)
-	inset := math.Max(1, w.scale)
-	top, bottom := y+inset+w.scale, y+height-inset
 	pts := make([][2]float64, len(vals))
 	for i, v := range vals {
 		if math.IsNaN(v) {
@@ -298,7 +317,7 @@ func (w *window) drawBlocks(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, 
 		}
 		inset, rad := 0.0, w.cellH*0.45
 		if b.y0 == b.y1 {
-			if !b.outerLSet && !b.outerRSet {
+			if b.roundL && b.roundR {
 				inset = math.Round(math.Max(1, w.scale)) // Chip: oben und unten etwas Luft
 			}
 			rad = (w.cellH - 2*inset) * 0.32

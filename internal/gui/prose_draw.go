@@ -70,6 +70,7 @@ func (w *window) proseRuns(sh *shapes, cells []uv.Cell, cw, ch, curX, curY int, 
 		return nil
 	}
 	runs := findProse(cells, cw, ch, gfx.CurrentLayout().IsRaw, sh.flag)
+	runs = dropMono(runs, cells, cw, ch, gfx.MonoLines())
 	out := runs[:0]
 	for _, r := range runs {
 		if curVis && r.y == curY && curX >= r.x0 && curX <= r.x1 {
@@ -80,7 +81,16 @@ func (w *window) proseRuns(sh *shapes, cells []uv.Cell, cw, ch, curX, curY int, 
 			face = w.proseBold
 		}
 		r.sx = 1
-		if adv, room := text.AdvanceAt(r.text, len(r.text), face), float64(r.x1-r.x0+1)*w.cellW+0.5; adv > room {
+		// kurze Wörter („Web“ fett) dürfen in freie Zellen dahinter ragen
+		free := 0
+		for x := r.x1 + 1; x < cw-1 && free < 2; x++ {
+			c, n := &cells[r.y*cw+x], &cells[r.y*cw+x+1]
+			if cellRune(c) != ' ' || cellRune(n) != ' ' || sh.flag[r.y*cw+x]&^(skipBg|skipInner) != 0 || !sameCellBg(c, &cells[r.y*cw+r.x1]) {
+				break
+			}
+			free++
+		}
+		if adv, room := text.AdvanceAt(r.text, len(r.text), face), float64(r.x1-r.x0+1+free)*w.cellW+0.5; adv > room {
 			if adv*0.85 > room {
 				continue // passt nicht: Festbreitenschrift
 			}
@@ -116,4 +126,12 @@ func (w *window) drawProse(dst *ebiten.Image, runs []proseRun, cells []uv.Cell, 
 		op.ColorScale.ScaleWithColor(fg)
 		text.Draw(dst, r.text, face, op)
 	}
+}
+
+// sameCellBg: gleicher Hintergrund (auch beide ohne).
+func sameCellBg(a, b *uv.Cell) bool {
+	if a.Style.Bg == nil || b.Style.Bg == nil {
+		return a.Style.Bg == nil && b.Style.Bg == nil
+	}
+	return gfx.RGBA(a.Style.Bg) == gfx.RGBA(b.Style.Bg)
 }

@@ -5,12 +5,12 @@ import (
 )
 
 func TestLooksLikeCode(t *testing.T) {
-	for _, s := range []string{"deploy@127.0.0.1", "nginx.conf", "10.0.0.11", "/var/log", "--force", "a=b", "08:15:00", "usr/local/bin", "./run", "web-01", "F12", "Fingerprint: SHA256:AtcpX7hxCzm0ib1XY/YMCq", "Der Server 127.0.0.1:2222 ist noch nicht bekannt."} {
+	for _, s := range []string{"deploy@127.0.0.1", "nginx.conf", "10.0.0.11", "/var/log", "--force", "a=b", "08:15:00", "usr/local/bin", "./run", "F12", "Fingerprint: SHA256:AtcpX7hxCzm0ib1XY/YMCq", "Der Server 127.0.0.1:2222 ist noch nicht bekannt."} {
 		if !looksLikeCode(s) {
 			t.Errorf("%q sollte Code sein", s)
 		}
 	}
-	for _, s := range []string{"Im Verlauf suchen", "Neue Verbindung", "Fertig. Weiter mit Enter", "CPU 12 %", "neu, SSH-Key, Import/Export", "Produktion / Web", "switch-core", "Update auf v1.0.456 verfügbar (F12)", "Stand 08:46:06 · r aktualisieren"} {
+	for _, s := range []string{"Im Verlauf suchen", "Neue Verbindung", "Fertig. Weiter mit Enter", "CPU 12 %", "neu, SSH-Key, Import/Export", "Produktion / Web", "Inventar & Änderungen (e = CSV)", "switch-core", "web-01", "db-01", "Update auf v1.0.456 verfügbar (F12)", "Stand 08:46:06 · r aktualisieren"} {
 		if looksLikeCode(s) {
 			t.Errorf("%q sollte Text sein", s)
 		}
@@ -47,5 +47,23 @@ func TestFindProseKeepsRawAndShapes(t *testing.T) {
 	runs := findProse(cells, cw, ch, func(_, y int) bool { return y == 0 }, flag)
 	if len(runs) != 1 || runs[0].text != "enü Eintrag hier" {
 		t.Fatalf("runs = %+v", runs)
+	}
+}
+
+// Gemeldete Tabellenzeilen bleiben ganz Festbreitenschrift.
+func TestDropMonoTableRows(t *testing.T) {
+	cells, w, h := grid(
+		"  Name    Zustand   ",
+		"  api     Up 5 hours",
+		"  Andere Zeile hier ",
+	)
+	flag := make([]uint8, w*h)
+	runs := findProse(cells, w, h, func(int, int) bool { return false }, flag)
+	if len(runs) < 4 {
+		t.Fatalf("Läufe %+v", runs)
+	}
+	runs = dropMono(runs, cells, w, h, []string{"Name    Zustand", "api     Up 5 hours"})
+	if len(runs) != 1 || runs[0].y != 2 {
+		t.Fatalf("übrig %+v", runs)
 	}
 }
