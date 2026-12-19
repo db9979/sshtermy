@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -22,14 +23,18 @@ func TestAppBundleOf(t *testing.T) {
 		{"/Applications/sshTermy.app/Contents/Resources/sshtermy", "darwin", ""},
 		{"/usr/local/bin/sshtermy", "darwin", ""},
 	} {
-		if got := appBundleOf(c.exe, c.os); got != c.want {
-			t.Errorf("appBundleOf(%q, %s) = %q, want %q", c.exe, c.os, got, c.want)
+		want := c.want
+		if want != "" {
+			want = filepath.FromSlash(want)
+		}
+		if got := appBundleOf(filepath.FromSlash(c.exe), c.os); got != want {
+			t.Errorf("appBundleOf(%q, %s) = %q, want %q", c.exe, c.os, got, want)
 		}
 	}
 }
 
 func TestStatePath(t *testing.T) {
-	if got := statePath("/Applications/sshTermy.app", ".pending"); got != "/Applications/.sshTermy.app.pending" {
+	if got := statePath(filepath.FromSlash("/Applications/sshTermy.app"), ".pending"); got != filepath.FromSlash("/Applications/.sshTermy.app.pending") {
 		t.Errorf("App: %s", got)
 	}
 	if got := statePath("/opt/sshtermy", ".pending"); got != "/opt/sshtermy.pending" {
@@ -107,7 +112,7 @@ func TestApplyReplacesWholeApp(t *testing.T) {
 	if !strings.HasSuffix(tested, filepath.Join("Contents", "MacOS", "sshtermy")) || !strings.Contains(tested, ".sshTermy.app.new") {
 		t.Fatalf("Selbsttest lief auf %q", tested)
 	}
-	if st, err := os.Stat(exe); err != nil || st.Mode().Perm()&0o100 == 0 {
+	if st, err := os.Stat(exe); err != nil || (runtime.GOOS != "windows" && st.Mode().Perm()&0o100 == 0) {
 		t.Fatal("Programm nicht ausführbar")
 	}
 	if l, err := os.Readlink(filepath.Join(app, "Contents", "Resources", "link")); err != nil || l != "../Info.plist" {
