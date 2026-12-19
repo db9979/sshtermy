@@ -57,13 +57,13 @@ func (w *window) borderBg(sh *shapes, cells []uv.Cell, cw, ch, x, y int, dFg, dB
 	return dBg
 }
 
-// drawShapes malt Schatten, runde Rahmen, Balken und Kurven.
-func (w *window) drawShapes(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, ch int, pad float64, dFg, dBg color.RGBA) {
+// drawUnder malt Schatten und Flächen der Rahmen. Danach kommen die
+// Gründe der Zellen innen (Auswahlbalken, Knöpfe), dann drawShapes.
+func (w *window) drawUnder(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, ch int, pad float64, dFg, dBg color.RGBA) {
 	cx := func(x int) float64 { return pad + float64(x)*w.cellW }
 	cy := func(y int) float64 { return pad + float64(y)*w.cellH }
 	at := func(x, y int) *uv.Cell { return &cells[y*cw+x] }
 	s := w.scale
-
 	for _, f := range sh.frames {
 		l, r := cx(f.x0)+w.cellW/2, cx(f.x1)+w.cellW/2
 		t, b := cy(f.y0)+w.cellH/2, cy(f.y1)+w.cellH/2
@@ -77,6 +77,21 @@ func (w *window) drawShapes(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, 
 		}
 		_, inner, _ := cellColors(&at(min(f.x0+1, f.x1), min(f.y0+1, f.y1)).Style, dFg, dBg)
 		roundRect(dst, l, t, r-l, b-t, rad, inner)
+	}
+}
+
+// drawShapes malt runde Rahmenlinien, Balken und Kurven.
+func (w *window) drawShapes(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, ch int, pad float64, dFg, dBg color.RGBA) {
+	cx := func(x int) float64 { return pad + float64(x)*w.cellW }
+	cy := func(y int) float64 { return pad + float64(y)*w.cellH }
+	at := func(x, y int) *uv.Cell { return &cells[y*cw+x] }
+	s := w.scale
+
+	for _, f := range sh.frames {
+		l, r := cx(f.x0)+w.cellW/2, cx(f.x1)+w.cellW/2
+		t, b := cy(f.y0)+w.cellH/2, cy(f.y1)+w.cellH/2
+		rad := math.Min(w.cellH*0.7, math.Min(r-l, b-t)/2)
+		_, inner, _ := cellColors(&at(min(f.x0+1, f.x1), min(f.y0+1, f.y1)).Style, dFg, dBg)
 		fg, _, _ := cellColors(&at(f.x0, min(f.y0+1, f.y1)).Style, dFg, dBg)
 		width := math.Max(1, math.Round(1.25*s))
 		if f.heavy {

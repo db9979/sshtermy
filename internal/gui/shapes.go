@@ -75,6 +75,7 @@ type shapes struct {
 const (
 	skipGlyph  = 1
 	skipBorder = 2
+	skipInner  = 16 // innen in einem Rahmen: Grund erst nach der Rahmenfläche
 )
 
 // cellRune: das eine Zeichen einer Zelle (0 = leer oder mehrere).
@@ -155,6 +156,9 @@ func findShapes(cells []uv.Cell, cw, ch int, raw func(x, y int) bool, colors cel
 			for yy := y + 1; yy < y1; yy++ {
 				mark(x, yy)
 				mark(x1, yy)
+				for xx := x + 1; xx < x1; xx++ {
+					s.flag[yy*cw+xx] |= skipInner
+				}
 			}
 		}
 	}
