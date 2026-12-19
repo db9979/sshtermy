@@ -513,6 +513,8 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 		add("net", palItem{icon: ic("lock"), label: i18n.T("Härtungs-Check: letztes Ergebnis"), hint: trunc(a.hard.title, 18),
 			keys: "härtung hardening ergebnis", run: func() tea.Cmd { a.showHarden(); return nil }})
 	}
+	add("net", palItem{icon: ic("lock"), label: i18n.T("Vertraute Host-Keys (known_hosts)"), hint: i18n.T("ansehen, löschen"),
+		keys: "host key hostkey known_hosts fingerprint vertraut trusted server schlüssel löschen remove neu installiert", run: func() tea.Cmd { return a.openKnownHosts() }})
 	add("net", palItem{icon: ic("sshkey"), label: i18n.T("Schlüssel-Inventar: authorized_keys im Ordner …"), hint: i18n.T("wer hat Zugang?"),
 		keys: "schlüssel keys authorized_keys inventar zugang access kollege ausgeschieden entfernen ordner folder", run: func() tea.Cmd { return a.openKeyinvFolder() }})
 	if len(a.kinv.keys) > 0 {
