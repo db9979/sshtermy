@@ -67,6 +67,7 @@ type shapes struct {
 	frames []frameShape
 	bars   []barShape
 	charts []chartShape
+	blocks []bgBlock // runde Flächen (blocks.go)
 	// je Zelle: 0 normal, skipGlyph = Zeichen nicht zeichnen,
 	// skipBorder = Randzelle eines Rahmens (Hintergrund von außen)
 	flag []uint8
@@ -76,6 +77,7 @@ const (
 	skipGlyph  = 1
 	skipBorder = 2
 	skipInner  = 16 // innen in einem Rahmen: Grund erst nach der Rahmenfläche
+	skipBg     = 8  // Grund gehört zu einer runden Fläche (blocks.go)
 )
 
 // cellRune: das eine Zeichen einer Zelle (0 = leer oder mehrere).

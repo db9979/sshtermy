@@ -3,6 +3,7 @@
 package gui
 
 import (
+	"image"
 	"image/color"
 	"math"
 
@@ -280,4 +281,93 @@ func strokeRoundRect(dst *ebiten.Image, x, y, w, h, r, width float64, c color.RG
 	op := &vector.DrawPathOptions{AntiAlias: true}
 	op.ColorScale.ScaleWithColor(c)
 	vector.StrokePath(dst, roundRectPath(x, y, w, h, r), &vector.StrokeOptions{Width: float32(width), LineJoin: vector.LineJoinRound}, op)
+}
+
+// drawBlocks malt die runden Flächen (blocks.go): erst der Grund daneben
+// (für die Ecken), dann die Fläche mit runden Ecken.
+func (w *window) drawBlocks(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, ch int, pad float64, dFg, dBg color.RGBA) {
+	for _, b := range sh.blocks {
+		x, y := pad+float64(b.x0)*w.cellW, pad+float64(b.y0)*w.cellH
+		wd, ht := float64(b.x1-b.x0+1)*w.cellW, float64(b.y1-b.y0+1)*w.cellH
+		half := wd / 2
+		if b.outerLSet {
+			w.rect(dst, x, y, half, ht, b.outerL)
+		}
+		if b.outerRSet {
+			w.rect(dst, x+half, y, wd-half, ht, b.outerR)
+		}
+		inset, rad := 0.0, w.cellH*0.45
+		if b.y0 == b.y1 {
+			if !b.outerLSet && !b.outerRSet {
+				inset = math.Round(math.Max(1, w.scale)) // Chip: oben und unten etwas Luft
+			}
+			rad = (w.cellH - 2*inset) * 0.32
+		}
+		w.fastRoundRect(dst, x, y+inset, wd, ht-2*inset, rad, b.roundL, b.roundR, b.bg)
+	}
+}
+
+// fastRoundRect: abgerundetes Rechteck aus Rechtecken und vier
+// Viertelkreisen (vorberechnet, eingefärbt). Viel billiger als ein
+// Vektorpfad und lässt sich mit den Zellhintergründen bündeln.
+func (w *window) fastRoundRect(dst *ebiten.Image, x, y, wd, ht, rad float64, left, right bool, c color.RGBA) {
+	r := int(math.Round(math.Min(rad, math.Min(wd, ht)/2)))
+	if r < 1 || (!left && !right) {
+		w.rect(dst, x, y, wd, ht, c)
+		return
+	}
+	disc := w.disc(r)
+	rf := float64(r)
+	l, rr := 0.0, 0.0 // Breite der runden Seiten
+	if left {
+		l = rf
+		w.rect(dst, x, y+rf, rf, ht-2*rf, c)
+	}
+	if right {
+		rr = rf
+		w.rect(dst, x+wd-rf, y+rf, rf, ht-2*rf, c)
+	}
+	w.rect(dst, x+l, y, wd-l-rr, ht, c)
+	for _, q := range [4][4]float64{{0, 0, x, y}, {1, 0, x + wd - rf, y}, {0, 1, x, y + ht - rf}, {1, 1, x + wd - rf, y + ht - rf}} {
+		if (q[0] == 0 && !left) || (q[0] == 1 && !right) {
+			continue
+		}
+		sx, sy := int(q[0])*r, int(q[1])*r
+		op := &ebiten.DrawImageOptions{}
+		op.GeoM.Translate(q[2], q[3])
+		op.ColorScale.ScaleWithColor(c)
+		dst.DrawImage(disc.SubImage(image.Rect(sx, sy, sx+r, sy+r)).(*ebiten.Image), op)
+	}
+}
+
+// disc: weißer Kreis (Durchmesser 2r) mit weicher Kante, je Radius einmal.
+func (w *window) disc(r int) *ebiten.Image {
+	if d, ok := w.discs[r]; ok {
+		return d
+	}
+	if w.discs == nil || len(w.discs) > 64 {
+		w.discs = map[int]*ebiten.Image{}
+	}
+	n := 2 * r
+	img := image.NewRGBA(image.Rect(0, 0, n, n))
+	for py := 0; py < n; py++ {
+		for px := 0; px < n; px++ {
+			// Abdeckung per 4×4 Unterabtastung
+			hit := 0
+			for sy := 0; sy < 4; sy++ {
+				for sx := 0; sx < 4; sx++ {
+					dx := float64(px) + (float64(sx)+0.5)/4 - float64(r)
+					dy := float64(py) + (float64(sy)+0.5)/4 - float64(r)
+					if dx*dx+dy*dy <= float64(r*r) {
+						hit++
+					}
+				}
+			}
+			a := uint8(hit * 255 / 16)
+			img.SetRGBA(px, py, color.RGBA{a, a, a, a})
+		}
+	}
+	d := ebiten.NewImageFromImage(img)
+	w.discs[r] = d
+	return d
 }
