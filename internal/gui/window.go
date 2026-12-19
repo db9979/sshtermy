@@ -698,29 +698,41 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 	sh := w.analyze(w.cells, cw, ch, dFg, dBg)
 
 	// erst alle Hintergründe, dann Schrift: breite Zeichen dürfen in die
-	// Nachbarzelle ragen
-	for y := 0; y < ch; y++ {
-		for x := 0; x < cw; x++ {
-			c := &w.cells[y*cw+x]
-			if c.Width == 0 && c.Content == "" && x > 0 {
-				continue
+	// Nachbarzelle ragen. Mit Grafik: außen → Rahmenflächen → innen
+	// (Auswahlbalken, Schreibmarke) → Rahmenlinien, Balken, Kurven.
+	bgPass := func(inner bool) {
+		for y := 0; y < ch; y++ {
+			for x := 0; x < cw; x++ {
+				c := &w.cells[y*cw+x]
+				if c.Width == 0 && c.Content == "" && x > 0 {
+					continue
+				}
+				if sh != nil {
+					f := sh.flag[y*cw+x]
+					if (f&skipInner != 0) != inner {
+						continue
+					}
+				}
+				_, bg, set := cellColors(&c.Style, dFg, dBg)
+				if sh != nil && sh.flag[y*cw+x]&skipBorder != 0 {
+					bg, set = w.borderBg(sh, w.cells, cw, ch, x, y, dFg, dBg), true
+				}
+				if curVis && x == curX && y == curY {
+					bg, set = cursorColor(curClr, dFg, bg), true
+				}
+				if !set {
+					continue
+				}
+				width := max(1, c.Width)
+				w.rect(screen, pad+float64(x)*w.cellW, pad+float64(y)*w.cellH, float64(width)*w.cellW, w.cellH, bg)
 			}
-			_, bg, set := cellColors(&c.Style, dFg, dBg)
-			if sh != nil && sh.flag[y*cw+x]&skipBorder != 0 {
-				bg, set = w.borderBg(sh, w.cells, cw, ch, x, y, dFg, dBg), true
-			}
-			if curVis && x == curX && y == curY {
-				bg, set = cursorColor(curClr, dFg, bg), true
-			}
-			if !set {
-				continue
-			}
-			width := max(1, c.Width)
-			w.rect(screen, pad+float64(x)*w.cellW, pad+float64(y)*w.cellH, float64(width)*w.cellW, w.cellH, bg)
 		}
 	}
+	bgPass(false)
 	var prose []proseRun
 	if sh != nil {
+		w.drawUnder(screen, sh, w.cells, cw, ch, pad, dFg, dBg)
+		bgPass(true)
 		w.drawShapes(screen, sh, w.cells, cw, ch, pad, dFg, dBg)
 		prose = w.proseRuns(sh, w.cells, cw, ch, curX, curY, curVis)
 	}
