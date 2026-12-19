@@ -115,7 +115,7 @@ func TestApplyReplacesWholeApp(t *testing.T) {
 	if st, err := os.Stat(exe); err != nil || (runtime.GOOS != "windows" && st.Mode().Perm()&0o100 == 0) {
 		t.Fatal("Programm nicht ausführbar")
 	}
-	if l, err := os.Readlink(filepath.Join(app, "Contents", "Resources", "link")); err != nil || l != "../Info.plist" {
+	if l, err := os.Readlink(filepath.Join(app, "Contents", "Resources", "link")); err != nil || filepath.ToSlash(l) != "../Info.plist" {
 		t.Fatalf("Verweis: %q %v", l, err)
 	}
 	old := statePath(app, ".old")
