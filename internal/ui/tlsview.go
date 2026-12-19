@@ -308,7 +308,7 @@ func (a *App) showTLSFolder() {
 		alias string
 	}
 	var rows []row
-	var none, fail []string
+	var fail []string
 	done := 0
 	for _, h := range t.hosts {
 		if !h.done {
@@ -316,11 +316,7 @@ func (a *App) showTLSFolder() {
 		}
 		done++
 		if len(h.res) == 0 {
-			if h.err != "" {
-				fail = append(fail, h.conn.Alias)
-			} else {
-				none = append(none, h.conn.Alias)
-			}
+			fail = append(fail, h.conn.Alias)
 			continue
 		}
 		for _, r := range h.res {
