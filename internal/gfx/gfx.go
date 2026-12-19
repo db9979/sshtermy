@@ -22,6 +22,8 @@ import (
 var (
 	available atomic.Bool // eigenes Fenster läuft
 	off       atomic.Bool // Einstellung „Grafik im Fenster“ aus
+	proseOff  atomic.Bool // Einstellung „Menüschrift Inter“ aus
+	proseNo   atomic.Bool // SSHTERMY_NO_PROSE: ganz aus, gleich was eingestellt ist
 	gen       atomic.Uint64
 
 	mu     sync.Mutex
@@ -47,6 +49,20 @@ func SetOff(v bool) {
 		gen.Add(1)
 	}
 }
+
+// SetProseOff: Menüs, Leisten und Texte der Oberfläche in Festbreitenschrift
+// statt Inter (Einstellung).
+func SetProseOff(v bool) {
+	if proseOff.Swap(v) != v {
+		gen.Add(1)
+	}
+}
+
+// ProseOn: Texte der Oberfläche in Inter (Proportionalschrift).
+func ProseOn() bool { return On() && !proseOff.Load() && !proseNo.Load() }
+
+// DisableProse schaltet die Menüschrift für diesen Lauf ab (SSHTERMY_NO_PROSE).
+func DisableProse() { proseNo.Store(true) }
 
 // On: Fenster da und Grafik nicht abgeschaltet.
 func On() bool { return available.Load() && !off.Load() }

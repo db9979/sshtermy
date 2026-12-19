@@ -66,9 +66,10 @@ var palSyn = map[string]string{
 	"Bewegung":            "animation animationen effekte",
 	"Fenster beim Start":  "vollbild fullscreen maximiert",
 	"Fenster: echte Grafik (runde Rahmen, glatte Kurven)": "grafik design schöner modern weich",
-	"Sprache / Language":       "sprache language englisch english deutsch",
-	"Updates anbieten":         "updates aktualisieren upgrade version",
-	"Master-Passwort ändern …": "passwort kennwort password ändern master",
+	"Fenster: Menüschrift Inter (proportional)":           "schrift font schriftart lesbar",
+	"Sprache / Language":                                  "sprache language englisch english deutsch",
+	"Updates anbieten":                                    "updates aktualisieren upgrade version",
+	"Master-Passwort ändern …":                            "passwort kennwort password ändern master",
 
 	// Hilfe
 	"Was ist neu (Changelog)": "neu neues changelog änderungen release notes version news",

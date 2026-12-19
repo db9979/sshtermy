@@ -15,7 +15,7 @@ func TestWinGfxHints(t *testing.T) {
 	before := g.screen()
 	gfx.Enable()
 	gfx.SetOff(false)
-	t.Cleanup(func() { gfx.SetOff(false); gfx.Disable() })
+	t.Cleanup(func() { gfx.SetOff(false); gfx.SetProseOff(false); gfx.Disable() })
 
 	lines := brailleGraph([]float64{0.2, 0.5, 0.9, 0.4}, 4, 2)
 	graphBlock([]float64{0.2, 0.5, 0.9, 0.4}, 4, 2, g.a.s.T.Accent, g.a.s.T.AI)
@@ -28,19 +28,26 @@ func TestWinGfxHints(t *testing.T) {
 	}
 	g.keys("ctrl+space")
 	g.a.View()
-	found := false
+	found, prose := false, false
 	for _, it := range g.a.palMenuItems() {
-		if strings.HasPrefix(it.label, "Fenster: echte Grafik") {
-			found = true
-		}
+		found = found || strings.HasPrefix(it.label, "Fenster: echte Grafik")
+		prose = prose || strings.HasPrefix(it.label, "Fenster: Menüschrift Inter")
 	}
-	if !found {
-		t.Fatal("Schalter fehlt in der Palette")
+	if !found || !prose {
+		t.Fatalf("Schalter fehlen in der Palette (Grafik %v, Inter %v)", found, prose)
 	}
 	// Overlay über dem Terminal wird gemeldet
 	if l := gfx.CurrentLayout(); len(l.Over) == 0 {
 		t.Fatal("Palette nicht als Overlay gemeldet")
 	}
+	if !gfx.ProseOn() {
+		t.Fatal("Inter sollte an sein")
+	}
+	_ = g.a.toggleWinProse()
+	if gfx.ProseOn() || g.a.winProseOn() {
+		t.Fatal("Inter-Schalter wirkt nicht")
+	}
+	_ = g.a.toggleWinProse()
 	_ = g.a.toggleWinGfx()
 	if gfx.On() || g.a.winGfxOn() {
 		t.Fatal("Schalter wirkt nicht")

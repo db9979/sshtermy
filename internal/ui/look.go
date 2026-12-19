@@ -41,6 +41,7 @@ func (a *App) applyLook() {
 	motionSetting = set.Motion
 	setFrames(set.Frames)
 	gfx.SetOff(set.NoWindowGfx) // echte Grafik im eigenen Fenster (wingfx.go)
+	gfx.SetProseOff(set.NoWindowProse)
 	sig, _ := json.Marshal([]any{set.Theme, set.Keys, set.KeysHere, set.Colors, set.Icons, set.NerdFont, set.Frames})
 	if string(sig) == a.lookSig {
 		return

@@ -1070,7 +1070,9 @@ func (a *App) palMenuItems() []palItem {
 	)
 	if gfx.Available() { // nur im eigenen Fenster (wingfx.go)
 		items = append(items, look(palToggle(ic("theme"), i18n.T("Fenster: echte Grafik (runde Rahmen, glatte Kurven)"), a.winGfxOn(),
-			"grafik graphics rund rahmen kurven diagramm schatten fenster gpu", func() tea.Cmd { return a.toggleWinGfx() })))
+			"grafik graphics rund rahmen kurven diagramm schatten fenster gpu", func() tea.Cmd { return a.toggleWinGfx() })),
+			look(palToggle(ic("theme"), i18n.T("Fenster: Menüschrift Inter (proportional)"), a.winProseOn(),
+				"schrift font inter proportional menü menüs lesbar schriftart", func() tea.Cmd { return a.toggleWinProse() })))
 	}
 	for _, t := range Themes {
 		t := t
