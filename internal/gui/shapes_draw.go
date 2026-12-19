@@ -1,0 +1,240 @@
+//go:build windows || darwin || linux
+
+package gui
+
+import (
+	"image/color"
+	"math"
+
+	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+
+	"github.com/db9979/sshtermy/internal/gfx"
+)
+
+// Zeichnen der erkannten Formen (shapes.go). Reihenfolge in Draw:
+// Hintergründe → Schatten, Flächen, Rahmen, Balken, Kurven → Schrift.
+
+// analyze: Formen dieses Bildes (nil = Grafik aus).
+func (w *window) analyze(cells []uv.Cell, cw, ch int, dFg, dBg color.RGBA) *shapes {
+	if !gfx.On() || w.opts.attach {
+		return nil
+	}
+	lay := gfx.CurrentLayout()
+	return findShapes(cells, cw, ch, lay.IsRaw, func(c *uv.Cell) (color.RGBA, color.RGBA, bool) { return cellColors(&c.Style, dFg, dBg) })
+}
+
+// borderBg: Hintergrund einer Randzelle = der Grund außerhalb des Rahmens
+// (die Ecken sind rund, außen scheint durch, was daneben liegt).
+func (w *window) borderBg(sh *shapes, cells []uv.Cell, cw, ch, x, y int, dFg, dBg color.RGBA) color.RGBA {
+	for _, f := range sh.frames {
+		if x < f.x0 || x > f.x1 || y < f.y0 || y > f.y1 {
+			continue
+		}
+		ox, oy := x, y
+		switch {
+		case x == f.x0:
+			ox--
+		case x == f.x1:
+			ox++
+		}
+		switch {
+		case y == f.y0:
+			oy--
+		case y == f.y1:
+			oy++
+		}
+		if ox < 0 || oy < 0 || ox >= cw || oy >= ch {
+			return dBg
+		}
+		if sh.flag[oy*cw+ox]&skipBorder != 0 { // daneben gleich noch ein Rahmen
+			return dBg
+		}
+		_, b, _ := cellColors(&cells[oy*cw+ox].Style, dFg, dBg)
+		return b
+	}
+	return dBg
+}
+
+// drawShapes malt Schatten, runde Rahmen, Balken und Kurven.
+func (w *window) drawShapes(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, ch int, pad float64, dFg, dBg color.RGBA) {
+	cx := func(x int) float64 { return pad + float64(x)*w.cellW }
+	cy := func(y int) float64 { return pad + float64(y)*w.cellH }
+	at := func(x, y int) *uv.Cell { return &cells[y*cw+x] }
+	s := w.scale
+
+	for _, f := range sh.frames {
+		l, r := cx(f.x0)+w.cellW/2, cx(f.x1)+w.cellW/2
+		t, b := cy(f.y0)+w.cellH/2, cy(f.y1)+w.cellH/2
+		rad := math.Min(w.cellH*0.7, math.Min(r-l, b-t)/2)
+		// schwebend (nicht über die ganze Breite): weicher Schatten
+		if f.x0 > 0 && f.x1 < cw-1 {
+			for i := 6; i >= 1; i-- {
+				g := float64(i) * 2 * s
+				roundRect(dst, l-g/2, t-g/3+3*s, r-l+g, b-t+g, rad+g/2, color.RGBA{0, 0, 0, uint8(14 + 4*(6-i))})
+			}
+		}
+		_, inner, _ := cellColors(&at(min(f.x0+1, f.x1), min(f.y0+1, f.y1)).Style, dFg, dBg)
+		roundRect(dst, l, t, r-l, b-t, rad, inner)
+		fg, _, _ := cellColors(&at(f.x0, min(f.y0+1, f.y1)).Style, dFg, dBg)
+		width := math.Max(1, math.Round(1.25*s))
+		if f.heavy {
+			width = math.Max(2, math.Round(2*s))
+		}
+		strokeRoundRect(dst, l, t, r-l, b-t, rad, width, fg)
+		// Titel in der oberen Kante: Grund der Titelzellen darüber, damit
+		// die Linie den Text nicht durchstreicht
+		for _, x := range f.title {
+			_, tb, _ := cellColors(&at(x, f.y0).Style, dFg, inner)
+			w.rect(dst, cx(x), t-width, w.cellW, 2*width, tb)
+		}
+	}
+
+	for _, br := range sh.bars {
+		fg, bg := br.fillC, br.trackC
+		x, y := cx(br.x0), cy(br.y)
+		full := float64(br.x1-br.x0+1) * w.cellW
+		h := math.Max(4*s, math.Round(w.cellH*0.42))
+		top := y + (w.cellH-h)/2
+		// Grund der Zellen wie links daneben, der Balken selbst als Pille
+		outer := dBg
+		if br.x0 > 0 {
+			_, outer, _ = cellColors(&at(br.x0-1, br.y).Style, dFg, dBg)
+		}
+		w.rect(dst, x, y, full, w.cellH, outer)
+		roundRect(dst, x+s, top, full-2*s, h, h/2, bg)
+		if br.fill > 0 && fg.A > 0 {
+			fw := math.Max(h, br.fill*w.cellW-2*s)
+			roundRect(dst, x+s, top, math.Min(fw, full-2*s), h, h/2, fg)
+		}
+	}
+
+	for _, c := range sh.charts {
+		w.drawChart(dst, c, cells, cw, cx(c.x0), cy(c.y0), float64(c.x1-c.x0+1)*w.cellW, float64(c.y1-c.y0+1)*w.cellH, dFg, dBg)
+	}
+}
+
+// drawChart: Fläche mit Verlauf und Linie darüber, glatt (Catmull-Rom).
+func (w *window) drawChart(dst *ebiten.Image, c chartShape, cells []uv.Cell, cw int, x, y, width, height float64, dFg, dBg color.RGBA) {
+	var vals []float64
+	slots := 2 * (c.x1 - c.x0 + 1)
+	var col color.RGBA
+	if c.data != nil {
+		vals, col = c.data.Vals, c.data.Lo
+		if c.data.Slots > 0 {
+			slots = c.data.Slots
+		}
+	} else {
+		vals = c.vals
+		col, _, _ = cellColors(&cells[c.y1*cw+c.x0].Style, dFg, dBg)
+	}
+	if len(vals) < 2 || col.A == 0 {
+		return
+	}
+	off := slots - len(vals)
+	step := width / float64(slots)
+	inset := math.Max(1, w.scale)
+	top, bottom := y+inset+w.scale, y+height-inset
+	pts := make([][2]float64, len(vals))
+	for i, v := range vals {
+		if math.IsNaN(v) {
+			v = 0
+		}
+		v = math.Max(0, math.Min(1, v))
+		pts[i] = [2]float64{x + (float64(off+i)+0.5)*step, bottom - v*(bottom-top)}
+	}
+	line := &vector.Path{}
+	smoothPath(line, pts, top, bottom)
+
+	// Fläche: Linie, dann runter zur Grundlinie und zurück
+	area := &vector.Path{}
+	smoothPath(area, pts, top, bottom)
+	area.LineTo(float32(pts[len(pts)-1][0]), float32(bottom))
+	area.LineTo(float32(pts[0][0]), float32(bottom))
+	area.Close()
+	vs, is := area.AppendVerticesAndIndicesForFilling(nil, nil)
+	for i := range vs {
+		k := (float64(vs[i].DstY) - top) / math.Max(1, bottom-top) // 0 oben … 1 unten
+		a := float32(0.55 * (1 - k*0.85))
+		vs[i].SrcX, vs[i].SrcY = 0.5, 0.5
+		vs[i].ColorR = float32(col.R) / 255 * a
+		vs[i].ColorG = float32(col.G) / 255 * a
+		vs[i].ColorB = float32(col.B) / 255 * a
+		vs[i].ColorA = a
+	}
+	dst.DrawTriangles(vs, is, w.white, &ebiten.DrawTrianglesOptions{FillRule: ebiten.FillRuleNonZero, AntiAlias: true})
+
+	sop := &vector.StrokeOptions{Width: float32(math.Max(1.5, 1.6*w.scale)), LineJoin: vector.LineJoinRound, LineCap: vector.LineCapRound}
+	dop := &vector.DrawPathOptions{AntiAlias: true}
+	dop.ColorScale.ScaleWithColor(col)
+	vector.StrokePath(dst, line, sop, dop)
+	if c.data != nil {
+		for i, ex := range c.data.Extra {
+			if i >= len(c.data.ExtraC) || len(ex) < 2 {
+				continue
+			}
+			eoff := slots - len(ex)
+			ep := make([][2]float64, len(ex))
+			for j, v := range ex {
+				ep[j] = [2]float64{x + (float64(eoff+j)+0.5)*step, bottom - math.Max(0, math.Min(1, v))*(bottom-top)}
+			}
+			p := &vector.Path{}
+			smoothPath(p, ep, top, bottom)
+			o := &vector.DrawPathOptions{AntiAlias: true}
+			o.ColorScale.ScaleWithColor(c.data.ExtraC[i])
+			vector.StrokePath(dst, p, sop, o)
+		}
+	}
+}
+
+// smoothPath: Catmull-Rom-Kurve durch pts, Stützpunkte auf [top,bottom]
+// begrenzt (keine Ausschläge über den Rand).
+func smoothPath(p *vector.Path, pts [][2]float64, top, bottom float64) {
+	clampY := func(v float64) float32 { return float32(math.Max(top, math.Min(bottom, v))) }
+	p.MoveTo(float32(pts[0][0]), float32(pts[0][1]))
+	for i := 0; i+1 < len(pts); i++ {
+		p0 := pts[max(0, i-1)]
+		p1, p2 := pts[i], pts[i+1]
+		p3 := pts[min(len(pts)-1, i+2)]
+		c1x, c1y := p1[0]+(p2[0]-p0[0])/6, p1[1]+(p2[1]-p0[1])/6
+		c2x, c2y := p2[0]-(p3[0]-p1[0])/6, p2[1]-(p3[1]-p1[1])/6
+		p.CubicTo(float32(c1x), clampY(c1y), float32(c2x), clampY(c2y), float32(p2[0]), float32(p2[1]))
+	}
+}
+
+func roundRectPath(x, y, w, h, r float64) *vector.Path {
+	r = math.Max(0, math.Min(r, math.Min(w, h)/2))
+	p := &vector.Path{}
+	x0, y0, x1, y1 := float32(x), float32(y), float32(x+w), float32(y+h)
+	rr := float32(r)
+	p.MoveTo(x0+rr, y0)
+	p.LineTo(x1-rr, y0)
+	p.ArcTo(x1, y0, x1, y0+rr, rr)
+	p.LineTo(x1, y1-rr)
+	p.ArcTo(x1, y1, x1-rr, y1, rr)
+	p.LineTo(x0+rr, y1)
+	p.ArcTo(x0, y1, x0, y1-rr, rr)
+	p.LineTo(x0, y0+rr)
+	p.ArcTo(x0, y0, x0+rr, y0, rr)
+	p.Close()
+	return p
+}
+
+func roundRect(dst *ebiten.Image, x, y, w, h, r float64, c color.RGBA) {
+	if w <= 0 || h <= 0 || c.A == 0 {
+		return
+	}
+	op := &vector.DrawPathOptions{AntiAlias: true}
+	op.ColorScale.ScaleWithColor(c)
+	vector.FillPath(dst, roundRectPath(x, y, w, h, r), nil, op)
+}
+
+func strokeRoundRect(dst *ebiten.Image, x, y, w, h, r, width float64, c color.RGBA) {
+	if w <= 0 || h <= 0 {
+		return
+	}
+	op := &vector.DrawPathOptions{AntiAlias: true}
+	op.ColorScale.ScaleWithColor(c)
+	vector.StrokePath(dst, roundRectPath(x, y, w, h, r), &vector.StrokeOptions{Width: float32(width), LineJoin: vector.LineJoinRound}, op)
+}

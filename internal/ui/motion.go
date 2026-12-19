@@ -413,5 +413,5 @@ func (a *App) withHover(body string) string {
 	w := lipgloss.Width(card)
 	x := max(0, min(h.x, a.w-w))
 	y := min(h.y, max(0, a.h-lipgloss.Height(card)))
-	return stamp(body, card, x, y, a.w)
+	return a.stampOver(body, card, x, y)
 }

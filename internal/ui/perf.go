@@ -377,5 +377,5 @@ func (a *App) withPerf(base string) string {
 	}
 	x = max(0, x)
 	a.perf.rect = rect{x, y, bw, lipgloss.Height(box)}
-	return stamp(base, box, x, y, a.w)
+	return a.stampOver(base, box, x, y)
 }

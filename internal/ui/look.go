@@ -3,6 +3,7 @@ package ui
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/db9979/sshtermy/internal/gfx"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -39,6 +40,7 @@ func (a *App) applyLook() {
 	accessible = set.Accessible
 	motionSetting = set.Motion
 	setFrames(set.Frames)
+	gfx.SetOff(set.NoWindowGfx) // echte Grafik im eigenen Fenster (wingfx.go)
 	sig, _ := json.Marshal([]any{set.Theme, set.Keys, set.KeysHere, set.Colors, set.Icons, set.NerdFont, set.Frames})
 	if string(sig) == a.lookSig {
 		return

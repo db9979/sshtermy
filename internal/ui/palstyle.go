@@ -94,6 +94,7 @@ var palHelpText = map[string]string{
 	"Meldung, wenn lange Befehle fertig sind":                 "Meldet Befehle, die länger als 10 s liefen, in sshTermy oder zusätzlich auf dem Desktop.",
 	"Tastenzeile: Tasten erklären":                            "Zeigt in der Fußzeile zu jeder Taste ein Wort mehr.",
 	"Fenster beim Start":                                      "Vollbild, maximiert oder so wie beim letzten Beenden.",
+	"Fenster: echte Grafik (runde Rahmen, glatte Kurven)":     "Nur im eigenen Fenster: Rahmen rund mit Schatten, Kurven als glatte Fläche, Balken abgerundet. Aus: Zeichen wie im Terminal.",
 	"Farbschema wählen …":                                     "26 Farbschemas, hell und dunkel, mit Vorschau. ⏎ öffnet die Auswahl.",
 	"Farben anpassen (eigene Farben)":                         "Eigenes Farbschema: jede Farbe einzeln, mit Kontrastprüfung.",
 	"Farbregeln für die Ausgabe …":                            "Färbt Fehler, Warnungen, IPs und MACs in der Terminalausgabe ein.",

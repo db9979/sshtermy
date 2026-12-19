@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"github.com/db9979/sshtermy/internal/gfx"
 	"image/color"
 	"strings"
 	"time"
@@ -1067,6 +1068,10 @@ func (a *App) palMenuItems() []palItem {
 			"barrierefrei barrierearm accessibility a11y screenreader farbenblind animation ruhig", func() tea.Cmd { return a.toggleAccessible() })),
 		look(palToggle(ic("split"), i18n.T("Geteilte Ansicht: andere Bereiche abdunkeln"), a.dimPanes(), "split dim abdunkeln", func() tea.Cmd { return a.toggleDimPanes() })),
 	)
+	if gfx.Available() { // nur im eigenen Fenster (wingfx.go)
+		items = append(items, look(palToggle(ic("theme"), i18n.T("Fenster: echte Grafik (runde Rahmen, glatte Kurven)"), a.winGfxOn(),
+			"grafik graphics rund rahmen kurven diagramm schatten fenster gpu", func() tea.Cmd { return a.toggleWinGfx() })))
+	}
 	for _, t := range Themes {
 		t := t
 		hint := ""

@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+
+	"github.com/db9979/sshtermy/internal/gfx"
 )
 
 // brailleBits: Punkt (Spalte, Zeile) → Bit im Braille-Zeichen.
@@ -61,6 +63,7 @@ func brailleGraph(vals []float64, w, rows int) []string {
 // graphBlock: Graph mit Farbverlauf von unten (lo) nach oben (hi).
 func graphBlock(vals []float64, w, rows int, lo, hi color.Color) string {
 	lines := brailleGraph(vals, w, rows)
+	noteChart(lines, vals, w, lo, hi)
 	for i, l := range lines {
 		k := 1.0
 		if rows > 1 {
@@ -82,4 +85,17 @@ func scaleTo(vals []float64, floor float64) []float64 {
 		out[i] = v / hi
 	}
 	return out
+}
+
+// noteChart: Im eigenen Fenster zeichnet internal/gui die Kurve als glatte
+// Fläche; dafür bekommt es die genauen Werte zu den Braille-Zeilen (gfx).
+func noteChart(lines []string, vals []float64, w int, lo, hi color.Color) {
+	if !gfx.On() {
+		return
+	}
+	n := 2 * w
+	if len(vals) > n {
+		vals = vals[len(vals)-n:]
+	}
+	gfx.PutChart(lines, gfx.Chart{Vals: append([]float64(nil), vals...), Slots: n, Lo: gfx.RGBA(lo), Hi: gfx.RGBA(hi)})
 }

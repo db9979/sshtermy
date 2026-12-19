@@ -25,6 +25,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
 	"github.com/db9979/sshtermy/internal/appmenu"
+	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/safe"
 	"github.com/db9979/sshtermy/internal/termemu"
 	"github.com/db9979/sshtermy/internal/winstate"
@@ -66,6 +67,9 @@ func Run(model tea.Model, opts Options) (tea.Model, error) {
 		if os.Getenv(k) == "" {
 			_ = os.Setenv(k, v)
 		}
+	}
+	if os.Getenv("SSHTERMY_NO_GFX") == "" {
+		gfx.Enable() // echte Grafik: Rahmen rund, Kurven glatt (shapes.go)
 	}
 	inR, inW := io.Pipe()
 	w, err := newWindow(opts, inW)
@@ -236,6 +240,7 @@ type window struct {
 	lastTitle string
 
 	script *script
+	gfxGen uint64 // Stand der Grafik-Hinweise beim letzten Bild
 }
 
 type glyphKey struct {
@@ -335,6 +340,9 @@ func (w *window) Update() error {
 	}
 	if w.script != nil {
 		w.script.step(w)
+	}
+	if g := gfx.Gen(); g != w.gfxGen { // neue Grafik-Hinweise (gfx)
+		w.gfxGen, w.forceDraw = g, true
 	}
 	if !w.opts.attach {
 		startMenu() // erst jetzt: Ebiten hat seine eigene Leiste angelegt
@@ -651,6 +659,9 @@ func (w *window) Draw(screen *ebiten.Image) {
 		curVis = false
 	}
 
+	// echte Grafik: Rahmen, Balken, Kurven erkennen (shapes.go)
+	sh := w.analyze(w.cells, cw, ch, dFg, dBg)
+
 	// erst alle Hintergründe, dann Schrift: breite Zeichen dürfen in die
 	// Nachbarzelle ragen
 	for y := 0; y < ch; y++ {
@@ -660,6 +671,9 @@ func (w *window) Draw(screen *ebiten.Image) {
 				continue
 			}
 			_, bg, set := cellColors(&c.Style, dFg, dBg)
+			if sh != nil && sh.flag[y*cw+x]&skipBorder != 0 {
+				bg, set = w.borderBg(sh, w.cells, cw, ch, x, y, dFg, dBg), true
+			}
 			if curVis && x == curX && y == curY {
 				bg, set = cursorColor(curClr, dFg, bg), true
 			}
@@ -670,9 +684,15 @@ func (w *window) Draw(screen *ebiten.Image) {
 			w.rect(screen, pad+float64(x)*w.cellW, pad+float64(y)*w.cellH, float64(width)*w.cellW, w.cellH, bg)
 		}
 	}
+	if sh != nil {
+		w.drawShapes(screen, sh, w.cells, cw, ch, pad, dFg, dBg)
+	}
 	for y := 0; y < ch; y++ {
 		for x := 0; x < cw; x++ {
 			c := &w.cells[y*cw+x]
+			if sh != nil && sh.flag[y*cw+x]&skipGlyph != 0 {
+				continue
+			}
 			fg, bg, _ := cellColors(&c.Style, dFg, dBg)
 			if curVis && x == curX && y == curY {
 				fg = bg
