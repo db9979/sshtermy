@@ -749,6 +749,9 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := a.tlsMsgs(msg); ok {
 		return cmd, true
 	}
+	if cmd, ok := a.portCheckMsgs(msg); ok {
+		return cmd, true
+	}
 	if cmd, ok := a.playerMsgs(msg); ok {
 		return cmd, true
 	}

@@ -521,6 +521,12 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 		add("net", palItem{icon: ic("lock"), label: i18n.T("Härtungs-Check: letztes Ergebnis"), hint: trunc(a.hard.title, 18),
 			keys: "härtung hardening ergebnis", run: func() tea.Cmd { a.showHarden(); return nil }})
 	}
+	add("net", palItem{icon: ic("scan"), label: i18n.T("Port-Check …"), hint: i18n.T("offen/zu"),
+		keys: "port check ports offen open zu closed firewall erreichbar tcp scan nmap telnet test", run: func() tea.Cmd { return a.openPortCheck() }},
+		palItem{icon: ic("scan"), label: i18n.T("Subnetzrechner …"), hint: "CIDR",
+			keys: "subnetz subnet rechner calculator cidr maske netmask broadcast prefix ip bereich range ipv4 ipv6", run: func() tea.Cmd { return a.openSubnetCalc() }},
+		palItem{icon: ic("runbook"), label: i18n.T("Cron-Vorschau …"), hint: i18n.T("nächste Läufe"),
+			keys: "cron crontab zeitplan schedule vorschau preview wann läuft next run", run: func() tea.Cmd { return a.openCronPreview() }})
 	add("net", palItem{icon: ic("lock"), label: i18n.T("TLS-Zertifikat prüfen …"), hint: "host:443",
 		keys: "tls ssl https zertifikat certificate ablauf expiry weboberfläche webui ilo idrac proxmox gültig prüfen", run: func() tea.Cmd { return a.openTLSCheck() }},
 		palItem{icon: ic("lock"), label: i18n.T("TLS-Zertifikate: alle Hosts im Ordner …"), hint: i18n.T("Ablauf"),
