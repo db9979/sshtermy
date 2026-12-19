@@ -24,6 +24,7 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/db9979/sshtermy/internal/domain"
+	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/termemu"
 )
@@ -231,6 +232,11 @@ func smoothBar(f float64, w int, fg, bg color.Color) string {
 	if full < w && rest > 0 {
 		s += eighths[rest]
 		used++
+	}
+	if used == 0 && w >= 4 && gfx.On() {
+		// leerer Balken: ein unsichtbares ▏ (Farbe = Grund), damit das
+		// eigene Fenster ihn als Balken erkennt und nicht als Fläche malt
+		return lipgloss.NewStyle().Foreground(bg).Background(bg).Render("▏" + strings.Repeat(" ", w-1))
 	}
 	return lipgloss.NewStyle().Foreground(fg).Background(bg).Render(s + strings.Repeat(" ", max(0, w-used)))
 }

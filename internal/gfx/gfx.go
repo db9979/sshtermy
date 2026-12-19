@@ -194,3 +194,46 @@ func sameRects(a, b []Rect) bool {
 	}
 	return true
 }
+
+// Tabellen: Zeilen, die das Fenster in Festbreitenschrift lässt (keine
+// Inter-Schrift), damit eine Tabelle nicht halb Inter, halb Cascadia ist.
+// Schlüssel ist der sichtbare Text der Zeile (ohne Farben, ohne Leerraum
+// an den Enden); das Fenster sucht ihn in seinen Zellzeilen.
+var (
+	monoMu    sync.Mutex
+	mono      = map[string]bool{}
+	monoOrder []string
+)
+
+// maxMono: so viele Tabellenzeilen merkt sich das Register.
+const maxMono = 128
+
+// MonoLine meldet eine Tabellenzeile (Text ohne Farben).
+func MonoLine(plain string) {
+	if !ProseOn() {
+		return
+	}
+	plain = strings.TrimSpace(plain)
+	if len(plain) < 4 {
+		return
+	}
+	monoMu.Lock()
+	defer monoMu.Unlock()
+	if mono[plain] {
+		return
+	}
+	mono[plain] = true
+	monoOrder = append(monoOrder, plain)
+	if len(monoOrder) > maxMono {
+		delete(mono, monoOrder[0])
+		monoOrder = monoOrder[1:]
+	}
+	gen.Add(1)
+}
+
+// MonoLines: alle gemerkten Tabellenzeilen (neueste zuletzt).
+func MonoLines() []string {
+	monoMu.Lock()
+	defer monoMu.Unlock()
+	return append([]string(nil), monoOrder...)
+}
