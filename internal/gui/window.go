@@ -251,6 +251,8 @@ type window struct {
 	script *script
 	gfxGen uint64 // Stand der Grafik-Hinweise beim letzten Bild
 
+	discs map[int]*ebiten.Image // weiße Kreise je Radius (fastRoundRect)
+
 	// Bewegung (motion.go): fertiges Bild, Stand davor, nächstes Bild
 	cur, from, next *ebiten.Image
 	anim            motionAnim
@@ -698,8 +700,8 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 	sh := w.analyze(w.cells, cw, ch, dFg, dBg)
 
 	// erst alle Hintergründe, dann Schrift: breite Zeichen dürfen in die
-	// Nachbarzelle ragen. Mit Grafik: außen → Rahmenflächen → innen
-	// (Auswahlbalken, Schreibmarke) → Rahmenlinien, Balken, Kurven.
+	// Nachbarzelle ragen. Mit Grafik: außen → Rahmenflächen → innen →
+	// Rahmenlinien, Balken, Kurven → runde Flächen (blocks.go).
 	bgPass := func(inner bool) {
 		for y := 0; y < ch; y++ {
 			for x := 0; x < cw; x++ {
@@ -709,7 +711,7 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 				}
 				if sh != nil {
 					f := sh.flag[y*cw+x]
-					if (f&skipInner != 0) != inner {
+					if (f&skipInner != 0) != inner || f&skipBg != 0 {
 						continue
 					}
 				}
@@ -728,12 +730,17 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 			}
 		}
 	}
+	if sh != nil {
+		sh.blocks = findBlocks(w.cells, cw, ch, gfx.CurrentLayout().IsRaw, func(c *uv.Cell) (color.RGBA, color.RGBA, bool) { return cellColors(&c.Style, dFg, dBg) },
+			sh.flag, func(x, y int) bool { return curVis && x == curX && y == curY })
+	}
 	bgPass(false)
 	var prose []proseRun
 	if sh != nil {
 		w.drawUnder(screen, sh, w.cells, cw, ch, pad, dFg, dBg)
 		bgPass(true)
 		w.drawShapes(screen, sh, w.cells, cw, ch, pad, dFg, dBg)
+		w.drawBlocks(screen, sh, w.cells, cw, ch, pad, dFg, dBg)
 		prose = w.proseRuns(sh, w.cells, cw, ch, curX, curY, curVis)
 	}
 	for y := 0; y < ch; y++ {

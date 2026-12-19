@@ -32,7 +32,7 @@ func findProse(cells []uv.Cell, cw, ch int, raw func(x, y int) bool, flag []uint
 	at := func(x, y int) *uv.Cell { return &cells[y*cw+x] }
 	ok := func(x, y int) bool {
 		c := at(x, y)
-		if flag[y*cw+x]&^skipInner != 0 || c.Width > 1 || raw(x, y) {
+		if flag[y*cw+x]&^(skipBg|skipInner) != 0 || c.Width > 1 || raw(x, y) {
 			return false
 		}
 		r := cellRune(c)
