@@ -71,6 +71,9 @@ func Run(model tea.Model, opts Options) (tea.Model, error) {
 	if os.Getenv("SSHTERMY_NO_GFX") == "" {
 		gfx.Enable() // echte Grafik: Rahmen rund, Kurven glatt (shapes.go)
 	}
+	if os.Getenv("SSHTERMY_NO_PROSE") != "" {
+		gfx.DisableProse() // Menüs in Festbreitenschrift (prose.go)
+	}
 	inR, inW := io.Pipe()
 	w, err := newWindow(opts, inW)
 	if err != nil {
@@ -218,7 +221,10 @@ type window struct {
 	cellH     float64
 	ascent    float64
 	glyphs    map[glyphKey]*ebiten.Image
-	white     *ebiten.Image
+
+	prose, proseBold text.Face // Inter für Texte der Oberfläche (prose.go)
+	proseAscent      float64
+	white            *ebiten.Image
 
 	cols, rows int
 	resize     chan [2]int
@@ -275,6 +281,7 @@ func (w *window) setFaces(scale float64) {
 	w.cellH = math.Ceil(m.HAscent + m.HDescent + m.HLineGap*0.5)
 	w.ascent = math.Round(m.HAscent + (w.cellH-m.HAscent-m.HDescent)/2)
 	w.glyphs = map[glyphKey]*ebiten.Image{}
+	w.setProseFaces(size)
 	w.forceDraw = true
 }
 
@@ -684,8 +691,10 @@ func (w *window) Draw(screen *ebiten.Image) {
 			w.rect(screen, pad+float64(x)*w.cellW, pad+float64(y)*w.cellH, float64(width)*w.cellW, w.cellH, bg)
 		}
 	}
+	var prose []proseRun
 	if sh != nil {
 		w.drawShapes(screen, sh, w.cells, cw, ch, pad, dFg, dBg)
+		prose = w.proseRuns(sh, w.cells, cw, ch, curX, curY, curVis)
 	}
 	for y := 0; y < ch; y++ {
 		for x := 0; x < cw; x++ {
@@ -701,7 +710,8 @@ func (w *window) Draw(screen *ebiten.Image) {
 			if w.drawPlaceholder(screen, c, px, py) {
 				continue
 			}
-			if c.Content != "" && c.Content != " " {
+			inter := sh != nil && sh.flag[y*cw+x]&skipProse != 0
+			if c.Content != "" && c.Content != " " && !inter {
 				if g := w.glyph(c); g != nil {
 					op := &ebiten.DrawImageOptions{}
 					op.GeoM.Translate(px, py)
@@ -721,6 +731,9 @@ func (w *window) Draw(screen *ebiten.Image) {
 				w.rect(screen, px, py+w.cellH/2, width*w.cellW, math.Max(1, w.scale), fg)
 			}
 		}
+	}
+	if len(prose) > 0 {
+		w.drawProse(screen, prose, w.cells, cw, pad, dFg, dBg)
 	}
 	if w.script != nil {
 		w.script.afterDraw(screen)

@@ -74,3 +74,20 @@ func (a *App) publishGfx() {
 	}
 	gfx.SetLayout(gfx.Layout{Raw: raw, Over: append([]gfx.Rect(nil), a.gfxOver...)})
 }
+
+func (a *App) winProseOn() bool { return a.st == nil || !a.st.Settings().NoWindowProse }
+
+func (a *App) toggleWinProse() tea.Cmd {
+	on := !a.winProseOn()
+	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.NoWindowProse = !on }); err != nil {
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		return nil
+	}
+	gfx.SetProseOff(!on)
+	if on {
+		a.flash(i18n.T("Menüs in Inter"))
+	} else {
+		a.flash(i18n.T("Menüs in Festbreitenschrift"))
+	}
+	return nil
+}

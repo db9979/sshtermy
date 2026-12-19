@@ -640,6 +640,9 @@ type Settings struct {
 	// NoWindowGfx: im eigenen Fenster keine echte Grafik (runde Rahmen,
 	// glatte Kurven), nur Zeichen wie im Terminal (ui/wingfx.go). Nur lokal.
 	NoWindowGfx bool `json:"no_window_gfx,omitempty"`
+	// NoWindowProse: im eigenen Fenster Menüs und Leisten in Festbreitenschrift
+	// statt Inter (ui/wingfx.go). Nur lokal.
+	NoWindowProse bool `json:"no_window_prose,omitempty"`
 	// KeepTabOnExit: nach exit/logout den Tab stehen lassen statt ihn zu
 	// schließen (ui/tabexit.go).
 	KeepTabOnExit bool `json:"keep_tab_on_exit,omitempty"`
@@ -773,6 +776,7 @@ func (s Settings) SyncedPart() Settings {
 	s.Push = PushConfig{}                                                                   // Handy-Meldungen: je Rechner (sonst melden alle Rechner doppelt)
 	s.KeepTabOnExit = false                                                                 // Tab nach exit offen lassen: je Rechner
 	s.NoWindowGfx = false                                                                   // echte Grafik im eigenen Fenster: je Rechner
+	s.NoWindowProse = false                                                                 // Menüschrift Inter im eigenen Fenster: je Rechner
 	return s
 }
 

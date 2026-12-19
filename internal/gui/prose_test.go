@@ -1,0 +1,51 @@
+package gui
+
+import (
+	"testing"
+)
+
+func TestLooksLikeCode(t *testing.T) {
+	for _, s := range []string{"deploy@127.0.0.1", "nginx.conf", "10.0.0.11", "/var/log", "--force", "a=b", "08:15:00", "usr/local/bin", "./run", "web-01", "F12"} {
+		if !looksLikeCode(s) {
+			t.Errorf("%q sollte Code sein", s)
+		}
+	}
+	for _, s := range []string{"Im Verlauf suchen", "Neue Verbindung", "Fertig. Weiter mit Enter", "CPU 12 %", "neu, SSH-Key, Import/Export", "Produktion / Web", "switch-core"} {
+		if looksLikeCode(s) {
+			t.Errorf("%q sollte Text sein", s)
+		}
+	}
+}
+
+func TestFindProseSplitsColumns(t *testing.T) {
+	cells, cw, ch := grid(
+		"Im Verlauf suchen    Strg+R ",
+		"cd /var/log && ls -la       ",
+		"x                           ",
+	)
+	flag := make([]uint8, cw*ch)
+	runs := findProse(cells, cw, ch, func(int, int) bool { return false }, flag)
+	// Zeile 2 ist ein Befehl, Zeile 3 hat kein Wort; die Taste ist eigene Spalte
+	if len(runs) != 2 {
+		t.Fatalf("runs = %+v", runs)
+	}
+	if r := runs[0]; r.text != "Im Verlauf suchen" || r.y != 0 || r.x0 != 0 || r.x1 != 16 {
+		t.Fatalf("run = %+v", r)
+	}
+	if r := runs[1]; r.text != "Strg+R" || r.x0 != 21 {
+		t.Fatalf("run = %+v", r)
+	}
+}
+
+func TestFindProseKeepsRawAndShapes(t *testing.T) {
+	cells, cw, ch := grid(
+		"Server sagt hallo    ",
+		"Menü Eintrag hier    ",
+	)
+	flag := make([]uint8, cw*ch)
+	flag[1*cw+0] = skipGlyph // erste Zelle von Zeile 2 gehört einer Form
+	runs := findProse(cells, cw, ch, func(_, y int) bool { return y == 0 }, flag)
+	if len(runs) != 1 || runs[0].text != "enü Eintrag hier" {
+		t.Fatalf("runs = %+v", runs)
+	}
+}

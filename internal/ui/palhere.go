@@ -127,6 +127,7 @@ var palDefaults = map[string]string{
 	"Barrierearm: keine Animationen, Formen statt nur Farben": "aus",
 	"Geteilte Ansicht: andere Bereiche abdunkeln":             "aus",
 	"Fenster: echte Grafik (runde Rahmen, glatte Kurven)":     "an",
+	"Fenster: Menüschrift Inter (proportional)":               "an",
 	"Einfügeschutz: Vorschau bei mehreren Zeilen":             "an",
 	"Server darf in die Zwischenablage kopieren (OSC 52)":     "an",
 	"Automatisch sperren bei Leerlauf":                        "aus",
