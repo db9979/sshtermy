@@ -27,6 +27,43 @@ type connProblem struct {
 	title string
 	hint  string
 	keys  [][2]string // zusätzliche Tasten (vor ⏎/x)
+	copy  string      // Text für „c Details kopieren“ ("" = keine Taste)
+	short bool        // Originalfehler nicht darunter zeigen (steht schon lesbar im Hinweis)
+}
+
+// algoProblem: Aushandlung gescheitert. Sagt, in welcher Stufe, was der
+// Server anbietet und was man tun kann (Netzwerkgerät → alte Verfahren).
+func algoProblem(am sshx.AlgoMismatch, c domain.Connection, target string) connProblem {
+	stage := map[string]string{
+		"kex":         i18n.T("Schlüsseltausch (KEX)"),
+		"hostkey":     i18n.T("Host-Key-Verfahren"),
+		"cipher":      i18n.T("Verschlüsselung"),
+		"mac":         i18n.T("Prüfsumme (MAC)"),
+		"compression": i18n.T("Kompression"),
+	}[am.Stage]
+	if stage == "" {
+		stage = am.What
+	}
+	theirs := am.Theirs
+	more := ""
+	if len(theirs) > 6 {
+		more = " " + i18n.F("(+%d weitere)", len(theirs)-6)
+		theirs = theirs[:6]
+	}
+	var b strings.Builder
+	b.WriteString(i18n.F("Der Server bietet: %s", strings.Join(theirs, ", ")+more))
+	if old := am.Insecure(am.Theirs); len(old) == len(am.Theirs) && len(old) > 0 {
+		b.WriteString("\n" + i18n.T("Das sind alles veraltete, unsichere Verfahren."))
+	}
+	b.WriteString("\n")
+	if c.Device == domain.DeviceServer {
+		b.WriteString(i18n.T("Bei einem Switch oder Router: Gerätetyp im Formular auf „Netzwerkgerät“ stellen, dann versucht sshTermy auch alte Verfahren."))
+	} else {
+		b.WriteString(i18n.T("Auch die alten Verfahren passen nicht. Firmware aktualisieren, SSH am Gerät neu einrichten (z. B. „crypto key generate rsa modulus 2048“) oder über Telnet bzw. Konsolenkabel verbinden."))
+	}
+	return connProblem{kind: "algo", title: i18n.F("Kein gemeinsames Verfahren bei: %s", stage), hint: b.String(),
+		keys: [][2]string{{"c", i18n.T("Details kopieren")}, {"e", i18n.T("Verbindung bearbeiten")}},
+		copy: am.Report(target), short: true}
 }
 
 func explainConnErr(err error, c domain.Connection) connProblem {
@@ -99,7 +136,13 @@ func explainConnErr(err error, c domain.Connection) connProblem {
 			h = i18n.T("Gerät aus, Firewall blockt, oder der Jump-Host erreicht es nicht.")
 		}
 		return connProblem{kind: "timeout", title: i18n.F("Keine Antwort von %s", target), hint: h, keys: [][2]string{edit}}
-	case has("no common algorithm", "no common", "kex", "unsupported"):
+	case has("no common algorithm"):
+		if am, ok := sshx.ParseAlgoMismatch(err); ok {
+			return algoProblem(am, c, target)
+		}
+		return connProblem{kind: "algo", title: i18n.T("Kein gemeinsames Verschlüsselungsverfahren"),
+			hint: i18n.T("Meist ein sehr altes Gerät. Firmware aktualisieren oder über Telnet bzw. Konsolenkabel verbinden.")}
+	case has("no common", "kex", "unsupported"):
 		return connProblem{kind: "algo", title: i18n.T("Kein gemeinsames Verschlüsselungsverfahren"),
 			hint: i18n.T("Meist ein sehr altes Gerät. Firmware aktualisieren oder über Telnet bzw. Konsolenkabel verbinden.")}
 	case has("x509", "certificate", "zertifikat"):
@@ -130,7 +173,7 @@ func (a *App) closedView(s *session, cols, rows int) string {
 			lines = append(lines, "")
 			wrap(st.Text, p.hint)
 		}
-		if raw := strings.TrimSpace(s.errv.Error()); raw != "" && !strings.EqualFold(raw, p.title) {
+		if raw := strings.TrimSpace(s.errv.Error()); raw != "" && !p.short && !strings.EqualFold(raw, p.title) {
 			lines = append(lines, "")
 			wrap(st.Muted, raw)
 		}
@@ -168,6 +211,17 @@ func (a *App) closedKey(s *session, key string) (tea.Cmd, bool) {
 		cmd := a.openConnForm(c)
 		a.returnToTerminal = true
 		return cmd, true
+	case "c":
+		if s.errv == nil {
+			return nil, false
+		}
+		p := explainConnErr(s.errv, s.conn)
+		if p.copy == "" {
+			return nil, false
+		}
+		go func() { _ = clipWrite(p.copy) }()
+		a.flash(i18n.T("Details kopiert"))
+		return tea.SetClipboard(p.copy), true
 	case "k":
 		var hc *sshx.HostKeyChangedError
 		if errors.As(s.errv, &hc) {
