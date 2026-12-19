@@ -59,7 +59,7 @@ export const de = {
     ]},
     { t: 'Tabs', ic: '▭', rows: [
       ['F7 / F8', 'Tab zurück / vor'],
-      ['Alt+N / Alt+W', 'neuer Tab (Manager, auch +) / Tab schließen'],
+      ['Alt+N / Alt+W', 'neuer Tab (Manager, auch +) / schließen (auch exit)'],
       ['Alt+L', 'lokale Shell (PowerShell, zsh …)'],
       ['Alt+T / G / A', 'Tabs · wartet (? ◆) · Aufgaben'],
       ['Strg+R / D', '(Liste) umbenennen / duplizieren'],
@@ -78,10 +78,10 @@ export const de = {
       ['_Titel ziehen_', 'Bereiche tauschen'],
     ]},
     { t: 'Maus', ic: '◦', rows: [
-      ['_Ziehen_', 'markieren + kopieren · Panelrand: Größe'],
+      ['_Ziehen_', 'markieren, am Rand weiter · Panelrand: Größe'],
       ['_Rechtsklick_', 'einfügen · Markierung/Link: Menü, Web-Suche'],
       ['Strg+_Klick_', 'URL im Browser öffnen'],
-      ['⇧+_Ziehen_', 'markieren in htop / vim'],
+      ['⇧+_Klick_', 'erweitern · ⇧+Ziehen: htop/vim'],
       ['_Ablegen_', 'Datei aus Explorer/Finder hochladen'],
       ['_Zurück-Taste_', 'wie Esc · Rechtsklick ins Leere: zurück'],
     ]},
@@ -249,7 +249,7 @@ export const en = {
     ]},
     { t: 'Tabs', ic: '▭', rows: [
       ['F7 / F8', 'previous / next tab'],
-      ['Alt+N / Alt+W', 'new tab (manager, also +) / close tab'],
+      ['Alt+N / Alt+W', 'new tab (manager, +) / close (also exit)'],
       ['Alt+L', 'local shell (PowerShell, zsh …)'],
       ['Alt+T / G · A', 'tab list · waits (? ◆) · tasks'],
       ['Ctrl+R / D', '(list) rename / duplicate'],
@@ -268,10 +268,10 @@ export const en = {
       ['_drag title_', 'swap panes'],
     ]},
     { t: 'Mouse', ic: '◦', rows: [
-      ['_drag_', 'select + copy · panel edge: resize'],
+      ['_drag_', 'select, scrolls at edge · panel edge: resize'],
       ['_right-click_', 'paste · selection/link: menu, web search'],
       ['Ctrl+_click_', 'open URL in the browser'],
-      ['⇧+_drag_', 'select inside htop / vim'],
+      ['⇧+_click_', 'extend · ⇧+drag: htop/vim'],
       ['_drop_', 'upload a file from Explorer/Finder'],
       ['_back button_', 'like Esc · right-click on empty: back'],
     ]},
