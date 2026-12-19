@@ -169,7 +169,7 @@ export const de = {
       ['c → l · d · X · M', 'Container: Logs · Details · aufräumen · Karte'],
       ['h · a · i · w', 'Härtung · Schlüssel · Inventar · 7 T.'],
       ['Alt+E / l', 'Log-Blick: n neu · t Zeit · b KI · w Wache · s Syslog'],
-      ['s', 'Sicherheit: u Update · k KI · Switch: Firmware'],
+      ['s · n', 'Sicherheit (u Update · k KI · Firmware) · Netz'],
     ]},
     { t: 'Suche im Verlauf', ic: '/', key: 'Strg+F', rows: [
       ['⏎ / ⇧⏎', 'älterer / neuerer Treffer'],
@@ -361,7 +361,7 @@ export const en = {
       ['c → l · d · X · M', 'containers: logs · details · clean up · map'],
       ['h · a · i', 'hardening · keys · inventory (e CSV)'],
       ['Alt+E / l', "log view: n new · t time · b AI · w watch · s syslog"],
-      ['s', 'security: u update · k AI · switch: firmware'],
+      ['s · n', 'security (u update · k AI · firmware) · net tools'],
     ]},
     { t: 'Scrollback search', ic: '/', key: 'Ctrl+F', rows: [
       ['⏎ / ⇧⏎', 'older / newer match'],
