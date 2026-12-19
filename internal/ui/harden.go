@@ -367,10 +367,10 @@ func hardenRank(x hardenHost) int {
 // viewHardenRow: Zeile „Härtung“ in F6.
 func (a *App) viewHardenRow(b *strings.Builder, s *session, w int) {
 	st := a.s
-	label := st.Muted.Render(fmt.Sprintf("%-9s ", i18n.T("Härtung")))
+	label := st.Muted.Render(fmt.Sprintf("%-10s ", i18n.T("Härtung")))
 	r := a.storedHarden(s.conn.ID)
 	if r == nil {
-		b.WriteString(label + st.Muted.Render(trunc(i18n.T("nicht geprüft · h prüft (nur lesend)"), w-10)) + "\n")
+		b.WriteString(label + hostHang(st.Muted, i18n.T("nicht geprüft · h prüft (nur lesend)"), w) + "\n")
 		return
 	}
 	bad, warn, _ := r.Counts()
@@ -381,5 +381,5 @@ func (a *App) viewHardenRow(b *strings.Builder, s *session, w int) {
 	case warn > 0:
 		style = st.Warn
 	}
-	b.WriteString(label + style.Render(trunc(hardenCountText(r), w-22)) + st.Muted.Render(" · "+ago(r.At)) + "\n")
+	b.WriteString(label + style.Render(trunc(hardenCountText(r), w-23)) + st.Muted.Render(" · "+ago(r.At)) + "\n")
 }

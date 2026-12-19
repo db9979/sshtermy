@@ -58,6 +58,11 @@ func (a *App) publishGfx() {
 	var raw []gfx.Rect
 	add := func(s *session) {
 		r := a.termBox(s)
+		// schmales Fenster: das Terminal behält mindestens 20 Spalten und
+		// läuft unter das Panel; das Panel selbst ist keine Server-Ausgabe
+		if pb := a.panelBox(s); pb.w > 0 && a.panelDock(s) == dockRight && pb.x > r.x && pb.x < r.x+r.w {
+			r.w = pb.x - r.x
+		}
 		raw = append(raw, gfx.Rect{X: r.x, Y: r.y, W: r.w, H: r.h})
 	}
 	if a.lock == nil && a.intro == nil && (a.scr == scrTerminal || a.scr == scrLogScan) {

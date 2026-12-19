@@ -170,7 +170,7 @@ func findShapes(cells []uv.Cell, cw, ch int, raw func(x, y int) bool, colors cel
 		for x := 0; x < cw; {
 			c0 := at(x, y)
 			r0 := r(x, y)
-			if (r0 != '█' && barPart[r0] == 0) || c0.Style.Bg == nil || raw(x, y) || s.flag[y*cw+x] != 0 {
+			if (r0 != '█' && barPart[r0] == 0) || c0.Style.Bg == nil || raw(x, y) || s.flag[y*cw+x]&^skipInner != 0 {
 				x++
 				continue
 			}
@@ -180,7 +180,7 @@ func findShapes(cells []uv.Cell, cw, ch int, raw func(x, y int) bool, colors cel
 			for ; x1 < cw; x1++ {
 				c := at(x1, y)
 				rr := r(x1, y)
-				if !sameBg(c0, c) || s.flag[y*cw+x1] != 0 {
+				if !sameBg(c0, c) || s.flag[y*cw+x1]&^skipInner != 0 {
 					break
 				}
 				if rr == '█' && !done {
@@ -215,17 +215,17 @@ func findShapes(cells []uv.Cell, cw, ch int, raw func(x, y int) bool, colors cel
 	for y := 0; y < ch; y++ {
 		for x := 0; x < cw; {
 			r0 := r(x, y)
-			if (r0 != '█' && r0 != '░') || raw(x, y) || s.flag[y*cw+x] != 0 || (x > 0 && (r(x-1, y) == '█' || r(x-1, y) == '░')) {
+			if (r0 != '█' && r0 != '░') || raw(x, y) || s.flag[y*cw+x]&^skipInner != 0 || (x > 0 && (r(x-1, y) == '█' || r(x-1, y) == '░')) {
 				x++
 				continue
 			}
 			x1, full := x, 0
-			for x1 < cw && r(x1, y) == '█' && sameFg(at(x, y), at(x1, y)) && s.flag[y*cw+x1] == 0 {
+			for x1 < cw && r(x1, y) == '█' && sameFg(at(x, y), at(x1, y)) && s.flag[y*cw+x1]&^skipInner == 0 {
 				x1++
 				full++
 			}
 			shade := x1
-			for x1 < cw && r(x1, y) == '░' && (x1 == shade || sameFg(at(shade, y), at(x1, y))) && s.flag[y*cw+x1] == 0 {
+			for x1 < cw && r(x1, y) == '░' && (x1 == shade || sameFg(at(shade, y), at(x1, y))) && s.flag[y*cw+x1]&^skipInner == 0 {
 				x1++
 			}
 			if x1-x >= 4 && x1 > shade && (x1 == cw || (r(x1, y) != '█' && r(x1, y) != '░')) {
@@ -259,8 +259,18 @@ func findShapes(cells []uv.Cell, cw, ch int, raw func(x, y int) bool, colors cel
 			if x1-x < 3 {
 				continue
 			}
+			// eine einzeln gemeldete Zeile (Verlauf 24 h: CPU, RAM
+			// untereinander) bleibt eine eigene Kurve
+			rowAt := func(yy int) string {
+				var b []rune
+				for xx := x; xx <= x1; xx++ {
+					b = append(b, r(xx, yy))
+				}
+				return string(b)
+			}
+			single := gfx.GetChart([]string{rowAt(y)}) != nil
 			y1 := y
-			for y1+1 < ch && isBraille(x, y1+1) && isBraille(x1, y1+1) && (x1+1 >= cw || !isBraille(x1+1, y1+1)) && (x == 0 || !isBraille(x-1, y1+1)) {
+			for !single && y1+1 < ch && isBraille(x, y1+1) && isBraille(x1, y1+1) && (x1+1 >= cw || !isBraille(x1+1, y1+1)) && (x == 0 || !isBraille(x-1, y1+1)) {
 				y1++
 			}
 			lines := make([]string, 0, y1-y+1)

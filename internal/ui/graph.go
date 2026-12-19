@@ -97,5 +97,7 @@ func noteChart(lines []string, vals []float64, w int, lo, hi color.Color) {
 	if len(vals) > n {
 		vals = vals[len(vals)-n:]
 	}
-	gfx.PutChart(lines, gfx.Chart{Vals: append([]float64(nil), vals...), Slots: n, Lo: gfx.RGBA(lo), Hi: gfx.RGBA(hi)})
+	// Im Fenster füllt eine junge Kurve die ganze Breite (die Achse darunter
+	// nennt die echte Spanne), statt als Strich am rechten Rand zu kleben.
+	gfx.PutChart(lines, gfx.Chart{Vals: append([]float64(nil), vals...), Slots: max(2, len(vals)), Lo: gfx.RGBA(lo), Hi: gfx.RGBA(hi)})
 }

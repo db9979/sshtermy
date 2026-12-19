@@ -164,3 +164,29 @@ func TestFindEmptySmoothBar(t *testing.T) {
 		t.Fatalf("leerer Balken wurde Fläche: %+v", b)
 	}
 }
+
+// Balken in einem Rahmen (Panel) werden genauso erkannt.
+func TestShadeBarInsideFrame(t *testing.T) {
+	cells, w, h := grid(
+		"╭──────────╮",
+		"│ ██░░░░░  │",
+		"╰──────────╯",
+	)
+	sh := findShapes(cells, w, h, nil, plainColors)
+	if len(sh.frames) != 1 || len(sh.bars) != 1 || sh.bars[0].fill != 2 {
+		t.Fatalf("Rahmen %d, Balken %+v", len(sh.frames), sh.bars)
+	}
+}
+
+// Zwei einzeln gemeldete Kurvenzeilen untereinander bleiben zwei Kurven.
+func TestSingleRowChartsStaySeparate(t *testing.T) {
+	gfx.Enable()
+	defer gfx.Disable()
+	cells, w, h := grid("⣀⣀⣤⣤", "⣤⣤⣀⣀")
+	gfx.PutChart([]string{"⣀⣀⣤⣤"}, gfx.Chart{Vals: []float64{0.2, 0.5}, Slots: 8})
+	gfx.PutChart([]string{"⣤⣤⣀⣀"}, gfx.Chart{Vals: []float64{0.5, 0.2}, Slots: 8})
+	sh := findShapes(cells, w, h, nil, plainColors)
+	if len(sh.charts) != 2 || sh.charts[0].data == nil || sh.charts[1].data == nil {
+		t.Fatalf("Kurven %+v", sh.charts)
+	}
+}

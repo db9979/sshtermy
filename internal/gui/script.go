@@ -15,7 +15,8 @@ import (
 
 // script steuert das Fenster für Bildschirmfotos (Webseite, Doku, Tests):
 // SSHTERMY_GUI_SCRIPT="wait:120;key:ctrl+space;wait:30;shot:/tmp/a.png;quit"
-// wait zählt Ticks (60 je Sekunde), wheel:up|down dreht das Mausrad.
+// wait zählt Ticks (60 je Sekunde), wheel:up|down dreht das Mausrad,
+// size:BxH setzt die Fenstergröße.
 type script struct {
 	steps []string
 	wait  int
@@ -55,6 +56,14 @@ func (s *script) step(w *window) {
 			}
 			w.wheelAt = time.Now()
 			w.term.SendMouse(uv.MouseWheelEvent{X: w.cols / 2, Y: w.rows / 2, Button: b})
+		case "size": // size:800x1600 (Fenstergröße für schmale Ansichten)
+			if ws, hs, ok := strings.Cut(arg, "x"); ok {
+				wd, _ := strconv.Atoi(ws)
+				ht, _ := strconv.Atoi(hs)
+				if wd > 100 && ht > 100 {
+					ebiten.SetWindowSize(wd, ht)
+				}
+			}
 		case "shot":
 			s.shot = arg
 			w.forceDraw = true

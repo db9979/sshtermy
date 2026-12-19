@@ -371,10 +371,10 @@ func (a *App) invKey(key string) (tea.Cmd, bool) {
 // viewInventoryRow: Zeile „Inventar“ in F6.
 func (a *App) viewInventoryRow(b *strings.Builder, s *session, w int) {
 	st := a.s
-	label := st.Muted.Render(fmt.Sprintf("%-9s ", i18n.T("Inventar")))
+	label := st.Muted.Render(fmt.Sprintf("%-10s ", i18n.T("Inventar")))
 	r := a.invRecord(s.conn.ID)
 	if r.Last.At.IsZero() {
-		b.WriteString(label + st.Muted.Render(trunc(i18n.T("nicht erfasst · i erfasst (nur lesend)"), w-10)) + "\n")
+		b.WriteString(label + hostHang(st.Muted, i18n.T("nicht erfasst · i erfasst (nur lesend)"), w) + "\n")
 		return
 	}
 	txt := plural(len(r.Last.Packages), i18n.T("Paket"), i18n.T("Pakete"))
@@ -386,5 +386,5 @@ func (a *App) viewInventoryRow(b *strings.Builder, s *session, w int) {
 			style = st.Warn
 		}
 	}
-	b.WriteString(label + style.Render(trunc(txt, w-22)) + st.Muted.Render(" · "+ago(r.Last.At)) + "\n")
+	b.WriteString(label + style.Render(trunc(txt, w-23)) + st.Muted.Render(" · "+ago(r.Last.At)) + "\n")
 }

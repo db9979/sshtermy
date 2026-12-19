@@ -280,13 +280,13 @@ func (a *App) viewVuln() string {
 func (a *App) viewVulnRow(b *strings.Builder, s *session, w int) {
 	st := a.s
 	sum := a.vulnSummary(s.conn)
-	label := st.Muted.Render(fmt.Sprintf("%-9s ", i18n.T("Sicherheit")))
+	label := st.Muted.Render(fmt.Sprintf("%-10s ", i18n.T("Sicherheit")))
 	if a.vscan.sid == s.id && a.vscan.busy {
-		b.WriteString(label + st.AI.Render(trunc(a.vscan.step, w-10)) + "\n")
+		b.WriteString(label + st.AI.Render(trunc(a.vscan.step, w-11)) + "\n")
 		return
 	}
 	if !sum.ok {
-		b.WriteString(label + st.Muted.Render(trunc(i18n.T("noch nicht geprüft · s prüft gegen OSV"), w-10)) + "\n")
+		b.WriteString(label + hostHang(st.Muted, i18n.T("noch nicht geprüft · s prüft gegen OSV"), w) + "\n")
 		return
 	}
 	style := st.OK
@@ -297,8 +297,8 @@ func (a *App) viewVulnRow(b *strings.Builder, s *session, w int) {
 		style = st.Warn
 	}
 	line := style.Render(vulnSumText(sum.c))
-	b.WriteString(label + lipgloss.NewStyle().Width(w-10).Render(line+st.Muted.Render(" · "+ago(sum.at))) + "\n")
+	b.WriteString(label + lipgloss.NewStyle().Width(w-11).Render(line+st.Muted.Render(" · "+ago(sum.at))) + "\n")
 	if sum.fixes > 0 {
-		b.WriteString(strings.Repeat(" ", 10) + st.Muted.Render(trunc(fmt.Sprintf(i18n.T("%d Pakete mit Update · s zeigt sie"), sum.fixes), w-10)) + "\n")
+		b.WriteString(strings.Repeat(" ", 11) + st.Muted.Render(trunc(fmt.Sprintf(i18n.T("%d Pakete mit Update · s zeigt sie"), sum.fixes), w-11)) + "\n")
 	}
 }

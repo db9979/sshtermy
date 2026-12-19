@@ -83,12 +83,63 @@ func usableProse(s string) bool {
 			letters++
 		}
 	}
+	if numberRun(s) || pathLabel(s) {
+		return true
+	}
 	return letters >= 2 && !looksLikeCode(s)
+}
+
+// numberRun: Messwert mit Einheit („13%“, „0 %“, „↓ 1 kB/s“, „−20 s“,
+// „1.8 GB“). Steht er neben Inter-Text, soll er nicht in Festbreite
+// herausfallen. Adressen, Zeiten und Versionen (mehrere Punkte, „:“)
+// bleiben Code.
+func numberRun(s string) bool {
+	rs := []rune(s)
+	if len(rs) > 14 || len(rs) == 0 || unicode.IsLetter(rs[0]) { // F12, Alt+0: Tasten bleiben Festbreite
+		return false
+	}
+	digits, letters, dots := 0, 0, 0
+	for i, r := range rs {
+		switch {
+		case unicode.IsDigit(r):
+			digits++
+		case unicode.IsLetter(r):
+			letters++
+		case r == '.' || r == ',':
+			dots++
+		case r == '/':
+			// nur „/s“ (pro Sekunde) oder frei stehend („0 / 0“)
+			unit := i+1 < len(rs) && rs[i+1] == 's' && (i+2 == len(rs) || rs[i+2] == ' ')
+			free := (i == 0 || rs[i-1] == ' ') && (i+1 == len(rs) || rs[i+1] == ' ')
+			if !unit && !free {
+				return false
+			}
+		case strings.ContainsRune(" %↓↑−-+~·()", r):
+		default:
+			return false
+		}
+	}
+	return digits > 0 && letters <= 4 && dots <= 1
+}
+
+// pathLabel: einzelner Pfad als Bezeichnung (Einhängepunkt „/boot/efi“,
+// „…b/Ventoy“) – steht in einer Spalte mit „CPU“ und „RAM“.
+func pathLabel(s string) bool {
+	rs := []rune(s)
+	if len(rs) == 0 || len(rs) > 24 || (rs[0] != '/' && rs[0] != '…') {
+		return false
+	}
+	for _, r := range rs {
+		if !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune("/.-…", r) {
+			return false
+		}
+	}
+	return true
 }
 
 // looksLikeCode: Befehl, Pfad, Adresse, Option – bleibt Festbreitenschrift.
 func looksLikeCode(s string) bool {
-	if strings.ContainsAny(s, "\\@$_~|<>{}`;*") || tightEquals(s) || pathSlash(s) || strings.Contains(s, "--") || strings.Contains(s, "::") {
+	if strings.ContainsAny(s, "\\@$_~|<>{}`;*") || tightEquals(s) || (pathSlash(s) && !sentencePath(s)) || strings.Contains(s, "--") || strings.Contains(s, "::") {
 		return true
 	}
 	// Dateinamen und Hosts: Punkt zwischen Buchstaben (nginx.conf, web.lan)
@@ -141,6 +192,8 @@ func pathSlash(s string) bool {
 			continue
 		case unicode.IsLetter(prev) && unicode.IsUpper(next):
 			continue
+		case unicode.IsLetter(prev) && next == 's' && (i+2 == len(rs) || rs[i+2] == ' '):
+			continue // Einheit: kB/s, MB/s
 		}
 		return true
 	}
@@ -252,3 +305,29 @@ func tightEquals(s string) bool {
 	}
 	return false
 }
+
+// sentencePath: Satz der Oberfläche, der einen Pfad nennt („▲ Platte
+// /opt/data 93 %“). Er beginnt mit einem großgeschriebenen Wort, die Pfade
+// sind schlichte Einhängepunkte. Befehle („cat /etc/hosts“) beginnen klein.
+func sentencePath(s string) bool {
+	first := true
+	for _, tok := range strings.Fields(s) {
+		rs := []rune(tok)
+		if len(rs) > 1 && rs[0] == '-' && unicode.IsLetter(rs[1]) {
+			return false // Option wie -rf: Befehl
+		}
+		if first && unicode.IsLetter(rs[0]) {
+			if !unicode.IsUpper(rs[0]) {
+				return false
+			}
+			first = false
+		}
+		if strings.ContainsRune(tok, '/') && !pathLabel(strings.TrimRight(tok, ",.:)")) && !unitSlash(tok) {
+			return false
+		}
+	}
+	return !first
+}
+
+// unitSlash: „kB/s“, „Import/Export“, „0 / 0“ – kein Pfad.
+func unitSlash(tok string) bool { return tok == "/" || !pathSlash(tok) }

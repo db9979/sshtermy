@@ -20,7 +20,7 @@ func TestWinGfxHints(t *testing.T) {
 	lines := brailleGraph([]float64{0.2, 0.5, 0.9, 0.4}, 4, 2)
 	graphBlock([]float64{0.2, 0.5, 0.9, 0.4}, 4, 2, g.a.s.T.Accent, g.a.s.T.AI)
 	c := gfx.GetChart(lines)
-	if c == nil || len(c.Vals) != 4 || c.Slots != 8 {
+	if c == nil || len(c.Vals) != 4 || c.Slots != 4 { // junge Kurve füllt die Breite
 		t.Fatalf("Kurve nicht gemeldet: %+v", c)
 	}
 	if after := g.screen(); after != before {
