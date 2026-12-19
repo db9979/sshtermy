@@ -94,7 +94,7 @@ func main() {
 	forceTUI := flag.Bool("tui", false, i18n.T("im Terminal starten, auch ohne Terminal kein eigenes Fenster öffnen"))
 	crashTest := flag.String("crash-test", "", i18n.T("nur zum Ausprobieren des Absturzberichts: ui, cmd oder fatal"))
 	flag.Parse()
-	fixMacAppIcon() // auch bei -version: so legt install.sh das Icon in die .app
+	fixMacApp() // auch bei -version: Icon, Version und Aufbau der .app (macicon_darwin.go)
 
 	if *showVersion {
 		fmt.Println(version.Long())
@@ -170,6 +170,7 @@ func main() {
 	log.SetOutput(io.Discard)
 	if windowed {
 		app.SetWindowed()
+		app.SetMenuHook(gui.SetMenu) // Mac-Menüleiste, folgt Sprache und Tasten
 		_, err = gui.Run(app, gui.Options{Title: version.Name, Icon: icon.Window(), CloseMsg: ui.WindowClosedMsg{}, StateDir: st.Dir})
 	} else {
 		_, err = tea.NewProgram(app).Run()

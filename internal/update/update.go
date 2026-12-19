@@ -431,6 +431,10 @@ func Executable() (string, error) {
 	return exe, nil
 }
 
+// SetExecutable: Die Programmdatei ist umgezogen (Mac-App, internal/macapp);
+// Updates und Neustart nehmen ab jetzt den neuen Pfad.
+func SetExecutable(p string) { exePath = p }
+
 func replaceSelf(bin []byte, ver string) error {
 	exe, err := Executable()
 	if err != nil {

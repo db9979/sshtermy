@@ -33,6 +33,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/db9979/sshtermy/internal/appmenu"
 	"github.com/db9979/sshtermy/internal/audit"
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
@@ -126,21 +127,23 @@ type App struct {
 	dwatch        dkWatchState      // Container-Meldungen (dockerwatch.go)
 	vfold         vulnFolderState   // Sicherheitscheck über einen Ordner (vulnfolder.go)
 	vsum          map[string]vulnSum
-	voff          *vuln.Offline     // Offline-Datenbank (bleibt im Speicher)
-	fwchk         fwState           // Firmware-Hinweise (firmware.go)
-	patch         patchState        // Patch-Runde (patchround.go)
-	hard          hardenState       // Härtungs-Check (harden.go)
-	tlsc          tlsState          // TLS-Prüfer (tlsview.go)
-	kinv          keyinvState       // Schlüssel-Inventar (keyinv.go)
-	trend         trendState        // Verlaufskurven F6 (trend.go)
-	inv           invState          // Inventar & Änderungen (inventory.go)
-	play          playerState       // Aufnahme abspielen (player.go)
-	compUse       companionUsage    // Begleiter: Anfragen, Tokens (companion.go)
-	recap         *recapState       // Begleiter: laufender Rückblick
-	windowed      bool              // im eigenen Fenster (internal/gui), SetWindowed
-	inputLog      *os.File          // nur mit SSHTERMY_DEBUG=1
-	audit         *audit.Log        // audit.go
-	nw            *netwatch.Watcher // Ruhezustand/Netzwechsel (netwatch.go)
+	voff          *vuln.Offline        // Offline-Datenbank (bleibt im Speicher)
+	fwchk         fwState              // Firmware-Hinweise (firmware.go)
+	patch         patchState           // Patch-Runde (patchround.go)
+	hard          hardenState          // Härtungs-Check (harden.go)
+	tlsc          tlsState             // TLS-Prüfer (tlsview.go)
+	kinv          keyinvState          // Schlüssel-Inventar (keyinv.go)
+	trend         trendState           // Verlaufskurven F6 (trend.go)
+	inv           invState             // Inventar & Änderungen (inventory.go)
+	play          playerState          // Aufnahme abspielen (player.go)
+	compUse       companionUsage       // Begleiter: Anfragen, Tokens (companion.go)
+	recap         *recapState          // Begleiter: laufender Rückblick
+	windowed      bool                 // im eigenen Fenster (internal/gui), SetWindowed
+	menuHook      func([]appmenu.Menu) // Mac-Menüleiste neu setzen (macmenu.go)
+	menuSig       string               // zuletzt gesetzte Menüleiste
+	inputLog      *os.File             // nur mit SSHTERMY_DEBUG=1
+	audit         *audit.Log           // audit.go
+	nw            *netwatch.Watcher    // Ruhezustand/Netzwechsel (netwatch.go)
 	nwAt          time.Time
 	mcpHost       *mcp.Host // mcp.go
 	debugForced   bool      // --debug: Debug-Protokoll für diesen Start (debugreport.go)
@@ -371,7 +374,15 @@ func (a *App) update0(msg tea.Msg) (tea.Model, tea.Cmd) {
 	a.perf.skip = false // jede Nachricht außer Ausgabeflut zeichnet sofort (perf.go)
 	switch msg.(type) {
 	case WindowClosedMsg:
+		if a.modal != nil && a.modal.quit {
+			return a, a.quit() // ⌘Q bzw. Schließen ein zweites Mal = beenden
+		}
 		return a, a.askQuit() // quitask.go
+	case appmenu.Msg:
+		m := msg.(appmenu.Msg)
+		cmd := a.menuMsg(m.ID) // Mac-Menüleiste (macmenu.go)
+		a.publishMenu()
+		return a, cmd
 	case perfRedrawMsg:
 		a.perf.redraw = false
 		return a, nil
@@ -426,6 +437,10 @@ func (a *App) update0(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	if t := a.animTick(); t != nil {
 		cmd = tea.Batch(cmd, t)
+	}
+	switch msg.(type) {
+	case tea.KeyPressMsg, tea.MouseClickMsg:
+		a.publishMenu() // Sprache oder Tasten geändert? (macmenu.go)
 	}
 	return m, cmd
 }

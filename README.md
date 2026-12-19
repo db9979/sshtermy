@@ -17,6 +17,7 @@ sshTermy is a lean terminal application (TUI, a single file, ~9 MB, no installer
 - **a real SSH terminal** (xterm-256color, truecolor, vim/htop/tmux, scrollback, tabs, jump hosts)
 - **Auto-reconnect**: if the line drops (Wi-Fi, VPN, standby), sshTermy reconnects the session by itself, restarts running tunnels and reattaches tmux/screen (can be turned off in the palette). After **sleep or a network change** (other Wi-Fi, VPN on/off) every line is checked within seconds instead of waiting for the keepalive timeout; while there is no network at all, sshTermy waits without using up its attempts
 - **Persistent session** (idea: Dominik Bornhäußer): per connection, always land in the same tmux/screen session on connect, even from another computer. Other sessions already running? sshTermy asks which one. Same session name in two tabs or on two computers = mirrored screen; "view only" attaches tmux read-only. The palette opens a second watching tab or copies an `ssh … tmux attach -r` command for colleagues. Not on switches, Telnet or console.
+- **Mac app**: `sshTermy.app` is a real Mac app (Universal: Apple Silicon and Intel) with its own **menu bar** (sshTermy, File, Edit, View, AI, Window, Help), Dock icon and the usual shortcuts: ⌘N new tab, ⌘W close tab, ⌘, settings, ⌘Q quit (asks while connections are open; ⌘Q again quits), ⌘H hide, ⌘M minimize, ⌘V paste, ⌘+ / ⌘− / ⌘0 font size, ⌃⌘F full screen. The menus show sshTermy's own keys (⌘ = Alt, F1 … F12) and follow your key bindings and language; pressing a key does exactly what the menu entry does. Install with `brew install --cask sshtermy`, the one-line installer or `sshtermy_macos_app.zip` from the releases; an app from an older installer moves itself to the new layout on its next start
 - **Own window** (no terminal needed): double-click `sshtermy.exe` in Explorer, open `sshTermy.app` on the Mac or run `sshtermy -window`, and sshTermy opens its own window with Cascadia Mono, Nerd Font symbols and emoji built in. Images from the server show pixel-perfect, files dragged onto the window are offered for upload, ⇧F10 moves a tab into a second window of its own (it takes the scrollback along; mouse wheel, ⇧PgUp/⇧PgDn, ⇧Home/⇧End scroll there too). All keys arrive (Alt+⏎, ⇧F1 … ⇧F12, Ctrl+Space), Ctrl+⇧V or ⇧Insert paste (Windows also Ctrl+V, Mac ⌘V), Ctrl + / Ctrl − / Ctrl 0 or Ctrl + mouse wheel change the font size (remembered), F11 toggles full screen. The window starts in **full screen** by default; palette › Settings › “Window at startup” switches to maximized or “as last time” (size and position are remembered). Started from a terminal, sshTermy runs in that terminal as before; `-tui` forces it
 - **Local shell** (Alt+L): your own PowerShell (Windows, via ConPTY), zsh or bash (macOS/Linux) as a tab, with AI help, goal/agent/plan mode, split view, tabs and session log. Danger rules and agent levels apply on your own computer too; the agent drops its scripts in `~/.sshtermy-agent`. Or save it as a connection (“Connect via: Local”) with its own shell (`pwsh`, `cmd`, `wsl`, `bash -l` …) and start folder
 - **Remote PowerShell (WinRM)**: log into Windows servers like `Enter-PSSession`, without SSH on the server (“Connection type: PowerShell”, ports 5985/5986). NTLM also for domain accounts, Kerberos for servers without NTLM, messages encrypted over HTTP, or HTTPS; own input line with history, Tab completion via the server and multi-line input. The AI suggests PowerShell commands, danger rules for Windows apply. Palette: `Enter-PSSession srv01` or `winrm admin@srv01`
@@ -297,12 +298,14 @@ The AI interaction concept (suggestions, goal mode, fixed danger rules) comes fr
 ```
 winget install db9979.sshTermy                                   # Windows (once approved in the winget catalog)
 brew tap db9979/sshtermy https://github.com/db9979/sshtermy      # macOS and Linux
-brew install sshtermy
+brew install --cask sshtermy                                     # macOS: the app (sshTermy.app + command)
+brew install sshtermy                                            # or just the command (macOS, Linux)
 echo "deb [trusted=yes] https://db9979.github.io/sshtermy/apt ./" | sudo tee /etc/apt/sources.list.d/sshtermy.list
 sudo apt update && sudo apt install sshtermy                     # Debian, Ubuntu, Raspberry Pi OS (amd64, arm64, armhf, riscv64)
 ```
 
-Installed via Homebrew or apt, sshTermy does not replace itself but shows the update command instead.
+Installed via the Homebrew formula or apt, sshTermy does not replace itself but shows the update command instead;
+the Mac app (cask) updates itself.
 
 Or download the matching file from the [Releases](https://github.com/db9979/sshtermy/releases/latest):
 
@@ -311,19 +314,21 @@ Or download the matching file from the [Releases](https://github.com/db9979/ssht
 | Windows 11 ARM64 (Surface Pro X/11, Snapdragon X) | `sshtermy_windows_arm64.exe` |
 | Windows x86 32 bit | `sshtermy_windows_386.exe` |
 | Windows x64 | `sshtermy_windows_amd64.exe` |
-| macOS Apple Silicon / Intel | `sshtermy_darwin_arm64` / `sshtermy_darwin_amd64` |
+| macOS app (Apple Silicon + Intel) | `sshtermy_macos_app.zip` (unzip, drag `sshTermy.app` to Applications) |
+| macOS command only | `sshtermy_darwin_arm64` / `sshtermy_darwin_amd64` |
 | Linux | `sshtermy_linux_amd64` / `sshtermy_linux_arm64` / `sshtermy_linux_arm` (32 bit ARMv7) / `sshtermy_linux_riscv64` |
 
 **macOS (and Linux): one line in Terminal** installs the latest version, checks its checksum and creates
-`~/Applications/sshTermy.app` (double-click or Spotlight "sshTermy" opens sshTermy in its own window, no Terminal
-needed; an `.app` from an older installer opens Terminal, run the line again to switch) plus the command `~/.local/bin/sshtermy`:
+the Mac app `~/Applications/sshTermy.app` (double-click or Spotlight "sshTermy" opens sshTermy in its own window
+with the Mac menu bar, no Terminal needed) plus the command `~/.local/bin/sshtermy`:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/db9979/sshtermy/main/install.sh | sh
 ```
 
-A file downloaded with the browser is marked as quarantined by macOS and blocked on double-click ("cannot be
-opened"). If you still want to use it: `xattr -d com.apple.quarantine sshtermy_darwin_arm64 && chmod +x
+sshTermy has no Apple Developer ID yet, so the app is only ad-hoc signed. Downloaded with the browser,
+macOS blocks it on first launch: System Settings › Privacy & Security › “Open Anyway” (once). The installer line
+and Homebrew avoid that step for the command; for a bare file downloaded with the browser: `xattr -d com.apple.quarantine sshtermy_darwin_arm64 && chmod +x
 sshtermy_darwin_arm64`, then start it from Terminal with `./sshtermy_darwin_arm64`.
 
 Windows: double-click the `.exe` and sshTermy opens in its own window. Started from PowerShell or cmd it stays in
@@ -450,6 +455,7 @@ sshtermy doctor          # self-check: data folder, vault, keychain, SSH agent, 
 | | F1, then ↑↓ ⏎ / Ctrl+Space / Alt+… | choose a line and run it / show it in the palette / press a key to see what it does |
 | | F12 → l / F12 → w | switch language (English ↔ German) / what's new |
 | Own window | Ctrl+⇧V · ⇧Insert (Windows also Ctrl+V, Mac ⌘V) / Ctrl + · Ctrl − · Ctrl 0 (Mac: ⌘) | paste / font size bigger · smaller · default (also Ctrl + mouse wheel, remembered); F11 full screen; on the Mac ⌘ acts as Alt, ⌥ keeps typing @ [ ] { } \| ~ |
+| Mac app | ⌘N / ⌘W / ⌘, / ⌘Q / ⌘H / ⌘M / ⌃⌘F | new tab / close tab / settings / quit (again = quit) / hide / minimize / full screen; all other entries of the menu bar show their sshTermy key (⌘ = Alt) |
 
 Why function keys instead of `Ctrl+A`? In bash/zsh `Ctrl+A` means “beginning of line” and it is the prefix of GNU screen.
 sshTermy only binds keys that shells and full-screen programs practically never need.

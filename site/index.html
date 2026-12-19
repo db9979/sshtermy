@@ -41,7 +41,7 @@
       </div>
       <div class="cmd" data-copy="Copy" data-os="win"><pre>winget install db9979.sshTermy</pre></div>
       <div class="cmd" data-copy="Copy" data-os="mac" hidden><pre>brew tap db9979/sshtermy https://github.com/db9979/sshtermy
-brew install sshtermy</pre></div>
+brew install --cask sshtermy</pre></div>
       <div class="cmd" data-copy="Copy" data-os="linux" hidden><pre>echo "deb [trusted=yes] https://db9979.github.io/sshtermy/apt ./" | sudo tee /etc/apt/sources.list.d/sshtermy.list
 sudo apt update && sudo apt install sshtermy</pre></div>
       <p class="small">Or <a href="https://github.com/db9979/sshtermy/releases/latest">download the file</a>, then run <code>sshtermy</code>. <a href="#install">All options</a></p>
@@ -115,6 +115,7 @@ sudo apt update && sudo apt install sshtermy</pre></div>
     <div class="card"><h3>Connection manager</h3><p>Folders, tags, jump hosts, import from <code>~/.ssh/config</code>, PuTTY and MobaXterm.</p></div>
     <div class="card"><h3>Forgiving</h3><p>Quitting asks while connections are open, deleting offers undo for 10 s, <kbd>Ctrl</kbd>+<kbd>T</kbd> in the form tests the connection before saving, and failed connections explain in plain language what's wrong (with a key to fix it, e.g. accept a new host key after a reinstall). Simple mode hides the pro features. If client and server share no SSH algorithm, the card names the stage and what the server offers; <kbd>c</kbd> copies it for the device admin.</p></div>
     <div class="card"><h3>Keeps running</h3><p>An error in one part (an odd AI answer, strange device output, the file view) no longer takes down sshTermy and all your connections: it is caught, a cleaned report is written and a message appears. <code>sshtermy doctor</code> or Help › Troubleshooting › “Self-check” checks folder, vault, keychain, SSH agent, internet, clock and AI in one go.</p></div>
+    <div class="card"><h3>Mac app</h3><p>A real Mac app for Apple Silicon and Intel: menu bar with File, Edit, View, AI, Window and Help, Dock icon and the usual shortcuts (<kbd>⌘</kbd><kbd>N</kbd> new tab, <kbd>⌘</kbd><kbd>W</kbd> close tab, <kbd>⌘</kbd><kbd>,</kbd> settings, <kbd>⌘</kbd><kbd>Q</kbd> quit). The menus show sshTermy's own keys and follow your key bindings and language.</p></div>
     <div class="card"><h3>Own window</h3><p>No terminal needed: double-click the <code>.exe</code>, open the <code>.app</code> or run <code>sshtermy -window</code>. Font, Nerd Font symbols and emoji are built in, every key arrives (Alt+⏎, ⇧F-keys, Ctrl+Space), images show pixel-perfect, dropped files are uploaded, ⇧F10 opens a second window that takes the scrollback along and scrolls with the mouse wheel or <kbd>⇧</kbd>+<kbd>PgUp</kbd>. Starts in full screen (<kbd>F11</kbd> toggles; maximized or “as last time” in the settings), font size and window position are remembered. From a terminal it runs in the terminal as before.</p></div>
     <div class="card"><h3>Who is waiting for you</h3><p>A tab waiting for a password, a <code>[y/N]</code> question or a pager gets a <code>?</code>; <kbd>Alt</kbd>+<kbd>G</kbd> jumps there. AI coding agents in a tab (Claude Code, Codex, Gemini CLI and more) are recognized: working, waiting for your approval (<code>◆</code> plus desktop notification) or done. A click on the desktop notification opens the right tab.</p></div>
     <div class="card"><h3>Sessions keep running</h3><p>With the background service, sessions survive closing the terminal window; <code>sshtermy</code> attaches again, <kbd>Ctrl</kbd>+<kbd>Q</kbd> → <kbd>a</kbd> detaches. At start sshTermy offers to reopen the tabs and split view from last time.</p></div>
@@ -244,9 +245,10 @@ sudo apt update && sudo apt install sshtermy</pre></div>
       <h3>macOS <span class="tag">Apple Silicon · Intel</span></h3>
       <p>With Homebrew:</p>
       <div class="cmd"><pre>brew tap db9979/sshtermy https://github.com/db9979/sshtermy
-brew install sshtermy</pre></div>
-      <p>Or with one line, which also creates <code>~/Applications/sshTermy.app</code> (opens in its own window, no Terminal needed):</p>
+brew install --cask sshtermy</pre></div>
+      <p>That is the Mac app <code>sshTermy.app</code> with menu bar, Universal for Apple Silicon and Intel (just the command: <code>brew install sshtermy</code>). Or with one line, which installs the app to <code>~/Applications</code> plus the command:</p>
       <div class="cmd"><pre>curl -fsSL https://raw.githubusercontent.com/db9979/sshtermy/main/install.sh | sh</pre></div>
+      <p>Or download <code>sshtermy_macos_app.zip</code> from the <a href="https://github.com/db9979/sshtermy/releases/latest">releases</a> and drag <code>sshTermy.app</code> to Applications.</p>
     </div>
     <div class="card">
       <h3>Linux <span class="tag">amd64 · arm64 · armhf · riscv64</span></h3>
@@ -316,7 +318,7 @@ sudo apt update && sudo apt install sshtermy</pre></div>
 <section id="faq">
   <h2>FAQ</h2>
   <details><summary>Windows says “Windows protected your PC”</summary><p>The <code>.exe</code> is not code-signed yet, so SmartScreen warns on the first start. Click “More info” → “Run anyway”. Installing with winget usually avoids the warning.</p></details>
-  <details><summary>macOS says the app “cannot be opened”</summary><p>Files downloaded with the browser get a quarantine mark. Use Homebrew or the one-line installer, or remove the mark: <code>xattr -d com.apple.quarantine sshtermy_darwin_arm64</code>.</p></details>
+  <details><summary>macOS says the app “cannot be opened”</summary><p>sshTermy has no Apple Developer ID yet, and files downloaded with the browser get a quarantine mark. For the app: System Settings › Privacy &amp; Security › “Open Anyway” (once). The one-line installer avoids the question. For a bare command file: <code>xattr -d com.apple.quarantine sshtermy_darwin_arm64</code>.</p></details>
   <details><summary>Where is my data?</summary><p>Windows: <code>%APPDATA%\sshtermy</code>, macOS: <code>~/Library/Application Support/sshtermy</code>, Linux: <code>~/.config/sshtermy</code>. The environment variable <code>SSHTERMY_HOME</code> moves it, e.g. onto a USB stick.</p></details>
   <details><summary>Which terminal should I use?</summary><p>Windows Terminal on Windows, Terminal or iTerm2 on macOS, any modern terminal on Linux. Function keys and truecolor should work. You do not need one at all: double-clicking the <code>.exe</code>, the <code>.app</code> or <code>sshtermy -window</code> opens sshTermy in its own window, where every key arrives.</p></details>
   <details><summary>Can I switch to German?</summary><p>Yes: <kbd>F12</kbd> → <kbd>l</kbd> or palette → “Language”. On first start sshTermy follows the system language.</p></details>
@@ -386,6 +388,7 @@ sudo apt update && sudo apt install sshtermy</pre></div>
     <tr><td><kbd>⇧</kbd>+<kbd>F10</kbd></td><td>Move the tab to its own terminal window</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd></td><td>Own window: font size bigger / smaller / default (Mac: <kbd>⌘</kbd>), remembered</td></tr>
     <tr><td><kbd>F11</kbd></td><td>Own window: full screen on / off</td></tr>
+    <tr><td><kbd>⌘</kbd>+<kbd>N</kbd> / <kbd>W</kbd> / <kbd>,</kbd> / <kbd>Q</kbd></td><td>Mac app: new tab / close tab / settings / quit (<kbd>⌘</kbd>+<kbd>H</kbd> hide, <kbd>⌘</kbd>+<kbd>M</kbd> minimize, <kbd>⌃</kbd><kbd>⌘</kbd>+<kbd>F</kbd> full screen); the menu bar shows every other key</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> (manager)</td><td>Undo the last delete (10 s)</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>T</kbd> (connection form)</td><td>Test the connection: reachable, host key, login</td></tr>
     <tr><td><kbd>e</kbd> / <kbd>k</kbd> (closed tab)</td><td>Edit the connection / compare and accept a changed host key</td></tr>

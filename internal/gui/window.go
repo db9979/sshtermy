@@ -24,6 +24,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
+	"github.com/db9979/sshtermy/internal/appmenu"
 	"github.com/db9979/sshtermy/internal/safe"
 	"github.com/db9979/sshtermy/internal/termemu"
 	"github.com/db9979/sshtermy/internal/winstate"
@@ -93,6 +94,10 @@ func Run(model tea.Model, opts Options) (tea.Model, error) {
 		}
 	}
 	w.onQuit = prog.Quit
+	w.onMenu = func(id string) { go prog.Send(appmenu.Msg{ID: id}) }
+	if len(opts.Menu) > 0 {
+		SetMenu(opts.Menu)
+	}
 
 	var final tea.Model
 	var runErr error
@@ -191,8 +196,9 @@ type window struct {
 
 	// Anbindung: bubbletea (Run) oder abgetrennter Tab (RunAttach)
 	onResize func(cols, rows int)
-	onClose  func() // Fenster wird geschlossen
-	onQuit   func() // Skript: beenden
+	onClose  func()          // Fenster wird geschlossen
+	onQuit   func()          // Skript: beenden
+	onMenu   func(id string) // Eintrag der Mac-Menüleiste angeklickt (menu.go)
 
 	images   *imageLayer
 	imgCache map[*kittyImage]*ebiten.Image
@@ -330,6 +336,10 @@ func (w *window) Update() error {
 	if w.script != nil {
 		w.script.step(w)
 	}
+	if !w.opts.attach {
+		startMenu() // erst jetzt: Ebiten hat seine eigene Leiste angelegt
+	}
+	w.handleMenu()
 	w.rememberGeometry(false)
 	w.keyboard()
 	w.mouse()

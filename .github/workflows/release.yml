@@ -1,8 +1,10 @@
 # Bei jedem Push auf main: testen, Version hochzählen (MAJOR.MINOR aus VERSION,
 # PATCH = Anzahl Commits), für alle Plattformen bauen, signieren und als
 # GitHub Release veröffentlichen. Die App findet das Release per Auto-Update.
-# Dazu: .deb-Pakete (apt-Quelle baut pages.yml) und die Homebrew-Formel
-# (Formula/sshtermy.rb, dieses Repo ist der Tap). winget: winget.yml.
+# Dazu: .deb-Pakete (apt-Quelle baut pages.yml), die Mac-App
+# (sshtermy_macos_app.zip, Universal) und Homebrew-Formel + Cask
+# (Formula/sshtermy.rb, Casks/sshtermy.rb, dieses Repo ist der Tap).
+# winget: winget.yml.
 #
 # Drei Jobs, damit Schlüssel nie dort liegen, wo fremder Code läuft:
 #   build   – Tests und Bauen (Bibliotheken, go test …), ohne Secrets
@@ -14,7 +16,7 @@ name: release
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "site/**", "Formula/**", "**.md"]
+    paths-ignore: ["docs/**", "site/**", "Formula/**", "Casks/**", "**.md"]
   workflow_dispatch:
 
 permissions:
@@ -83,6 +85,11 @@ jobs:
           echo "$OUT"
           echo "$OUT" | grep -q "v${{ steps.v.outputs.version }} " || { echo "::error::gebaute Datei meldet nicht v${{ steps.v.outputs.version }}"; exit 1; }
 
+      # Mac-App: Universal-Programmdatei (Apple Silicon + Intel) in
+      # sshTermy.app mit Info.plist und Icon. Signiert wird im Job „sign“.
+      - name: Mac-App (sshTermy.app, Universal)
+        run: go run ./tools/macapp -version ${{ steps.v.outputs.version }} -icns assets/icon/sshtermy.icns -out dist/sshtermy_macos_app.zip dist/sshtermy_darwin_arm64 dist/sshtermy_darwin_amd64
+
       - name: Debian-Pakete (amd64, arm64, armhf, riscv64)
         run: |
           for a in amd64 arm64 armhf riscv64; do
@@ -133,8 +140,20 @@ jobs:
           done
           rm -f "$RUNNER_TEMP/cert.pfx"
 
-      # Codesignatur + Notarisierung macOS (rcodesign läuft unter Linux).
-      - name: macOS signieren und notarisieren
+      # Mac-Signatur mit rcodesign (läuft unter Linux, kein Mac nötig).
+      - name: rcodesign holen
+        run: |
+          RC=apple-codesign-0.29.0-x86_64-unknown-linux-musl
+          curl -fsSL -o "$RUNNER_TEMP/rc.tgz" "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/$RC.tar.gz"
+          echo "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002  $RUNNER_TEMP/rc.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/rc.tgz" -C "$RUNNER_TEMP"
+          echo "RCODESIGN=$RUNNER_TEMP/$RC/rcodesign" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/app" && cd "$RUNNER_TEMP/app" && unzip -q "$GITHUB_WORKSPACE/dist/sshtermy_macos_app.zip"
+
+      # Codesignatur + Notarisierung macOS mit Developer ID. Nur wenn die
+      # Secrets gesetzt sind (Apple Developer Program, Anleitung in
+      # docs/codesignatur.md).
+      - name: macOS signieren und notarisieren (Developer ID)
         env:
           APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
           APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
@@ -143,17 +162,16 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         if: env.APPLE_CERT_P12 != ''
         run: |
-          RC=apple-codesign-0.29.0-x86_64-unknown-linux-musl
-          curl -fsSL -o "$RUNNER_TEMP/rc.tgz" "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/$RC.tar.gz"
-          echo "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002  $RUNNER_TEMP/rc.tgz" | sha256sum -c -
-          tar xzf "$RUNNER_TEMP/rc.tgz" -C "$RUNNER_TEMP" && R="$RUNNER_TEMP/$RC/rcodesign"
+          R="$RCODESIGN"
           umask 077
           echo "$APPLE_CERT_P12" | base64 -d > "$RUNNER_TEMP/cert.p12"
           printf '%s' "$APPLE_CERT_PASSWORD" > "$RUNNER_TEMP/cert.pw"
+          SIGN="--p12-file $RUNNER_TEMP/cert.p12 --p12-password-file $RUNNER_TEMP/cert.pw --code-signature-flags runtime"
+          # Einzeldateien (Auto-Update, Homebrew-Formel, install.sh) und die App
           for f in dist/sshtermy_darwin_*; do
-            "$R" sign --p12-file "$RUNNER_TEMP/cert.p12" --p12-password-file "$RUNNER_TEMP/cert.pw" \
-              --code-signature-flags runtime --binary-identifier de.sshtermy.sshtermy "$f"
+            "$R" sign $SIGN --binary-identifier com.github.db9979.sshtermy "$f"
           done
+          "$R" sign $SIGN "$RUNNER_TEMP/app/sshTermy.app"
           if [ -n "$APPLE_API_KEY_P8" ]; then
             echo "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/key.p8"
             "$R" encode-app-store-connect-api-key -o "$RUNNER_TEMP/key.json" "$APPLE_API_ISSUER" "$APPLE_API_KEY_ID" "$RUNNER_TEMP/key.p8"
@@ -161,8 +179,27 @@ jobs:
               (cd dist && zip -q "$RUNNER_TEMP/$(basename "$f").zip" "$(basename "$f")")
               "$R" notary-submit --api-key-file "$RUNNER_TEMP/key.json" --wait "$RUNNER_TEMP/$(basename "$f").zip"
             done
+            # App notarisieren und das Ticket anheften (startet dann auch offline ohne Rückfrage)
+            "$R" notary-submit --api-key-file "$RUNNER_TEMP/key.json" --staple "$RUNNER_TEMP/app/sshTermy.app"
           fi
           rm -f "$RUNNER_TEMP"/cert.* "$RUNNER_TEMP"/key.*
+
+      # Ohne Developer ID: App ad hoc signieren (versiegelt Programm,
+      # Info.plist und Icon). macOS fragt beim ersten Start trotzdem nach
+      # (Systemeinstellungen › Datenschutz & Sicherheit › „Dennoch öffnen“).
+      - name: Mac-App ad hoc signieren (ohne Developer ID)
+        env:
+          APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
+        if: env.APPLE_CERT_P12 == ''
+        run: |
+          "$RCODESIGN" sign "$RUNNER_TEMP/app/sshTermy.app"
+          echo "::notice title=Mac-App ohne Developer ID::sshTermy.app ist nur ad hoc signiert – Anleitung zur Notarisierung in docs/codesignatur.md"
+
+      - name: Mac-App neu packen
+        run: |
+          rm -f dist/sshtermy_macos_app.zip
+          (cd "$RUNNER_TEMP/app" && zip -qry "$GITHUB_WORKSPACE/dist/sshtermy_macos_app.zip" sshTermy.app)
+          unzip -l dist/sshtermy_macos_app.zip
 
       # Erste Zeile nennt die Version: die App installiert nur, wenn sie zur
       # erwarteten Version passt (internal/update.SumsVersion). Ältere Apps
@@ -244,7 +281,7 @@ jobs:
             gh release delete "$tag" --yes --cleanup-tag || true
           done
 
-      - name: Homebrew-Formel aktualisieren (Formula/sshtermy.rb in main)
+      - name: Homebrew-Formel und -Cask aktualisieren (Formula/, Casks/ in main)
         continue-on-error: true # z. B. Branch-Schutz: Release ist trotzdem draußen
         run: |
           cp dist/checksums.txt "$RUNNER_TEMP/checksums.txt"
@@ -252,10 +289,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for i in 1 2 3 4; do
             git fetch -q origin main && git checkout -q -f -B formula origin/main
-            mkdir -p Formula && packaging/formula.sh "$V" "$RUNNER_TEMP/checksums.txt" > Formula/sshtermy.rb
-            git add Formula/sshtermy.rb
+            mkdir -p Formula Casks && packaging/formula.sh "$V" "$RUNNER_TEMP/checksums.txt" > Formula/sshtermy.rb
+            packaging/cask.sh "$V" "$RUNNER_TEMP/checksums.txt" > Casks/sshtermy.rb
+            git add Formula/sshtermy.rb Casks/sshtermy.rb
             git diff --cached --quiet && exit 0
-            git commit -q -m "Homebrew-Formel für v$V"
+            git commit -q -m "Homebrew-Formel und -Cask für v$V"
             git push -q origin HEAD:main && exit 0
             sleep $((i * 3))
           done
