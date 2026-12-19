@@ -49,7 +49,7 @@ func TestFindFrameWithTitle(t *testing.T) {
 	if sh.flag[1*w+1]&skipGlyph == 0 || sh.flag[3*w+5]&skipGlyph == 0 || sh.flag[2*w+11]&skipBorder == 0 {
 		t.Fatal("Rand nicht markiert")
 	}
-	if sh.flag[1*w+5] != 0 || sh.flag[2*w+4] != 0 {
+	if sh.flag[1*w+5] != 0 || sh.flag[2*w+4] != skipInner {
 		t.Fatal("Titel oder Inhalt fälschlich markiert")
 	}
 }
