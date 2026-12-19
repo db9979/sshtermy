@@ -687,6 +687,10 @@ func (a *App) modalKeys() [][2]string {
 		}
 	case mSecret:
 		keys = [][2]string{{"⏎", i18n.T("senden")}, {"Esc", i18n.T("abbrechen")}}
+	case mBusy:
+		if a.modal.stop != nil {
+			keys = [][2]string{{"Esc", i18n.T("abbrechen")}}
+		}
 	case mInput:
 		keys = [][2]string{{"⏎", i18n.T("übernehmen")}, {"Esc", i18n.T("abbrechen")}}
 	case mAbout:

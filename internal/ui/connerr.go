@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -21,6 +22,13 @@ import (
 // Tab, was los ist, was man tun kann und welche Taste dabei hilft. Der
 // Originaltext bleibt gedämpft darunter (für Fehlerberichte und Profis).
 // Dieselbe Erklärung nutzt „Testen“ im Verbindungsformular.
+
+// onMac: Variable für Tests.
+var onMac = runtime.GOOS == "darwin"
+
+// localNetSettings öffnet Systemeinstellungen › Datenschutz & Sicherheit ›
+// Lokales Netzwerk.
+const localNetSettings = "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork"
 
 type connProblem struct {
 	kind  string // auth, hostkey, dns, timeout, refused, unreach, reset, algo, passphrase, serial, cert, cancel, other
@@ -127,6 +135,10 @@ func explainConnErr(err error, c domain.Connection) connProblem {
 	case has("connection refused", "actively refused", "verbindung verweigert", "aktiv verweigert"):
 		return connProblem{kind: "refused", title: i18n.F("%s nimmt keine Verbindung an", target),
 			hint: i18n.T("Das Gerät antwortet, aber auf diesem Port läuft kein Dienst. Dienst aus, anderer Port oder falsche Verbindungsart (SSH/Telnet)?"), keys: [][2]string{edit}}
+	case onMac && c.JumpHostID == "" && (sshx.LocalNetBlocked(err) || has("no route to host")):
+		return connProblem{kind: "localnet", title: i18n.T("macOS lässt sshTermy nicht ins lokale Netz"),
+			hint: i18n.T("Systemeinstellungen › Datenschutz & Sicherheit › Lokales Netzwerk: sshTermy einschalten. Ist es schon an, einmal aus- und wieder einschalten. Ist das Gerät wirklich aus oder das Netz weg, kommt dieselbe Meldung."),
+			keys: [][2]string{{"o", i18n.T("Einstellung öffnen")}, edit}}
 	case has("no route to host", "network is unreachable", "host is unreachable", "netzwerk ist nicht erreichbar", "unreachable network", "unreachable host"):
 		return connProblem{kind: "unreach", title: i18n.T("Netz nicht erreichbar"),
 			hint: i18n.T("Kein Weg zu diesem Netz: VPN aus, falsches WLAN oder Kabel ab?"), keys: [][2]string{edit}}
@@ -222,6 +234,16 @@ func (a *App) closedKey(s *session, key string) (tea.Cmd, bool) {
 		go func() { _ = clipWrite(p.copy) }()
 		a.flash(i18n.T("Details kopiert"))
 		return tea.SetClipboard(p.copy), true
+	case "o":
+		if s.errv == nil || explainConnErr(s.errv, s.conn).kind != "localnet" {
+			return nil, false
+		}
+		if err := sshx.OpenBrowser(localNetSettings); err != nil {
+			a.flashErr(err.Error())
+		} else {
+			a.flash(i18n.T("Systemeinstellungen › Lokales Netzwerk geöffnet"))
+		}
+		return nil, true
 	case "k":
 		var hc *sshx.HostKeyChangedError
 		if errors.As(s.errv, &hc) {

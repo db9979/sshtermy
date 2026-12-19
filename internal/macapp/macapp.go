@@ -190,10 +190,16 @@ func Detect(exe string) (Layout, string) {
 	return NoApp, ""
 }
 
-// Refresh hält eine App im heutigen Aufbau aktuell: Version in Info.plist
-// (Auto-Update tauscht nur die Programmdatei) und Symbol. Meldet, ob sich
+// Refresh hält eine App im heutigen Aufbau aktuell, die nicht signiert ist
+// (selbst gebaut, install.sh): Version in Info.plist und Symbol. Meldet, ob sich
 // etwas geändert hat.
 func Refresh(contents, version string, icns []byte) bool {
+	// Signierte App aus dem Release (das Update tauscht sie als Ganzes):
+	// nichts anfassen, jede Änderung bräche die Signatur, und macOS ordnet
+	// die App dann z. B. für „Lokales Netzwerk“ nicht mehr sicher zu.
+	if _, err := os.Stat(filepath.Join(contents, "_CodeSignature")); err == nil {
+		return false
+	}
 	changed := false
 	icon := filepath.Join(contents, "Resources", "sshtermy.icns")
 	if old, err := os.ReadFile(icon); len(icns) > 0 && (err != nil || !bytes.Equal(old, icns)) {

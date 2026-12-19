@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -197,5 +198,19 @@ func TestCheckAfterResume(t *testing.T) {
 	}
 	if !cl2.Check(2 * time.Second) {
 		t.Fatal("gesunde Leitung getrennt")
+	}
+}
+
+func TestLocalNetBlocked(t *testing.T) {
+	old := hostOS
+	defer func() { hostOS = old }()
+	err := &net.OpError{Op: "dial", Net: "tcp", Err: os.NewSyscallError("connect", syscall.EHOSTUNREACH)}
+	hostOS = "darwin"
+	if !LocalNetBlocked(err) || LocalNetBlocked(errors.New("no route to host")) || LocalNetBlocked(nil) {
+		t.Fatal("macOS-Sperre nicht erkannt")
+	}
+	hostOS = "linux"
+	if LocalNetBlocked(err) {
+		t.Fatal("unter Linux ist das ein echter Netzfehler")
 	}
 }

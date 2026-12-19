@@ -315,6 +315,9 @@ func Apply(ctx context.Context, rel *Release) error {
 	if cmd := Managed(); cmd != "" {
 		return ManagedError{cmd}
 	}
+	if app := AppBundle(); app != "" {
+		return applyApp(ctx, rel, app)
+	}
 	bin, err := FetchAsset(ctx, rel, AssetName())
 	if err != nil {
 		return err
@@ -450,46 +453,34 @@ func replaceSelf(bin []byte, ver string) error {
 		os.Remove(tmp)
 		return err
 	}
-	old := exe + ".old"
-	if err := os.Remove(old); err != nil && !errors.Is(err, os.ErrNotExist) {
-		// Unter Windows läuft die .old evtl. noch (der Elternprozess eines
-		// früheren Neustarts wartet darin). Dann eben ein eigener Name.
-		old = fmt.Sprintf("%s.%d.old", exe, time.Now().UnixNano())
-	}
-	if err := os.Rename(exe, old); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	if err := os.Rename(tmp, exe); err != nil {
-		_ = os.Rename(old, exe) // zurückrollen
-		return err
-	}
-	// Die alte Datei bleibt, bis die neue einmal sauber gelaufen ist.
-	writeJSON(pendingPath(exe), pendingInfo{Version: ver, From: version.Version, Old: old})
-	_ = os.Remove(skipPath(exe))
-	return nil
+	return swapIn(exe, tmp, ver)
 }
 
-// Cleanup merkt sich den Programmpfad und entfernt .old-Dateien früherer
+// Cleanup merkt sich den Programmpfad und entfernt alte Stände früherer
 // Updates (was noch läuft, bleibt liegen und fällt beim nächsten Mal weg).
 func Cleanup() {
 	exe, err := Executable()
 	if err != nil {
 		return
 	}
-	if _, err := os.Stat(pendingPath(exe)); err == nil {
-		return // unbestätigtes Update: die alte Datei wird für den Rückfall gebraucht
+	dst, _ := target()
+	if dst != exe {
+		cleanupApp(dst)
+	}
+	if _, err := os.Stat(pendingPath(dst)); err == nil {
+		return // unbestätigtes Update: der alte Stand wird für den Rückfall gebraucht
 	}
 	_ = os.Remove(newPath(exe)) // Rest eines abgebrochenen Updates
-	dir, base := filepath.Dir(exe), filepath.Base(exe)
+	dir := filepath.Dir(dst)
+	prefix := filepath.Base(statePath(dst, "."))
 	ents, err := os.ReadDir(dir)
 	if err != nil {
 		return
 	}
 	for _, e := range ents {
 		n := e.Name()
-		if strings.HasPrefix(n, base+".") && strings.HasSuffix(n, ".old") && !e.IsDir() {
-			_ = os.Remove(filepath.Join(dir, n))
+		if strings.HasPrefix(n, prefix) && strings.HasSuffix(n, ".old") && (dst != exe || !e.IsDir()) {
+			_ = os.RemoveAll(filepath.Join(dir, n))
 		}
 	}
 }

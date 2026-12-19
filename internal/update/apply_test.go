@@ -36,6 +36,9 @@ func fakeInstall(t *testing.T, ver string) (exe string) {
 	return exe
 }
 
+// appFile: liefert der Testserver unter /app (Mac-App, app_test.go).
+var appFile []byte
+
 // fakeRelease: Server mit Programmdatei, Prüfsummen und Signatur.
 func fakeRelease(t *testing.T, ver string, bin []byte, sums string, sign bool) *Release {
 	t.Helper()
@@ -51,6 +54,10 @@ func fakeRelease(t *testing.T, ver string, bin []byte, sums string, sign bool) *
 		files["/sig"] = []byte(hex.EncodeToString(ed25519.Sign(priv, []byte(sums))))
 	}
 	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/app" && appFile != nil {
+			_, _ = w.Write(appFile)
+			return
+		}
 		if b, ok := files[r.URL.Path]; ok {
 			_, _ = w.Write(b)
 			return
