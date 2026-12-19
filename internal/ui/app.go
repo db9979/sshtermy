@@ -96,6 +96,8 @@ const (
 // App ist das Wurzel-Modell.
 type App struct {
 	gfxOver []gfx.Rect // Overlays dieses Bildes für das Fenster (wingfx.go)
+	gfxPop  gfx.Rect   // offenes Popup dieses Bildes (Bewegung im Fenster)
+	popSeq  uint64     // zählt geöffnete Popups (gfx.Layout.PopID)
 
 	// Offline-KI und KI-Stufen (aitier.go)
 	offline    *offlineai.Engine
@@ -1047,7 +1049,7 @@ func (a *App) onTick() tea.Cmd {
 
 func (a *App) viewFrame() tea.View {
 	a.z.Reset()
-	a.gfxOver = a.gfxOver[:0]
+	a.gfxOver, a.gfxPop = a.gfxOver[:0], gfx.Rect{}
 	a.syncTabTheme() // Farbschema je Verbindung/Ordner (conntheme.go)
 	var body string
 	var cur *tea.Cursor
@@ -1397,6 +1399,7 @@ func (a *App) overlay(base, box string) string {
 	a.z.ClearRects()
 	box = a.z.Scan(box, x, y)
 	a.noteOver(x, y, bw, bh)
+	a.gfxPop = gfx.Rect{X: x, Y: y, W: bw, H: bh}
 	return stamp(a.overlayBackground(base, x, y, bw, bh), box, x, y, a.w)
 }
 

@@ -5,12 +5,12 @@ import (
 )
 
 func TestLooksLikeCode(t *testing.T) {
-	for _, s := range []string{"deploy@127.0.0.1", "nginx.conf", "10.0.0.11", "/var/log", "--force", "a=b", "08:15:00", "usr/local/bin", "./run", "web-01", "F12"} {
+	for _, s := range []string{"deploy@127.0.0.1", "nginx.conf", "10.0.0.11", "/var/log", "--force", "a=b", "08:15:00", "usr/local/bin", "./run", "web-01", "F12", "Fingerprint: SHA256:AtcpX7hxCzm0ib1XY/YMCq", "Der Server 127.0.0.1:2222 ist noch nicht bekannt."} {
 		if !looksLikeCode(s) {
 			t.Errorf("%q sollte Code sein", s)
 		}
 	}
-	for _, s := range []string{"Im Verlauf suchen", "Neue Verbindung", "Fertig. Weiter mit Enter", "CPU 12 %", "neu, SSH-Key, Import/Export", "Produktion / Web", "switch-core"} {
+	for _, s := range []string{"Im Verlauf suchen", "Neue Verbindung", "Fertig. Weiter mit Enter", "CPU 12 %", "neu, SSH-Key, Import/Export", "Produktion / Web", "switch-core", "Update auf v1.0.456 verfügbar (F12)", "Stand 08:46:06 · r aktualisieren"} {
 		if looksLikeCode(s) {
 			t.Errorf("%q sollte Text sein", s)
 		}

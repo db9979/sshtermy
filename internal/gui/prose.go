@@ -98,6 +98,12 @@ func looksLikeCode(s string) bool {
 			return true
 		}
 	}
+	// Fingerprints, Schlüssel, Adressen mitten im Satz
+	for _, tok := range strings.Fields(s) {
+		if codeToken(tok) {
+			return true
+		}
+	}
 	// Namen wie web-01 oder F12: ein Wort mit Ziffer
 	if !strings.ContainsRune(s, ' ') && strings.ContainsAny(s, "0123456789") {
 		return true
@@ -137,4 +143,21 @@ func pathSlash(s string) bool {
 		return true
 	}
 	return false
+}
+
+// codeToken: langes Wort aus Buchstaben und Ziffern (SHA256:AbC…, Schlüssel)
+// oder eine IP-Adresse (10.0.0.11, 127.0.0.1:2222).
+func codeToken(t string) bool {
+	digits, letters, dots := 0, 0, 0
+	for _, r := range t {
+		switch {
+		case unicode.IsDigit(r):
+			digits++
+		case unicode.IsLetter(r):
+			letters++
+		case r == '.':
+			dots++
+		}
+	}
+	return (len(t) >= 12 && digits > 0 && letters > 0) || (dots >= 3 && digits >= 4)
 }
