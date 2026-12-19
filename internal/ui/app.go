@@ -372,17 +372,17 @@ func (a *App) update0(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.mgr.forTab = false // „+“-Auswahl gilt nur, solange der Manager offen ist
 	}
 	a.perf.skip = false // jede Nachricht außer Ausgabeflut zeichnet sofort (perf.go)
+	if m, ok := msg.(appmenu.Msg); ok {
+		cmd := a.menuMsg(m.ID) // Mac-Menüleiste (macmenu.go)
+		a.publishMenu()
+		return a, cmd
+	}
 	switch msg.(type) {
 	case WindowClosedMsg:
 		if a.modal != nil && a.modal.quit {
 			return a, a.quit() // ⌘Q bzw. Schließen ein zweites Mal = beenden
 		}
 		return a, a.askQuit() // quitask.go
-	case appmenu.Msg:
-		m := msg.(appmenu.Msg)
-		cmd := a.menuMsg(m.ID) // Mac-Menüleiste (macmenu.go)
-		a.publishMenu()
-		return a, cmd
 	case perfRedrawMsg:
 		a.perf.redraw = false
 		return a, nil
