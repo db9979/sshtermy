@@ -3,10 +3,12 @@ package ui
 import (
 	"encoding/json"
 	"fmt"
+	"image/color"
 	"math"
 	"strings"
 	"time"
 
+	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/hostinfo"
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/metrics"
@@ -118,11 +120,17 @@ func (a *App) viewTrend(b *strings.Builder, s *session, w int) {
 	if s.host.week {
 		span, name, other = 7*24*time.Hour, i18n.T("7 Tage"), i18n.T("24 h")
 	}
-	buckets := min(48, w-10-18)
+	buckets := min(48, w-11-18)
 	if buckets < 8 {
 		return
 	}
-	b.WriteString(st.Muted.Render(fmt.Sprintf(i18n.T("Verlauf %s · w: %s"), name, other)) + "\n")
+	head := fmt.Sprintf(i18n.T("Verlauf %s · w: %s"), name, other)
+	if i := strings.Index(head, " · "); i > 0 {
+		head = st.Text.Bold(true).Render(head[:i]) + st.Muted.Render(head[i:])
+	} else {
+		head = st.Muted.Render(head)
+	}
+	b.WriteString("\n" + head + "\n")
 	line := func(label string, vals []float64, extra string, warn bool) {
 		if math.IsNaN(metrics.Max(vals)) {
 			return
@@ -135,7 +143,7 @@ func (a *App) viewTrend(b *strings.Builder, s *session, w int) {
 				style = st.Warn
 			}
 		}
-		b.WriteString(st.Muted.Render(fmt.Sprintf("%-9s ", trunc(label, 9))) + st.Accent.Render(metrics.Spark(vals, 100)) + style.Render(trunc(tail, w-10-buckets)) + "\n")
+		b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", trunc(label, 10))) + st.Accent.Render(trendSpark(vals, st.T.Accent)) + style.Render(trunc(tail, w-11-buckets)) + "\n")
 	}
 	line("CPU", metrics.Fill(h.Series(now, span, buckets, metrics.CPU), 3), "", false)
 	line("RAM", metrics.Fill(h.Series(now, span, buckets, metrics.RAM), 3), "", false)
@@ -148,10 +156,42 @@ func (a *App) viewTrend(b *strings.Builder, s *session, w int) {
 		if last := metrics.Last(vals); !math.IsNaN(last) {
 			extra = fmt.Sprintf("%.0f %%", last)
 		}
-		if days, ok := h.Full(m, now); ok {
-			extra += " · " + fmt.Sprintf(i18n.T("voll in ~%d T."), int(math.Round(days)))
-			warn = days < fullWarnDays
+		days, ok := h.Full(m, now)
+		if !ok {
+			continue // Belegung steht schon oben bei den Platten
 		}
+		extra += " · " + fmt.Sprintf(i18n.T("voll in ~%d T."), int(math.Round(days)))
+		warn = days < fullWarnDays
 		line(m, vals, extra, warn)
 	}
+}
+
+// trendSpark: Verlauf in einer Zeile. Im Terminal Blockzeichen (▁▂▃), im
+// eigenen Fenster eine Braille-Zeile, die das Fenster als glatte Kurve
+// malt: Blockzeichen mit Lücken sahen dort zerrissen aus.
+func trendSpark(vals []float64, c color.Color) string {
+	if !gfx.On() {
+		return metrics.Spark(vals, 100)
+	}
+	// Lücken mit dem letzten Wert füllen, vorn leer lassen
+	var pts []float64
+	last := math.NaN()
+	for _, v := range vals {
+		if !math.IsNaN(v) {
+			last = v / 100
+		}
+		if math.IsNaN(last) {
+			pts = append(pts, math.NaN(), math.NaN())
+			continue
+		}
+		pts = append(pts, last, last)
+	}
+	lines := brailleGraph(pts, len(vals), 1)
+	first := 0
+	for first < len(pts) && math.IsNaN(pts[first]) {
+		first++
+	}
+	// feste Zeitachse (24 h): Werte bleiben an ihrer Stelle
+	gfx.PutChart(lines, gfx.Chart{Vals: append([]float64(nil), pts[first:]...), Slots: len(pts), Lo: gfx.RGBA(c), Hi: gfx.RGBA(c)})
+	return lines[0]
 }

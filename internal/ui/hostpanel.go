@@ -792,7 +792,7 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 	h := &s.host
 	b.WriteString(st.PanelTitle.Foreground(st.T.Accent).Render(i18n.T("▤ Host-Übersicht")) + "\n\n")
 	row := func(k, v string) {
-		b.WriteString(st.Muted.Render(fmt.Sprintf("%-9s ", k)) + st.Text.Render(trunc(v, w-10)) + "\n")
+		b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", k)) + st.Text.Render(trunc(v, w-11)) + "\n")
 	}
 	net := s.netDevice()
 
@@ -811,7 +811,7 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 		v := c.Algos.KeyExchange + " · " + c.Algos.Write.Cipher
 		switch {
 		case len(c.Weak) > 0:
-			b.WriteString(st.Muted.Render(fmt.Sprintf("%-9s ", "SSH")) + st.Warn.Render(trunc(i18n.T("alt: ")+strings.Join(c.Weak, ", "), w-10)) + "\n")
+			b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "SSH")) + st.Warn.Render(trunc(i18n.T("alt: ")+strings.Join(c.Weak, ", "), w-11)) + "\n")
 		case c.PostQuantum():
 			row("SSH", v+i18n.T(" · quantensicher"))
 		default:
@@ -837,46 +837,41 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 		}
 		row("CPU", cpu)
 		live := h.live.hasLive()
-		if live && h.live.wide {
-			b.WriteString("\n")
-			a.viewLive(b, s, w)
-		}
 		if srv.CPUPct >= 0 && !live {
-			b.WriteString(strings.Repeat(" ", 10) + a.bar(srv.CPUPct, w-10, lim.CPU) + "\n")
+			b.WriteString(strings.Repeat(" ", 11) + a.bar(srv.CPUPct, w-11, lim.CPU) + "\n")
 		}
 		if srv.MemTotal > 0 {
 			row("RAM", fmt.Sprintf("%s / %s", hostinfo.Bytes(srv.MemTotal-min(srv.MemFree, srv.MemTotal)), hostinfo.Bytes(srv.MemTotal)))
 			if !live {
-				b.WriteString(strings.Repeat(" ", 10) + a.bar(srv.MemPct(), w-10, lim.RAM) + "\n")
+				b.WriteString(strings.Repeat(" ", 11) + a.bar(srv.MemPct(), w-11, lim.RAM) + "\n")
 			}
 		}
-		a.viewDisks(b, srv.DiskList(), w, lim.Disk)
-		a.viewTrend(b, s, w)
 		if srv.Uptime > 0 {
 			row(i18n.T("Laufzeit"), hostinfo.Duration(srv.Uptime))
 		}
-		if !(live && h.live.wide) {
-			if live {
-				b.WriteString("\n")
-			}
-			a.viewLive(b, s, w)
-			if live {
-				b.WriteString("\n")
-			}
+		// Abschnitte: jetzt (Live-Kurven), Platten, Verlauf – je mit Luft
+		// davor, damit nichts ineinanderläuft
+		if live {
+			b.WriteString("\n")
 		}
+		a.viewLive(b, s, w)
+		b.WriteString("\n")
+		a.viewDisks(b, srv.DiskList(), w, lim.Disk)
+		a.viewTrend(b, s, w)
+		b.WriteString("\n")
 		switch {
 		case srv.UpdateTool == "":
 			row("Updates", i18n.T("unbekannt"))
 		case srv.Updates < 0:
 			row("Updates", i18n.T("unbekannt (")+srv.UpdateTool+")")
 		case srv.Updates == 0:
-			b.WriteString(st.Muted.Render(fmt.Sprintf("%-9s ", "Updates")) + st.OK.Render(i18n.T("aktuell")) + st.Muted.Render(" · "+srv.UpdateTool) + "\n")
+			b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "Updates")) + st.OK.Render(i18n.T("aktuell")) + st.Muted.Render(" · "+srv.UpdateTool) + "\n")
 		default:
 			v := plural(srv.Updates, i18n.T("Paket"), i18n.T("Pakete"))
 			if srv.Security > 0 {
 				v += fmt.Sprintf(i18n.T(" (%d Sicherheit)"), srv.Security)
 			}
-			b.WriteString(st.Muted.Render(fmt.Sprintf("%-9s ", "Updates")) + st.Warn.Render(v) + st.Muted.Render(" · "+srv.UpdateTool) + "\n")
+			b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "Updates")) + st.Warn.Render(v) + st.Muted.Render(" · "+srv.UpdateTool) + "\n")
 		}
 		if srv.RebootNeeded {
 			b.WriteString(st.Warn.Render(i18n.T("◌ Neustart erforderlich")) + "\n")
@@ -885,7 +880,7 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 		a.viewHardenRow(b, s, w)
 		a.viewInventoryRow(b, s, w)
 		for _, e := range srv.Extras {
-			row(trunc(e.Label, 9), e.Value)
+			row(trunc(e.Label, 10), e.Value)
 		}
 		a.viewAlerts(b, s, w)
 		b.WriteString("\n" + st.Muted.Render(i18n.T("Stand ")+srv.At.Format("15:04:05")+i18n.T(" · r aktualisieren")) + "\n")
@@ -911,25 +906,25 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 			row(i18n.T("Laufzeit"), sw.Uptime)
 		}
 		if n := sw.PortsUp + sw.PortsDown; n > 0 {
-			b.WriteString(st.Muted.Render(fmt.Sprintf("%-9s ", "Ports")) + st.OK.Render(fmt.Sprintf(i18n.T("%d aktiv"), sw.PortsUp)) +
+			b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "Ports")) + st.OK.Render(fmt.Sprintf(i18n.T("%d aktiv"), sw.PortsUp)) +
 				st.Muted.Render(fmt.Sprintf(i18n.T(" · %d inaktiv"), sw.PortsDown)) + "\n")
 		}
 		lim := a.monLimits()
 		if sw.CPUPct >= 0 {
-			b.WriteString(st.Muted.Render(fmt.Sprintf("%-9s ", "CPU")) + a.bar(sw.CPUPct, w-10, lim.CPU) + "\n")
+			b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "CPU")) + a.bar(sw.CPUPct, w-11, lim.CPU) + "\n")
 		}
 		if sw.MemPct >= 0 {
-			b.WriteString(st.Muted.Render(fmt.Sprintf("%-9s ", "RAM")) + a.bar(sw.MemPct, w-10, lim.RAM) + "\n")
+			b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "RAM")) + a.bar(sw.MemPct, w-11, lim.RAM) + "\n")
 		}
 		if len(sw.VLANs) > 0 {
 			var vs []string
 			for _, v := range sw.VLANs {
 				vs = append(vs, fmt.Sprintf("%d %s", v.ID, v.Name))
 			}
-			b.WriteString(st.Muted.Render(fmt.Sprintf("%-9s ", "VLANs")) + st.Text.Render(lipgloss.NewStyle().Width(w-10).Render(trunc(strings.Join(vs, ", "), 3*(w-10)))) + "\n")
+			b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "VLANs")) + st.Text.Render(lipgloss.NewStyle().Width(w-11).Render(trunc(strings.Join(vs, ", "), 3*(w-11)))) + "\n")
 		}
 		for _, e := range sw.Extras {
-			row(trunc(e.Label, 9), e.Value)
+			row(trunc(e.Label, 10), e.Value)
 		}
 		a.viewAlerts(b, s, w)
 		b.WriteString(st.Muted.Render(i18n.T("Stand ")+sw.At.Format("15:04:05")) + "\n")
@@ -990,11 +985,11 @@ func (a *App) viewDisks(b *strings.Builder, disks []hostinfo.Disk, w, limit int)
 		if d.Mount != "/" {
 			label, val = i18n.T("Platte"), d.Mount+" · "+val
 		}
-		b.WriteString(st.Muted.Render(fmt.Sprintf("%-9s ", label)) + st.Text.Render(trunc(val, w-10)) + "\n")
-		b.WriteString(strings.Repeat(" ", 10) + a.bar(d.Pct(), w-10, limit) + "\n")
+		b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", label)) + st.Text.Render(trunc(val, w-11)) + "\n")
+		b.WriteString(strings.Repeat(" ", 11) + a.bar(d.Pct(), w-11, limit) + "\n")
 		return
 	}
-	b.WriteString(st.Muted.Render(fmt.Sprintf("%-9s ", i18n.T("Platten"))) + st.Text.Render(fmt.Sprintf("%d", len(disks))) + "\n")
+	b.WriteString(st.Text.Bold(true).Render(i18n.T("Platten")) + st.Muted.Render(fmt.Sprintf(" · %d", len(disks))) + "\n")
 	shown, hidden := pickDisks(disks, limit)
 	size := func(d hostinfo.Disk) string { return hostinfo.Bytes(d.Used) + " / " + hostinfo.Bytes(d.Total) }
 	sizeW := 0
@@ -1003,13 +998,20 @@ func (a *App) viewDisks(b *strings.Builder, disks []hostinfo.Disk, w, limit int)
 	}
 	// Alle Balken gleich breit; die Größe nur, wenn der Balken daneben
 	// mindestens 10 breit bleibt (bar zieht 6 für " 100%" ab).
-	barW := w - 10
+	// Einhängepunkte möglichst ganz zeigen (/opt/claude-code statt
+	// …aude-code), solange der Balken breit genug bleibt
+	labW := 10
+	for _, d := range shown {
+		labW = max(labW, len([]rune(d.Mount)))
+	}
+	labW = min(labW, 18, max(10, w-1-16))
+	barW := w - labW - 1
 	withSize := barW-sizeW-1 >= 10+6
 	if withSize {
 		barW = min(barW-sizeW-1, 30)
 	}
 	for _, d := range shown {
-		line := st.Muted.Render(fmt.Sprintf("%-9s ", truncLeft(d.Mount, 9))) + a.bar(d.Pct(), barW, limit)
+		line := st.Muted.Render(fmt.Sprintf("%-*s ", labW, truncLeft(d.Mount, labW))) + a.bar(d.Pct(), barW, limit)
 		if withSize {
 			pad := max(0, 4-len(fmt.Sprint(d.Pct()))) // Prozent rechtsbündig halten
 			line += strings.Repeat(" ", pad) + st.Muted.Render(size(d))
@@ -1017,7 +1019,7 @@ func (a *App) viewDisks(b *strings.Builder, disks []hostinfo.Disk, w, limit int)
 		b.WriteString(line + "\n")
 	}
 	if hidden > 0 {
-		b.WriteString(strings.Repeat(" ", 10) + st.Muted.Render(fmt.Sprintf(i18n.T("+%d weitere"), hidden)) + "\n")
+		b.WriteString(strings.Repeat(" ", 11) + st.Muted.Render(fmt.Sprintf(i18n.T("+%d weitere"), hidden)) + "\n")
 	}
 }
 
@@ -1148,4 +1150,14 @@ func (m *modal) textKey(key string) (closeIt bool) {
 		return true
 	}
 	return false
+}
+
+// hostHang: Wert rechts der Bezeichnung, lange Werte umbrechen statt
+// abschneiden; Folgezeilen beginnen unter dem Wert.
+func hostHang(style lipgloss.Style, text string, w int) string {
+	lines := strings.Split(wrap(text, max(10, w-11)), "\n")
+	for i, l := range lines {
+		lines[i] = style.Render(strings.TrimRight(l, " "))
+	}
+	return strings.Join(lines, "\n"+strings.Repeat(" ", 11))
 }

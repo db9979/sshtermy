@@ -67,3 +67,17 @@ func TestDropMonoTableRows(t *testing.T) {
 		t.Fatalf("übrig %+v", runs)
 	}
 }
+
+// Messwerte mit Einheit und Einhängepunkte stehen in Inter wie ihre Nachbarn.
+func TestUsableProseNumbersAndMounts(t *testing.T) {
+	for _, s := range []string{"13%", "0 %", "↓ 1 kB/s", "80 kB/s", "−20 s", "1.8 GB", "0 / 0", "/boot/efi", "…b/Ventoy", "/", "Netz ↓ 1 kB/s", "▲ Platte /opt/claude-code 93 % (Grenze 90 %)", "· 4", "90 %)"} {
+		if !usableProse(s) {
+			t.Errorf("%q sollte Inter sein", s)
+		}
+	}
+	for _, s := range []string{"10.0.0.11", "08:15:00", "v1.0.468", "rm -rf /tmp/x", "cat /etc/hosts", "Sudo rm -rf /x", "a=b", "F12", "Alt+0", "/etc/x;y"} {
+		if usableProse(s) {
+			t.Errorf("%q sollte Festbreite bleiben", s)
+		}
+	}
+}

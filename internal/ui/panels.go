@@ -1009,7 +1009,7 @@ func (a *App) viewPanel(s *session, w, h int) string {
 	// Rahmen und Umbruch kosten bei jedem Bild; meist ändert sich der Inhalt
 	// nur einmal je Sekunde (Live-Werte), also das Ergebnis merken.
 	raw := b.String()
-	top := (s.panel == panelGoal && s.goal.planReview()) || (s.panel == panelHost && s.host.live.wide)
+	top := (s.panel == panelGoal && s.goal.planReview()) || (s.panel == panelHost && (s.host.live.wide || !s.netDevice())) // Server: Übersicht von oben
 	m := &s.panelMemo
 	ps := &s.pscroll
 	if ps.mark != ps.markSeen { // neue Zusammenfassung: dort anfangen
