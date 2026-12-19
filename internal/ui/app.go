@@ -251,6 +251,7 @@ type App struct {
 	themePick themePicker   // Farbschema wählen
 	keys      keymap        // aktuelle Tastenbelegung
 	lookSig   string        // Theme+Tasten, zuletzt übernommen
+	tabTheme  string        // eigenes Farbschema des vorderen Tabs, gerade aktiv (conntheme.go)
 
 	z     clickzone.Map // klickbare Bereiche des letzten Bildes
 	click clickState    // für Doppel-/Dreifachklick
@@ -1021,6 +1022,7 @@ func (a *App) onTick() tea.Cmd {
 
 func (a *App) viewFrame() tea.View {
 	a.z.Reset()
+	a.syncTabTheme() // Farbschema je Verbindung/Ordner (conntheme.go)
 	var body string
 	var cur *tea.Cursor
 	switch a.scr {

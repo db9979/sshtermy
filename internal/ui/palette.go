@@ -471,6 +471,14 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 	}
 	add("conns", a.palIOItems(inMgr)...)
 	if inMgr {
+		if r, ok := a.mgrCur(); ok && r.isFolder() {
+			path := r.node.Path
+			add("conns", palItem{icon: ic("theme"), label: i18n.T("Farbschema für diesen Ordner …"), hint: trunc(path, 18),
+				keys: "farbschema theme farbe color ordner folder produktiv prod aussehen", run: func() tea.Cmd { return a.openFolderTheme(path) }})
+		} else if c, ok := a.selectedConn(); ok {
+			add("conns", palItem{icon: ic("theme"), label: i18n.T("Farbschema für diese Verbindung …"), hint: a.connThemeHint(c),
+				keys: "farbschema theme farbe color verbindung produktiv prod rot aussehen eigene", run: func() tea.Cmd { return a.openConnTheme(c) }})
+		}
 		if c, ok := a.selectedConn(); ok && !c.Protocol.NoHost() && c.JumpHostID == "" && !a.connected(c.ID) {
 			add("conns", palItem{icon: ic("connect"), label: i18n.F("%s aufwecken (Wake-on-LAN)", c.Alias), hint: orDefault(c.MAC, i18n.T("MAC fehlt")), run: func() tea.Cmd { return a.wake(c) }})
 		}
@@ -589,6 +597,10 @@ func (a *App) palActsFind(add palAdd, s *session, inTerm, inMgr bool) {
 // palActsTerminal: weitere Aktionen der Sitzung, Ansicht und Tabs.
 func (a *App) palActsTerminal(add palAdd, s *session, inTerm bool) {
 	if inTerm {
+		if _, ok := a.st.Connection(s.conn.ID); ok {
+			add("session", palItem{icon: ic("theme"), label: i18n.T("Farbschema für diese Verbindung …"), hint: a.connThemeHint(s.conn),
+				keys: "farbschema theme farbe color verbindung produktiv prod rot aussehen eigene", run: func() tea.Cmd { return a.openConnTheme(s.conn) }})
+		}
 		if s.isSerial() && s.state == stConnected {
 			add("session", palItem{icon: ic("break"), label: i18n.T("Break senden (serielle Konsole)"), hint: i18n.T("Konsole"), run: func() tea.Cmd { return a.sendBreak(s) }})
 		}

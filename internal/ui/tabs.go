@@ -194,6 +194,7 @@ func (a *App) tabMenu(s *session, x, y int, after func()) *modal {
 			a.returnToTerminal = true
 			return cmd
 		}})
+		items = append(items, menuItem{label: i18n.T("Farbschema …"), hint: a.connThemeHint(c), run: func() tea.Cmd { return a.openConnTheme(c) }})
 	}
 	// Anordnen: daneben zeigen, verschieben.
 	first := true
