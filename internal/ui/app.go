@@ -22,6 +22,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/offlineai"
 	"image/color"
 	"os"
@@ -94,6 +95,8 @@ const (
 
 // App ist das Wurzel-Modell.
 type App struct {
+	gfxOver []gfx.Rect // Overlays dieses Bildes für das Fenster (wingfx.go)
+
 	// Offline-KI und KI-Stufen (aitier.go)
 	offline    *offlineai.Engine
 	offDL      offlineDLState
@@ -1044,6 +1047,7 @@ func (a *App) onTick() tea.Cmd {
 
 func (a *App) viewFrame() tea.View {
 	a.z.Reset()
+	a.gfxOver = a.gfxOver[:0]
 	a.syncTabTheme() // Farbschema je Verbindung/Ordner (conntheme.go)
 	var body string
 	var cur *tea.Cursor
@@ -1123,7 +1127,7 @@ func (a *App) viewFrame() tea.View {
 	} else if a.fx.out && a.fx.ghost != "" {
 		// gerade geschlossenes Popup blendet aus (nicht mehr klickbar)
 		if k, run := a.fadeLevel(); run {
-			body = stamp(body, fadeANSI(a.fx.ghost, a.s.T, k), a.fx.x, a.fx.y, a.w)
+			body = a.stampOver(body, fadeANSI(a.fx.ghost, a.s.T, k), a.fx.x, a.fx.y)
 		}
 	}
 	if a.lock == nil {
@@ -1140,6 +1144,7 @@ func (a *App) viewFrame() tea.View {
 		// ausblenden, dessen Farbe (oft Weiß) wir nicht sicher setzen können.
 		body, cur = paintCursor(body, cur.X, cur.Y, a.s.T), nil // fillbg.go
 	}
+	a.publishGfx() // Flächen für die echte Grafik im Fenster (wingfx.go)
 	// Grundfarben in jede Zelle (fillbg.go): sonst bleiben helle Themes in
 	// Terminals ohne OSC 11 dunkel.
 	v := tea.NewView(fillDefaultColors(body, a.s.T.Text, a.s.T.Bg))
@@ -1391,6 +1396,7 @@ func (a *App) overlay(base, box string) string {
 	}
 	a.z.ClearRects()
 	box = a.z.Scan(box, x, y)
+	a.noteOver(x, y, bw, bh)
 	return stamp(a.overlayBackground(base, x, y, bw, bh), box, x, y, a.w)
 }
 
@@ -1404,21 +1410,27 @@ type overlayMemo struct {
 	x, y, bw, bh int
 	gen, w, h    int
 	shadow       bool
+	soft         bool // weicher Schatten vom Fenster (gfx)
 	out          string
 }
 
 func (a *App) overlayBackground(base string, x, y, bw, bh int) string {
 	m := &a.ovMemo
 	sh := shadowsOn()
+	soft := gfx.On() // das Fenster malt den Schatten selbst, weich (wingfx.go)
 	if m.out != "" && m.base == base && m.x == x && m.y == y && m.bw == bw && m.bh == bh &&
-		m.gen == a.styleGen && m.w == a.w && m.h == a.h && m.shadow == sh {
+		m.gen == a.styleGen && m.w == a.w && m.h == a.h && m.shadow == sh && m.soft == soft {
 		return m.out
 	}
 	out := base
 	if sh {
-		out = lipgloss.NewCompositor(a.shadowLayers(base, x, y, bw, bh)...).Render() // frames.go
+		if soft {
+			out = fadeANSI(base, a.s.T, 0.62) // nur abdunkeln
+		} else {
+			out = lipgloss.NewCompositor(a.shadowLayers(base, x, y, bw, bh)...).Render() // frames.go
+		}
 	}
-	*m = overlayMemo{base: base, x: x, y: y, bw: bw, bh: bh, gen: a.styleGen, w: a.w, h: a.h, shadow: sh, out: out}
+	*m = overlayMemo{base: base, x: x, y: y, bw: bw, bh: bh, gen: a.styleGen, w: a.w, h: a.h, shadow: sh, soft: soft, out: out}
 	return out
 }
 

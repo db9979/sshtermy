@@ -637,6 +637,9 @@ type Settings struct {
 	NoHistGhost bool `json:"no_hist_ghost,omitempty"`
 	// NoTabFrames: keine farbigen Rahmen um die Terminals (ui/tabframe.go).
 	NoTabFrames bool `json:"no_tab_frames,omitempty"`
+	// NoWindowGfx: im eigenen Fenster keine echte Grafik (runde Rahmen,
+	// glatte Kurven), nur Zeichen wie im Terminal (ui/wingfx.go). Nur lokal.
+	NoWindowGfx bool `json:"no_window_gfx,omitempty"`
 	// KeepTabOnExit: nach exit/logout den Tab stehen lassen statt ihn zu
 	// schließen (ui/tabexit.go).
 	KeepTabOnExit bool `json:"keep_tab_on_exit,omitempty"`
@@ -769,6 +772,7 @@ func (s Settings) SyncedPart() Settings {
 	s.PanelDock, s.PanelW, s.PanelH, s.FilesBeside, s.NoPaneStatus = "", 0, 0, false, false // Panel-Lage passt zum Bildschirm dieses Rechners
 	s.Push = PushConfig{}                                                                   // Handy-Meldungen: je Rechner (sonst melden alle Rechner doppelt)
 	s.KeepTabOnExit = false                                                                 // Tab nach exit offen lassen: je Rechner
+	s.NoWindowGfx = false                                                                   // echte Grafik im eigenen Fenster: je Rechner
 	return s
 }
 

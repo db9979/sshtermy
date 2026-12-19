@@ -61,10 +61,11 @@ var palSyn = map[string]string{
 	"Alle Bereiche gleich groß":           "gleich groß equal size aufteilung",
 
 	// Einstellungen
-	"Farbschema wählen …":      "dunkel hell dark light mode darkmode lightmode nachtmodus design look farben",
-	"Symbole":                  "schrift font schriftart nerd icons zeichen",
-	"Bewegung":                 "animation animationen effekte",
-	"Fenster beim Start":       "vollbild fullscreen maximiert",
+	"Farbschema wählen …": "dunkel hell dark light mode darkmode lightmode nachtmodus design look farben",
+	"Symbole":             "schrift font schriftart nerd icons zeichen",
+	"Bewegung":            "animation animationen effekte",
+	"Fenster beim Start":  "vollbild fullscreen maximiert",
+	"Fenster: echte Grafik (runde Rahmen, glatte Kurven)": "grafik design schöner modern weich",
 	"Sprache / Language":       "sprache language englisch english deutsch",
 	"Updates anbieten":         "updates aktualisieren upgrade version",
 	"Master-Passwort ändern …": "passwort kennwort password ändern master",

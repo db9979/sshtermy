@@ -303,8 +303,10 @@ func (a *App) dkGraphs(c containers.Container, w int) []string {
 		}
 		return out
 	}
-	cg := brailleGraph(norm(l.CPUHist, cpuMax), gw, 2)
-	mg := brailleGraph(norm(l.MemHist, 100), gw, 2)
+	cv, mv := norm(l.CPUHist, cpuMax), norm(l.MemHist, 100)
+	cg, mg := brailleGraph(cv, gw, 2), brailleGraph(mv, gw, 2)
+	noteChart(cg, cv, gw, st.T.AI, st.T.AI)
+	noteChart(mg, mv, gw, st.T.Accent, st.T.Accent)
 	cpuT := fmt.Sprintf(i18n.T("CPU · Schnitt %.1f%% · Spitze %.1f%%"), containers.Avg(l.CPUHist), containers.Peak(l.CPUHist))
 	memT := fmt.Sprintf(i18n.T("RAM · Schnitt %.0f%% · Spitze %.0f%% von %s"), containers.Avg(l.MemHist), containers.Peak(l.MemHist), humanBytes(int64(l.Last.MemLimit)))
 	out := []string{st.Muted.Render(padRight(trunc(cpuT, half), half)) + "  " + st.Muted.Render(trunc(memT, half))}

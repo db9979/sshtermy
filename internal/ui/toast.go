@@ -222,7 +222,7 @@ func (a *App) withToasts(base string) string {
 			box = strings.Join(ls, "\n")
 		}
 		box = a.z.Scan(box, x, y)
-		base = stamp(base, box, x, y, a.w) // stamp.go
+		base = a.stampOver(base, box, x, y) // stamp.go, wingfx.go
 		y += bh
 	}
 	return base

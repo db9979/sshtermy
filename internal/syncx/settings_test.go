@@ -103,6 +103,7 @@ var localSettings = map[string]bool{
 	"FilesBeside":      true,
 	"NoPaneStatus":     true,
 	"KeepTabOnExit":    true, // Tab nach exit offen lassen: je Rechner
+	"NoWindowGfx":      true, // echte Grafik im eigenen Fenster: je Rechner (Grafikkarte)
 }
 
 // ownMerge: gehen mit dem Sync, aber pro Eintrag statt als Teil der
