@@ -115,17 +115,7 @@ func reportTitle(r game.Report) string {
 }
 
 // center: Kasten mittig in w × h.
-func center(box []string, iw, w, h int) []string {
-	pad := strings.Repeat(" ", max(0, (w-iw-4)/2))
-	out := make([]string, 0, h)
-	for range max(0, (h-len(box))/2) {
-		out = append(out, "")
-	}
-	for _, l := range box {
-		out = append(out, pad+l)
-	}
-	return out
-}
+func center(box []string, _, w, h int) []string { return place(box, w, h) }
 
 // reportLines: Inhalt des Berichts (Todesbericht und Hallen).
 func reportLines(r game.Report, iw int, st sty, withLog bool) []string {
@@ -211,6 +201,8 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 	if w < 20 || h < 6 {
 		return fit([]string{i18n.T("Fenster zu klein für Deimelis")}, w, h)
 	}
+	full := h
+	h = dlgH(h)
 	iw := max(10, min(w-4, 110))
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	var lines []string
@@ -242,7 +234,7 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 	}
 	title := fmt.Sprintf(i18n.T("Hallen der Gefallenen · %d"), len(hs.List))
 	// feste Höhe: der Rahmen bleibt, wenn ein kürzerer Bericht gewählt wird
-	return fit(frame(steady(lines, nil, h-2), iw, title, st, o), w, h)
+	return fit(place(frame(steady(lines, nil, h-2), iw, title, st, o), w, full), w, full)
 }
 
 // RenderRewind: frühere Stände zur Auswahl.

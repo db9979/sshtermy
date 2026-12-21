@@ -388,7 +388,7 @@ func buildLine(g *game.Game) string {
 
 func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	hero := &g.S.Hero
-	iw := min(w-4, 140)
+	iw := min(w-4, 116)
 	leftW := min(46, max(28, iw/2-2))
 	rightW := max(20, iw-leftW-3)
 	var tabs []string
@@ -467,7 +467,7 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	if s == nil {
 		return nil
 	}
-	iw := min(w-4, 140)
+	iw := min(w-4, 116)
 	colW := max(24, (iw-3)/2)
 	t := func(x string, n int) string { return ansi.Truncate(x, n, "…") }
 	list := func(items []game.Item, side int, price func(game.Item) int, title string) []string {

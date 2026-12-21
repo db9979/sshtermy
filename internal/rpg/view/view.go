@@ -7,6 +7,7 @@ package view
 import (
 	"fmt"
 	"image/color"
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -47,7 +48,7 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 	lines := []string{statusLine(g, w, st, o)}
 	switch {
 	case g.S.UI.Help:
-		lines = append(lines, helpBox(w, h-1, st, o)...)
+		lines = append(lines, place(helpBox(w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrDeath && g.S.Death != nil:
 		lines = append(lines, deathScreen(g, w, h-1, st, o)...)
 	case g.S.Battle != nil && g.S.UI.Screen == "":
@@ -55,13 +56,13 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 	case g.S.UI.Screen == game.ScrMap:
 		lines = append(lines, overview(g, w, h-1, p, st, o)...)
 	case g.S.UI.Screen == game.ScrSheet:
-		lines = append(lines, sheet(g, w, h-1, st, o)...)
+		lines = append(lines, place(sheet(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrTalents:
-		lines = append(lines, talents(g, w, h-1, st, o)...)
+		lines = append(lines, place(talents(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrInv && !g.NeedsHero():
-		lines = append(lines, inventory(g, w, h-1, st, o)...)
+		lines = append(lines, place(inventory(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrShop && g.S.Shop != nil:
-		lines = append(lines, shop(g, w, h-1, st, o)...)
+		lines = append(lines, place(shop(g, w, dlgH(h-1), st, o), w, h-1)...)
 	default:
 		lines = append(lines, region(g, w, h-1, p, st, o)...)
 	}
@@ -534,19 +535,56 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"F10 F10", i18n.T("zweimal schnell: Spiel schließen und Speicher freigeben")},
 		{"Alt+R", i18n.T("Deimelis öffnen oder fortsetzen")},
 	}
-	var lines []string
-	for _, r := range rows {
-		lines = append(lines, st.accent.Render(fmt.Sprintf("%-10s", r[0]))+st.text.Render(r[1]))
+	notes := []string{
+		i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit."),
+		i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie."),
+		i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung."),
+		i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Kälte friert Wasser, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt."),
+		i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst."),
+		i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf."),
+		i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz."),
 	}
-	lines = append(lines, "",
-		st.muted.Render(i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit.")),
-		st.muted.Render(i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie.")),
-		st.muted.Render(i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung.")),
-		st.muted.Render(i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Kälte friert Wasser, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt.")),
-		st.muted.Render(i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst.")),
-		st.muted.Render(i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf.")),
-		st.muted.Render(i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz.")))
-	return frame(steady(lines, nil, h-2), min(w-4, 110), i18n.T("Hilfe · Deimelis"), st, o)
+	// Breite und Spalten nach Platz: breit = Tasten links, Erklärungen
+	// rechts; schmal = untereinander. Text wird umbrochen, nie abgeschnitten.
+	iw := max(10, min(w-4, 150))
+	keyCol := func(width int) []string {
+		var out []string
+		for _, r := range rows {
+			for k, l := range wrap(r[1], max(4, width-11)) {
+				key := ""
+				if k == 0 {
+					key = r[0]
+				}
+				out = append(out, st.accent.Render(fmt.Sprintf("%-10s ", key))+st.text.Render(l))
+			}
+		}
+		return out
+	}
+	noteCol := func(width int) []string {
+		var out []string
+		for i, n := range notes {
+			if i > 0 {
+				out = append(out, "")
+			}
+			for _, l := range wrap(n, width) {
+				out = append(out, st.muted.Render(l))
+			}
+		}
+		return out
+	}
+	var lines []string
+	if iw >= 120 {
+		left := (iw - 3) / 2
+		lines = joinH(keyCol(left), noteCol(iw-left-3), 3)
+	} else {
+		lines = append(keyCol(iw), "")
+		lines = append(lines, noteCol(iw)...)
+		if len(lines) > h-2 { // eng: ohne Leerzeilen zwischen den Absätzen
+			lines = slices.DeleteFunc(lines[:len(lines):len(lines)], func(l string) bool { return l == "" })
+		}
+	}
+	// fester Inhalt: so hoch wie nötig, mehr nicht
+	return frame(lines[:min(len(lines), max(0, h-2))], iw, i18n.T("Hilfe · Deimelis"), st, o)
 }
 
 // ---------------------------------------------------------------- Rahmen
@@ -602,6 +640,28 @@ func joinH(a, b []string, gap int) []string {
 			r = b[i]
 		}
 		out[i] = l + strings.Repeat(" ", wa-lipgloss.Width(l)+gap) + r
+	}
+	return out
+}
+
+// dlgH: Außenhöhe der Spielfenster (Inventar, Händler, Hilfe …). Hängt nur
+// von der Fenstergröße ab; auf großen Bildschirmen nicht höher als 34 Zeilen,
+// damit das Fenster nicht leer wirkt.
+func dlgH(h int) int { return max(3, min(h, 34)) }
+
+// place: Kasten mittig in w×h (waagrecht und senkrecht).
+func place(box []string, w, h int) []string {
+	bw := 0
+	for _, l := range box {
+		bw = max(bw, lipgloss.Width(l))
+	}
+	pad := strings.Repeat(" ", max(0, (w-bw)/2))
+	out := make([]string, 0, h)
+	for range max(0, (h-len(box))/2) {
+		out = append(out, "")
+	}
+	for _, l := range box {
+		out = append(out, pad+l)
 	}
 	return out
 }
