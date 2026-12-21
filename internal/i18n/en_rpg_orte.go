@@ -39,7 +39,8 @@ func init() {
 		"hjkl gehen · auf eine Person zugehen oder Enter: ansprechen · ≡ Anschlag · Esc oder Rand: hinaus": "hjkl walk · walk into a person or Enter: talk · ≡ notice board · Esc or edge: leave",
 		"in Dorf oder Stadt: hineingehen, Leute ansprechen (Gerüchte, Dienste, der König)":                 "in a village or town: go inside, talk to people (rumours, services, the king)",
 		"sagen": "say",
-		"↑↓ wählen · Enter sagen · Esc Gespräch beenden": "↑↓ choose · Enter say · Esc end talk",
+		"↑↓ wählen · Enter sagen · Esc Gespräch beenden":      "↑↓ choose · Enter say · Esc end talk",
+		"Mit letzter Kraft bleibst du stehen: 1 Lebenspunkt.": "With your last strength you stay on your feet: 1 hit point.",
 	} {
 		en[de] = e
 	}
@@ -51,7 +52,7 @@ func init() {
 		"%s (%s, Rang %d)":                  "%s (%s, rank %d)",
 		"%s: Fernkampf −%d":                 "%s: ranged −%d",
 		"Dein Erzfeind %s stellt sich dir!": "Your nemesis %s confronts you!",
-		"Lebendige Welt: wer einen Helden erschlägt, bekommt einen Namen, wird stärker und taucht wieder auf; besiegt lässt er reiche Beute. Das Wetter wechselt alle sechs Stunden: Nebel kürzt die Sicht, Sturm und Nebel stören Fernangriffe, im Regen brennt kein Gras. Jede Woche ringen verfeindete Fraktionen miteinander; die Stärkeren haben bessere Preise.": "Living world: whatever slays a hero gets a name, grows stronger and returns; defeated, it leaves rich loot. The weather changes every six hours: fog shortens sight, storm and fog hamper ranged attacks, grass won't burn in the rain. Every week hostile factions clash; the stronger ones have better prices.",
+		"Lebendige Welt: wer einen Helden erschlägt, bekommt einen Namen, wird stärker und taucht wieder auf; besiegt lässt er reiche Beute. Das Wetter wechselt alle sechs Stunden: Nebel kürzt die Sicht, Sturm und Nebel stören Fernangriffe, im Regen brennt kein Gras. Jede Woche ringen verfeindete Fraktionen miteinander; die Stärkeren haben bessere Preise. Nachts, im Nebel und in Wald und Moor gibt es öfter Hinterhalte: dann stehen die Gegner schon nah.": "Living world: whatever slays a hero gets a name, grows stronger and returns; defeated, it leaves rich loot. The weather changes every six hours: fog shortens sight, storm and fog hamper ranged attacks, grass won't burn in the rain. Every week hostile factions clash; the stronger ones have better prices. At night, in fog and in forest and bog, ambushes are more common: the enemies then start close.",
 		"Nachricht: %s drängt %s zurück.": "News: %s pushes %s back.",
 		"Nebel":                           "fog",
 		"Rache: %s ist gefallen.":         "Revenge: %s has fallen.",
@@ -59,6 +60,7 @@ func init() {
 		"Regen: Gras brennt nicht":        "Rain: grass won't burn",
 		"Sturm":                           "storm",
 		"klar":                            "clear",
+		"Hinterhalt! Sie stehen schon dicht vor dir.": "Ambush! They are already close.",
 	} {
 		en[de] = e
 	}

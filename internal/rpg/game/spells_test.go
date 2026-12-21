@@ -3,6 +3,7 @@ package game
 import (
 	"context"
 	"fmt"
+	"math/rand/v2"
 	"slices"
 	"sort"
 	"strings"
@@ -44,6 +45,41 @@ func classGame(t *testing.T, class string, lvl int) *Game {
 	return g
 }
 
+// typicalHero: Ausrüstung und Talente, wie sie ein Held dieser Stufe
+// üblicherweise hat: getragene Startsachen werden ab Stufe 4 ungewöhnlich,
+// ab Stufe 8 selten (mit Affixen seiner Stufe), Talentpunkte (alle 5 Stufen)
+// gehen der Reihe nach in beide Bäume.
+func typicalHero(g *Game) {
+	h := &g.S.Hero
+	rar := content.RarCommon
+	switch {
+	case h.Level >= 8:
+		rar = content.RarRare
+	case h.Level >= 4:
+		rar = content.RarUncommon
+	}
+	r := rand.NewPCG(uint64(h.Level), 7)
+	for _, it := range h.Equip {
+		if it == nil || rar == content.RarCommon {
+			continue
+		}
+		it.Rar, it.Lvl, it.Aff = rar, h.Level, nil
+		for range content.Get().Rarity(rar).Affixes {
+			it.addAffix(r)
+		}
+	}
+	h.TalentPts = h.Level / 5
+	c := content.Get()
+	for tier := 0; tier < 6 && h.TalentPts > 0; tier++ {
+		for _, tr := range h.class().Trees {
+			if tt := c.TreeTalents(tr); tier < len(tt) {
+				h.Learn(tt[tier].ID)
+			}
+		}
+	}
+	h.Restore()
+}
+
 func TestStartSpells(t *testing.T) {
 	for _, cl := range content.Get().Classes {
 		g := classGame(t, cl.ID, 1)
@@ -78,8 +114,8 @@ func TestLearnOnLevel(t *testing.T) {
 		}
 	}
 	k := classGame(t, "krieger", 8)
-	if n := len(k.S.Hero.Spells); n != 1+4 {
-		t.Errorf("Krieger Stufe 8 kennt %d Kniffe, erwartet 5", n)
+	if n := len(k.S.Hero.Spells); n != 2+4 {
+		t.Errorf("Krieger Stufe 8 kennt %d Kniffe, erwartet 6", n)
 	}
 }
 
@@ -410,7 +446,7 @@ func botStep(g *Game, to Point) {
 // (Dominik: „immer auf Balancing achten“). Mana und Leben werden zwischen
 // den Kämpfen nur halb aufgefüllt, damit Kosten zählen.
 func TestClassBalance(t *testing.T) {
-	if testing.Short() {
+	if testing.Short() || raceBuild {
 		t.Skip()
 	}
 	type res struct {
@@ -423,6 +459,7 @@ func TestClassBalance(t *testing.T) {
 	for _, cl := range content.Get().Classes {
 		for _, lvl := range []int{1, 4, 8, 12} {
 			g := classGame(t, cl.ID, lvl)
+			typicalHero(g)
 			r := res{class: cl.ID, lvl: lvl}
 			for range fights {
 				h := &g.S.Hero
@@ -470,6 +507,50 @@ func TestClassBalance(t *testing.T) {
 		lo, hi := slices.Min(ws), slices.Max(ws)
 		if hi-lo > 0.4 {
 			t.Errorf("Stufe %d: Klassen zu ungleich (%.0f … %.0f %%)", lvl, lo*100, hi*100)
+		}
+	}
+	t.Log("\n" + sb.String())
+}
+
+// TestClassStamina: Kämpfe am Stück ohne Rast (Leben, Mana und Ausdauer
+// werden nicht aufgefüllt). Zauberklassen gewinnen den einzelnen Kampf oft
+// ohne Kratzer, ihnen geht aber das Mana aus; Nahkämpfer halten mit Kniffen
+// wie „Verschnaufen“ durch. Keine Klasse darf hier weit abfallen.
+func TestClassStamina(t *testing.T) {
+	if testing.Short() || raceBuild {
+		t.Skip()
+	}
+	const runs, most = 8, 12
+	var sb strings.Builder
+	for _, lvl := range []int{1, 4, 8} {
+		floor := map[int]float64{1: 3, 4: 3, 8: 2}[lvl]
+		for _, cl := range content.Get().Classes {
+			total := 0
+			for run := range runs {
+				g := classGame(t, cl.ID, lvl)
+				typicalHero(g)
+				g.S.Minute += int64(run * 97) // Tag und Nacht, anderes Wetter
+				for n := 0; n < most; n++ {
+					g.S.Hero.XP = 0
+					if !g.startBattle(world.Plain) {
+						t.Fatal("kein Kampf")
+					}
+					for k := 0; g.S.Battle != nil && k < 300; k++ {
+						simBot(g)
+					}
+					g.S.Battle = nil
+					if g.S.Death != nil {
+						break
+					}
+					g.S.Hero.Level = lvl
+					total++
+				}
+			}
+			avg := float64(total) / runs
+			fmt.Fprintf(&sb, "Stufe %2d %-13s Kämpfe am Stück Ø %4.1f\n", lvl, cl.ID, avg)
+			if avg < floor {
+				t.Errorf("%s Stufe %d hält nur %.1f Kämpfe am Stück durch", cl.ID, lvl, avg)
+			}
 		}
 	}
 	t.Log("\n" + sb.String())

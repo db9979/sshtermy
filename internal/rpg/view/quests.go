@@ -306,9 +306,22 @@ func repScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	lines = append(lines, "")
 	if sel < len(facs) {
 		f := facs[sel]
-		for _, l := range wrap(f.Desc.S(), iw) {
-			lines = append(lines, st.text.Render(l))
+		pic := spriteLines("f/"+f.ID, st.base)
+		if h < 30 || iw < SpriteCols+30 {
+			pic = nil
 		}
+		var desc []string
+		dw := iw
+		if pic != nil {
+			dw = iw - SpriteCols - 2
+		}
+		for _, l := range wrap(f.Desc.S(), dw) {
+			desc = append(desc, st.text.Render(l))
+		}
+		if pic != nil {
+			desc = joinH(pic, desc, 2)
+		}
+		lines = append(lines, desc...)
 		names := func(ids []string) string {
 			var n []string
 			for _, id := range ids {

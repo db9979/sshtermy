@@ -170,7 +170,23 @@
   "gruftwurm": "wildnis",
   "spinnenmutter": "wildnis",
   "rattenkoenig": "wildnis",
-  "flammenwaechter": "wildnis"
+  "flammenwaechter": "wildnis",
+  "wildhund": "wildnis",
+  "sumpfnatter": "wildnis",
+  "frostfuchs": "wildnis",
+  "frostwolf": "wildnis",
+  "kraehenschwarm": "wildnis",
+  "schneetroll": "wildnis",
+  "werwolf": "wildnis",
+  "sturmadler": "wildnis",
+  "moorkoloss": "wildnis",
+  "salzgolem": "wildnis",
+  "lindwurm": "wildnis",
+  "frostriese": "wildnis",
+  "schleuderkobold": "freie_klingen",
+  "raubritter": "freie_klingen",
+  "eisgeist": "rabenkult",
+  "schwarzer_reiter": "rabenkult"
  },
  "templates": {
   "bounty": {
@@ -472,6 +488,446 @@
    "done": {
     "de": "„Die Erde nimmt die Knochen zurück. Danke.“",
     "en": "“The earth takes the bones back. Thank you.”"
+   },
+   "target": ""
+  },
+  {
+   "id": "streuner",
+   "faction": "",
+   "giver": "salzgilde",
+   "tpl": "hunt",
+   "n": 4,
+   "name": {
+    "de": "Streuner am Weg",
+    "en": "Strays on the Road"
+   },
+   "intro": {
+    "de": "„Wildhunde reißen unsere Maultiere. Wir zahlen pro Fell.“",
+    "en": "“Feral dogs are tearing at our mules. We pay per pelt.”"
+   },
+   "done": {
+    "de": "„Die Maultiere danken. Ich auch, ein bisschen.“",
+    "en": "“The mules thank you. So do I, a little.”"
+   },
+   "target": "wildhund"
+  },
+  {
+   "id": "steine_im_schuh",
+   "faction": "",
+   "giver": "kuestenvolk",
+   "tpl": "hunt",
+   "n": 3,
+   "name": {
+    "de": "Steine im Schuh",
+    "en": "Stones in the Boot"
+   },
+   "intro": {
+    "de": "„Kobolde mit Schleudern lauern an den Dünen. Ein Fischer hat ein Auge verloren.“",
+    "en": "“Kobolds with slings lurk by the dunes. A fisherman lost an eye.”"
+   },
+   "done": {
+    "de": "„Ruhe an den Dünen. Endlich.“",
+    "en": "“Quiet at the dunes. At last.”"
+   },
+   "target": "schleuderkobold"
+  },
+  {
+   "id": "schlangengrube",
+   "faction": "",
+   "giver": "moorschwestern",
+   "tpl": "hunt",
+   "n": 4,
+   "name": {
+    "de": "Die Schlangengrube",
+    "en": "The Snake Pit"
+   },
+   "intro": {
+    "de": "„Die Nattern sind zu viele geworden. Das Moor sagt es uns.“",
+    "en": "“The adders have grown too many. The bog tells us so.”"
+   },
+   "done": {
+    "de": "„Das Moor atmet leichter.“",
+    "en": "“The bog breathes easier.”"
+   },
+   "target": "sumpfnatter"
+  },
+  {
+   "id": "weisse_pelze",
+   "faction": "",
+   "giver": "salzgilde",
+   "tpl": "hunt",
+   "n": 3,
+   "name": {
+    "de": "Weiße Pelze",
+    "en": "White Pelts"
+   },
+   "intro": {
+    "de": "„Ein Händler im Süden zahlt gut für Frostfuchsfelle. Wir teilen.“",
+    "en": "“A trader in the south pays well for frost fox pelts. We share.”"
+   },
+   "done": {
+    "de": "„Weich wie Neuschnee. Hier dein Anteil.“",
+    "en": "“Soft as new snow. Here is your share.”"
+   },
+   "target": "frostfuchs"
+  },
+  {
+   "id": "heulen_im_schnee",
+   "faction": "",
+   "giver": "haintreue",
+   "tpl": "hunt",
+   "n": 3,
+   "name": {
+    "de": "Heulen im Schnee",
+    "en": "Howling in the Snow"
+   },
+   "intro": {
+    "de": "„Frostwölfe kommen bis an die Zäune. Treib sie zurück in die Berge.“",
+    "en": "“Frost wolves come right up to the fences. Drive them back to the mountains.”"
+   },
+   "done": {
+    "de": "„Heute Nacht schläft das Dorf.“",
+    "en": "“Tonight the village sleeps.”"
+   },
+   "target": "frostwolf"
+  },
+  {
+   "id": "schwarze_wolke",
+   "faction": "",
+   "giver": "grauer_orden",
+   "tpl": "hunt",
+   "n": 3,
+   "name": {
+    "de": "Die schwarze Wolke",
+    "en": "The Black Cloud"
+   },
+   "intro": {
+    "de": "„Krähen sammeln sich über den Gräbern. Zu viele, zu still. Der Kult schickt sie.“",
+    "en": "“Crows gather over the graves. Too many, too quiet. The cult sends them.”"
+   },
+   "done": {
+    "de": "„Der Himmel ist wieder leer. Gut.“",
+    "en": "“The sky is empty again. Good.”"
+   },
+   "target": "kraehenschwarm"
+  },
+  {
+   "id": "kalter_atem",
+   "faction": "",
+   "giver": "grauer_orden",
+   "tpl": "hunt",
+   "n": 2,
+   "name": {
+    "de": "Kalter Atem",
+    "en": "Cold Breath"
+   },
+   "intro": {
+    "de": "„Nachts singen Eisgeister am Pass. Wer zuhört, erfriert.“",
+    "en": "“At night ice wraiths sing on the pass. Whoever listens freezes.”"
+   },
+   "done": {
+    "de": "„Der Pass schweigt. So soll es sein.“",
+    "en": "“The pass is silent. As it should be.”"
+   },
+   "target": "eisgeist"
+  },
+  {
+   "id": "raubritter",
+   "faction": "",
+   "giver": "salzgilde",
+   "tpl": "hunt",
+   "n": 1,
+   "name": {
+    "de": "Der Raubritter",
+    "en": "The Robber Knight"
+   },
+   "intro": {
+    "de": "„Ein Ritter ohne Herrn nimmt Wegzoll an der Brücke. Zeig ihm, was Zoll kostet.“",
+    "en": "“A knight without a lord takes tolls at the bridge. Show him what tolls cost.”"
+   },
+   "done": {
+    "de": "„Die Brücke ist frei. Die Gilde vergisst das nicht.“",
+    "en": "“The bridge is free. The guild will not forget.”"
+   },
+   "target": "raubritter"
+  },
+  {
+   "id": "trollwinter",
+   "faction": "",
+   "giver": "haintreue",
+   "tpl": "hunt",
+   "n": 1,
+   "name": {
+    "de": "Trollwinter",
+    "en": "Troll Winter"
+   },
+   "intro": {
+    "de": "„Ein Schneetroll hat sich in der Klamm eingegraben. Er frisst unsere Ziegen.“",
+    "en": "“A snow troll has dug in at the gorge. It eats our goats.”"
+   },
+   "done": {
+    "de": "„Die Ziegen meckern wieder.“",
+    "en": "“The goats are bleating again.”"
+   },
+   "target": "schneetroll"
+  },
+  {
+   "id": "vollmond",
+   "faction": "",
+   "giver": "grauer_orden",
+   "tpl": "hunt",
+   "n": 1,
+   "name": {
+    "de": "Vollmond",
+    "en": "Full Moon"
+   },
+   "intro": {
+    "de": "„Spuren, halb Mensch, halb Wolf. Silber hilft, Mut mehr.“",
+    "en": "“Tracks, half man, half wolf. Silver helps, courage more.”"
+   },
+   "done": {
+    "de": "„Das Dorf wird nie erfahren, wer er war. Besser so.“",
+    "en": "“The village will never know who he was. Better that way.”"
+   },
+   "target": "werwolf"
+  },
+  {
+   "id": "sturmfedern",
+   "faction": "",
+   "giver": "kuestenvolk",
+   "tpl": "hunt",
+   "n": 2,
+   "name": {
+    "de": "Sturmfedern",
+    "en": "Storm Feathers"
+   },
+   "intro": {
+    "de": "„Die Adler reißen Netze und Segel. Ihre Federn knistern noch, wenn man sie hält.“",
+    "en": "“The eagles tear nets and sails. Their feathers still crackle in your hand.”"
+   },
+   "done": {
+    "de": "„Die Segel bleiben heil. Nimm eine Feder mit.“",
+    "en": "“The sails stay whole. Take a feather.”"
+   },
+   "target": "sturmadler"
+  },
+  {
+   "id": "der_alte_im_moor",
+   "faction": "",
+   "giver": "moorschwestern",
+   "tpl": "hunt",
+   "n": 1,
+   "name": {
+    "de": "Der Alte im Moor",
+    "en": "The Old One in the Bog"
+   },
+   "intro": {
+    "de": "„Etwas Großes steht auf, wo das Moor am tiefsten ist. Es war einmal ein Hügel.“",
+    "en": "“Something large rises where the bog is deepest. It used to be a hill.”"
+   },
+   "done": {
+    "de": "„Es sinkt zurück. Wir singen ihm ein Lied.“",
+    "en": "“It sinks back. We will sing it a song.”"
+   },
+   "target": "moorkoloss"
+  },
+  {
+   "id": "weisser_waechter",
+   "faction": "",
+   "giver": "salzgilde",
+   "tpl": "hunt",
+   "n": 1,
+   "name": {
+    "de": "Der weiße Wächter",
+    "en": "The White Guardian"
+   },
+   "intro": {
+    "de": "„In der alten Saline geht ein Golem aus Salz um. Er hält jeden für einen Dieb.“",
+    "en": "“A golem of salt walks the old saltworks. It takes everyone for a thief.”"
+   },
+   "done": {
+    "de": "„Die Saline gehört wieder der Gilde. Und dir ein Teil davon.“",
+    "en": "“The saltworks belong to the guild again. And a share to you.”"
+   },
+   "target": "salzgolem"
+  },
+  {
+   "id": "wurmfeuer",
+   "faction": "",
+   "giver": "haintreue",
+   "tpl": "hunt",
+   "n": 1,
+   "name": {
+    "de": "Wurmfeuer",
+    "en": "Wyrmfire"
+   },
+   "intro": {
+    "de": "„Der Hain brennt am Rand. Ein Lindwurm schläft in den Felsen und träumt Feuer.“",
+    "en": "“The grove burns at its edge. A wyrm sleeps in the rocks and dreams fire.”"
+   },
+   "done": {
+    "de": "„Der Hain wächst nach. Langsam, aber er wächst.“",
+    "en": "“The grove will grow back. Slowly, but it will.”"
+   },
+   "target": "lindwurm"
+  },
+  {
+   "id": "hufschlag",
+   "faction": "",
+   "giver": "grauer_orden",
+   "tpl": "hunt",
+   "n": 1,
+   "name": {
+    "de": "Hufschlag in der Nacht",
+    "en": "Hoofbeats at Night"
+   },
+   "intro": {
+    "de": "„Ein schwarzer Reiter sucht Gräber heim. Er nimmt das Salz und lässt den Namen da.“",
+    "en": "“A black rider haunts the graves. He takes the salt and leaves the name.”"
+   },
+   "done": {
+    "de": "„Der Reiter reitet nicht mehr. Wir streuen neu.“",
+    "en": "“The rider rides no more. We scatter anew.”"
+   },
+   "target": "schwarzer_reiter"
+  },
+  {
+   "id": "riesenschritt",
+   "faction": "",
+   "giver": "kuestenvolk",
+   "tpl": "hunt",
+   "n": 1,
+   "name": {
+    "de": "Riesenschritt",
+    "en": "Giant's Stride"
+   },
+   "intro": {
+    "de": "„Ein Frostriese wandert zur Küste. Wenn er ankommt, friert die Bucht zu.“",
+    "en": "“A frost giant walks toward the coast. If he arrives, the bay freezes over.”"
+   },
+   "done": {
+    "de": "„Die Bucht bleibt offen. Die Boote fahren.“",
+    "en": "“The bay stays open. The boats sail.”"
+   },
+   "target": "frostriese"
+  },
+  {
+   "id": "rabenzoll",
+   "faction": "rabenkult",
+   "giver": "salzgilde",
+   "tpl": "bounty",
+   "n": 5,
+   "name": {
+    "de": "Rabenzoll",
+    "en": "Raven Toll"
+   },
+   "intro": {
+    "de": "„Der Kult kassiert Salz an den Wegkreuzen. Sein Zoll ist unser Verlust.“",
+    "en": "“The cult collects salt at the crossroads. Their toll is our loss.”"
+   },
+   "done": {
+    "de": "„Die Kreuzungen sind wieder unsere.“",
+    "en": "“The crossroads are ours again.”"
+   },
+   "target": ""
+  },
+  {
+   "id": "klingen_ohne_ehre",
+   "faction": "freie_klingen",
+   "giver": "grauer_orden",
+   "tpl": "bounty",
+   "n": 4,
+   "name": {
+    "de": "Klingen ohne Ehre",
+    "en": "Blades Without Honour"
+   },
+   "intro": {
+    "de": "„Die Freien Klingen plündern Gräber für Salz. Das hört jetzt auf.“",
+    "en": "“The Free Blades loot graves for salt. That ends now.”"
+   },
+   "done": {
+    "de": "„Die Toten liegen wieder ruhig.“",
+    "en": "“The dead lie quiet again.”"
+   },
+   "target": ""
+  },
+  {
+   "id": "brief_an_den_pass",
+   "faction": "",
+   "giver": "kuestenvolk",
+   "tpl": "courier",
+   "n": 0,
+   "name": {
+    "de": "Brief an den Pass",
+    "en": "Letter to the Pass"
+   },
+   "intro": {
+    "de": "„Mein Bruder hütet die Warte am Pass. Bring ihm diesen Brief, bevor der Schnee kommt.“",
+    "en": "“My brother keeps the watch on the pass. Bring him this letter before the snow comes.”"
+   },
+   "done": {
+    "de": "„Er lebt. Er schreibt zurück. Danke.“",
+    "en": "“He lives. He is writing back. Thank you.”"
+   },
+   "target": ""
+  },
+  {
+   "id": "vergessene_kapelle",
+   "faction": "",
+   "giver": "grauer_orden",
+   "tpl": "explore",
+   "n": 0,
+   "name": {
+    "de": "Die vergessene Kapelle",
+    "en": "The Forgotten Chapel"
+   },
+   "intro": {
+    "de": "„Irgendwo im Hügelland steht eine Kapelle ohne Weg. Finde sie, damit wir sie wieder segnen.“",
+    "en": "“Somewhere in the hills stands a chapel with no road. Find it so we can bless it again.”"
+   },
+   "done": {
+    "de": "„Wir schicken einen Bruder hin. Er nimmt Salz mit.“",
+    "en": "“We will send a brother. He will take salt.”"
+   },
+   "target": ""
+  },
+  {
+   "id": "salz_fuer_die_quelle",
+   "faction": "",
+   "giver": "moorschwestern",
+   "tpl": "offering",
+   "n": 30,
+   "name": {
+    "de": "Salz für die Quelle",
+    "en": "Salt for the Spring"
+   },
+   "intro": {
+    "de": "„Die heilige Quelle wird trüb. Ein wenig Salz klärt sie, sagt die Älteste.“",
+    "en": "“The sacred spring grows murky. A little salt will clear it, says the eldest.”"
+   },
+   "done": {
+    "de": "„Klar wie am ersten Tag.“",
+    "en": "“Clear as on the first day.”"
+   },
+   "target": ""
+  },
+  {
+   "id": "das_verlorene_messer",
+   "faction": "",
+   "giver": "kuestenvolk",
+   "tpl": "fetch",
+   "n": 0,
+   "name": {
+    "de": "Das verlorene Messer",
+    "en": "The Lost Knife"
+   },
+   "intro": {
+    "de": "„Mein Vater hat ein Messer in einer Ruine verloren. Es ist alles, was von ihm übrig ist.“",
+    "en": "“My father lost a knife in a ruin. It is all that is left of him.”"
+   },
+   "done": {
+    "de": "„Das ist es. Ich erkenne die Kerbe.“",
+    "en": "“That is it. I know the notch.”"
    },
    "target": ""
   }

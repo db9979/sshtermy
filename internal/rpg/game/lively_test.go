@@ -158,3 +158,64 @@ func TestWars(t *testing.T) {
 		t.Fatal("sanitize")
 	}
 }
+
+// TestAmbush: im Hinterhalt stehen die Gegner nah; nachts, im Nebel und im
+// Wald kommt das öfter vor, wachsame Spurenleser halbieren es.
+func TestAmbush(t *testing.T) {
+	g := classGame(t, "magier", 3)
+	w, _ := content.Get().Enemy("wolf")
+	g.ambushNext = true
+	if !g.battleWith("wiese", w, 1) {
+		t.Fatal("kein Kampf")
+	}
+	b := g.S.Battle
+	if !b.Ambush || b.Units[1].X != ArenaW-2-AmbushShift {
+		t.Fatalf("Hinterhalt: %v, Gegner bei %d", b.Ambush, b.Units[1].X)
+	}
+	if g.ambushNext {
+		t.Fatal("Hinterhalt bleibt hängen")
+	}
+	g.S.Battle = nil
+	count := func(bk string, night bool) int {
+		n := 0
+		for i := range 2000 {
+			g.S.Turn = uint64(i)
+			g.S.Minute = 12 * 60 // Mittag
+			if night {
+				g.S.Minute = 23 * 60
+			}
+			if g.rollAmbush(bk) {
+				n++
+			}
+		}
+		return n
+	}
+	day, night, forest := count("wiese", false), count("wiese", true), count("wald", false)
+	g.S.Hero.Level = 1
+	if count("wald", true) != 0 {
+		t.Fatal("Hinterhalt für Anfänger")
+	}
+	if day < 250 || day > 600 || night <= day || forest <= day {
+		t.Fatalf("Hinterhalte je 2000: Tag %d, Nacht %d, Wald %d", day, night, forest)
+	}
+}
+
+// TestGrit: ein einzelner Treffer tötet nie aus mehr als halbem Leben, aus
+// der Hälfte oder weniger aber schon.
+func TestGrit(t *testing.T) {
+	g := classGame(t, "magier", 2)
+	w, _ := content.Get().Enemy("wolf")
+	if !g.battleWith("wiese", w, 1) {
+		t.Fatal("kein Kampf")
+	}
+	h := &g.S.Hero
+	h.HP = h.MaxHP()
+	g.hurtHero(999, "wolf", "")
+	if g.S.Death != nil || h.HP != 1 || g.S.Log[len(g.S.Log)-1].Kind != EvGrit {
+		t.Fatalf("Held tot oder nicht auf 1: %d", h.HP)
+	}
+	g.hurtHero(999, "wolf", "")
+	if g.S.Death == nil {
+		t.Fatal("aus 1 Lebenspunkt überlebt")
+	}
+}

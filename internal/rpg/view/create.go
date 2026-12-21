@@ -140,6 +140,9 @@ func RenderCreate(c Create, w, h int, p Palette, o Options) string {
 		}
 	}
 	right = append(right, st.text.Render(t(strings.TrimSpace(a1.String()))))
+	if pic := spritePair("v/"+race.ID, "k/"+cl.ID, st.base); pic != nil && h >= 30 && rw >= 2*SpriteCols+2 {
+		right = append(append(pic, ""), right...)
+	}
 	res := fmt.Sprintf(i18n.T("LP %d · AU %d · Rüstung %d · Salz %d"), hero.MaxHP(), hero.MaxSP(), hero.AC(), hero.Salt)
 	if hero.MaxMP() > 0 {
 		res = fmt.Sprintf(i18n.T("LP %d · MA %d · AU %d · Rüstung %d · Salz %d"), hero.MaxHP(), hero.MaxMP(), hero.MaxSP(), hero.AC(), hero.Salt)

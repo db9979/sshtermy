@@ -215,6 +215,7 @@ type Game struct {
 
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
+	ambushNext       bool              // nächster Kampf beginnt als Hinterhalt
 }
 
 // ErrState: gespeicherter Zustand ist unbrauchbar.
