@@ -3,27 +3,27 @@ class Sshtermy < Formula
   desc "SSH terminal with an AI copilot"
   homepage "https://db9979.github.io/sshtermy/"
   license "MIT"
-  version "1.0.545"
+  version "1.0.547"
 
   on_macos do
     on_arm do
-      url "https://github.com/db9979/sshtermy/releases/download/v1.0.545/sshtermy_darwin_arm64"
-      sha256 "e08d0806842aa4dfed25530bf8438e92b17297e8f3dbb660cc8375c225cba665"
+      url "https://github.com/db9979/sshtermy/releases/download/v1.0.547/sshtermy_darwin_arm64"
+      sha256 "736dd3d27aaf5d315911c2d8003f9a327ff0f54a348172bdbae5e8e1663dfa52"
     end
     on_intel do
-      url "https://github.com/db9979/sshtermy/releases/download/v1.0.545/sshtermy_darwin_amd64"
-      sha256 "a4279c7edacbb141e4c4a53b2f4b0809de3e5f67d2f993a54f441c454a8ea85a"
+      url "https://github.com/db9979/sshtermy/releases/download/v1.0.547/sshtermy_darwin_amd64"
+      sha256 "ef41e42376c89333f41eaf1706757129a854c3ed6015fb74af5e3cc8e14df83f"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/db9979/sshtermy/releases/download/v1.0.545/sshtermy_linux_arm64"
-      sha256 "aae5f231522a17f1595fa61c65cf8c6da05abaa24d92596a2f385850780eb4de"
+      url "https://github.com/db9979/sshtermy/releases/download/v1.0.547/sshtermy_linux_arm64"
+      sha256 "fbb5f013ee0de72f038023e482cc7df9837942a61973ca909a2ca63c62f09f69"
     end
     on_intel do
-      url "https://github.com/db9979/sshtermy/releases/download/v1.0.545/sshtermy_linux_amd64"
-      sha256 "b002f7c75393934d93bdd7a8e63869bd45d624d26ab9cd72a59c3e0bb5f59cba"
+      url "https://github.com/db9979/sshtermy/releases/download/v1.0.547/sshtermy_linux_amd64"
+      sha256 "bba7fd9697f1763380efd9a33be138f4a77f3f40246157bcc2e956df9fcc36eb"
     end
   end
 
