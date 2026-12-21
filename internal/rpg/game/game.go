@@ -150,7 +150,11 @@ type UIState struct {
 	Filter    int    `json:"filter,omitempty"`  // Inventar-Filter
 	Pick      int    `json:"pick,omitempty"`    // Werkbank: gewählter Stein
 	Legend    int    `json:"legend,omitempty"`  // Zeichenerklärung: 0 von selbst, 1 an, 2 aus
+	Zoom      int    `json:"zoom,omitempty"`    // Karte: 0 klein, 1 mittel, 2 groß (+ und -)
 }
+
+// ZoomMax: größte Zoomstufe der Karte.
+const ZoomMax = 2
 
 // LegendAuto: so lange zeigt die Gegend die Zeichenerklärung von selbst.
 const LegendAuto = 3600
@@ -611,6 +615,16 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "s":
 		return g.shareSalt()
+	case "+", "=":
+		if g.S.UI.Zoom < ZoomMax {
+			g.S.UI.Zoom++
+			return true
+		}
+	case "-":
+		if g.S.UI.Zoom > 0 {
+			g.S.UI.Zoom--
+			return true
+		}
 	case "o":
 		if g.LegendShown() {
 			g.S.UI.Legend = 2

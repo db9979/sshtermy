@@ -242,3 +242,33 @@ func TestKeysAsButtons(t *testing.T) {
 		}
 	}
 }
+
+// TestZoomGrid: die Karte meldet für Mausklicks die Zeichen je Feld der
+// Zoomstufe, das Gewölbe wird größer, wenn Platz ist.
+func TestZoomGrid(t *testing.T) {
+	g := testGame()
+	for z := 0; z <= game.ZoomMax; z++ {
+		g.S.UI.Zoom = z
+		var got Grid
+		rows := 0
+		Render(g, 132, 40, Palette{}, Options{Cell: func(row string, gr Grid, r int) string {
+			got = gr
+			rows++
+			return row
+		}})
+		cw, ch := mapZoom(z)
+		if got.CW != cw || got.CH != ch || rows == 0 {
+			t.Fatalf("Zoom %d: %+v, %d Zeilen", z, got, rows)
+		}
+		// der Held steht in der Mitte des Ausschnitts
+		if hx := (g.S.Pos.X - got.X0) * cw; hx < 0 || hx > 132 {
+			t.Fatalf("Zoom %d: Held außerhalb (%d)", z, hx)
+		}
+	}
+	if cw, ch := fitZoom(game.CryptW, game.CryptH, 94, 30); cw != 2 || ch != 1 {
+		t.Fatalf("Gewölbe im großen Fenster: %d×%d", cw, ch)
+	}
+	if cw, _ := fitZoom(game.CryptW, game.CryptH, 60, 20); cw != 1 {
+		t.Fatal("Gewölbe im kleinen Fenster vergrößert")
+	}
+}

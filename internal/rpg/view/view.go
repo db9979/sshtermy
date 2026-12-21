@@ -361,90 +361,153 @@ func view0(pos, n, total int) int {
 	return min(max(pos-n/2, 0), total-n)
 }
 
-func mapRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
-	x0, y0 := view0(g.S.Pos.X, iw, g.W.W), view0(g.S.Pos.Y, ih, g.W.H)
+// zoomSteps: Zeichen je Feld (Breite, Höhe) der Zoomstufen; Felder sind
+// doppelt so hoch wie breit, ab Stufe 1 also annähernd quadratisch.
+var zoomSteps = [][2]int{{1, 1}, {2, 1}, {4, 2}}
+
+// mapZoom: Zeichen je Feld für Zoomstufe z.
+func mapZoom(z int) (int, int) {
+	z = min(max(z, 0), len(zoomSteps)-1)
+	return zoomSteps[z][0], zoomSteps[z][1]
+}
+
+// fitZoom: größte Zoomstufe, in der w×h Felder ganz in iw×ih passen.
+func fitZoom(w, h, iw, ih int) (int, int) {
+	for z := len(zoomSteps) - 1; z > 0; z-- {
+		if cw, ch := mapZoom(z); w*cw <= iw && h*ch <= ih {
+			return cw, ch
+		}
+	}
+	return 1, 1
+}
+
+// zoomed: Feldraster auf Zeichen vergrößern. Gelände wiederholt sein
+// Zeichen versetzt (wie Bewuchs), Marken (fett) stehen nur einmal.
+func zoomed(wg [][]mcell, cw, ch, iw, ih int, base rgb) [][]mcell {
 	grid := make([][]mcell, ih)
-	night := g.Night()
-	for r := range ih {
+	for r := range grid {
 		grid[r] = make([]mcell, iw)
-		for c := range iw {
+		for c := range grid[r] {
+			grid[r][c] = mcell{' ', base, base, false}
+		}
+	}
+	for r, row := range wg {
+		for c, m := range row {
+			for dy := range ch {
+				for dx := range cw {
+					sx, sy := c*cw+dx, r*ch+dy
+					if sx >= iw || sy >= ih {
+						continue
+					}
+					n := m
+					if (dx > 0 || dy > 0) && !strings.ContainsRune("▓█▒░≈~", m.ch) {
+						if m.bold || (dx+dy)%2 == 1 {
+							n.ch = ' '
+						}
+					}
+					grid[sy][sx] = n
+				}
+			}
+		}
+	}
+	return grid
+}
+
+func mapRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
+	cw, ch := mapZoom(g.S.UI.Zoom)
+	vw, vh := max(1, iw/cw), max(1, ih/ch)
+	x0, y0 := view0(g.S.Pos.X, vw, g.W.W), view0(g.S.Pos.Y, vh, g.W.H)
+	wg := make([][]mcell, vh)
+	night := g.Night()
+	for r := range vh {
+		wg[r] = make([]mcell, vw)
+		for c := range vw {
 			x, y := x0+c, y0+r
 			if !g.W.In(x, y) || !g.Seen(x, y) {
-				grid[r][c] = mcell{' ', base, base, false}
+				wg[r][c] = mcell{' ', base, base, false}
 				continue
 			}
-			bg, ch, fg := cellColors(g.W.At(x, y))
+			bg, gl, fg := cellColors(g.W.At(x, y))
 			switch {
 			case !g.Visible(x, y):
 				bg, fg = fogTint(bg, base), fogTint(fg, base)
 			case night:
 				bg, fg = nightTint(bg), nightTint(fg)
 			}
-			grid[r][c] = mcell{ch, fg, bg, false}
+			wg[r][c] = mcell{gl, fg, bg, false}
+			// frische Gegnerspuren in Sichtweite
+			if g.Visible(x, y) && g.Track(x, y) {
+				wg[r][c] = mcell{'×', trackFg, bg, true}
+			}
 		}
 	}
-	// Orte mit Schild
+	in := func(x, y int) (int, int, bool) {
+		c, r := x-x0, y-y0
+		return c, r, c >= 0 && r >= 0 && c < vw && r < vh
+	}
 	for i, pl := range g.W.Places {
-		c, r := pl.X-x0, pl.Y-y0
-		if !g.Found(i) || c < 0 || r < 0 || c >= iw || r >= ih {
-			continue
-		}
-		grid[r][c] = mcell{placeGlyph(pl.Kind), placeColor(pl.Kind), grid[r][c].bg, true}
-		label := []rune(" " + pl.Name + " ")
-		if c+1+len(label) <= iw {
-			for k, ch := range label {
-				grid[r][c+1+k] = mcell{ch, placeColor(pl.Kind), labelBg, true}
-			}
+		if c, r, ok := in(pl.X, pl.Y); ok && g.Found(i) {
+			wg[r][c] = mcell{placeGlyph(pl.Kind), placeColor(pl.Kind), wg[r][c].bg, true}
 		}
 	}
-	// frische Gegnerspuren in Sichtweite
-	for r := range ih {
-		for c := range iw {
-			x, y := x0+c, y0+r
-			if g.W.In(x, y) && g.Visible(x, y) && g.Track(x, y) {
-				grid[r][c] = mcell{'"', trackFg, grid[r][c].bg, true}
-			}
-		}
-	}
-	// Gräber
 	for _, gr := range g.S.World.Graves {
-		c, r := gr.X-x0, gr.Y-y0
-		if c < 0 || r < 0 || c >= iw || r >= ih || !g.Seen(gr.X, gr.Y) {
+		if c, r, ok := in(gr.X, gr.Y); ok && g.Seen(gr.X, gr.Y) {
+			wg[r][c] = mcell{'†', graveFg, wg[r][c].bg, true}
+		}
+	}
+	if c, r, ok := in(g.S.Pos.X, g.S.Pos.Y); ok {
+		wg[r][c] = mcell{'@', heroFg, heroBg, true}
+	}
+	grid := zoomed(wg, cw, ch, iw, ih, base)
+	if c, r, ok := in(g.S.Pos.X, g.S.Pos.Y); ok {
+		// der Held füllt sein ganzes Feld
+		for dy := range ch {
+			for dx := range cw {
+				if sx, sy := c*cw+dx, r*ch+dy; sx < iw && sy < ih && (dx > 0 || dy > 0) {
+					grid[sy][sx] = mcell{' ', heroFg, heroBg, false}
+				}
+			}
+		}
+	}
+	// Schilder, Auftragsziele und Hauptziel in Zeichen, nicht in Feldern
+	for i, pl := range g.W.Places {
+		c, r, ok := in(pl.X, pl.Y)
+		if !ok || !g.Found(i) {
 			continue
 		}
-		grid[r][c] = mcell{'†', graveFg, grid[r][c].bg, true}
+		sc, sr := c*cw+cw, r*ch
+		label := []rune(" " + pl.Name + " ")
+		if sc+len(label) <= iw {
+			for k, l := range label {
+				grid[sr][sc+k] = mcell{l, placeColor(pl.Kind), labelBg, true}
+			}
+		}
 	}
-	// Ziele der Aufträge
 	for _, q := range g.S.Quests {
 		p := q.QuestGoal()
 		if p < 0 || p >= len(g.W.Places) || !g.Found(p) {
 			continue
 		}
-		c, r := g.W.Places[p].X-x0, g.W.Places[p].Y-y0
-		if c > 0 && r >= 0 && c <= iw && r < ih {
-			grid[r][c-1] = mcell{'!', questFg, grid[r][c-1].bg, true}
+		if c, r, ok := in(g.W.Places[p].X, g.W.Places[p].Y); ok && c*cw > 0 {
+			sc, sr := c*cw-1, r*ch
+			grid[sr][sc] = mcell{'!', questFg, grid[sr][sc].bg, true}
 		}
 	}
-	// Hauptziel
 	if p := g.StoryGoal(); !g.NeedsHero() && p >= 0 && g.Found(p) {
-		c, r := g.W.Places[p].X-x0, g.W.Places[p].Y-y0
-		if c+1 >= 0 && r >= 0 && c+1 < iw && r < ih {
-			grid[r][c+1] = mcell{'◎', storyFg, grid[r][c+1].bg, true}
+		if c, r, ok := in(g.W.Places[p].X, g.W.Places[p].Y); ok && c*cw+cw < iw {
+			sc, sr := c*cw+cw, r*ch
+			grid[sr][sc] = mcell{'◎', storyFg, grid[sr][sc].bg, true}
 		}
-	}
-	hc, hr := g.S.Pos.X-x0, g.S.Pos.Y-y0
-	if hc >= 0 && hr >= 0 && hc < iw && hr < ih {
-		grid[hr][hc] = mcell{'@', heroFg, heroBg, true}
 	}
 	out := make([]string, ih)
 	for r, row := range grid {
-		var cw cellWriter
+		var w cellWriter
 		for _, m := range row {
-			cw.put(m.ch, m.fg, m.bg, m.bold)
+			w.put(m.ch, m.fg, m.bg, m.bold)
 		}
-		out[r] = cw.String()
+		out[r] = w.String()
 	}
-	return o.cells(out, Grid{Plane: "welt", X0: x0, Y0: y0, CW: 1, CH: 1})
+	return o.cells(out, Grid{Plane: "welt", X0: x0, Y0: y0, CW: cw, CH: ch})
 }
 
 func hereLines(g *game.Game, w, h int, st sty) []string {
@@ -550,7 +613,7 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	for _, k := range []world.PlaceKind{world.Village, world.Town, world.Ruin, world.Tower, world.Shrine} {
 		legend = append(legend, placeColor(k).fg().Render(string(placeGlyph(k)))+" "+st.text.Render(t(KindName(k))))
 	}
-	legend = append(legend, trackFg.fg().Bold(true).Render(`"`)+" "+st.text.Render(t(i18n.T("Spuren: hier lauert etwas"))))
+	legend = append(legend, trackFg.fg().Bold(true).Render("×")+" "+st.text.Render(t(i18n.T("Spuren: hier lauert etwas"))))
 	if len(g.S.World.Graves) > 0 {
 		legend = append(legend, graveFg.fg().Render("†")+" "+st.text.Render(t(i18n.T("Grab"))))
 	}
@@ -799,7 +862,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 	}
 	notes := []string{
 		i18n.T("Maus: ein Klick auf die Karte läuft dorthin (jede Taste hält an), Knöpfe im Bild drücken ihre Taste. Im Kampf zielt ein Klick auf einen Gegner, ein zweiter schießt oder zaubert, daneben schlägt er zu."),
-		i18n.T("Spuren (\"): hier lauert etwas, im Kasten „Hier“ steht, wer. Auf Spuren kommt es dreimal so oft zum Kampf, und zwar mit ihm; wer sie meidet, kommt ruhiger durch. Sie sind jeden Tag frisch."),
+		i18n.T("Spuren (×): hier lauert etwas, im Kasten „Hier“ steht, wer. Auf Spuren kommt es dreimal so oft zum Kampf, und zwar mit ihm; wer sie meidet, kommt ruhiger durch. Sie sind jeden Tag frisch."),
 		i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit."),
 		i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie."),
 		i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung."),
@@ -973,7 +1036,7 @@ func trackLine(g *game.Game) string {
 	for _, d := range [9][2]int{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
 		if id := g.TrackEnemy(g.S.Pos.X+d[0], g.S.Pos.Y+d[1]); id != "" {
 			e, _ := content.Get().Enemy(id)
-			return fmt.Sprintf(i18n.T(`" Spuren: %s`), e.Name.S())
+			return fmt.Sprintf(i18n.T("× Spuren: %s"), e.Name.S())
 		}
 	}
 	return ""

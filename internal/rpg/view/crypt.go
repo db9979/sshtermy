@@ -44,36 +44,46 @@ func cryptCell(t game.CTile) (ch rune, fg, bg rgb, bold bool) {
 
 func cryptRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
 	c := g.S.Crypt
-	x0, y0 := view0(c.Pos.X, iw, game.CryptW), view0(c.Pos.Y, ih, game.CryptH)
-	out := make([]string, ih)
-	for r := range ih {
-		var cw cellWriter
-		for col := range iw {
+	// kleine Gewölbe füllen das Fenster: größer zeichnen, wenn Platz ist
+	cw, ch := fitZoom(game.CryptW, game.CryptH, iw, ih)
+	vw, vh := max(1, iw/cw), max(1, ih/ch)
+	x0, y0 := view0(c.Pos.X, vw, game.CryptW), view0(c.Pos.Y, vh, game.CryptH)
+	wg := make([][]mcell, vh)
+	for r := range vh {
+		wg[r] = make([]mcell, vw)
+		for col := range vw {
 			x, y := x0+col, y0+r
 			if !g.CryptSeen(x, y) {
-				cw.put(' ', base, base, false)
+				wg[r][col] = mcell{' ', base, base, false}
 				continue
 			}
-			ch, fg, bg, bold := cryptCell(g.CryptAt(x, y))
+			gl, fg, bg, bold := cryptCell(g.CryptAt(x, y))
 			lit := g.CryptVisible(x, y)
 			if i := g.MobAt(x, y); i >= 0 && lit {
 				m := c.Mobs[i]
 				e, _ := content.Get().Enemy(m.Enemy)
-				ch, fg, bold = []rune(e.Glyph)[0], cMobFg, true
+				gl, fg, bold = []rune(e.Glyph)[0], cMobFg, true
 				if m.Boss {
 					fg = cBossFg
 				}
 			}
 			if x == c.Pos.X && y == c.Pos.Y {
-				ch, fg, bg, bold = '@', heroFg, heroBg, true
+				gl, fg, bg, bold = '@', heroFg, heroBg, true
 			} else if !lit {
 				fg, bg = fogTint(fg, base), fogTint(bg, base)
 			}
-			cw.put(ch, fg, bg, bold)
+			wg[r][col] = mcell{gl, fg, bg, bold}
 		}
-		out[r] = cw.String()
 	}
-	return o.cells(out, Grid{Plane: "gruft", X0: x0, Y0: y0, CW: 1, CH: 1})
+	out := make([]string, ih)
+	for r, row := range zoomed(wg, cw, ch, iw, ih, base) {
+		var w cellWriter
+		for _, m := range row {
+			w.put(m.ch, m.fg, m.bg, m.bold)
+		}
+		out[r] = w.String()
+	}
+	return o.cells(out, Grid{Plane: "gruft", X0: x0, Y0: y0, CW: cw, CH: ch})
 }
 
 // nearMob: nächster Gegner im Licht (−1: keiner).

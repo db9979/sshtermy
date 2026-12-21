@@ -34,6 +34,14 @@ func shots(t *testing.T) []shot {
 	}
 	put("gegend", Render(g, 132, 40, pal, Options{}))
 	put("gegend80", Render(g, 80, 24, pal, Options{}))
+	g.S.UI.Zoom = 1
+	put("gegend-zoom1", Render(g, 132, 40, pal, Options{}))
+	g.S.UI.Zoom = 2
+	put("gegend-zoom2", Render(g, 132, 40, pal, Options{}))
+	g.S.UI.Zoom = 0
+	g.S.PlaySeconds = game.LegendAuto
+	put("gegend-eingeklappt", Render(g, 132, 40, pal, Options{}))
+	g.S.PlaySeconds = 0
 	g.S.UI.Screen = game.ScrMap
 	put("uebersicht", Render(g, 132, 40, pal, Options{}))
 	g.S.UI.Screen = ""
