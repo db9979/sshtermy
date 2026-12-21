@@ -27,7 +27,7 @@
 ┃│   Alt+Z       Zoom pane / back                             l / L       logs here (all marked) / in the terminal    │┃
 ┃│   Drag title  swap panes                                   ␣           mark                                        │┃
 ┃│                                                                                                                    │┃
-┃│   RED  Dangerous commands need ⏎ twice or Alt+N. AI suggestions are only inserted, never run.                      │┃
+┃│   RED  Dangerous commands need ⏎ twice or Alt+1…4 twice. AI suggestions are only inserted, never run.              │┃
 ┃│  Esc leads back to the terminal from every panel.                                                                  │┃
 ┃│                                                                                                                    │┃
 ┃│  ▾ more   ↑↓ select    ←/→ tab    ⏎ run    Esc close                                                               │┃

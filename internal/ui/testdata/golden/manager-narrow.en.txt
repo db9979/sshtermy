@@ -21,4 +21,4 @@
                                 │
                                 │
                                 │
- Ctrl+Space Commands 1Help  ⏎ collapse  n new here  e edit  d delete  v move
+ Ctrl+Space Commands F1Help  ⏎ collapse  n new here  e edit  d delete  v move

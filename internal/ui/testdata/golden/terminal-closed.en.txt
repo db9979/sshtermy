@@ -27,4 +27,4 @@
 ┃                                                                                                  ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
- Ctrl+Space Commands 1Help 10Manager  ⇧F9 explain  ⏎ reconnect  x close tab  Ctrl+Q quit
+ Ctrl+Space Commands F1Help F10Manager  ⇧F9 explain  ⏎ reconnect  x close tab  Ctrl+Q quit

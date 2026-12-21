@@ -389,7 +389,7 @@ var en = map[string]string{
 	"Für einen Vergleich braucht es mindestens zwei Sicherungen.": "A comparison needs at least two backups.",
 	"GEFAHR":     "DANGER",
 	"Gefunden: ": "Found: ",
-	"Gefährliche Befehle brauchen zweimal ⏎ bzw. Alt+N. ": "Dangerous commands need ⏎ twice or Alt+N. ",
+	"Gefährliche Befehle brauchen zweimal ⏎ bzw. zweimal Alt+1…4. ": "Dangerous commands need ⏎ twice or Alt+1…4 twice. ",
 	"Gelernt":                      "Learned",
 	"Gelerntes löschen":            "Delete learned",
 	"Gerät":                        "Device",

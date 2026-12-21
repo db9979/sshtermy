@@ -169,7 +169,7 @@ var actionDefs = []actionDef{
 	{actImport, "Verbindungen importieren", "Manager", []string{"i"}},
 	{actNextLook, "Farbschema wählen", "Manager", []string{"a"}},
 	{actKeys, "Tastenkürzel anpassen", "Manager", []string{"b"}},
-	{actQuickEdit, "Schnellbefehle bearbeiten", "Manager", []string{"q"}},
+	{actQuickEdit, "Schnellbefehle bearbeiten", "Manager", []string{"f9"}},
 	{actSSHKey, "SSH-Schlüssel erzeugen / übertragen", "Manager", []string{"c"}},
 	{actFolderNew, "Neuer Ordner", "Manager", []string{"o"}},
 	{actRename, "Ordner bearbeiten", "Manager", []string{"r"}},

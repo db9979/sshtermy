@@ -25,12 +25,12 @@
 ┃│   Alt+V       Vorgang über mehrere Fenster (KI sieht      ▣ Container F6 c                                         │┃
 ┃│               alle)                                        ⏎           Shell · auf Projekt: Logs                   │┃
 ┃│   Strg+T      Aufteilung wählen (1…7)                      l / L       Logs hier (alle markierten) / im Terminal   │┃
-┃│   Strg+Pfeil  Bereich wechseln (geteilt)                   ␣           markieren                                   │┃
 ┃│                                                                                                                    │┃
-┃│   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. Alt+N. KI-Vorschläge werden nur eingefügt, nie ausgeführt.      │┃
+┃│   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. zweimal Alt+1…4. KI-Vorschläge werden nur eingefügt, nie        │┃
+┃│  ausgeführt.                                                                                                       │┃
 ┃│  Esc führt aus jedem Panel zurück ins Terminal.                                                                    │┃
 ┃│                                                                                                                    │┃
 ┃│  ▾ mehr   ↑↓ wählen    ←/→ Reiter    ⏎ ausführen    Esc schließen                                                  │┃
 ┗│                                                                                                                    │┛
  └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Strg+Space Befehle 1Hilfe 2Ziel 3KI 4Tunnel 5Dateien 6Host 9Schnell 10Manager  ⇧F9 erklären  Strg+F Suche
+ Strg+Space Befehle F1Hilfe F2Ziel F3KI F4Tunnel F5Dateien F6Host F9Schnell F10Manager  ⇧F9 erklären  Strg+F Suche

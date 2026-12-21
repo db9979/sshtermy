@@ -4,33 +4,33 @@
  │   Terminal   KI   Manager   Logs   Überall    tippen filtert                                                       │
  │                                                                                                                    │
  │  ≡ Verbindungs-Manager F10  hier                          » Broadcast m                                            │
- │   F10         zurück zum Terminal                          Space / g / a  Host / Ordner / alle                     │
-▌│   ⏎           verbinden                                    Tab         Hosts · Quelle · Befehl                     │
-▌│   n           neue Verbindung                              ⇧⏎          weiterer Schritt                            │
-▌│   e           bearbeiten                                   Strg+S      prüfen, dann ⏎                              │
- │   d           löschen                                      ← / →       Host-Spalte wählen                          │
- │   Leertaste   markieren (dann e, v, d für alle)            ↑ ↓ Bild↑↓  Ausgabe blättern                            │
- │   Rechtsklick  Menü zu Verbindung oder Ordner              z / c       groß / kopieren                             │
- │   *           alle sichtbaren markieren                    r / e / x   nochmal / ändern / Stopp                    │
- │   Strg+Z      Löschen rückgängig (10 s)                    {{name}}    Variable, wird abgefragt                    │
- │   Strg+T      im Formular: Verbindung testen               {{host}}    je Host eingesetzt                          │
- │   /           suchen (auch #tag)                           Strg+R      als Runbook speichern                       │
- │   o           neuer Ordner (A / B verschachtelt)           e / Strg+D  ändern / löschen                            │
- │   r           Ordner bearbeiten                            k / a       KI prüft / übernehmen                       │
- │   v           in Ordner verschieben                        p           Probelauf an/aus                            │
- │   Shift+↑     nach oben schieben (↓ runter)                                                                        │
- │   ← / →       Ordner zu-/aufklappen                       / Netzwerk-Scan f                                        │
- │   - / +       alle Ordner zu/auf                           Strg+S      Scan starten                                │
- │   #           nach Tag filtern                             Space / a   Fund / alle wählen                          │
- │   t           Tunnel anlegen                               ⏎           als Verbindungen anlegen                    │
- │   p           Steckbrief (Ordner: alle Maschinen)          x           Scan stoppen                                │
- │   c           SSH-Schlüssel erzeugen / übertragen          r           neu scannen                                 │
- │   q           Schnellbefehle                                                                                       │
+ │   F9          Schnellbefehle bearbeiten                    Space / g / a  Host / Ordner / alle                     │
+▌│   F10         zurück zum Terminal                          Tab         Hosts · Quelle · Befehl                     │
+▌│   ⏎           verbinden                                    ⇧⏎          weiterer Schritt                            │
+▌│   n           neue Verbindung                              Strg+S      prüfen, dann ⏎                              │
+ │   e           bearbeiten                                   ← / →       Host-Spalte wählen                          │
+ │   d           löschen                                      ↑ ↓ Bild↑↓  Ausgabe blättern                            │
+ │   Leertaste   markieren (dann e, v, d für alle)            z / c       groß / kopieren                             │
+ │   Rechtsklick  Menü zu Verbindung oder Ordner              r / e / x   nochmal / ändern / Stopp                    │
+ │   *           alle sichtbaren markieren                    {{name}}    Variable, wird abgefragt                    │
+ │   Strg+Z      Löschen rückgängig (10 s)                    {{host}}    je Host eingesetzt                          │
+ │   Strg+T      im Formular: Verbindung testen               Strg+R      als Runbook speichern                       │
+ │   /           suchen (auch #tag)                           e / Strg+D  ändern / löschen                            │
+ │   o           neuer Ordner (A / B verschachtelt)           k / a       KI prüft / übernehmen                       │
+ │   r           Ordner bearbeiten                            p           Probelauf an/aus                            │
+ │   v           in Ordner verschieben                                                                                │
+ │   Shift+↑     nach oben schieben (↓ runter)               / Netzwerk-Scan f                                        │
+ │   ← / →       Ordner zu-/aufklappen                        Strg+S      Scan starten                                │
+ │   - / +       alle Ordner zu/auf                           Space / a   Fund / alle wählen                          │
+ │   #           nach Tag filtern                             ⏎           als Verbindungen anlegen                    │
+ │   t           Tunnel anlegen                               x           Scan stoppen                                │
+ │   p           Steckbrief (Ordner: alle Maschinen)          r           neu scannen                                 │
+ │   c           SSH-Schlüssel erzeugen / übertragen                                                                  │
  │                                                                                                                    │
- │   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. Alt+N. KI-Vorschläge werden nur eingefügt, nie ausgeführt.      │
- │  Esc führt aus jedem Panel zurück ins Terminal.                                                                    │
+ │   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. zweimal Alt+1…4. KI-Vorschläge werden nur eingefügt, nie        │
+ │  ausgeführt.                                                                                                       │
  │                                                                                                                    │
  │  ▾ mehr   ↑↓ wählen    ←/→ Reiter    ⏎ ausführen    Esc schließen                                                  │
  │                                                                                                                    │
  └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Strg+Space Befehle 1Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben  / suchen  Strg+Q beenden
+ Strg+Space Befehle F1Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben  / suchen  Strg+Q beenden

@@ -90,12 +90,13 @@ type keyEditor struct {
 
 func (a *App) openKeys() tea.Cmd {
 	a.keyEd = keyEditor{}
+	a.returnToTerminal = a.scr == scrTerminal // aus der Palette im Terminal: dorthin zurück
 	a.scr = scrKeys
 	return nil
 }
 
 // managerLetters: Tasten, die der Manager selbst braucht.
-var managerLetters = "nedtsy/jkq"
+var managerLetters = "nedtsy/jkqlp*" // q: Zurück in allen Unteransichten, im Manager bewusst frei
 
 func (a *App) setKey(id action, key string) error {
 	d := defOf(id)
@@ -171,12 +172,17 @@ func (a *App) updateKeys(msg tea.Msg) tea.Cmd {
 		e.err = ""
 		if other, ok := a.keys.conflicts()[id]; ok {
 			e.err = i18n.T("Achtung: ") + keyLabel(key) + i18n.T(" ist auch „") + i18n.T(defOf(other).label) + i18n.T("“")
+		} else if ctrlLetter(key) && defOf(id).area == "Terminal" {
+			e.err = fmt.Sprintf(i18n.T("Hinweis: %s nutzt auch die Shell (readline); in vim, nano, less geht die Taste ans Programm"), keyLabel(key))
 		}
 		return nil
 	}
 	switch key {
 	case "esc", "q":
 		a.scr = scrManager
+		if a.returnToTerminal {
+			a.scr, a.returnToTerminal = scrTerminal, false
+		}
 	case "up", "k":
 		e.sel = max(0, e.sel-1)
 	case "down", "j":

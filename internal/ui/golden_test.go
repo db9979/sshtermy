@@ -337,7 +337,7 @@ var goldenCases = []goldenCase{
 	{name: "conn-form-edit", w: 100, h: 32, setup: func(g *gold) { g.keys("down", "down", "down", "down", "e") }},
 	{name: "settings", w: 110, h: 36, setup: func(g *gold) { g.keys("s") }},
 	{name: "tunnel-form", w: 100, h: 30, setup: func(g *gold) { g.keys("down", "down", "down", "down", "t") }},
-	{name: "quick-form", w: 100, h: 30, setup: func(g *gold) { g.keys("down", "down", "down", "down", "q") }},
+	{name: "quick-form", w: 100, h: 30, setup: func(g *gold) { g.keys("down", "down", "down", "down", "f9") }},
 	{name: "import", w: 100, h: 30, setup: func(g *gold) { g.keys("i") }},
 	{name: "keys", w: 110, h: 34, setup: func(g *gold) { g.keys("b") }},
 	{name: "keys-here", w: 110, h: 34, setup: func(g *gold) { g.keys("b", "l", "down", "down", "down", "down", "enter", "alt+m") }},

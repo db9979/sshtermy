@@ -63,6 +63,44 @@ type form struct {
 	minH   int // höchste bisher gezeigte Höhe: das Formular schrumpft nicht (kein Springen)
 	maxH   int // so viele Zeilen passen ins Fenster (0 = unbegrenzt); darüber blättert das Formular
 	top    int // erste gezeigte Feldzeile, wenn geblättert wird
+
+	// Stand beim Öffnen (beim ersten Zeigen bzw. der ersten Taste gemerkt):
+	// Esc fragt nur nach, wenn sich seitdem etwas geändert hat.
+	base  string
+	based bool
+}
+
+// snapshot: alle eingegebenen Werte als ein Text (Auf-/Zuklappen zählt nicht).
+func (f *form) snapshot() string {
+	var b strings.Builder
+	for _, fl := range f.fields {
+		switch fl.kind {
+		case fText, fSecret, fNumber:
+			b.WriteString(fl.in.Value())
+		case fChoice:
+			b.WriteString(strconv.Itoa(fl.opt))
+		case fBool:
+			b.WriteString(strconv.FormatBool(fl.on))
+		case fPick:
+			b.WriteString(fl.value)
+		default:
+			continue
+		}
+		b.WriteByte(0)
+	}
+	return b.String()
+}
+
+// remember merkt den Ausgangsstand (nur beim ersten Mal).
+func (f *form) remember() {
+	if f != nil && !f.based {
+		f.base, f.based = f.snapshot(), true
+	}
+}
+
+// dirty: wurde seit dem Öffnen etwas geändert?
+func (f *form) dirty() bool {
+	return f != nil && f.based && f.snapshot() != f.base
 }
 
 func newInput(val string, secret bool) textinput.Model {
@@ -274,6 +312,7 @@ func (f *form) update(msg tea.Msg) (submit bool, cmd tea.Cmd) {
 // die Hilfe steht in einer festen Zeile unten (statt sich unter das Feld
 // zu schieben) und das Formular wird nie wieder kleiner, solange es offen ist.
 func (f *form) view(s Styles, width int, z *clickzone.Map) string {
+	f.remember()
 	var b strings.Builder
 	lines := 0
 	out := func(str string) { b.WriteString(str + "\n"); lines++ }

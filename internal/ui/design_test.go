@@ -98,7 +98,7 @@ func TestFKeyLabel(t *testing.T) {
 		}
 	}
 	a := &App{s: NewStyles(Nacht), keys: newKeymap(nil)}
-	got := ansi.Strip(zoneRe.ReplaceAllString(a.fkeyChip("F7/F8", "Tabs"), ""))
+	got := ansi.Strip(zoneRe.ReplaceAllString(a.fkeyChip("F7/F8", "Tabs", false), ""))
 	if got != "7/8Tabs " || fkeyChipWidth("F7/F8", "Tabs") != len([]rune(got)) {
 		t.Errorf("fkeyChip = %q, Breite %d", got, fkeyChipWidth("F7/F8", "Tabs"))
 	}
