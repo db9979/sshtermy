@@ -73,12 +73,17 @@ func unitLabel(u game.Unit) string {
 func battle(g *game.Game, w, h int, st sty, o Options) []string {
 	b := g.S.Battle
 	out := []string{initiative(g, w, st)}
-	arena := tightFrame(arenaRows(g, o), game.ArenaW*2, fmt.Sprintf(i18n.T("Kampf · Runde %d"), b.Round), st, o)
-	side := w - (game.ArenaW*2 + 2) - 1
+	// großes Fenster: Kampffeld doppelt so groß (je Feld 4×2 Zeichen)
+	z := 1
+	if w-(game.ArenaW*4+2)-1 >= 48 && h-1-2-5 >= game.ArenaH*2 {
+		z = 2
+	}
+	arena := tightFrame(arenaRows(g, o, z), game.ArenaW*2*z, fmt.Sprintf(i18n.T("Kampf · Runde %d"), b.Round), st, o)
+	side := w - (game.ArenaW*2*z + 2) - 1
 	if side >= 24 {
 		// feste Höhe: das Protokoll darunter springt nicht, wenn das Ziel
 		// wechselt oder ein Gegner ausholt
-		n := max(game.ArenaH, min(16, h-1-2-5))
+		n := max(game.ArenaH*z, min(16, h-1-2-5))
 		body, foot := battleSide(g, side-4, st)
 		col := frame(steady(body, foot, n), side-4, i18n.T("Ziel und Lage"), st, o)
 		arena = joinH(steady(arena, nil, n+2), col, 1)
@@ -117,7 +122,7 @@ func initiative(g *game.Game, w int, st sty) string {
 }
 
 // arenaRows: das Kampffeld, je Feld zwei Zeichen.
-func arenaRows(g *game.Game, o Options) []string {
+func arenaRows(g *game.Game, o Options, z int) []string {
 	b := g.S.Battle
 	hero := game.Point{X: b.Units[0].X, Y: b.Units[0].Y}
 	reach := g.RangedReach()
@@ -190,8 +195,11 @@ func arenaRows(g *game.Game, o Options) []string {
 			grid[y] = append(grid[y], mcell{a, fg, bg, bold}, mcell{c, fg, bg, bold})
 		}
 	}
-	fxNumbers(grid, b)
-	rows := make([]string, game.ArenaH)
+	if z == 2 {
+		grid = arenaZoom(grid)
+	}
+	fxNumbers(grid, b, z)
+	rows := make([]string, len(grid))
 	for y, row := range grid {
 		var cw cellWriter
 		for _, m := range row {
@@ -199,12 +207,35 @@ func arenaRows(g *game.Game, o Options) []string {
 		}
 		rows[y] = cw.String()
 	}
-	return o.cells(rows, Grid{Plane: "kampf", CW: 2, CH: 1})
+	return o.cells(rows, Grid{Plane: "kampf", CW: 2 * z, CH: z})
+}
+
+// arenaZoom: jedes Feld (zwei Zeichen) auf 4×2 Zeichen. Gelände wiederholt
+// sein Muster versetzt, Figuren und Marken stehen einmal oben links.
+func arenaZoom(grid [][]mcell) [][]mcell {
+	out := make([][]mcell, 0, len(grid)*2)
+	for _, row := range grid {
+		top := make([]mcell, 0, len(row)*2)
+		bot := make([]mcell, 0, len(row)*2)
+		for x := 0; x+1 < len(row); x += 2 {
+			a, c := row[x], row[x+1]
+			if a.bold {
+				sp := mcell{' ', a.fg, a.bg, false}
+				top = append(top, a, c, sp, sp)
+				bot = append(bot, sp, sp, sp, sp)
+				continue
+			}
+			top = append(top, a, c, a, c)
+			bot = append(bot, c, a, c, a)
+		}
+		out = append(out, top, bot)
+	}
+	return out
 }
 
 // fxNumbers: Schadenszahlen über den Getroffenen schweben lassen (eine
 // Zeile darüber, ganz oben darunter); Fehlschläge als „·“.
-func fxNumbers(grid [][]mcell, b *game.Battle) {
+func fxNumbers(grid [][]mcell, b *game.Battle, z int) {
 	sum := map[int]int{}
 	kind := map[int]string{}
 	var order []int
@@ -229,15 +260,15 @@ func fxNumbers(grid [][]mcell, b *game.Battle) {
 		case i == 0:
 			fg = hurtFg
 		}
-		y := u.Y - 1
+		y := u.Y*z - 1
 		if y < 0 {
-			y = u.Y + 1
+			y = u.Y*z + z
 		}
 		if y >= len(grid) {
 			continue
 		}
 		rs := []rune(text)
-		x := min(max(0, u.X*2+1-len(rs)/2), len(grid[y])-len(rs))
+		x := min(max(0, u.X*2*z+z-len(rs)/2), len(grid[y])-len(rs))
 		for k, r := range rs {
 			if x+k >= 0 && x+k < len(grid[y]) {
 				grid[y][x+k] = mcell{r, fg, grid[y][x+k].bg.scale(0.55), true}
