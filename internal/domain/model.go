@@ -9,6 +9,7 @@ package domain
 
 import (
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -992,10 +993,20 @@ type SyncConfig struct {
 	Auto     bool   `json:"auto"`          // beim Start, nach Änderungen und alle 5 Minuten
 	// Archiv: Config-Sicherungen und Sitzungsprotokolle mit abgleichen
 	// (eigener Unterordner neben der Sync-Datei, siehe syncx/archive.go).
-	Archive     bool      `json:"archive,omitempty"`
-	ArchiveDays int       `json:"archive_days,omitempty"` // Aufbewahrung im Archiv, 0 = 90 Tage
-	LastSync    time.Time `json:"last_sync,omitempty"`
-	LastError   string    `json:"last_error,omitempty"`
+	Archive     bool `json:"archive,omitempty"`
+	ArchiveDays int  `json:"archive_days,omitempty"` // Aufbewahrung im Archiv, 0 = 90 Tage
+	// ArchiveGoals / ArchiveCasts: auch den Zielverlauf bzw. Aufnahmen
+	// (.cast im Download-Ordner) ins Archiv (je Rechner, Standard aus).
+	ArchiveGoals bool `json:"archive_goals,omitempty"`
+	ArchiveCasts bool `json:"archive_casts,omitempty"`
+	// NoProfile: das Rechnerprofil dieses Rechners nicht in den Sync legen.
+	NoProfile bool `json:"no_profile,omitempty"`
+	// ProfileSig/ProfileAt: zuletzt in den Sync gelegtes Rechnerprofil
+	// (Prüfsumme, Zeit), damit ein unverändertes Profil die Datei nicht neu schreibt.
+	ProfileSig string    `json:"profile_sig,omitempty"`
+	ProfileAt  time.Time `json:"profile_at,omitzero"`
+	LastSync   time.Time `json:"last_sync,omitempty"`
+	LastError  string    `json:"last_error,omitempty"`
 	// CmdStats: Befehlsstatistik (Favoriten-Vorschläge) mit den anderen
 	// Rechnern teilen. Zeiger: nil = nie gewählt (Standard an).
 	CmdStats *bool `json:"cmd_stats,omitempty"`
@@ -1054,6 +1065,17 @@ type Data struct {
 	// TeamLinks: Team-Ordner (veröffentlichen bzw. abonnieren). Rein lokal:
 	// Pfade sind je Rechner anders, das Team-Passwort bleibt auf dem Gerät.
 	TeamLinks []TeamLink `json:"team_links,omitempty"`
+
+	// RelayInfos: Vermittler, mit denen andere Rechner im Sync gekoppelt
+	// sind, dieser aber nicht (Adresse ohne Geräteschlüssel, ui/relaysync.go).
+	RelayInfos []RelayInfo `json:"relay_infos,omitempty"`
+	// RelayAsks: Kopplungs-Anfragen über den Sync (ein Rechner mit
+	// Verwaltungsrecht holt den Code für den anderen).
+	RelayAsks []RelayAsk `json:"relay_asks,omitempty"`
+
+	// Profiles: Rechnerprofile aller Rechner im Sync (Rechnername → Profil),
+	// das eigene schreibt ui/profile.go vor jedem Abgleich neu.
+	Profiles map[string]MachineProfile `json:"profiles,omitempty"`
 
 	// GoalRuns: Zielverlauf (frühere Ziele je Verbindung). Rein lokal wie
 	// TeamLinks: Befehle und Ergebnisse bleiben auf diesem Rechner.
@@ -1134,7 +1156,46 @@ type TeamLink struct {
 	LastFile string    `json:"last_file,omitempty"`
 	LastRun  time.Time `json:"last_run,omitempty"` // letzte Änderung (geschrieben/übernommen)
 	LastErr  string    `json:"last_err,omitempty"`
+
+	// Im Sync (seit Format 15): PathOS = Pfad je Betriebssystem (OneDrive
+	// liegt auf Mac und Windows woanders), Publisher = der eine Rechner, der
+	// ein Paket veröffentlicht (die anderen kennen den Eintrag nur),
+	// UpdatedAt = letzte Änderung der Einstellungen (nicht des Stands).
+	PathOS    map[string]string `json:"path_os,omitempty"`
+	Publisher string            `json:"publisher,omitempty"`
+	UpdatedAt time.Time         `json:"updated_at,omitzero"`
 }
+
+// Def: der Teil eines Team-Ordners, der mit dem Sync geht (ohne den Stand
+// dieses Rechners: was zuletzt kam, Prüfsummen, Fehler).
+func (l TeamLink) Def() TeamLink {
+	l.Have, l.LastSum, l.LastFile, l.LastRun, l.LastErr = nil, "", "", time.Time{}, ""
+	return l
+}
+
+// WithState: Definition d mit dem Stand dieses Rechners aus l.
+func (l TeamLink) WithState(d TeamLink) TeamLink {
+	d.Have, d.LastSum, d.LastFile, d.LastRun, d.LastErr = l.Have, l.LastSum, l.LastFile, l.LastRun, l.LastErr
+	return d
+}
+
+// PathNow: Ort des Pakets auf diesem Rechner (Pfad dieses Betriebssystems,
+// sonst der allgemeine; ~/ steht für den eigenen Benutzerordner).
+func (l TeamLink) PathNow() string {
+	p := l.Path
+	if x := l.PathOS[ThisOS()]; x != "" {
+		p = x
+	}
+	if strings.HasPrefix(p, "~") {
+		if home, err := os.UserHomeDir(); err == nil {
+			p = ExpandKeyPath(p, home)
+		}
+	}
+	return p
+}
+
+// TeamLinkTombstone: Grabstein eines gelöschten Team-Ordners im Sync.
+func TeamLinkTombstone(id string) string { return "team:" + id }
 
 // Relay ist ein gekoppelter Vermittler.
 type Relay struct {
@@ -1444,3 +1505,112 @@ func LooksProduction(c Connection) bool {
 	}
 	return false
 }
+
+// MachineProfile: was nur auf einem Rechner gilt, im Sync unter dessen
+// Namen abgelegt (Rechnerprofil). Angewendet wird es nur auf Wunsch
+// („Profil von Rechner X übernehmen“) oder auf demselben Rechner nach einer
+// Neuinstallation. Geheimnisse stehen nicht darin.
+type MachineProfile struct {
+	At        time.Time           `json:"at"`
+	OS        string              `json:"os,omitempty"` // domain.ThisOS() des Rechners
+	Settings  LocalSettings       `json:"settings"`
+	ConnHere  map[string]ConnHere `json:"conn_here,omitempty"`
+	LocalKeys map[string]string   `json:"local_keys,omitempty"` // nur für denselben Rechner
+	Tabs      []TabRef            `json:"tabs,omitempty"`       // gerade offene Tabs („weiter am anderen Rechner“)
+}
+
+// LocalSettings: die rechnerabhängigen Einstellungen (Settings ohne Sync).
+type LocalSettings struct {
+	KeysHere       map[string]string `json:"keys_here,omitempty"`
+	Editor         string            `json:"editor,omitempty"`
+	FontHere       bool              `json:"font_here,omitempty"`
+	Header         HeaderConfig      `json:"header,omitzero"`
+	PanelDock      string            `json:"panel_dock,omitempty"`
+	PanelW         int               `json:"panel_w,omitempty"`
+	PanelH         int               `json:"panel_h,omitempty"`
+	FilesBeside    bool              `json:"files_beside,omitempty"`
+	NoPaneStatus   bool              `json:"no_pane_status,omitempty"`
+	FilesNoPeek    bool              `json:"files_no_peek,omitempty"`
+	FileMarks      []string          `json:"file_marks,omitempty"`
+	RestoreTabs    string            `json:"restore_tabs,omitempty"`
+	NoMouse        bool              `json:"no_mouse,omitempty"`
+	NoWindowGfx    bool              `json:"no_window_gfx,omitempty"`
+	WindowProse    bool              `json:"window_prose,omitempty"`
+	Debug          bool              `json:"debug,omitempty"`
+	Audit          bool              `json:"audit,omitempty"`
+	SyslogPort     int               `json:"syslog_port,omitempty"`
+	SyslogAny      bool              `json:"syslog_any,omitempty"`
+	CmdSetApproved map[string]string `json:"cmdset_approved,omitempty"`
+}
+
+// TabRef: ein offener Tab im Rechnerprofil (nur gespeicherte Verbindungen).
+type TabRef struct {
+	ConnID  string `json:"conn"`
+	Mux     string `json:"mux,omitempty"` // tmux/screen: am anderen Rechner wieder anhängen
+	MuxName string `json:"mux_name,omitempty"`
+	Title   string `json:"title,omitempty"`
+}
+
+// LocalPart: die rechnerabhängigen Einstellungen für das Rechnerprofil.
+// MCP, Teilen-Vorgaben, DPAPI, Nerd-Font-Probe und Version fehlen bewusst:
+// Fernsteuerung und Vermittler-Wege gehören nicht auf einen anderen Rechner,
+// der Rest hängt an Hardware oder Installation.
+func (s Settings) LocalPart() LocalSettings {
+	return LocalSettings{
+		KeysHere: s.KeysHere, Editor: s.Editor, FontHere: s.FontHere, Header: s.Header,
+		PanelDock: s.PanelDock, PanelW: s.PanelW, PanelH: s.PanelH, FilesBeside: s.FilesBeside,
+		NoPaneStatus: s.NoPaneStatus, FilesNoPeek: s.FilesNoPeek, FileMarks: s.FileMarks,
+		RestoreTabs: s.RestoreTabs, NoMouse: s.NoMouse, NoWindowGfx: s.NoWindowGfx, WindowProse: s.WindowProse,
+		Debug: s.Debug, Audit: s.Audit, SyslogPort: s.SyslogPort, SyslogAny: s.SyslogAny,
+		CmdSetApproved: s.CmdSetApproved,
+	}
+}
+
+// ApplyLocal übernimmt ein Rechnerprofil. sameMachine: auch was nur auf
+// genau diesem Rechner passt (gemerkte Ordner, Syslog-Port, Freigaben).
+func (s *Settings) ApplyLocal(l LocalSettings, sameMachine bool) {
+	s.KeysHere, s.Editor, s.FontHere, s.Header = l.KeysHere, l.Editor, l.FontHere, l.Header
+	s.PanelDock, s.PanelW, s.PanelH, s.FilesBeside = l.PanelDock, l.PanelW, l.PanelH, l.FilesBeside
+	s.NoPaneStatus, s.FilesNoPeek, s.RestoreTabs = l.NoPaneStatus, l.FilesNoPeek, l.RestoreTabs
+	s.NoMouse, s.NoWindowGfx, s.WindowProse = l.NoMouse, l.NoWindowGfx, l.WindowProse
+	s.Debug, s.Audit = l.Debug, s.Audit || l.Audit // Audit nie per Profil abschalten
+	if sameMachine {
+		s.FileMarks, s.SyslogPort, s.SyslogAny, s.CmdSetApproved = l.FileMarks, l.SyslogPort, l.SyslogAny, l.CmdSetApproved
+	}
+}
+
+// RelayInfo: ein Vermittler im Sync, ohne Geräteschlüssel. Jeder Rechner
+// koppelt sich selbst; die ID bleibt überall gleich, damit Verbindungen
+// über den Vermittler (Connection.RelayID) auf jedem Rechner passen.
+type RelayInfo struct {
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Kind      string    `json:"kind"`
+	Base      string    `json:"base"`
+	FP        string    `json:"fp,omitempty"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// Info: der Teil eines gekoppelten Vermittlers, der mit dem Sync geht.
+func (r Relay) Info() RelayInfo {
+	return RelayInfo{ID: r.ID, Name: r.Name, Kind: r.Kind, Base: r.Base, FP: r.FP, UpdatedAt: r.Since}
+}
+
+// RelayTombstone: Grabstein eines Vermittlers, den alle Rechner vergessen sollen.
+func RelayTombstone(id string) string { return "vermittler:" + id }
+
+// RelayAsk: Rechner Device möchte sich mit Vermittler RelayID koppeln. Ein
+// Rechner mit Verwaltungsrecht trägt Line ein (Kopplungszeile, 10 Minuten
+// gültig); Device koppelt sich damit beim nächsten Abgleich selbst.
+type RelayAsk struct {
+	RelayID string    `json:"relay"`
+	Device  string    `json:"device"`
+	At      time.Time `json:"at"`
+	Line    Secret    `json:"line,omitempty"`
+	By      string    `json:"by,omitempty"` // Rechner, der den Code geholt hat
+	Err     string    `json:"err,omitempty"`
+	Done    bool      `json:"done,omitempty"`
+}
+
+// Key: eine Anfrage je Vermittler und Rechner.
+func (r RelayAsk) Key() string { return r.RelayID + "/" + r.Device }

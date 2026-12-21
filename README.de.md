@@ -991,8 +991,8 @@ Handy-Meldungen schickt nur der Rechner, auf dem sie eingerichtet wurden (umscha
 „Audit-Protokoll auf allen Rechnern im Sync“ schaltet das Audit überall ein; ein Sync schaltet es nie still ab.
 Den MCP-Zugriff schaltet der Sync nie selbst ein: die anderen Rechner bieten ihn einmal per Meldung an.
 Nur rechnerspezifische Dinge bleiben lokal: DPAPI, die Sync-Einstellungen selbst, Schlüsseldatei-Pfade, gekoppelte
-Vermittler, Team-Ordner-Pfade, der Schalter „Maus“ (hängt vom Terminalprogramm ab), Debug-Protokoll, MCP-Server,
-Panel-Lage, Kopfzeilen-Befehl und alles, was auf „nur dieser Rechner“ steht. Passwörter im Schlüsselbund des Betriebssystems bleiben auf jedem Rechner; nur der Schalter wandert
+Vermittler, Team-Ordner-Pfade und der MCP-Server; Debug-Protokoll, Maus-Schalter, Panel-Lage, Kopfzeilen-Befehl und
+alles, was auf „nur dieser Rechner“ steht, wirken nur hier, liegen aber im Rechnerprofil (siehe unten). Passwörter im Schlüsselbund des Betriebssystems bleiben auf jedem Rechner; nur der Schalter wandert
 mit, jeder Rechner fragt einmal. Nerd-Font-Symbole gehen ebenfalls mit, schalten sich auf einem anderen Rechner aber
 erst nach der Probe ein, weil die Schrift dort fehlen kann. Zeitpläne gehen pro Eintrag mit und laufen nur auf ihrem
 Rechner. Mit „Befehlsverlauf“ (Standard an) zählen die Favoriten-Vorschläge (F9) die Befehle aller Rechner; jeder
@@ -1005,7 +1005,17 @@ Sync-Datei, eine verschlüsselte Datei je Sicherung bzw. Protokoll (Schlüssel a
 Dateiname verrät nur Art und Tag, keine Hostnamen). Jede Datei wird nur einmal geschrieben, deshalb gibt es keine
 Konflikte. „Aufbewahren“ (30, 90 oder 365 Tage) legt fest, wie lange Einträge im Archiv bleiben; lokale Kopien bleiben
 erhalten. Ein gelöschtes Protokoll verschwindet auch auf den anderen Rechnern. Laufende Sitzungen kommen erst nach dem
-Ende ins Archiv; in der Protokollansicht steht, von welchem Rechner ein Protokoll stammt.
+Ende ins Archiv; in der Protokollansicht steht, von welchem Rechner ein Protokoll stammt. Zwei weitere Schalter nehmen auch den
+**Zielverlauf** (frühere Ziele aus Ziel-, Agent- und Plan-Modus) und **Aufnahmen** (`sshtermy-*.cast` im
+Download-Ordner, bis 20 MB) mit; beide sind standardmäßig aus.
+
+**Rechnerprofil:** Was nur auf einem Rechner gilt (Tasten und Werte „nur dieser Rechner“, Panel-Lage, Kopfzeile,
+eigene Key-Pfade, gemerkte Ordner, offene Tabs), legt jeder Rechner unter seinem Namen verschlüsselt in die Sync-Datei
+(Schalter „Rechnerprofil“ im Assistenten, Standard an). Wirken tut es nur dort: Wird ein Rechner neu aufgesetzt und
+heißt wieder gleich, kommt sein Profil beim ersten Abgleich automatisch zurück. Palette „Rechnerprofil übernehmen …“
+nimmt das Profil eines anderen Rechners als Vorlage (ohne Key-Pfade, Schnittstellen, gemerkte Ordner und Syslog).
+**Weiter am anderen Rechner:** Palette „Tabs von anderem Rechner öffnen …“ öffnet hier die Verbindungen, die dort
+zuletzt offen waren, und hängt tmux/screen wieder an.
 
 Zum Ausprobieren ohne NAS: `go run ./tools/dev/devdav` (http auf Port 5005) oder `go run ./tools/dev/devdav -tls -addr 127.0.0.1:5006`
 (selbstsigniert), Benutzer `dominik`, Passwort `nas-pw`.

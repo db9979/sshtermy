@@ -974,8 +974,8 @@ container alerts and “keep tab after exit” sync too; phone notifications are
 them up (switchable to “all computers”). “Audit log on all computers in sync” turns the audit on everywhere; a sync
 never turns it off silently. The sync never turns MCP access on by itself: the other computers offer it once as a
 notification. Only computer-specific things stay local: DPAPI, the sync settings themselves, key file paths, paired
-relays, team folder paths, the "mouse" switch (depends on the terminal program), debug log, MCP server, panel layout,
-header command and everything marked “this computer only”. Passwords in the OS keychain stay on each computer; only the switch
+relays, team folder paths and the MCP server; debug log, mouse switch, panel layout, header command and everything
+marked “this computer only” only take effect here but are stored in the computer profile (see below). Passwords in the OS keychain stay on each computer; only the switch
 travels, and each computer asks once. Nerd Font icons sync too, but on another computer they only turn on after the
 test, since the font may be missing there. Schedules sync per entry and run only on their computer. With “Command
 history” (on by default) the favorite suggestions (F9) count the commands from all computers; each computer only
@@ -987,7 +987,17 @@ and the session logs also travel to your other computers. They are stored in the
 the sync file, one encrypted file per backup or log (key derived from the sync key; the file name only shows kind and
 day, no host names). Every file is written only once, so there are no conflicts. “Keep” (30, 90 or 365 days) sets how
 long entries stay in the archive; local copies are kept. A deleted log also disappears on the other computers. Running
-sessions go into the archive after they end; the log view shows which computer a log came from.
+sessions go into the archive after they end; the log view shows which computer a log came from. Two more
+switches also take the **goal history** (earlier goals from goal, agent and plan mode) and **recordings**
+(`sshtermy-*.cast` in the downloads folder, up to 20 MB); both are off by default.
+
+**Computer profile:** Whatever applies to one computer only (keys and values “this computer only”, panel layout,
+header, own key paths, saved folders, open tabs) is stored encrypted in the sync file under that computer's name
+(switch “Computer profile” in the wizard, on by default). It only takes effect there: if a computer is set up again
+under the same name, its profile comes back with the first sync. Palette “Copy computer profile …” uses another
+computer's profile as a template (without key paths, serial ports, saved folders and syslog). **Continue on another
+computer:** palette “Open tabs from another computer …” opens the connections that were last open there and
+re-attaches tmux/screen.
 
 To try it without a NAS: `go run ./tools/dev/devdav` (http on port 5005) or `go run ./tools/dev/devdav -tls -addr 127.0.0.1:5006`
 (self-signed), user `dominik`, password `nas-pw`.

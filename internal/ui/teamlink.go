@@ -18,7 +18,9 @@ import (
 // Wer es veröffentlicht, schreibt es bei jeder Änderung neu (Prüfung jede
 // Minute, ohne Änderung kein Schreiben). Wer es abonniert, liest es alle
 // fünf Minuten und übernimmt Änderungen, auch Löschungen. Logik in
-// internal/team/link.go, gespeichert in domain.Data.TeamLinks (nur lokal).
+// internal/team/link.go, gespeichert in domain.Data.TeamLinks. Die
+// Einstellungen gehen mit dem Sync (Pfad je Betriebssystem); veröffentlichen
+// tut nur ein Rechner (TeamLink.Publisher), abonniert ist auf allen.
 
 const (
 	teamPubEvery = time.Minute
@@ -43,7 +45,9 @@ func (a *App) teamLinkTick() tea.Cmd {
 	for _, l := range a.st.TeamLinks() {
 		switch l.Role {
 		case domain.TeamPublish:
-			cmds = append(cmds, a.publishLink(l, false))
+			if a.isPublisher(l) {
+				cmds = append(cmds, a.publishLink(l, false))
+			}
 		case domain.TeamSubscribe:
 			if time.Since(a.tl.checked[l.ID]) >= teamSubEvery {
 				cmds = append(cmds, a.pullLink(l, false))
@@ -102,7 +106,7 @@ func (a *App) publishLink(l domain.TeamLink, force bool) tea.Cmd {
 		raw, err := team.Seal(p, pass)
 		var file string
 		if err == nil {
-			file, err = team.WriteLocIf(ctx, l.Path, raw, expect)
+			file, err = team.WriteLocIf(ctx, l.PathNow(), raw, expect)
 		}
 		return teamLinkMsg{func(a *App) tea.Cmd {
 			a.tlBusy(l.ID, false)
@@ -133,7 +137,7 @@ func (a *App) pullLink(l domain.TeamLink, force bool) tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		raw, err := team.ReadLoc(ctx, l.Path)
+		raw, err := team.ReadLoc(ctx, l.PathNow())
 		sum := ""
 		var p *team.Package
 		if err == nil {
@@ -194,9 +198,9 @@ func (a *App) pullLink(l domain.TeamLink, force bool) tea.Cmd {
 func (a *App) addPublishLink(path, pass, from, folder string, ids []string, o team.Options, sum string) error {
 	l := domain.TeamLink{Role: domain.TeamPublish, Name: linkName(path), Path: path, TeamPass: domain.Secret(pass),
 		Folder: folder, IDs: ids, From: from, Users: o.Users, QuickCmds: o.QuickCmds, Runbooks: o.Runbooks, Tunnels: o.Tunnels,
-		LastSum: sum, LastRun: time.Now().UTC()}
+		LastSum: sum, LastRun: time.Now().UTC(), Publisher: deviceName()}
 	for _, cur := range a.st.TeamLinks() {
-		if cur.Role == domain.TeamPublish && cur.Path == path {
+		if cur.Role == domain.TeamPublish && (cur.Path == path || cur.PathNow() == path) {
 			l.ID = cur.ID
 		}
 	}
@@ -210,7 +214,7 @@ func (a *App) addSubscribeLink(path, pass, into, user string, have, skip []strin
 	l := domain.TeamLink{Role: domain.TeamSubscribe, Name: linkName(path), Path: path, TeamPass: domain.Secret(pass),
 		Into: into, DefaultUser: user, Have: have, Skip: skip, LastSum: sum, LastRun: time.Now().UTC()}
 	for _, cur := range a.st.TeamLinks() {
-		if cur.Role == domain.TeamSubscribe && cur.Path == path {
+		if cur.Role == domain.TeamSubscribe && (cur.Path == path || cur.PathNow() == path) {
 			l.ID = cur.ID
 		}
 	}
@@ -255,6 +259,9 @@ func (a *App) openTeamLinks() tea.Cmd {
 		icon, what := "↓", i18n.T("Abo")
 		if l.Role == domain.TeamPublish {
 			icon, what = "↑", i18n.T("Veröffentlicht")
+			if !a.isPublisher(l) {
+				what = i18n.T("Veröffentlicht von ") + l.Publisher
+			}
 		}
 		items = append(items, menuItem{label: icon + " " + what + ": " + l.Name, hint: linkStatus(l), run: func() tea.Cmd { return a.openTeamLink(l) }})
 	}
@@ -273,12 +280,23 @@ func (a *App) openTeamLink(l domain.TeamLink) tea.Cmd {
 		if src == "" {
 			src = i18n.T("einzeln gewählt")
 		}
+		if !a.isPublisher(l) {
+			items = append(items, menuItem{label: i18n.T("Ab jetzt hier veröffentlichen"), hint: i18n.T("bisher: ") + l.Publisher, run: func() tea.Cmd {
+				l.Publisher = deviceName()
+				if _, err := a.st.UpsertTeamLink(l); err != nil {
+					a.flashErr(humanErr(err))
+					return nil
+				}
+				return a.publishLink(l, true)
+			}})
+		} else {
+			items = append(items, menuItem{label: i18n.T("Jetzt veröffentlichen"), hint: plural(n, i18n.T("Verbindung"), i18n.T("Verbindungen")) + " · " + src,
+				run: func() tea.Cmd { return a.publishLink(l, true) }})
+		}
 		items = append(items,
-			menuItem{label: i18n.T("Jetzt veröffentlichen"), hint: plural(n, i18n.T("Verbindung"), i18n.T("Verbindungen")) + " · " + src,
-				run: func() tea.Cmd { return a.publishLink(l, true) }},
 			menuItem{label: i18n.T("Nicht mehr veröffentlichen"), hint: i18n.T("Datei bleibt liegen"), run: func() tea.Cmd {
 				a.modal = confirmModal(i18n.T("Team-Ordner beenden?"),
-					fmt.Sprintf(i18n.T("„%s“ wird nicht mehr aktualisiert. Die Datei %s bleibt liegen; lösche sie dort, wenn das Team sie nicht mehr bekommen soll."), l.Name, team.ShowLoc(l.Path)),
+					fmt.Sprintf(i18n.T("„%s“ wird nicht mehr aktualisiert. Die Datei %s bleibt liegen; lösche sie dort, wenn das Team sie nicht mehr bekommen soll."), l.Name, team.ShowLoc(l.PathNow())),
 					func() tea.Cmd { return a.dropLink(l) })
 				return nil
 			}})
@@ -293,7 +311,9 @@ func (a *App) openTeamLink(l domain.TeamLink) tea.Cmd {
 				return nil
 			}})
 	}
-	a.modal = &modal{kind: mMenu, title: l.Name + " · " + team.ShowLoc(l.Path), items: items}
+	items = append(items, menuItem{label: i18n.T("Ort auf diesem Betriebssystem …"), hint: domain.OSLabel(domain.ThisOS()),
+		run: func() tea.Cmd { return a.askLinkPathOS(l) }})
+	a.modal = &modal{kind: mMenu, title: l.Name + " · " + team.ShowLoc(l.PathNow()), items: items}
 	return nil
 }
 
@@ -304,4 +324,56 @@ func (a *App) dropLink(l domain.TeamLink) tea.Cmd {
 		a.flash(fmt.Sprintf(i18n.T("Team-Ordner „%s“ beendet"), l.Name))
 	}
 	return nil
+}
+
+// isPublisher: veröffentlicht dieser Rechner das Paket? Einträge ohne
+// Rechner (von vor dem Sync) gehören dem, der sie hat (claimTeamLinks).
+func (a *App) isPublisher(l domain.TeamLink) bool {
+	return l.Publisher == "" || strings.EqualFold(l.Publisher, deviceName())
+}
+
+// claimTeamLinks: vor dem Abgleich eigene Veröffentlichungen ohne Rechner
+// diesem Rechner zuordnen, damit die anderen sie nicht auch schreiben.
+func (a *App) claimTeamLinks() {
+	for _, l := range a.st.TeamLinks() {
+		if l.Role == domain.TeamPublish && l.Publisher == "" {
+			l.Publisher = deviceName()
+			_, _ = a.st.UpsertTeamLink(l)
+		}
+	}
+}
+
+// askLinkPathOS: eigener Ort des Pakets für dieses Betriebssystem (z. B.
+// OneDrive unter C:\Users\… und ~/Library/CloudStorage/… am Mac).
+func (a *App) askLinkPathOS(l domain.TeamLink) tea.Cmd {
+	osk := domain.ThisOS()
+	m := inputModal(i18n.T("Ort auf ")+domain.OSLabel(osk),
+		i18n.T("Datei oder https-Adresse des Team-Pakets auf allen ")+domain.OSLabel(osk)+i18n.T("-Rechnern. Leer = wie auf den anderen: ")+team.ShowLoc(l.Path),
+		l.PathOS[osk], func(v string) tea.Cmd {
+			v = strings.TrimSpace(v)
+			next := map[string]string{}
+			for k, x := range l.PathOS {
+				next[k] = x
+			}
+			delete(next, osk)
+			if v != "" {
+				next[osk] = v
+			}
+			l.PathOS = next
+			if len(next) == 0 {
+				l.PathOS = nil
+			}
+			l.LastSum, l.LastFile = "", "" // neuer Ort: neu lesen bzw. schreiben
+			if _, err := a.st.UpsertTeamLink(l); err != nil {
+				a.flashErr(humanErr(err))
+				return nil
+			}
+			a.flash(i18n.T("Team-Ordner „") + l.Name + i18n.T("“: Ort für ") + domain.OSLabel(osk) + i18n.T(" gespeichert"))
+			if l.Role == domain.TeamSubscribe {
+				return a.pullLink(l, true)
+			}
+			return nil
+		})
+	a.modal = m
+	return m.in.Focus()
 }

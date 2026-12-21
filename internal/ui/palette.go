@@ -494,6 +494,12 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 			a.flash(i18n.T("Sync läuft …"))
 			return a.runSync()
 		}})
+		if len(a.otherProfiles(true)) > 0 {
+			add("tabs", palItem{icon: ic("sync"), label: i18n.T("Tabs von anderem Rechner öffnen …"), hint: "Sync",
+				run: func() tea.Cmd { return a.openOtherTabsMenu() }})
+		}
+		add("conns", palItem{icon: ic("sync"), label: i18n.T("Rechnerprofil übernehmen …"), hint: "Sync", hidden: true,
+			run: func() tea.Cmd { return a.openProfileMenu() }})
 	}
 	add("net",
 		palItem{icon: ic("broadcast"), label: i18n.T("Broadcast: Befehl auf mehreren Hosts"), hint: mk(a.keys.label(actBroadcast)), top: inMgr, run: func() tea.Cmd { return a.openBroadcast() }},
