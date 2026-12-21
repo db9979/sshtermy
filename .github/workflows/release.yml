@@ -29,6 +29,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Bibliotheken nur aus vendor/ im Repo, nichts aus dem Netz nachladen
+    env:
+      GOFLAGS: -mod=vendor
+      GOPROXY: "off"
     permissions:
       contents: read
       pull-requests: read # PR-Beschreibungen für den Changelog
@@ -99,6 +103,8 @@ jobs:
 
       # Teileliste (SBOM, CycloneDX): welche Bibliotheken in welcher Version drin sind
       - name: SBOM
+        # nur das Werkzeug kommt aus dem Netz; die Teileliste beschreibt vendor/
+        env: { GOFLAGS: "", GOPROXY: "https://proxy.golang.org" }
         run: go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0 app -json -licenses -main cmd/sshtermy -output dist/sshtermy.sbom.cdx.json .
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

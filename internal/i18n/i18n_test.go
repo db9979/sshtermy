@@ -40,7 +40,7 @@ func TestCatalogComplete(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if info.IsDir() && (info.Name() == ".git" || info.Name() == "tools") {
+		if info.IsDir() && (info.Name() == ".git" || info.Name() == "tools" || info.Name() == "vendor") {
 			return filepath.SkipDir
 		}
 		if !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") {

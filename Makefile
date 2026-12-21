@@ -46,7 +46,7 @@ fuzz:
 
 # Bekannte Sicherheitslücken in Go und den Bibliotheken
 vuln:
-	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
 # Bildschirm-Tests (internal/ui/testdata/golden) nach gewollten Änderungen neu schreiben
 golden:
