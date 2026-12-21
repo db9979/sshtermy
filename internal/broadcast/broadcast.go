@@ -301,6 +301,11 @@ func (e sshExec) Close() error    { return e.c.Close() }
 func (e sshExec) Exec(ctx context.Context, cmd string) (sshx.RunResult, error) {
 	return e.c.Exec(ctx, cmd)
 }
+
+// ExecInput: Befehl mit stdin (sudo -S beim Steckbrief).
+func (e sshExec) ExecInput(ctx context.Context, cmd string, in []byte) (sshx.RunResult, error) {
+	return e.c.ExecInput(ctx, cmd, in)
+}
 func (e sshExec) RunInShell(ctx context.Context, cmds []string) (sshx.RunResult, error) {
 	return e.c.RunInShell(ctx, cmds, e.tm)
 }

@@ -1,9 +1,12 @@
 package brief
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/db9979/sshtermy/internal/i18n"
 )
 
 // WindowsScript: Steckbrief eines Windows-Servers per PowerShell (WinRM
@@ -34,9 +37,31 @@ Get-Process|sort WS -Desc|select -First 5|%{"top=$([int64]($_.WS/1kb)) $($_.Proc
 Get-LocalGroupMember Administrators|%{"admin=$($_.Name)|Administrators"}
 `
 
-// ParseWindows liest die Ausgabe von WindowsScript.
+// WindowsDeepScript: tiefere Inventur (eigener Aufruf, die Kommandozeile
+// ist begrenzt): IIS-Bindungen und App-Pools, Dienstkonten, SQL Server,
+// Ziele der Aufgabenplanung und aus web.config (nur Rechnernamen),
+// Sicherung, Hardware. Nur lesend.
+const WindowsDeepScript = `$ErrorActionPreference='SilentlyContinue'
+$a=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators');if($a){'priv=root'}else{'priv=user'}
+Import-Module WebAdministration;Get-Website|%{$s=$_;$b=($s.bindings.Collection|%{$_.protocol+' '+$_.bindingInformation}) -join ', ';$pm=(Get-ItemProperty "IIS:\AppPools\$($s.applicationPool)" -Name processModel);$id=$pm.userName;if(-not $id){$id=$pm.identityType}
+"site=$($s.Name)|$b|$($s.applicationPool)|$id";$f=Join-Path ([Environment]::ExpandEnvironmentVariables($s.physicalPath)) 'web.config'
+if(Test-Path $f){(Select-String -Path $f -Pattern '(?i)(?:Server|Data Source)\s*=\s*(?:tcp:)?([A-Za-z0-9._-]+)' -AllMatches).Matches|%{"wcdep=$($_.Groups[1].Value)|$($s.Name)"}}}
+Get-CimInstance Win32_Service|?{$_.StartName -and $_.StartName -notmatch '^(LocalSystem|NT AUTHORITY|NT SERVICE|\.\\LocalSystem)'}|%{"svcacct=$($_.Name)|$($_.StartName)"}
+Get-Service 'MSSQL*'|?{$_.Status -eq 'Running' -and ($_.Name -eq 'MSSQLSERVER' -or $_.Name -like 'MSSQL$*')}|%{$i='.';if($_.Name -ne 'MSSQLSERVER'){$i='.\'+$_.Name.Substring(6)};try{$c=New-Object Data.SqlClient.SqlConnection "Server=$i;Integrated Security=true;Connect Timeout=5";$c.Open();$q=$c.CreateCommand()
+$q.CommandText="select 'v',cast(SERVERPROPERTY('ProductVersion') as varchar(40)),0 union all select d.name,'',sum(cast(f.size as bigint))*8192 from sys.databases d join sys.master_files f on f.database_id=d.database_id where d.database_id>4 group by d.name";$r=$q.ExecuteReader()
+while($r.Read()){if($r[0] -eq 'v'){"ver=mssql|$($r[1])|"}else{"db=mssql|$($r[0])|$($r[2])"}};$c.Close()}catch{}}
+Get-ScheduledTask|?{$_.TaskPath -notlike '\Microsoft\*'}|%{foreach($x in $_.Actions){([regex]'\\\\([A-Za-z0-9._-]+)\\').Matches("$($x.Execute) $($x.Arguments)")|%{"taskdep=$($_.Groups[1].Value)"}}}
+Get-Service 'Veeam*'|select -First 1|%{'bk=veeam'};try{$w=Get-WBSummary;if($w.LastSuccessfulBackupTime){"bkw=$($w.LastSuccessfulBackupTime.ToString('yyyy-MM-dd HH:mm'))"}}catch{}
+Get-CimInstance Win32_VideoController|?{$_.Name -notmatch 'Basic|VMware|Hyper-V|Remote'}|%{"gpu=$($_.Name)"}
+$bi=Get-CimInstance Win32_BIOS;"dmi_bios_version=$($bi.SMBIOSBIOSVersion)";"dmi_serial=$($bi.SerialNumber)"
+Get-NetAdapter -Physical|%{"nic=$($_.Name)|$([int64]($_.Speed/1e6))|$($_.Status.ToString().ToLower())"}
+Get-PhysicalDisk|%{"pdisk=$($_.FriendlyName)|$($_.HealthStatus)"}
+`
+
+// ParseWindows liest die Ausgabe von WindowsScript (und WindowsDeepScript).
 func ParseWindows(out string, now time.Time) *Brief {
 	b := &Brief{At: now, Kind: KindWindows, OSID: "windows", Excerpts: map[string]string{}}
+	var deep [][2]string
 	for _, ln := range strings.Split(out, "\n") {
 		k, v, ok := strings.Cut(strings.TrimRight(ln, "\r"), "=")
 		if !ok {
@@ -142,7 +167,47 @@ func ParseWindows(out string, now time.Time) *Brief {
 			if n, g, ok := strings.Cut(v, "|"); ok {
 				b.Admins = addUniq(b.Admins, n+" ("+g+")")
 			}
+		case "site":
+			p := strings.SplitN(v, "|", 4)
+			if len(p) == 4 {
+				t := p[0] + ": " + p[1]
+				if p[2] != "" {
+					t += " (Pool " + p[2]
+					if p[3] != "" {
+						t += ", " + p[3]
+					}
+					t += ")"
+				}
+				b.Sites = addUniq(b.Sites, t)
+			}
+		case "svcacct":
+			if n, acct, ok := strings.Cut(v, "|"); ok {
+				b.SvcAcct = addUniq(b.SvcAcct, n+" ("+acct+")")
+			}
+		case "wcdep":
+			if h, site, ok := strings.Cut(v, "|"); ok && usefulHost(h) && h != "." && !strings.EqualFold(h, "(local)") {
+				b.addCfg(Dep{Role: "Datenbank", Target: h, Detail: "web.config " + site})
+			}
+		case "taskdep":
+			if usefulHost(v) {
+				b.addCfg(Dep{Role: "SMB", Target: v, Detail: i18n.T("Aufgabenplanung")})
+			}
+		case "bkw":
+			b.addBackup(Backup{Tool: "Windows Server Backup", How: "Windows", Last: findDate(v)})
+		case "pdisk":
+			if n, h, ok := strings.Cut(v, "|"); ok && h != "" {
+				b.Storage = addUniq(b.Storage, n+" "+h)
+				if h != "Healthy" {
+					b.StorageBad = addUniq(b.StorageBad, fmt.Sprintf(i18n.T("Platte %s meldet %s"), n, h))
+				}
+			}
+		default:
+			deep = append(deep, [2]string{k, v})
 		}
+	}
+	imgs := map[string]time.Time{}
+	for _, kv := range deep {
+		b.parseDeep(kv[0], kv[1], imgs)
 	}
 	if len(b.IPs) > 0 {
 		b.IP = b.IPs[0]
@@ -154,6 +219,12 @@ func ParseWindows(out string, now time.Time) *Brief {
 		b.Virt = "microsoft"
 	}
 	b.Running = sortedUniq(b.Running)
+	for _, l := range b.Listen { // Prozesse hinter Ports, damit markRunning sie kennt
+		if f := strings.Fields(l); len(f) >= 3 {
+			b.Procs = addUniq(b.Procs, f[2])
+		}
+	}
+	b.markRunning()
 	b.OSVer = winVersion(b.OS)
 	return b
 }

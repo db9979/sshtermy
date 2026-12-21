@@ -30,6 +30,7 @@ import (
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/sysprof"
 	"github.com/db9979/sshtermy/internal/team"
+	"github.com/db9979/sshtermy/internal/vault"
 )
 
 type cmdsetState struct {
@@ -544,7 +545,7 @@ func writeCmdSet(path string, raw []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(path, raw, 0o600)
+	return vault.WriteDurable(path, raw) // atomar: Absturz lässt keinen halben Satz
 }
 
 func (a *App) selectCmdSet(id string) {

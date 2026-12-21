@@ -67,7 +67,6 @@ if command -v testparm >/dev/null 2>&1; then
 fi
 [ -r /etc/exports ] && grep -vE '^\s*(#|$)' /etc/exports | awk '{print "nfsexp="$1}'
 [ -r /proc/mounts ] && awk '$3 ~ /^(nfs|nfs4|cifs|smb3|smbfs|fuse\.sshfs|glusterfs|ceph)$/ {print "mnt="$3"|"$1"|"$2}' /proc/mounts
-command -v ss >/dev/null 2>&1 && ss -tnH state established 2>/dev/null | head -n 400 | awk '{print "est="$3"|"$4}'
 $P cat /etc/apt/apt.conf /etc/apt/apt.conf.d/* 2>/dev/null | grep -ioE 'Proxy[^"]*"[a-z]+://[^"]+"' | sed -E 's#.*://([^@/"]*@)?([^/"]+).*#aptproxy=\2#' | head -n 1
 command -v postconf >/dev/null 2>&1 && echo "relay=$(postconf -h relayhost 2>/dev/null)"
 command -v pro >/dev/null 2>&1 && $T pro status --format json 2>/dev/null | grep -o '"attached": *[a-z]*' | head -n 1 | sed 's/.*: */pro=/'
@@ -85,6 +84,7 @@ if [ -n "$D" ]; then
     FILES="$FILES $($P find "$d" -maxdepth 2 -type f \( -name '*.ini' -o -name '*.conf' -o -name '.env' -o -name '*.env' -o -name '*.toml' \) -size -64k 2>/dev/null | head -n 6 | tr '\n' ' ')"
   done
 fi
+FILES="$FILES $(for d in /opt /srv; do $P find "$d" -maxdepth 3 -type f \( -name '.env' -o -name 'appsettings*.json' -o -name 'config.php' -o -name 'wp-config.php' -o -name '*.properties' \) -size -64k 2>/dev/null | head -n 6; done | tr '\n' ' ')"
 CR=$(for f in /etc/crontab /etc/cron.d/* /var/spool/cron/crontabs/* /var/spool/cron/*; do [ -f "$f" ] && $P cat "$f" 2>/dev/null | grep -vE '^\s*(#|$|[A-Z_]+=)'; done | grep -oE '/[A-Za-z0-9._/@+-]+' | sort -u | head -n 40)
 for f in $CR; do case "$f" in /dev/*|/proc/*|/bin/*|/sbin/*|/usr/bin/*|/usr/sbin/*|/usr/lib/*|/usr/share/*|/usr/libexec/*|/etc/cron*|/var/log/*|/tmp/*) continue;; esac; $P test -f "$f" && FILES="$FILES $f"; done
 for f in /etc/apt/apt.conf /etc/apt/apt.conf.d/* /etc/environment /root/.netrc $FILES; do
@@ -94,18 +94,17 @@ for f in /etc/apt/apt.conf /etc/apt/apt.conf.d/* /etc/environment /root/.netrc $
 done
 N=0
 for f in $FILES; do
-  N=$((N+1)); [ $N -gt 12 ] && break
+  N=$((N+1)); [ $N -gt 16 ] && break
   echo "file=$f"
   $P head -c 4000 "$f" 2>/dev/null | head -n 60 | sed "s|^|fx=$f\||"
 done
-exit 0
 `
 
 // LinuxScript: Inventar (Pakete, Benutzer, Ports, Dienste, Cron) plus
 // Steckbrief-Teil, in einem Lauf.
 func LinuxScript() string {
 	inv := strings.TrimSuffix(strings.TrimRight(inventory.Script, "\n"), "exit 0")
-	return inv + linuxExtra
+	return inv + linuxExtra + linuxDeep + "exit 0\n"
 }
 
 // ParseLinux liest die Ausgabe von LinuxScript.
@@ -116,6 +115,7 @@ func ParseLinux(out string, now time.Time) *Brief {
 	cts := map[string]*Container{}
 	var ctOrder []string
 	var src string
+	var deep [][2]string
 	ipIf := map[string]string{}
 	for _, ln := range strings.Split(out, "\n") {
 		k, v, ok := strings.Cut(strings.TrimRight(ln, "\r"), "=")
@@ -300,11 +300,24 @@ func ParseLinux(out string, now time.Time) *Brief {
 					b.Excerpts[f] += l + "\n"
 				}
 			}
+		default:
+			deep = append(deep, [2]string{k, v})
 		}
 	}
 	for _, n := range ctOrder {
 		b.Containers = append(b.Containers, *cts[n])
 	}
+	imgs := map[string]time.Time{}
+	for _, kv := range deep {
+		b.parseDeep(kv[0], kv[1], imgs)
+	}
+	for i := range b.Containers {
+		if t, ok := imgs[b.Containers[i].ImageID]; ok {
+			b.Containers[i].ImageAt = t
+		}
+	}
+	b.excerptDeps()
+	b.markRunning()
 	if src != "" {
 		b.IP = src
 	} else if len(b.IPs) > 0 {
@@ -336,10 +349,11 @@ func (b *Brief) addPeer(local, remote string) {
 	lp := portOf(local)
 	rp := portOf(remote)
 	addr := hostOf(remote)
-	if rp <= 0 || rp >= 32768 || addr == "" || strings.HasPrefix(addr, "127.") || addr == "::1" {
+	if lp > 0 && lp < 32768 && b.listens(lp) {
+		b.addInbound(addr, lp, b.At)
 		return
 	}
-	if lp > 0 && lp < 32768 && b.listens(lp) {
+	if rp <= 0 || rp >= 32768 || addr == "" || strings.HasPrefix(addr, "127.") || addr == "::1" {
 		return
 	}
 	for i := range b.Peers {

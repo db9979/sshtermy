@@ -302,8 +302,10 @@ vlan 1
 
 func TestWindowsScriptShortEnough(t *testing.T) {
 	// -EncodedCommand: UTF-16 + Base64, die Kommandozeile hat 8191 Zeichen.
-	if n := len(WindowsScript) * 2 * 4 / 3; n > 7600 {
-		t.Errorf("Windows-Skript zu lang: %d Zeichen kodiert", n)
+	for _, s := range []string{WindowsScript, WindowsDeepScript} {
+		if n := len(s) * 2 * 4 / 3; n > 7600 {
+			t.Errorf("Windows-Skript zu lang: %d Zeichen kodiert", n)
+		}
 	}
 }
 
@@ -312,7 +314,10 @@ func TestParseWindows(t *testing.T) {
 		"mem=8388608 2000000 0 0\r\ndmi_sys_vendor=VMware, Inc.\r\ndmi_product_name=VMware7,1\r\nwdom=firma.local|True\r\nwb_dc=dc01.firma.local\r\n" +
 		"fs=NTFS 104857600 52428800 52428800 /dev/C: C:\r\nip=Ethernet0|10.1.1.5\r\ndns=10.1.1.1\r\nrole=Webserver (IIS)\r\nrun=W3SVC|World Wide Web Publishing\r\n" +
 		"run=Spooler|Druck\r\nrun=MyAppSvc|Meine App\r\nport=tcp 0.0.0.0:443 System\r\nport=tcp 0.0.0.0:1433 sqlservr\r\ntask=\\Firma\\Backup|C:\\backup.cmd|SYSTEM\r\n" +
-		"share=Daten|D:\\Daten\r\nntp=yes\r\nntpsrc=dc01.firma.local\r\nadmin=FIRMA\\Domänen-Admins|Administrators\r\n"
+		"share=Daten|D:\\Daten\r\nntp=yes\r\nntpsrc=dc01.firma.local\r\nadmin=FIRMA\\Domänen-Admins|Administrators\r\n" +
+		"priv=root\r\nsite=Shop|http *:80:shop.firma.local, https *:443:shop.firma.local|ShopPool|FIRMA\\svc-shop\r\nwcdep=sql01.firma.local|Shop\r\n" +
+		"svcacct=MyAppSvc|FIRMA\\svc-app\r\nver=mssql|16.0.4135.4|\r\ndb=mssql|ShopDB|5368709120\r\ntaskdep=fs01\r\nbk=veeam\r\n" +
+		"gpu=NVIDIA RTX A2000\r\ndmi_bios_version=VMW71.00V\r\ndmi_serial=VMware-42 1a\r\nnic=Ethernet0|10000|up\r\npdisk=VMware Virtual disk|Warning\r\n"
 	b := ParseWindows(out, at)
 	b.Alias = "app01"
 	Finish(b, nil, nil, at)
@@ -320,7 +325,10 @@ func TestParseWindows(t *testing.T) {
 		t.Errorf("Windows: %+v", b)
 	}
 	md := b.Document(at, nil).Markdown()
-	for _, want := range []string{"VMware-VM, 4 vCPU, 8,0 GB RAM", "Support bis 01/2029", "Aufgabenplanung: \\Firma\\Backup: C:\\backup.cmd (SYSTEM)", "MyAppSvc", "Datenbank-Port 1433"} {
+	for _, want := range []string{"VMware-VM, 4 vCPU, 8,0 GB RAM", "Support bis 01/2029", "Aufgabenplanung: \\Firma\\Backup: C:\\backup.cmd (SYSTEM)", "MyAppSvc", "Datenbank-Port 1433",
+		"Shop: http *:80:shop.firma.local, https *:443:shop.firma.local (Pool ShopPool, FIRMA\\svc-shop)", "MyAppSvc (FIRMA\\svc-app)",
+		"Datenbank sql01.firma.local (aus web.config Shop)", "SMB fs01", "mssql/ShopDB 5,0 GB", "SQL Server | 16.0.4135.4", "veeam (installiert)",
+		"NVIDIA RTX A2000", "Ethernet0 10000 Mbit/s", "Platte VMware Virtual disk meldet Warning"} {
 		if !strings.Contains(md, want) {
 			t.Errorf("fehlt %q:\n%s", want, md)
 		}

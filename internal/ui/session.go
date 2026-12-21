@@ -355,6 +355,11 @@ func (a *App) connectCmd(s *session) tea.Cmd {
 			c.Close()
 			return connectErrMsg{s.id, err}
 		}
+		if abort.Err() != nil { // während des Shell-Öffnens abgebrochen
+			_ = sh.Close()
+			c.Close()
+			return connectErrMsg{s.id, context.Canceled}
+		}
 		go func() {
 			defer safe.Recover("ui/session.go")
 			err := <-sh.Done

@@ -3,6 +3,7 @@ package ui
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -158,5 +159,25 @@ func TestCmdSetsSync(t *testing.T) {
 	// Angebot für mein-sw verschwindet, wenn es nicht mehr im Sync steht.
 	if _, err := os.Stat(filepath.Join(dir, cmdset.SyncDir, "mein-sw.yaml")); err == nil {
 		t.Fatal("erledigtes Angebot liegt noch da")
+	}
+}
+
+// writeCmdSet ersetzt atomar (neue Datei, Umbenennen), ohne Reste.
+func TestWriteCmdSetAtomic(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "sub", "a.yaml")
+	if err := writeCmdSet(p, []byte("id: a\n")); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := os.Stat(p)
+	if err := writeCmdSet(p, []byte("id: a\nname: A\n")); err != nil {
+		t.Fatal(err)
+	}
+	after, _ := os.Stat(p)
+	if b, _ := os.ReadFile(p); string(b) != "id: a\nname: A\n" || (runtime.GOOS != "windows" && os.SameFile(before, after)) {
+		t.Fatalf("nicht atomar ersetzt: %q", b)
+	}
+	if es, _ := os.ReadDir(filepath.Dir(p)); len(es) != 1 {
+		t.Fatalf("Reste: %v", es)
 	}
 }
