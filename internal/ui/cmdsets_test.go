@@ -3,6 +3,7 @@ package ui
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -173,7 +174,7 @@ func TestWriteCmdSetAtomic(t *testing.T) {
 		t.Fatal(err)
 	}
 	after, _ := os.Stat(p)
-	if b, _ := os.ReadFile(p); string(b) != "id: a\nname: A\n" || os.SameFile(before, after) {
+	if b, _ := os.ReadFile(p); string(b) != "id: a\nname: A\n" || (runtime.GOOS != "windows" && os.SameFile(before, after)) {
 		t.Fatalf("nicht atomar ersetzt: %q", b)
 	}
 	if es, _ := os.ReadDir(filepath.Dir(p)); len(es) != 1 {

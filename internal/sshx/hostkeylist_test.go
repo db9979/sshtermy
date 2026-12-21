@@ -6,6 +6,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"golang.org/x/crypto/ssh"
@@ -64,7 +65,7 @@ func TestHostKeysWriteAtomic(t *testing.T) {
 		before, _ := os.Stat(p)
 		do()
 		after, _ := os.Stat(p)
-		if os.SameFile(before, after) {
+		if runtime.GOOS != "windows" && os.SameFile(before, after) { // Windows: Dateinummer bleibt beim Ersetzen
 			t.Fatal("an Ort und Stelle geschrieben statt ersetzt")
 		}
 		if es, _ := os.ReadDir(dir); len(es) != 1 {
