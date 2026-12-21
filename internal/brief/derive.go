@@ -297,7 +297,7 @@ func (b *Brief) containerServices() {
 		} else {
 			c := p.cts[0]
 			s.Key = "ct:" + c.Name
-			s.Name = i18n.T("Container ") + c.Name
+			s.Name = i18n.T("Container-Dienst ") + c.Name
 			s.Detail = c.Image
 		}
 		if s.Purpose == "" {

@@ -46,7 +46,9 @@ func StartSwitch(addr string) (*Switch, error) {
 	}
 	cfg := &ssh.ServerConfig{
 		PasswordCallback: func(ssh.ConnMetadata, []byte) (*ssh.Permissions, error) { return nil, nil },
-		ServerVersion:    "SSH-2.0-Mocana SSH 6.3",
+		// jeder Schlüssel passt (Vorführungen mit Keyfile, z. B. tools/dev/bilder)
+		PublicKeyCallback: func(ssh.ConnMetadata, ssh.PublicKey) (*ssh.Permissions, error) { return nil, nil },
+		ServerVersion:     "SSH-2.0-Mocana SSH 6.3",
 	}
 	cfg.AddHostKey(signer)
 	ln, err := net.Listen("tcp", addr)

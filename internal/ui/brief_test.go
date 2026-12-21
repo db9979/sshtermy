@@ -121,3 +121,27 @@ func TestBriefManagerEmpty(t *testing.T) {
 		t.Fatalf("Hinweis fehlt:\n%s", det)
 	}
 }
+
+// Schlüssel/Wert-Tabelle: Werte stehen in einer Spalte, nichts läuft über die Breite
+// (Label hat sonst feste Breite 20 und schob jeden Wert unterschiedlich weit).
+func TestBriefTableAligned(t *testing.T) {
+	st := NewStyles(Themes[0])
+	rows := [][]string{nil, {"IP", "10.0.10.25"}, {"Plattform", "Container"}, {"Verwaltung", "SSH root"}}
+	lines := tableLines(st, rows, 80)
+	col := -1
+	for _, l := range lines {
+		p := ansi.Strip(l)
+		if w := ansi.StringWidth(p); w > 80 {
+			t.Fatalf("Zeile %d breit: %q", w, p)
+		}
+		f := strings.Fields(p)
+		i := strings.Index(p, f[len(f)-1])
+		if f[0] == "Verwaltung" {
+			i = strings.Index(p, "SSH")
+		}
+		if col >= 0 && i != col {
+			t.Fatalf("Wert nicht bündig: %q (Spalte %d statt %d)", p, i, col)
+		}
+		col = i
+	}
+}

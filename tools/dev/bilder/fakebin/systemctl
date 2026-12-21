@@ -1,0 +1,15 @@
+#!/bin/sh
+# systemctl-Attrappe: „status nginx“ zeigt einen Fehler (KI fragen), list-units eine kleine Dienstliste.
+case "$*" in
+*list-units*failed*) exit 0 ;;
+*list-units*)
+  printf 'containerd.service loaded active running containerd container runtime\ncron.service loaded active running Regular background program processing daemon\ndocker.service loaded active running Docker Application Container Engine\nssh.service loaded active running OpenBSD Secure Shell server\nsystemd-journald.service loaded active running Journal Service\n'
+  exit 0 ;;
+*status*)
+  h=$(hostname)
+  printf '\033[1;31m×\033[0m nginx.service - A high performance web server and a reverse proxy server\n     Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled)\n     Active: \033[1;31mfailed\033[0m (Result: exit-code) since Mon 2026-12-21 07:12:41 CET; 4s ago\n    Process: 4711 ExecStart=/usr/sbin/nginx (code=exited, status=1/FAILURE)\n\n'
+  printf 'Dec 21 07:12:41 %s nginx[4711]: nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)\n' "$h"
+  printf "Dec 21 07:12:41 %s systemd[1]: nginx.service: Failed with result 'exit-code'.\n" "$h"
+  exit 3 ;;
+esac
+exit 0

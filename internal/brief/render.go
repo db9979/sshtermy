@@ -94,7 +94,7 @@ func (b *Brief) platformName() string {
 	case b.Virt == "wsl":
 		return "WSL"
 	case b.Virt == "docker" || b.Virt == "podman":
-		return i18n.T("Container")
+		return i18n.T("Container (Docker/Podman)")
 	case b.Virt == "oracle":
 		return i18n.T("VirtualBox-VM")
 	case b.Virt == "none" && (b.Vendor != "" || b.Product != ""):
@@ -213,7 +213,7 @@ func (b *Brief) Document(now time.Time, notes []string) Doc {
 		}
 		row(i18n.T("Verwaltung"), strings.Join(b.Manage, ", "))
 		if b.Packages > 0 {
-			row(i18n.T("Pakete"), fmt.Sprint(b.Packages))
+			row(i18n.T("Paketanzahl"), fmt.Sprint(b.Packages))
 		}
 	}
 	d.add(Block{Kind: BHead, Text: i18n.T("Steckbrief")})
