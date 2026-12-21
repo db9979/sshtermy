@@ -148,7 +148,6 @@ func (st sty) keys(base lipgloss.Style, s string) string {
 // listKeyRe: Taste am Anfang eines Abschnitts einer Tastenzeile.
 var listKeyRe = regexp.MustCompile(`^(d d|F10 F10|hjkl yubn|hjkl|Tab|Enter|Esc|Leertaste|Strg\+\S+|Alt\+\S+|F\d{1,2}|↑↓|←→|[A-Za-z.\[\]])( |$)`)
 
-// listKey: Taste und Rest eines Abschnitts („Tab Seite“ → „Tab“, „ Seite“).
 // wrapKeys: Text umbrechen und Tasten als Knöpfe zeigen; gemessen wird
 // mit Knöpfen (die sind breiter als ihr Buchstabe).
 func (st sty) wrapKeys(base lipgloss.Style, s string, w int) []string {
@@ -193,6 +192,7 @@ func (st sty) keyRows(base lipgloss.Style, s string, w int) []string {
 	return rows
 }
 
+// listKey: Taste und Rest eines Abschnitts („Tab Seite“ → „Tab“, „ Seite“).
 func listKey(s string) (string, string) {
 	m := listKeyRe.FindStringSubmatch(s)
 	if m == nil {

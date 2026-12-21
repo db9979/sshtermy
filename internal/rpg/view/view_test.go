@@ -231,7 +231,11 @@ func TestKeysAsButtons(t *testing.T) {
 		for n, l := range strings.Split(sb.String(), "\n") {
 			var bad []string
 			for _, sp := range keytext.Find(l) {
-				bad = append(bad, l[sp.From:sp.To])
+				k := l[sp.From:sp.To]
+				if rest := l[sp.To:]; len(k) == 1 && k[0] >= 'A' && k[0] <= 'Z' && len(rest) > 1 && rest[1] >= 'A' && rest[1] <= 'Z' {
+					continue // Zeichen vor einem Namen (Leute im Ortsplan), keine Taste
+				}
+				bad = append(bad, k)
 			}
 			if m := list.FindStringSubmatch(l); m != nil {
 				bad = append(bad, m[2])

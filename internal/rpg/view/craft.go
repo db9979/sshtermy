@@ -203,7 +203,7 @@ func craftScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			note = st.ok.Render(ansi.Truncate(s, iw, "…"))
 		}
 	}
-	foot := []string{"", note, st.keys(st.muted, ansi.Truncate(keys, iw, "…"))}
+	foot := append([]string{"", note}, st.keyRows(st.muted, keys, iw)...)
 	return frame(steady(lines, foot, h-2), iw, fmt.Sprintf(i18n.T("Werkbank · w · %d von %d Rezepten"), len(g.KnownRecipes()), game.RecipeTotal()), st, o)
 }
 

@@ -146,7 +146,7 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 		lines = append(lines, "", st.accent.Render(i18n.T("Talente"))+" "+st.text.Render(t(strings.Join(names, ", "))))
 	}
-	foot := []string{"", st.keys(st.muted, t(i18n.T("↑↓ wählen · Enter Punkt ausgeben · t Talente · Esc zurück")))}
+	foot := append([]string{""}, st.keyRows(st.muted, i18n.T("↑↓ wählen · Enter Punkt ausgeben · t Talente · Esc zurück"), iw)...)
 	// Länge hängt nicht von der Auswahl ab: so hoch wie nötig
 	return frame(steady(lines, foot, min(h-2, len(lines)+len(foot))), iw, i18n.T("Held · c"), st, o)
 }

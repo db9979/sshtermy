@@ -168,6 +168,13 @@ func ktMatchKey(s string, i int) int {
 			return i // „Host(s)“, „HTTP(S)“
 		}
 	}
+	if i >= 2 && s[i-1] == '/' && strings.HasPrefix(s[i+n:], "/") {
+		if p, _ := utf8.DecodeLastRuneInString(s[:i-1]); ktWordRune(p) && i >= 3 {
+			if q, _ := utf8.DecodeLastRuneInString(s[:i-1-utf8.RuneLen(p)]); ktWordRune(q) {
+				return i // Pfad „…/gn/T/…“, aber „Strg+G/F/T“ bleibt
+			}
+		}
+	}
 	if r >= 'A' && r <= 'Z' && r != 'I' && !strings.HasSuffix(s[:i], "I/") && ktBoundaryAfter(s, i+n) && ktListContext(s, i, i+n, r != 'A') {
 		return i + n
 	}
@@ -225,6 +232,9 @@ func ktListContext(s string, i, j int, start bool) bool {
 	}
 	w := strings.TrimLeft(after, " ")
 	r, _ := utf8.DecodeRuneInString(w)
+	if strings.HasSuffix(t, "·") && unicode.IsLetter(r) {
+		return true // „· Tab Filter“: Tastenliste, Nomen dahinter
+	}
 	if !unicode.IsLower(r) {
 		return false
 	}

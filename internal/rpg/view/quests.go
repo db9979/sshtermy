@@ -271,7 +271,7 @@ func quests(g *game.Game, w, h int, st sty, o Options) []string {
 	case b != nil:
 		keys = i18n.T("↑↓ wählen · Tab Anschlag · d d aufgeben · Esc zurück")
 	}
-	foot := []string{"", st.keys(st.muted, ansi.Truncate(keys, iw, "…"))}
+	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
 	return frame(steady(lines, foot, h-2), iw, i18n.T("Aufträge · q"), st, o)
 }
 
@@ -357,7 +357,7 @@ func repScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	for _, l := range wrap(i18n.T("Ruf bringt bessere Preise. Ab feindselig gibt es keinen Handel und keine Herberge. Salz teilen (s) in einer Siedlung hilft."), iw) {
 		foot = append(foot, st.muted.Render(l))
 	}
-	foot = append(foot, st.keys(st.muted, t(i18n.T("↑↓ wählen · Esc zurück"))))
+	foot = append(foot, st.keyRows(st.muted, i18n.T("↑↓ wählen · Esc zurück"), iw)...)
 	return frame(steady(lines, foot, h-2), iw, i18n.T("Ruf · r"), st, o)
 }
 

@@ -372,8 +372,8 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 		keys = i18n.T("f Fernangriff · z Kniffe · Tab Ziel · . warten")
 	}
 	return out, []string{"",
-		st.keys(st.muted, t(i18n.T("hjkl gehen · auf Gegner: angreifen"))),
-		st.keys(st.muted, t(keys)),
+		st.keyRows(st.muted, i18n.T("hjkl gehen · auf Gegner: angreifen"), w)[0],
+		t(st.keys(st.muted, keys)),
 		st.muted.Render(t(i18n.T("über den Rand: fliehen")))}
 }
 

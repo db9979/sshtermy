@@ -166,7 +166,7 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	case act == "wahl":
 		keys = i18n.T("↑↓ wählen · Enter entscheiden (für immer) · Esc später")
 	}
-	foot := []string{"", st.keys(st.muted, ansi.Truncate(keys, iw, "…"))}
+	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
 	return frame(steady(lines, foot, h-2), iw, i18n.T("Das verlorene Salz · g"), st, o)
 }
 
