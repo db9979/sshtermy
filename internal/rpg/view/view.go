@@ -39,6 +39,8 @@ type Options struct {
 	Press func(s, key string) string
 	// Pulse: zweite Phase des Pulsierens (freie Punkte), wechselt im Takt
 	Pulse bool
+	// Flash: Getroffene blitzen auf (kurz nach einem Zug)
+	Flash bool
 }
 
 func toRGB(c color.Color) rgb {

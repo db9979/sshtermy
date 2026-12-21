@@ -86,6 +86,30 @@ type Battle struct {
 	ShieldT int            `json:"shield_t,omitempty"` // Restrunden des Schilds
 	Cool    map[string]int `json:"cool,omitempty"`     // Abklingzeit je Zauber in Runden
 	Ambush  bool           `json:"ambush,omitempty"`   // Hinterhalt: Gegner stehen schon nah
+	// Fx: Treffer und Fehlschläge seit der letzten Eingabe (Schadenszahlen,
+	// Aufblitzen); wird nicht gespeichert
+	Fx []Fx `json:"-"`
+}
+
+// Fx: ein sichtbarer Treffer im Kampf.
+type Fx struct {
+	Unit int    // Index in Units
+	Dmg  int    // Schaden (0 bei Fehlschlag)
+	Kind string // FxHit (Gegner getroffen), FxHurt (Held getroffen), FxMiss
+}
+
+// Arten der Kampfeffekte.
+const (
+	FxHit  = "hit"
+	FxHurt = "hurt"
+	FxMiss = "miss"
+)
+
+// fx: Effekt für die Anzeige merken.
+func (g *Game) fx(unit, dmg int, kind string) {
+	if b := g.S.Battle; b != nil && len(b.Fx) < 32 {
+		b.Fx = append(b.Fx, Fx{Unit: unit, Dmg: dmg, Kind: kind})
+	}
 }
 
 // At: Gelände eines Feldes (außerhalb: Fels).
@@ -590,6 +614,7 @@ func (g *Game) Chance(i int) (pct int, ranged bool) {
 // battleKey: Taste im Kampf.
 func (g *Game) battleKey(k string) bool {
 	b := g.S.Battle
+	b.Fx = b.Fx[:0] // Effekte gelten bis zur nächsten Eingabe
 	if d, ok := dirs[k]; ok {
 		return g.heroMove(d)
 	}
@@ -679,6 +704,7 @@ func (g *Game) heroMelee(i int) {
 	ac := b.UnitAC(i, false)
 	r := dice.Check(g.rng, g.MeleeBonus(), ac, dice.Plain)
 	if !r.OK {
+		g.fx(i, 0, FxMiss)
 		g.log(EvMiss, b.Units[i].Enemy, strconv.Itoa(r.Total())+"/"+strconv.Itoa(ac))
 		return
 	}
@@ -738,6 +764,7 @@ func (g *Game) heroRanged() bool {
 		}
 		g.damageUnit(i, max(1, dmg), el, r, ac)
 	} else {
+		g.fx(i, 0, FxMiss)
 		g.log(EvMiss, b.Units[i].Enemy, strconv.Itoa(r.Total())+"/"+strconv.Itoa(ac))
 	}
 	if g.S.Battle != nil {
@@ -754,6 +781,7 @@ func (g *Game) damageUnit(i, dmg int, el string, r dice.Result, ac int) {
 	e := enemyOf(*u)
 	dmg = scaled(dmg, el, e)
 	u.HP -= dmg
+	g.fx(i, dmg, FxHit)
 	g.log(EvHit, u.Enemy, strconv.Itoa(dmg)+"|"+strconv.Itoa(r.Total())+"/"+strconv.Itoa(ac))
 	if l := g.S.Hero.Effect("leech"); l > 0 {
 		g.S.Hero.HP = min(g.S.Hero.MaxHP(), g.S.Hero.HP+max(1, dmg*l/100))
@@ -929,6 +957,7 @@ func (g *Game) hurtHero(dmg int, by, el string) {
 	}
 	healthy := h.HP*2 > h.MaxHP()
 	h.HP -= dmg
+	g.fx(0, dmg, FxHurt)
 	if by != "" {
 		g.log(EvHurt, by, strconv.Itoa(dmg))
 	} else {
@@ -1143,10 +1172,12 @@ func (g *Game) enemyAttack(i int) {
 	}
 	r := dice.Check(g.rng, hit, ac, dice.Plain)
 	if !r.OK {
+		g.fx(0, 0, FxMiss)
 		g.log(EvMiss, "", u.Enemy+"|"+strconv.Itoa(r.Total())+"/"+strconv.Itoa(ac))
 		return
 	}
 	if dg := g.S.Hero.Effect("dodge"); dg > 0 && int(g.rng.Uint64()%100) < min(dg, 40) {
+		g.fx(0, 0, FxMiss)
 		g.log(EvDodge, u.Enemy, "")
 		return
 	}

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/db9979/sshtermy/internal/rpg/dice"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
 
@@ -273,6 +274,25 @@ func TestWaterOnlyForSwimmers(t *testing.T) {
 			}
 			g.S.Battle = nil
 			g.S.Hero.Restore()
+		}
+	}
+}
+
+// TestFx: Treffer und Fehlschläge stehen für die Anzeige bereit und gelten
+// bis zur nächsten Eingabe.
+func TestFx(t *testing.T) {
+	g := newGame(t, s1, world.Small)
+	b := fight(t, g)
+	b.Fx = nil
+	g.damageUnit(1, 3, "", dice.Result{}, 10)
+	g.hurtHero(2, b.Units[1].Enemy, "")
+	if len(b.Fx) != 2 || b.Fx[0] != (Fx{Unit: 1, Dmg: 3, Kind: FxHit}) || b.Fx[1].Kind != FxHurt || b.Fx[1].Unit != 0 {
+		t.Fatalf("Effekte: %+v", b.Fx)
+	}
+	g.Key(".")
+	for _, f := range b.Fx {
+		if f.Dmg == 3 && f.Kind == FxHit {
+			t.Fatal("alte Effekte nach der Eingabe")
 		}
 	}
 }

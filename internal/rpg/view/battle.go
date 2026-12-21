@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/i18n"
@@ -132,9 +133,15 @@ func arenaRows(g *game.Game, o Options) []string {
 			danger = append(danger, u.Area...)
 		}
 	}
-	rows := make([]string, game.ArenaH)
+	grid := make([][]mcell, game.ArenaH)
+	flash := map[int]string{} // Figur → Art des Treffers (Aufblitzen)
+	if o.Flash {
+		for _, f := range b.Fx {
+			flash[f.Unit] = f.Kind
+		}
+	}
 	for y := range game.ArenaH {
-		var cw cellWriter
+		grid[y] = make([]mcell, 0, game.ArenaW*2)
 		for x := range game.ArenaW {
 			p := game.Point{X: x, Y: y}
 			t := b.At(x, y)
@@ -172,12 +179,71 @@ func arenaRows(g *game.Game, o Options) []string {
 					}
 				}
 			}
-			cw.put(a, fg, bg, bold)
-			cw.put(c, fg, bg, bold)
+			if i := b.UnitAt(x, y); i >= 0 {
+				switch flash[i] {
+				case game.FxHit, game.FxHurt:
+					bg, fg = flashBg, heroFg
+				case game.FxMiss:
+					bg = bg.mix(rgb{255, 255, 255}, 0.25)
+				}
+			}
+			grid[y] = append(grid[y], mcell{a, fg, bg, bold}, mcell{c, fg, bg, bold})
+		}
+	}
+	fxNumbers(grid, b)
+	rows := make([]string, game.ArenaH)
+	for y, row := range grid {
+		var cw cellWriter
+		for _, m := range row {
+			cw.put(m.ch, m.fg, m.bg, m.bold)
 		}
 		rows[y] = cw.String()
 	}
 	return o.cells(rows, Grid{Plane: "kampf", CW: 2, CH: 1})
+}
+
+// fxNumbers: Schadenszahlen über den Getroffenen schweben lassen (eine
+// Zeile darüber, ganz oben darunter); Fehlschläge als „·“.
+func fxNumbers(grid [][]mcell, b *game.Battle) {
+	sum := map[int]int{}
+	kind := map[int]string{}
+	var order []int
+	for _, f := range b.Fx {
+		if _, ok := kind[f.Unit]; !ok {
+			order = append(order, f.Unit)
+		}
+		sum[f.Unit] += f.Dmg
+		if f.Kind != game.FxMiss || kind[f.Unit] == "" {
+			kind[f.Unit] = f.Kind
+		}
+	}
+	for _, i := range order {
+		if i < 0 || i >= len(b.Units) {
+			continue
+		}
+		u := b.Units[i]
+		text, fg := "−"+strconv.Itoa(sum[i]), dmgFg
+		switch {
+		case kind[i] == game.FxMiss:
+			text, fg = i18n.T("daneben"), missFg
+		case i == 0:
+			fg = hurtFg
+		}
+		y := u.Y - 1
+		if y < 0 {
+			y = u.Y + 1
+		}
+		if y >= len(grid) {
+			continue
+		}
+		rs := []rune(text)
+		x := min(max(0, u.X*2+1-len(rs)/2), len(grid[y])-len(rs))
+		for k, r := range rs {
+			if x+k >= 0 && x+k < len(grid[y]) {
+				grid[y][x+k] = mcell{r, fg, grid[y][x+k].bg.scale(0.55), true}
+			}
+		}
+	}
 }
 
 // battleSide: Held, Ziel mit Chance, Ansagen, Gelände, Tasten.
@@ -186,6 +252,11 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 	h := &g.S.Hero
 	t := func(s string) string { return ansi.Truncate(s, w, "…") }
 	out := []string{st.gold.Render(t(h.Name))}
+	if b.Ambush && b.Round <= 2 {
+		// Hinterhalt: nicht zu übersehen, solange es zählt
+		banner := lipgloss.NewStyle().Background(lipgloss.Color(flashBg.hex())).Foreground(lipgloss.Color("#ffffff")).Bold(true)
+		out = append([]string{banner.Render(t(" " + i18n.T("! Hinterhalt: sie stehen schon nah") + " "))}, out...)
+	}
 	out = append(out, bar(i18n.T("LP "), h.HP, h.MaxHP(), w, st.ok, st))
 	if h.MaxMP() > 0 {
 		out = append(out, bar(i18n.T("MA "), h.MP, h.MaxMP(), w, st.accent, st))

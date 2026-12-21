@@ -79,6 +79,8 @@ type rpgState struct {
 	walkSeq  int
 	pulse    bool // Phase des Pulsierens (freie Punkte)
 	pulsing  bool // Takt läuft
+	flash    bool // Getroffene blitzen gerade auf
+	flashing bool // Takt zum Ausblenden läuft
 }
 
 // StartRPG: nach dem Entsperren gleich Deimelis öffnen (`sshtermy -rpg`).
@@ -400,6 +402,9 @@ func (a *App) rpgGameKey(key string) bool {
 	a.rpgPlay(time.Now())
 	a.rpgAfterTurn()
 	a.rpgSubmit() // Journal nach jedem Zug, in jedem Modus
+	if b := r.g.S.Battle; b != nil && len(b.Fx) > 0 && motionLevel() > 0 {
+		r.flash = true // Treffer blitzen kurz auf (rpgmouse.go)
+	}
 	if r.g.NeedsHero() && r.g.S.Death == nil {
 		// Lauf zu Ende und Bericht gelesen: neuer Held in derselben Welt
 		r.pending, r.g, r.create = r.g, nil, newCreate(r.st)
@@ -505,7 +510,7 @@ func (a *App) viewRPG() string {
 	p := view.Palette{Bg: t.Bg, Surface: t.Surface, Text: t.Text, Muted: t.Muted, Accent: t.Accent,
 		Gold: t.Warn, Danger: t.Danger, OK: t.OK, Border: t.Border}
 	o := view.Options{Square: framesSetting != framesRund, English: i18n.English(), Cell: a.rpgCellZone,
-		Press: func(s, key string) string { return a.keyZone(key, s) }, Pulse: a.rpg.pulse}
+		Press: func(s, key string) string { return a.keyZone(key, s) }, Pulse: a.rpg.pulse, Flash: a.rpg.flash}
 	return view.MarkChips(a.viewRPG0(p, o), p, func(s, label string) string { return a.keyZone(label, s) })
 }
 

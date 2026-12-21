@@ -71,6 +71,13 @@ func shots(t *testing.T) []shot {
 		g.Key("l")
 		put("kampf", Render(g, 132, 40, pal, Options{}))
 		put("kampf80", Render(g, 80, 24, pal, Options{}))
+		b := g.S.Battle
+		if b != nil {
+			b.Fx = []game.Fx{{Unit: 0, Dmg: 3, Kind: game.FxHurt}, {Unit: 1, Dmg: 7, Kind: game.FxHit}}
+			b.Ambush, b.Round = true, 1
+			put("kampf-treffer", Render(g, 132, 40, pal, Options{Flash: true}))
+			b.Fx, b.Ambush = nil, false
+		}
 	}
 	lg := lootGame()
 	lg.S.UI.Screen, lg.S.UI.Sel = game.ScrInv, game.NumEquip+1

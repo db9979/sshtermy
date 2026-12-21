@@ -159,3 +159,28 @@ func (a *App) rpgPulseMsg(msg tea.Msg) bool {
 	}
 	return true
 }
+
+// rpgFlashStep: so lange blitzen Getroffene auf.
+const rpgFlashStep = 260 * time.Millisecond
+
+type rpgFlashMsg struct{}
+
+// rpgFlashTick: Aufblitzen nach kurzer Zeit wieder ausblenden.
+func (a *App) rpgFlashTick() tea.Cmd {
+	r := a.rpg
+	if r == nil || !r.flash || r.flashing {
+		return nil
+	}
+	r.flashing = true
+	return tea.Tick(rpgFlashStep, func(time.Time) tea.Msg { return rpgFlashMsg{} })
+}
+
+func (a *App) rpgFlashMsg(msg tea.Msg) bool {
+	if _, ok := msg.(rpgFlashMsg); !ok {
+		return false
+	}
+	if r := a.rpg; r != nil {
+		r.flash, r.flashing = false, false
+	}
+	return true
+}

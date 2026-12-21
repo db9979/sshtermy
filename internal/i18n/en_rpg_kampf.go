@@ -58,6 +58,8 @@ func init() {
 		"Zauber":                              "spell",
 		"Ziel %s · %s · Stufe %d":             "Target %s · %s · level %d",
 		"Ziel und Lage":                       "Target and situation",
+		"daneben":                             "miss",
+		"! Hinterhalt: sie stehen schon nah":  "! Ambush: they are already close",
 		"Zu weit: Reichweite %s.":             "Too far: range %s.",
 		"Zu wenig Mana (braucht %s).":         "Not enough mana (needs %s).",
 		"anfällig für ":                       "vulnerable to ",

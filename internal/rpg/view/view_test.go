@@ -272,3 +272,22 @@ func TestZoomGrid(t *testing.T) {
 		t.Fatal("Gewölbe im kleinen Fenster vergrößert")
 	}
 }
+
+// TestFxShown: Schadenszahlen schweben über den Getroffenen, ein
+// Hinterhalt steht oben im Kampfkasten.
+func TestFxShown(t *testing.T) {
+	g := testGame()
+	g.S.Calm = 0
+	if !g.Fight() {
+		t.Skip("kein Kampf")
+	}
+	b := g.S.Battle
+	b.Fx = []game.Fx{{Unit: 1, Dmg: 7, Kind: game.FxHit}, {Unit: 0, Kind: game.FxMiss}}
+	b.Ambush, b.Round = true, 1
+	out := ansi.Strip(Render(g, 132, 40, Palette{}, Options{Flash: true}))
+	for _, want := range []string{"−7", "daneben", "Hinterhalt"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("%q fehlt im Kampfbild", want)
+		}
+	}
+}
