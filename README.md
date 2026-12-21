@@ -931,6 +931,12 @@ sudo systemctl enable --now sshtermy-anker
 3. In sshTermy: Ctrl+Space → “Pair / manage relays”, paste the line. “Systems via relay” lists all servers with an
    online dot, ⏎ creates the connection or connects.
 
+With the sync, your other computers know the relay (address, name, certificate) but not its device key: each computer
+pairs itself and stays individually revocable on the relay. Under “Pair / manage relays” it shows up there as
+“Pair (another computer fetches the code)”: a computer with admin rights fetches a pairing line at the next sync and
+puts it encrypted into the sync, then the requesting computer pairs itself (both need to be running). Synced
+connections via the relay then work right away, since the relay has the same ID everywhere.
+
 The relay only passes encrypted bytes. The anchor reports the host key; if it does not match, sshTermy aborts.
 Without a relay nothing changes.
 
@@ -1028,7 +1034,11 @@ passwords, keys and user names stay. A package never removes protection: a “pr
 “network device” stays even if the sender removed it. Changed quick commands show the command on the first key
 press and only run on the second; new or changed runbooks wait before any schedule runs them; tunnels from the
 team never start by themselves. Ctrl+Space → “Team folders” shows the status, checks right away or ends a
-subscription (the connections stay). Team folders are local only and not part of the sync.
+subscription (the connections stay). Team folders sync too (including the team
+password, encrypted): subscriptions then run on all your computers, and only the computer where you set up publishing
+publishes (“Publish from here from now on” takes it over). If the shared folder lives elsewhere on another operating
+system (OneDrive on Windows and macOS), “Location on this operating system …” sets the path for all computers with
+that system; paths under the home folder work everywhere as `~/…` anyway.
 
 ## License
 

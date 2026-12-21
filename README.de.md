@@ -947,6 +947,13 @@ sudo systemctl enable --now sshtermy-anker
 3. In sshTermy: Strg+Leertaste → „Vermittler koppeln / verwalten“, Zeile einfügen. „Systeme über Vermittler“ zeigt
    alle Server mit Online-Punkt, ⏎ legt die Verbindung an oder verbindet.
 
+Mit dem Sync kennen deine anderen Rechner den Vermittler (Adresse, Name, Zertifikat), aber nicht seinen
+Geräteschlüssel: Jeder Rechner koppelt sich selbst und bleibt beim Vermittler einzeln sperrbar. Unter „Vermittler
+koppeln / verwalten“ steht er dort als „Koppeln (anderer Rechner holt den Code)“: Ein Rechner mit Verwaltungsrecht holt
+beim nächsten Abgleich eine Kopplungszeile und legt sie verschlüsselt in den Sync, danach koppelt sich der anfragende
+Rechner von selbst (beide müssen dafür laufen). Gesyncte Verbindungen über den Vermittler funktionieren danach ohne
+Nacharbeit, weil der Vermittler überall dieselbe Kennung hat.
+
 Der Vermittler reicht nur verschlüsselte Bytes durch. Den Host-Key meldet der Anker; passt er nicht, bricht sshTermy
 ab. Ohne Vermittler ändert sich nichts.
 
@@ -1046,7 +1053,11 @@ hier. Eigene Passwörter, Keys und Benutzernamen bleiben. Ein Paket nimmt nie Sc
 Gerätetyp „Netzwerkgerät“ bleibt, auch wenn der Absender ihn entfernt hat. Geänderte Schnellbefehle zeigen beim ersten
 Druck nur den Befehl und laufen erst beim zweiten; neue oder geänderte Runbooks warten, bevor ein Zeitplan sie
 ausführt; Tunnel aus dem Team starten nie von selbst. Strg+Leertaste → „Team-Ordner“ zeigt den Stand, gleicht
-sofort ab oder beendet ein Abo (die Verbindungen bleiben dann). Team-Ordner sind rein lokal und gehen nicht in den Sync.
+sofort ab oder beendet ein Abo (die Verbindungen bleiben dann). Team-Ordner gehen mit dem Sync (samt Team-Passwort,
+verschlüsselt): Abos laufen dann auf allen deinen Rechnern, veröffentlichen tut nur der Rechner, auf dem du es
+eingerichtet hast („Ab jetzt hier veröffentlichen“ übernimmt es). Liegt der gemeinsame Ordner auf einem anderen
+Betriebssystem woanders (OneDrive unter Windows und macOS), setzt „Ort auf diesem Betriebssystem …“ den Pfad für alle
+Rechner mit diesem System; Pfade unter dem Benutzerordner gelten als `~/…` ohnehin überall.
 
 ## Lizenz
 
