@@ -27,4 +27,4 @@
                                                   │
                                                   │
                                                   │
- ↑↓ select  ⏎ expand  Tab by host  f Filter  / search  z AI summary  Esc back
+ ⏎ expand  Tab by host  f Filter  / search  z AI summary  Z summarize  b Change  x export  Esc back

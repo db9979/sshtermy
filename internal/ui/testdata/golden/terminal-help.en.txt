@@ -1,4 +1,5 @@
  >_ sshTermy  ▶ ● 1 web-01 ×   +                       ▲ PRODUCTION  deploy@10.0.0.11:22  ↔ 0 tunnels   ● ◆ qwen3-coder
+┃Linux web-01 6.8.0-45-generic #45-Ubuntu SMP x86_64                                                                   ┃
 ┃┌─ ? Keyboard shortcuts  sshTermy vdev ────────────────────────────────────────────────────────────────────────── × ─┐┃
 ┃│                                                                                                                    │┃
 ┃│   Terminal   AI   Manager   Logs   Everywhere    type to filter                                                    │┃
@@ -23,14 +24,13 @@
 ┃│   Alt+V       Task across several windows (AI sees all)    x           cancel query                                │┃
 ┃│   Ctrl+T      choose layout (1…7)                                                                                  │┃
 ┃│   Ctrl+arrow  switch pane (split)                         ▣ Containers F6 c                                        │┃
-┃│   Alt+⇧arrow  move divider (mouse: drag)                   ⏎           shell · on a project: logs                  │┃
-┃│   Alt+Z       Zoom pane / back                             l / L       logs here (all marked) / in the terminal    │┃
-┃│   Drag title  swap panes                                   ␣           mark                                        │┃
 ┃│                                                                                                                    │┃
 ┃│   RED  Dangerous commands need ⏎ twice or Alt+N. AI suggestions are only inserted, never run.                      │┃
 ┃│  Esc leads back to the terminal from every panel.                                                                  │┃
 ┃│                                                                                                                    │┃
 ┃│  ▾ more   ↑↓ select    ←/→ tab    ⏎ run    Esc close                                                               │┃
-┗│                                                                                                                    │┛
- └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┃│                                                                                                                    │┃
+┃└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
  Ctrl+Space Commands 1Help 2Goal 3AI 4Tunnel 5Files 6Host 9Quick 10Manager  ⇧F9 explain  Ctrl+F Search  Ctrl+T Split

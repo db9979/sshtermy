@@ -1,4 +1,5 @@
  >_ sshTermy  ▶ ● 1 web-01 ×   +                         ▲ PRODUKTIV  deploy@10.0.0.11:22  ↔ 0 Tunnel   ● ◆ qwen3-coder
+┃Linux web-01 6.8.0-45-generic #45-Ubuntu SMP x86_64                                                                   ┃
 ┃┌─ ? Tastenkürzel  sshTermy vdev ──────────────────────────────────────────────────────────────────────────────── × ─┐┃
 ┃│                                                                                                                    │┃
 ┃│   Terminal   KI   Manager   Logs   Überall    tippen filtert                                                       │┃
@@ -23,14 +24,13 @@
 ┃│   Alt+K       KI-Begleiter: Aus/Leise/Gesprächig/Coach     x           Abfrage abbrechen                           │┃
 ┃│   Alt+J       Begleiter-Leiste                                                                                     │┃
 ┃│   Alt+V       Vorgang über mehrere Fenster (KI sieht      ▣ Container F6 c                                         │┃
-┃│               alle)                                        ⏎           Shell · auf Projekt: Logs                   │┃
-┃│   Strg+T      Aufteilung wählen (1…7)                      l / L       Logs hier (alle markierten) / im Terminal   │┃
-┃│   Strg+Pfeil  Bereich wechseln (geteilt)                   ␣           markieren                                   │┃
 ┃│                                                                                                                    │┃
 ┃│   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. Alt+N. KI-Vorschläge werden nur eingefügt, nie ausgeführt.      │┃
 ┃│  Esc führt aus jedem Panel zurück ins Terminal.                                                                    │┃
 ┃│                                                                                                                    │┃
 ┃│  ▾ mehr   ↑↓ wählen    ←/→ Reiter    ⏎ ausführen    Esc schließen                                                  │┃
-┗│                                                                                                                    │┛
- └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┃│                                                                                                                    │┃
+┃└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
  Strg+Space Befehle 1Hilfe 2Ziel 3KI 4Tunnel 5Dateien 6Host 9Schnell 10Manager  ⇧F9 erklären  Strg+F Suche

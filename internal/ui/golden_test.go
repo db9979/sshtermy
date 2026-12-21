@@ -373,6 +373,7 @@ var goldenCases = []goldenCase{
 	{name: "terminal-narrow", w: 80, h: 24, setup: func(g *gold) { g.session("web-01", termOut) }},
 	{name: "terminal-network", w: 100, h: 30, setup: func(g *gold) { g.session("switch-core", "switch-core# ") }},
 	{name: "terminal-help", w: 120, h: 36, setup: func(g *gold) { g.session("web-01", termOut); g.keys("f1") }},
+	{name: "terminal-help-small", w: 100, h: 30, setup: func(g *gold) { g.session("web-01", termOut); g.keys("f1") }},
 	{name: "terminal-goal", w: 120, h: 32, setup: func(g *gold) { g.session("web-01", termOut); g.keys("f2") }},
 	{name: "terminal-ask", w: 120, h: 32, setup: func(g *gold) { g.session("web-01", termOut); g.keys("f3") }},
 	{name: "terminal-tunnels", w: 120, h: 32, setup: func(g *gold) { g.session("web-01", termOut); g.keys("f4") }},

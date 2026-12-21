@@ -21,4 +21,4 @@
 ┃                                                                              ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
- Ctrl+Space Commands 1Help 2Goal 3AI 4Tunnel 5Files 6Host 9Quick  ⇧F9 explain
+ Ctrl+Space Commands 1Help 2Goal 3AI 4Tunnel 5Files 6Host 9Quick 10Manager

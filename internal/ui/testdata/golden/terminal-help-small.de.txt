@@ -1,0 +1,30 @@
+ >_ sshTermy  ▶ ● 1 web-01 ×   +     ▲ PRODUKTIV  deploy@10.0.0.11:22  ↔ 0 Tunnel   ● ◆ qwen3-coder
+┃Linux web-01 6.8.0-45-generic #45-Ubuntu SMP x86_64                                               ┃
+┃┌─ ? Tastenkürzel  sshTermy vdev ──────────────────────────────────────────────────────────── × ─┐┃
+┃│                                                                                                │┃
+┃│   Terminal   KI   Manager   Logs   Überall    tippen filtert                                   │┃
+┃│                                                                                                │┃
+┃│  ▸ Terminal  hier                               ▣ Host-Übersicht F6                            │┃
+┃│   F2          Ziel-Modus (Agent)                 r / ⏎       abfragen                          │┃
+┃│   F3          KI fragen                          b           Switch-Config sichern             │┃
+┃│   F4          Tunnel                             c           Container (Docker, Podman, k8s)   │┃
+┃│   F5          Dateien (SFTP)                     l           Log-Blick                         │┃
+┃│   F6          Host-Übersicht                     s           Sicherheitscheck · Switch:        │┃
+┃│   F7 / F8     Tab wechseln                                   Firmware                          │┃
+┃│   F9          Schnellbefehle (Liste)             h / a       Härtungs-Check / Schlüssel-       │┃
+┃│   F9 → a      häufigen Befehl übernehmen                     Inventar                          │┃
+┃│   F10         zum Manager                        i           Inventar & Änderungen (e = CSV)   │┃
+┃│   ⇧F1…F8      Schnellbefehl ausführen            p           Steckbrief: was macht die         │┃
+┃│   ⇧F10        Tab in eigenes Fenster (Sitzung                Maschine?                         │┃
+┃│               bleibt offen)                      w           Verlauf 24 h / 7 Tage             │┃
+┃│                                                                                                │┃
+┃│   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. Alt+N. KI-Vorschläge werden nur eingefügt,  │┃
+┃│  nie ausgeführt.                                                                               │┃
+┃│  Esc führt aus jedem Panel zurück ins Terminal.                                                │┃
+┃│                                                                                                │┃
+┃│  ▾ mehr   ↑↓ wählen    ←/→ Reiter    ⏎ ausführen    Esc schließen                              │┃
+┃│                                                                                                │┃
+┃└────────────────────────────────────────────────────────────────────────────────────────────────┘┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+ Strg+Space Befehle 1Hilfe 2Ziel 3KI 4Tunnel 5Dateien 6Host 9Schnell 10Manager  ⇧F9 erklären
