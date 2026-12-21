@@ -7,7 +7,7 @@ charm.land/bubbles/v2/key
 charm.land/bubbles/v2/textarea
 charm.land/bubbles/v2/textinput
 charm.land/bubbles/v2/viewport
-# charm.land/bubbletea/v2 v2.3.0
+# charm.land/bubbletea/v2 v2.4.1
 ## explicit; go 1.26.0
 charm.land/bubbletea/v2
 # charm.land/lipgloss/v2 v2.1.1
@@ -99,7 +99,7 @@ github.com/clipperhouse/displaywidth
 # github.com/clipperhouse/uax29/v2 v2.7.0
 ## explicit; go 1.18
 github.com/clipperhouse/uax29/v2/graphemes
-# github.com/coder/websocket v1.8.16
+# github.com/coder/websocket v1.8.17
 ## explicit; go 1.26
 github.com/coder/websocket
 github.com/coder/websocket/internal/bpool
@@ -301,7 +301,7 @@ github.com/xo/terminfo
 go.bug.st/serial
 go.bug.st/serial/enumerator
 go.bug.st/serial/unixutils
-# golang.org/x/crypto v0.61.0
+# golang.org/x/crypto v0.62.0
 ## explicit; go 1.26.0
 golang.org/x/crypto/argon2
 golang.org/x/crypto/blake2b
@@ -332,7 +332,7 @@ golang.org/x/image/math/fixed
 golang.org/x/image/tiff
 golang.org/x/image/tiff/lzw
 golang.org/x/image/vector
-# golang.org/x/net v0.64.0
+# golang.org/x/net v0.65.0
 ## explicit; go 1.26.0
 golang.org/x/net/html
 golang.org/x/net/html/atom
