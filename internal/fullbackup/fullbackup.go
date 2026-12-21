@@ -49,11 +49,16 @@ const (
 	maxFiles = 200000
 )
 
+// keepRPG: Ordner der Spielstände von Deimelis (internal/rpg/save.SubDir).
+const keepRPG = "rpg"
+
 // skip: was nicht in die Sicherung gehört (rechnerbezogen oder Diagnose).
 func skip(rel string, d fs.DirEntry) bool {
 	top := strings.SplitN(filepath.ToSlash(rel), "/", 2)[0]
 	switch top {
 	case "crash", pendingName, "restore-tabs.json", "offline-ki": // offline-ki: 1 GB Modell, lädt sich neu
+		return true
+	case keepRPG: // Deimelis: eine Sicherung darf keinen Spielstand zurückholen (Eisen)
 		return true
 	}
 	n := d.Name()
@@ -340,5 +345,7 @@ func ApplyPending(dir string) (string, error) {
 		_ = os.Rename(old, dir) // zurück, nichts verloren
 		return "", err
 	}
+	// Spielstände bleiben, wie sie sind: sie wandern in den neuen Ordner.
+	_ = os.Rename(filepath.Join(old, keepRPG), filepath.Join(dir, keepRPG))
 	return old, nil
 }

@@ -91,10 +91,14 @@ const (
 	scrCmdSetForm    // eigener Befehlssatz bearbeiten
 	scrPlayer        // Aufnahme abspielen (player.go)
 	scrDocker        // Container-Zentrale (docker.go)
+	scrRPG           // Deimelis, das Rollenspiel (rpg.go)
 )
 
 // App ist das Wurzel-Modell.
 type App struct {
+	rpg        *rpgState // Deimelis offen oder geparkt (rpg.go)
+	rpgPending bool      // nach dem Entsperren Deimelis öffnen (-rpg)
+
 	gfxOver []gfx.Rect // Overlays dieses Bildes für das Fenster (wingfx.go)
 	gfxPop  gfx.Rect   // offenes Popup dieses Bildes (Bewegung im Fenster)
 	popSeq  uint64     // zählt geöffnete Popups (gfx.Layout.PopID)
@@ -452,6 +456,7 @@ func (a *App) update0(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	defer a.rpgAfter() // Ansicht gewechselt: Deimelis parken (rpg.go)
 	a.logInput(msg)
 	if cmd, ok := a.introMsg(msg); ok {
 		return a, cmd
@@ -877,6 +882,9 @@ func (a *App) overlayMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if a.pal != nil {
 			return a.paletteKey(k), true
 		}
+		if cmd, ok := a.rpgOverlay(k); ok {
+			return cmd, true
+		}
 		if a.keys.is(actPalette, k.String()) && (a.scr == scrTerminal || a.scr == scrManager || a.scr == scrLogs || a.scr == scrLogScan || a.scr == scrVuln || a.scr == scrDocker) {
 			return a.openPalette(), true
 		}
@@ -936,6 +944,8 @@ func (a *App) screenMsg(msg tea.Msg) tea.Cmd {
 		return a.updatePlayer(msg)
 	case scrDocker:
 		return a.updateDocker(msg)
+	case scrRPG:
+		return a.updateRPG(msg)
 	case scrCmdSets:
 		return a.updateCmdSets(msg)
 	case scrImport:
@@ -964,6 +974,7 @@ func (a *App) screenMsg(msg tea.Msg) tea.Cmd {
 type WindowClosedMsg struct{}
 
 func (a *App) quit() tea.Cmd {
+	a.parkRPG()       // Deimelis speichern und Sperre freigeben (rpg.go)
 	a.restoreOnQuit() // offene Tabs fürs nächste Mal merken (restore.go)
 	_ = a.st.SaveAIUsage(time.Now())
 	a.finishUndo()     // offenes Löschen endgültig machen (undo.go)
@@ -1113,6 +1124,8 @@ func (a *App) viewFrame() tea.View {
 		body = a.frame(a.viewPlayer(), a.playerKeys())
 	case scrDocker:
 		body = a.frame(a.viewDocker(), a.dockerKeys())
+	case scrRPG:
+		body = a.frame(a.viewRPG(), a.rpgKeys())
 	case scrCmdSets:
 		body = a.frame(a.viewCmdSets(), a.cmdSetsKeys())
 	case scrImport:
@@ -1212,6 +1225,7 @@ func (a *App) header(right string) string {
 	if a.scr == scrManager {
 		right = a.syncChip() + right // manager.go
 	}
+	right = a.rpgChip() + right // Deimelis wie ein eigener Tab (rpg.go)
 	return a.headerRow(right)
 }
 

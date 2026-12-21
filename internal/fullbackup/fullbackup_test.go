@@ -28,6 +28,7 @@ func TestRoundTripAndSwap(t *testing.T) {
 	write(t, filepath.Join(src, "known_hosts"), "h ssh-ed25519 AAAA")
 	write(t, filepath.Join(src, "crash", "c.txt"), "nicht mitnehmen")
 	write(t, filepath.Join(src, "debug.log"), "nicht mitnehmen")
+	write(t, filepath.Join(src, "rpg", "deimelis.json"), "SPIEL-ALT") // Deimelis: nie zurückholen
 
 	var buf bytes.Buffer
 	m, err := Create(src, []byte("pw"), "1.0.1", &buf)
@@ -42,6 +43,7 @@ func TestRoundTripAndSwap(t *testing.T) {
 
 	dst := filepath.Join(root, "neu", "sshtermy")
 	write(t, filepath.Join(dst, "store.vault"), "ALT")
+	write(t, filepath.Join(dst, "rpg", "deimelis.json"), "SPIEL-JETZT")
 	if _, _, err := Prepare(dst, file, []byte("falsch"), nil); !errors.Is(err, ErrWrongPassword) {
 		t.Fatalf("falsches Passwort: %v", err)
 	}
@@ -68,6 +70,9 @@ func TestRoundTripAndSwap(t *testing.T) {
 	}
 	if st, err := os.Stat(filepath.Join(dst, "logs", "a.log.enc")); err != nil || st.Size() != 3<<20 {
 		t.Fatal("Protokoll fehlt", err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dst, "rpg", "deimelis.json")); string(b) != "SPIEL-JETZT" {
+		t.Fatalf("Spielstand zurückgeholt oder verloren: %q", b)
 	}
 	if o, err := ApplyPending(dst); o != "" || err != nil {
 		t.Fatal("zweites Apply")

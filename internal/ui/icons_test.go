@@ -20,7 +20,7 @@ const cascadiaGlyphs = "·»«ÄÖ×ÜßäöøØüé–—‘’“”„•…�
 
 func TestGlyphsInCascadia(t *testing.T) {
 	var files []string
-	for _, dir := range []string{".", "../i18n"} {
+	for _, dir := range []string{".", "../i18n", "../rpg/view"} {
 		m, _ := filepath.Glob(filepath.Join(dir, "*.go"))
 		files = append(files, m...)
 	}
