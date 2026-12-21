@@ -103,8 +103,37 @@ func (b *Battle) UnitAt(x, y int) int {
 	return -1
 }
 
-// Passable: Feld begehbar?
-func Passable(t Terrain) bool { return t != TRock }
+// Passable: Feld begehbar? Wasser nur für Schwimmer (Eis trägt alle).
+func Passable(t Terrain) bool { return t != TRock && t != TWater }
+
+// passFor: begehbar für eine Figur, die schwimmen kann oder nicht.
+func passFor(t Terrain, swim bool) bool { return Passable(t) || swim && t == TWater }
+
+// reach: Weg von a nach b ohne Wasser und Fels (Figuren zählen nicht).
+func (b *Battle) reach(a, to Point) bool {
+	seen := make([]bool, ArenaW*ArenaH)
+	q := []Point{a}
+	seen[a.Y*ArenaW+a.X] = true
+	for len(q) > 0 {
+		p := q[0]
+		q = q[1:]
+		if p == to {
+			return true
+		}
+		for _, d := range dirs8 {
+			n := Point{X: p.X + d.X, Y: p.Y + d.Y}
+			if n.X < 0 || n.Y < 0 || n.X >= ArenaW || n.Y >= ArenaH || seen[n.Y*ArenaW+n.X] {
+				continue
+			}
+			if n != to && !Passable(b.At(n.X, n.Y)) {
+				continue
+			}
+			seen[n.Y*ArenaW+n.X] = true
+			q = append(q, n)
+		}
+	}
+	return false
+}
 
 // Line: Felder zwischen a und b (ohne a, mit b), Bresenham.
 func Line(a, b Point) []Point {
@@ -285,6 +314,17 @@ func (g *Game) startBattle(b world.Biome) bool {
 			bt.set(p.X, p.Y, TFloor, 0)
 		}
 		bt.Units = append(bt.Units, Unit{Enemy: e.ID, N: i + 1, X: p.X, Y: p.Y, HP: e.HP})
+	}
+	// Wasser trägt nur Schwimmer: der Held braucht zu jedem Gegner eine
+	// Furt (Schlamm auf der geraden Linie), sonst stünde man getrennt
+	for _, u := range bt.Units[1:] {
+		if !bt.reach(bt.Units[0].pos(), u.pos()) {
+			for _, p := range Line(bt.Units[0].pos(), u.pos()) {
+				if bt.At(p.X, p.Y) == TWater {
+					bt.set(p.X, p.Y, TMud, 0)
+				}
+			}
+		}
 	}
 	// Initiative: W20 + Geschick (Held mit Talent)
 	h := &g.S.Hero
@@ -526,7 +566,10 @@ func (g *Game) heroMove(d Point) bool {
 		}
 		return true
 	}
-	if !Passable(b.At(n.X, n.Y)) {
+	if t := b.At(n.X, n.Y); !Passable(t) {
+		if t == TWater {
+			g.log(EvBlocked, biomeKey(world.Water), "")
+		}
 		return false
 	}
 	hu.X, hu.Y = n.X, n.Y
@@ -879,6 +922,11 @@ func (g *Game) tickTerrain() {
 				}
 			case TIce:
 				if b.Timer[k]--; b.Timer[k] == 0 || b.Timer[k] > 10 {
+					// unter einer Figur taut es erst, wenn sie weg ist
+					if u := b.UnitAt(x, y); u >= 0 && (u == 0 || !enemyOf(b.Units[u]).Swim) {
+						b.Timer[k] = 1
+						break
+					}
 					b.Cells[k], b.Timer[k] = TWater, 0
 				}
 			}
@@ -1004,7 +1052,7 @@ func (b *Battle) stepToward(u Unit, to Point, swim bool) (Point, bool) {
 				break
 			}
 			t := b.At(n.X, n.Y)
-			if !Passable(t) || b.UnitAt(n.X, n.Y) >= 0 || t == TFire {
+			if !passFor(t, swim) || b.UnitAt(n.X, n.Y) >= 0 || t == TFire {
 				continue
 			}
 			prev[key(n)] = key(p)
@@ -1019,7 +1067,6 @@ func (b *Battle) stepToward(u Unit, to Point, swim bool) (Point, bool) {
 	for prev[k] != key(start) {
 		k = prev[k]
 	}
-	_ = swim
 	return Point{X: k % ArenaW, Y: k / ArenaW}, true
 }
 

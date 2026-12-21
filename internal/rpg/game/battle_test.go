@@ -216,3 +216,63 @@ func TestEncountersHappen(t *testing.T) {
 		t.Fatal("keine Begegnung in 3000 Schritten")
 	}
 }
+
+// TestWaterOnlyForSwimmers: Ratten und Wölfe laufen nicht übers Wasser
+// (Dominik: „eine Ratte lief im Kampf über das Wasser“), Schwimmer schon,
+// und der Held kommt immer an jeden Gegner heran.
+func TestWaterOnlyForSwimmers(t *testing.T) {
+	g := newGame(t, s1, world.Small)
+	b := arenaWith(t, g, "ratte", 6, 4)
+	for y := range ArenaH {
+		b.set(4, y, TWater, 0)
+	}
+	for range 6 {
+		g.enemyTurn(1)
+		if b.At(b.Units[1].X, b.Units[1].Y) == TWater {
+			t.Fatal("Ratte steht im Wasser")
+		}
+	}
+	if b.Units[1].X < 5 {
+		t.Fatal("Ratte hat das Wasser überquert")
+	}
+	b2 := arenaWith(t, g, "kuestenkrebs", 6, 4)
+	for y := range ArenaH {
+		b2.set(4, y, TWater, 0)
+	}
+	for range 6 {
+		g.enemyTurn(1)
+	}
+	if b2.Units[1].X > 4 && Dist(b2.Units[0].pos(), b2.Units[1].pos()) > 1 {
+		t.Fatal("Krebs schwimmt nicht")
+	}
+	// echte Kämpfe im Moor und am Wasser: nie ein Landtier im Wasser
+	g = newGame(t, s1, world.Small)
+	g.S.Mode = Lenient
+	for _, bm := range []world.Biome{world.Swamp, world.Sand, world.Plain, world.Forest} {
+		for range 40 {
+			if !g.startBattle(bm) || g.S.Battle == nil {
+				continue
+			}
+			bt := g.S.Battle
+			for i, u := range bt.Units[1:] {
+				if !bt.reach(bt.Units[0].pos(), u.pos()) {
+					t.Fatalf("%v: Gegner %d unerreichbar", bm, i+1)
+				}
+			}
+			for turns := 0; g.S.Battle != nil && turns < 300; turns++ {
+				for _, u := range bt.Units[1:] {
+					e := enemyOf(u)
+					if u.Alive() && !e.Swim && bt.At(u.X, u.Y) == TWater {
+						t.Fatalf("%v: %s im Wasser", bm, e.ID)
+					}
+				}
+				botTurn(g)
+			}
+			if g.S.Death != nil {
+				g.Key("enter")
+			}
+			g.S.Battle = nil
+			g.S.Hero.Restore()
+		}
+	}
+}

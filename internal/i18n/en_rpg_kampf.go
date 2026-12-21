@@ -38,7 +38,7 @@ func init() {
 		"Im Kampf gegen %s gefallen (Wurf %d gegen Rüstung %d).": "Fell fighting %s (roll %d against armour %d).",
 		"Im Kampf gegen %s gefallen.":                            "Fell fighting %s.",
 		"Kampf · Runde %d":                                       "Fight · round %d",
-		"Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Kälte friert Wasser, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt.": "Combat: walking into an enemy attacks, walking off the edge flees. Fire ignites grass, cold freezes water, lightning leaps through water. Announced attacks (!!) only hit whoever stays put.",
+		"Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Wasser trägt nur Schwimmer, Kälte friert es zu Eis, das alle trägt, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt.": "Combat: walking into an enemy attacks, walking off the edge flees. Fire ignites grass, water carries only swimmers, cold freezes it to ice that carries everyone, lightning leaps through water. Announced attacks (!!) only hit whoever stays put.",
 		"Kein Ziel.":                          "No target.",
 		"Keine freie Sicht auf das Ziel.":     "No clear line to the target.",
 		"Kälte":                               "cold",

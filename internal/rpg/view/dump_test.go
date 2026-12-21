@@ -54,6 +54,11 @@ func TestDumpShots(t *testing.T) {
 	lg.S.UI.Screen, lg.S.UI.Sel = game.ScrInv, game.NumEquip+1
 	_ = os.WriteFile(dir+"/inventar.ans", []byte(Render(lg, 132, 40, pal, Options{})), 0o644)
 	_ = os.WriteFile(dir+"/inventar80.ans", []byte(Render(lg, 80, 24, pal, Options{})), 0o644)
+	_ = os.WriteFile(dir+"/inventar-gross.ans", []byte(Render(lg, 200, 52, pal, Options{})), 0o644)
+	lg.S.UI.Help = true
+	_ = os.WriteFile(dir+"/hilfe-gross.ans", []byte(Render(lg, 200, 52, pal, Options{})), 0o644)
+	_ = os.WriteFile(dir+"/hilfe80.ans", []byte(Render(lg, 80, 30, pal, Options{})), 0o644)
+	lg.S.UI.Help = false
 	lg.S.UI.Screen = ""
 	for _, pl := range lg.W.Places {
 		if pl.Kind == world.Village || pl.Kind == world.Town {

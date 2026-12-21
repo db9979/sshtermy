@@ -7,6 +7,7 @@ package view
 import (
 	"fmt"
 	"image/color"
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -47,7 +48,7 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 	lines := []string{statusLine(g, w, st, o)}
 	switch {
 	case g.S.UI.Help:
-		lines = append(lines, helpBox(w, h-1, st, o)...)
+		lines = append(lines, place(helpBox(w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrDeath && g.S.Death != nil:
 		lines = append(lines, deathScreen(g, w, h-1, st, o)...)
 	case g.S.Battle != nil && g.S.UI.Screen == "":
@@ -55,13 +56,13 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 	case g.S.UI.Screen == game.ScrMap:
 		lines = append(lines, overview(g, w, h-1, p, st, o)...)
 	case g.S.UI.Screen == game.ScrSheet:
-		lines = append(lines, sheet(g, w, h-1, st, o)...)
+		lines = append(lines, place(sheet(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrTalents:
-		lines = append(lines, talents(g, w, h-1, st, o)...)
+		lines = append(lines, place(talents(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrInv && !g.NeedsHero():
-		lines = append(lines, inventory(g, w, h-1, st, o)...)
+		lines = append(lines, place(inventory(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrShop && g.S.Shop != nil:
-		lines = append(lines, shop(g, w, h-1, st, o)...)
+		lines = append(lines, place(shop(g, w, dlgH(h-1), st, o), w, h-1)...)
 	default:
 		lines = append(lines, region(g, w, h-1, p, st, o)...)
 	}
@@ -206,11 +207,18 @@ func region(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	}
 	box := tightFrame(mapRows(g, iw, ih, toRGB(p.Bg)), iw, title, st, o)
 	if side > 0 {
+		// beide Kästen mit fester Höhe: „Hier“ reicht immer bis zum
+		// Kartenrand, der Held hat Platz für alle Zeilen, die kommen können
 		var col []string
 		if !g.NeedsHero() {
-			col = frame(heroLines(g, side-4, st), side-4, i18n.T("Held · c"), st, o)
+			hl := heroLines(g, side-4, st)
+			if heroH := min(14, (mapH-4)/2); heroH > 0 {
+				hl = steady(hl, nil, heroH)
+			}
+			col = frame(hl, side-4, i18n.T("Held · c"), st, o)
 		}
-		col = append(col, frame(hereLines(g, side-4, max(1, mapH-2-len(col)), st), side-4, i18n.T("Hier"), st, o)...)
+		hereH := max(1, mapH-2-len(col))
+		col = append(col, frame(steady(hereLines(g, side-4, hereH, st), nil, hereH), side-4, i18n.T("Hier"), st, o)...)
 		box = joinH(box, col, 1)
 	}
 	if logH > 0 {
@@ -324,12 +332,13 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 		out = append(out, st.danger.Render(t(i18n.T("Nacht: Sicht kürzer"))))
 	}
 	legend := []string{"", st.accent.Render(t(i18n.T("Zeichen")))}
-	legend = append(legend, st.gold.Render("@ ")+st.text.Render(t(i18n.T("du"))))
+	// Zeichen in denselben Farben wie auf der Karte
+	legend = append(legend, lipgloss.NewStyle().Foreground(lipgloss.Color(heroFg.hex())).Background(lipgloss.Color(heroBg.hex())).Bold(true).Render("@")+" "+st.text.Render(t(i18n.T("du"))))
 	for _, k := range []world.PlaceKind{world.Village, world.Town, world.Ruin, world.Tower, world.Shrine} {
-		legend = append(legend, st.gold.Render(string(placeGlyph(k))+" ")+st.text.Render(t(KindName(k))))
+		legend = append(legend, placeColor(k).fg().Render(string(placeGlyph(k)))+" "+st.text.Render(t(KindName(k))))
 	}
 	if len(g.S.World.Graves) > 0 {
-		legend = append(legend, st.muted.Render("† ")+st.text.Render(t(i18n.T("Grab"))))
+		legend = append(legend, graveFg.fg().Render("†")+" "+st.text.Render(t(i18n.T("Grab"))))
 	}
 	legend = append(legend, "", st.muted.Render(t(i18n.T("i Inventar · m Übersicht · H Hallen · F1 Hilfe"))))
 	for _, l := range legend {
@@ -527,20 +536,56 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"F10 F10", i18n.T("zweimal schnell: Spiel schließen und Speicher freigeben")},
 		{"Alt+R", i18n.T("Deimelis öffnen oder fortsetzen")},
 	}
-	var lines []string
-	for _, r := range rows {
-		lines = append(lines, st.accent.Render(fmt.Sprintf("%-10s", r[0]))+st.text.Render(r[1]))
+	notes := []string{
+		i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit."),
+		i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie."),
+		i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung."),
+		i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Wasser trägt nur Schwimmer, Kälte friert es zu Eis, das alle trägt, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt."),
+		i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst."),
+		i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf."),
+		i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz."),
 	}
-	lines = append(lines, "",
-		st.muted.Render(i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit.")),
-		st.muted.Render(i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie.")),
-		st.muted.Render(i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung.")),
-		st.muted.Render(i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Kälte friert Wasser, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt.")),
-		st.muted.Render(i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst.")),
-		st.muted.Render(i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf.")),
-		st.muted.Render(i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz.")))
-	box := frame(lines, min(w-4, 110), i18n.T("Hilfe · Deimelis"), st, o)
-	return box[:min(len(box), h)]
+	// Breite und Spalten nach Platz: breit = Tasten links, Erklärungen
+	// rechts; schmal = untereinander. Text wird umbrochen, nie abgeschnitten.
+	iw := max(10, min(w-4, 150))
+	keyCol := func(width int) []string {
+		var out []string
+		for _, r := range rows {
+			for k, l := range wrap(r[1], max(4, width-11)) {
+				key := ""
+				if k == 0 {
+					key = r[0]
+				}
+				out = append(out, st.accent.Render(fmt.Sprintf("%-10s ", key))+st.text.Render(l))
+			}
+		}
+		return out
+	}
+	noteCol := func(width int) []string {
+		var out []string
+		for i, n := range notes {
+			if i > 0 {
+				out = append(out, "")
+			}
+			for _, l := range wrap(n, width) {
+				out = append(out, st.muted.Render(l))
+			}
+		}
+		return out
+	}
+	var lines []string
+	if iw >= 120 {
+		left := (iw - 3) / 2
+		lines = joinH(keyCol(left), noteCol(iw-left-3), 3)
+	} else {
+		lines = append(keyCol(iw), "")
+		lines = append(lines, noteCol(iw)...)
+		if len(lines) > h-2 { // eng: ohne Leerzeilen zwischen den Absätzen
+			lines = slices.DeleteFunc(lines[:len(lines):len(lines)], func(l string) bool { return l == "" })
+		}
+	}
+	// fester Inhalt: so hoch wie nötig, mehr nicht
+	return frame(lines[:min(len(lines), max(0, h-2))], iw, i18n.T("Hilfe · Deimelis"), st, o)
 }
 
 // ---------------------------------------------------------------- Rahmen
@@ -598,6 +643,45 @@ func joinH(a, b []string, gap int) []string {
 		out[i] = l + strings.Repeat(" ", wa-lipgloss.Width(l)+gap) + r
 	}
 	return out
+}
+
+// dlgH: Außenhöhe der Spielfenster (Inventar, Händler, Hilfe …). Hängt nur
+// von der Fenstergröße ab; auf großen Bildschirmen nicht höher als 34 Zeilen,
+// damit das Fenster nicht leer wirkt.
+func dlgH(h int) int { return max(3, min(h, 34)) }
+
+// place: Kasten mittig in w×h (waagrecht und senkrecht).
+func place(box []string, w, h int) []string {
+	bw := 0
+	for _, l := range box {
+		bw = max(bw, lipgloss.Width(l))
+	}
+	pad := strings.Repeat(" ", max(0, (w-bw)/2))
+	out := make([]string, 0, h)
+	for range max(0, (h-len(box))/2) {
+		out = append(out, "")
+	}
+	for _, l := range box {
+		out = append(out, pad+l)
+	}
+	return out
+}
+
+// steady: Inhalt auf genau n Zeilen, die Fußzeilen stehen unten. So bleibt
+// ein Spielfenster gleich groß und an derselben Stelle, egal was gerade
+// gewählt ist (wie Palette und F1 im Hauptprogramm). Zu langer Inhalt wird
+// unten gekürzt, die Fußzeilen bleiben sichtbar.
+func steady(body, foot []string, n int) []string {
+	if n <= len(foot) {
+		return append(body[:0:0], foot[max(0, len(foot)-max(n, 0)):]...)
+	}
+	room := n - len(foot)
+	out := make([]string, 0, n)
+	out = append(out, body[:min(len(body), room)]...)
+	for len(out) < room {
+		out = append(out, "")
+	}
+	return append(out, foot...)
 }
 
 // fit: genau h Zeilen, keine breiter als w.

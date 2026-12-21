@@ -75,8 +75,12 @@ func battle(g *game.Game, w, h int, st sty, o Options) []string {
 	arena := tightFrame(arenaRows(g), game.ArenaW*2, fmt.Sprintf(i18n.T("Kampf · Runde %d"), b.Round), st, o)
 	side := w - (game.ArenaW*2 + 2) - 1
 	if side >= 24 {
-		col := frame(battleSide(g, side-4, st), side-4, i18n.T("Ziel und Lage"), st, o)
-		arena = joinH(arena, col, 1)
+		// feste Höhe: das Protokoll darunter springt nicht, wenn das Ziel
+		// wechselt oder ein Gegner ausholt
+		n := max(game.ArenaH, min(16, h-1-2-5))
+		body, foot := battleSide(g, side-4, st)
+		col := frame(steady(body, foot, n), side-4, i18n.T("Ziel und Lage"), st, o)
+		arena = joinH(steady(arena, nil, n+2), col, 1)
 	}
 	out = append(out, arena...)
 	if rest := h - len(out) - 2; rest >= 1 {
@@ -177,7 +181,7 @@ func arenaRows(g *game.Game) []string {
 }
 
 // battleSide: Held, Ziel mit Chance, Ansagen, Gelände, Tasten.
-func battleSide(g *game.Game, w int, st sty) []string {
+func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 	b := g.S.Battle
 	h := &g.S.Hero
 	t := func(s string) string { return ansi.Truncate(s, w, "…") }
@@ -230,11 +234,10 @@ func battleSide(g *game.Game, w int, st sty) []string {
 				st.text.Render(t(i18n.T("Gegenmittel: die Felder !! verlassen"))))
 		}
 	}
-	out = append(out, "",
+	return out, []string{"",
 		st.muted.Render(t(i18n.T("hjkl gehen · auf Gegner: angreifen"))),
 		st.muted.Render(t(i18n.T("f Fernangriff · Tab Ziel · . warten"))),
-		st.muted.Render(t(i18n.T("über den Rand: fliehen"))))
-	return out
+		st.muted.Render(t(i18n.T("über den Rand: fliehen")))}
 }
 
 func rangedName(r content.Ranged) string {

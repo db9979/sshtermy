@@ -170,7 +170,10 @@ func RenderCreate(c Create, w, h int, p Palette, o Options) string {
 		right = append(right, st.danger.Render(t(i18n.T("■ Eisen: ein Tod ist endgültig, auch nach dem Sync."))))
 	}
 
-	body := joinH(left, right, 3)
+	// feste Größe: Breite und Höhe hängen nicht vom gewählten Feld ab, sonst
+	// springt der Kasten bei jedem ↑↓ (Beschreibungen sind verschieden lang)
+	iw := min(w-4, lw+3+rw)
+	body := steady(joinH(left, right, 3), nil, max(len(left), 16))
 	body = append(body, "")
 	switch {
 	case c.Waiting:
@@ -183,21 +186,7 @@ func RenderCreate(c Create, w, h int, p Palette, o Options) string {
 		body = append(body, "")
 	}
 	body = append(body, st.muted.Render(i18n.T("↑↓ Feld · ←→ ändern · Strg+R Name · Enter aufbrechen")))
-	iw := 0
-	for _, l := range body {
-		iw = max(iw, lipgloss.Width(l))
-	}
-	iw = min(iw, w-4)
-	box := frame(body, iw, i18n.T("Held erschaffen · Deimelis"), st, o)
-	pad := strings.Repeat(" ", max(0, (w-iw-4)/2))
-	out := make([]string, 0, h)
-	for range max(0, (h-len(box))/2) {
-		out = append(out, "")
-	}
-	for _, l := range box {
-		out = append(out, pad+l)
-	}
-	return fit(out, w, h)
+	return fit(center(frame(body, iw, i18n.T("Held erschaffen · Deimelis"), st, o), iw, w, h), w, h)
 }
 
 // wrap: Text in Zeilen höchstens w breit (an Leerzeichen).
