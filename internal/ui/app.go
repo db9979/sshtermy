@@ -1212,6 +1212,9 @@ func (a *App) header(right string) string {
 	if a.scr == scrManager {
 		right = a.syncChip() + right // manager.go
 	}
+	if a.scr != scrTerminal {
+		right = a.vulnChip() + right // Sicherheitscheck im Hintergrund (vuln_view.go)
+	}
 	return a.headerRow(right)
 }
 

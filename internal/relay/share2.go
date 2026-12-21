@@ -89,7 +89,7 @@ func (s *Server) shareOwner(w http.ResponseWriter, r *http.Request, create bool)
 		return id, false, ok
 	}
 	ip := s.ip(r)
-	if create && !s.limit.allow("open:"+ip, openPerHour, time.Hour) {
+	if create && !s.limit.allow("open:"+rateKey(ip), openPerHour, time.Hour) {
 		fail(w, http.StatusTooManyRequests, "zu viele Freigaben")
 		return "", false, false
 	}
@@ -280,7 +280,7 @@ func (s *Server) hostCtl(rm *room2, b []byte) {
 // watch2: Zuschauer mit Platz (aus dem Code).
 func (s *Server) watch2(w http.ResponseWriter, r *http.Request) {
 	ip := s.ip(r)
-	if !s.limit.allow("watch:"+ip, 30, time.Minute) {
+	if !s.limit.allow("watch:"+rateKey(ip), 30, time.Minute) {
 		fail(w, http.StatusTooManyRequests, "zu viele Anfragen")
 		return
 	}

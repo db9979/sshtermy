@@ -11,6 +11,7 @@ import (
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/llm"
+	"github.com/db9979/sshtermy/internal/store"
 )
 
 // Selbstprüfung (internal/doctor) aus der Palette: wie „sshtermy doctor“,
@@ -23,10 +24,11 @@ func (a *App) runDoctor() tea.Cmd {
 	a.flash(i18n.T("Selbstprüfung läuft …"))
 	dir := a.st.Dir
 	chain := a.st.LLM().Chain()
+	st := a.st
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
-		rs := doctor.Run(ctx, doctor.Env{Dir: dir, Extra: []doctor.Check{aiCheck(chain[0])}})
+		rs := doctor.Run(ctx, doctor.Env{Dir: dir, SideFiles: store.SideFiles(), SideErrors: st.SideFileErrors, Extra: []doctor.Check{aiCheck(chain[0])}})
 		return doctorMsg{doctor.Format(rs)}
 	}
 }

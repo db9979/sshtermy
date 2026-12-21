@@ -37,7 +37,8 @@ type toastItem struct {
 	text        string
 	kind        toastKind
 	born, until time.Time
-	undo        bool // Klick macht das Löschen rückgängig (undo.go)
+	undo        bool           // Klick macht das Löschen rückgängig (undo.go)
+	open        func() tea.Cmd // Klick öffnet das Ergebnis (z. B. Sicherheitscheck)
 }
 
 // toastLife: Fehler bleiben länger stehen, man will sie lesen können.
@@ -61,7 +62,10 @@ func (a *App) flashErr(s string) { a.pushToast(toastErr, s) }
 // flashOK zeigt eine Erfolgsmeldung (grün).
 func (a *App) flashOK(s string) { a.pushToast(toastOK, s) }
 
-func (a *App) pushToast(k toastKind, s string) {
+func (a *App) pushToast(k toastKind, s string) { a.pushToastOpen(k, s, nil) }
+
+// pushToastOpen: Toast, dessen Klick open aufruft (statt nur zu schließen).
+func (a *App) pushToastOpen(k toastKind, s string, open func() tea.Cmd) {
 	s = strings.TrimSpace(s)
 	if s == "" {
 		return
@@ -71,10 +75,13 @@ func (a *App) pushToast(k toastKind, s string) {
 	for i := range a.toasts {
 		if a.toasts[i].text == s {
 			a.toasts[i].until, a.toasts[i].kind = now.Add(toastLife(k)), k
+			if open != nil {
+				a.toasts[i].open = open
+			}
 			return
 		}
 	}
-	a.toasts = append(a.toasts, toastItem{text: s, kind: k, born: now, until: now.Add(toastLife(k))})
+	a.toasts = append(a.toasts, toastItem{text: s, kind: k, born: now, until: now.Add(toastLife(k)), open: open})
 	if len(a.toasts) > maxToasts {
 		a.toasts = a.toasts[len(a.toasts)-maxToasts:]
 	}
@@ -197,13 +204,16 @@ func (a *App) withToasts(base string) string {
 	}
 	for i := len(a.toasts) - 1; i >= 0 && y < a.h-3; i-- {
 		t := a.toasts[i]
-		text, undo := t.text, t.undo
+		text, undo, open := t.text, t.undo, t.open
 		box := a.toastBox(t, w, now)
 		box = a.z.Mark(box, clickzone.Action{Block: true, Click: func(tea.Mouse, bool) tea.Cmd {
 			if undo && a.undo != nil && a.undo.toast == text {
 				return a.doUndo()
 			}
 			a.dropToast(text)
+			if open != nil {
+				return open()
+			}
 			return nil
 		}})
 		bw, bh := lipgloss.Width(box), lipgloss.Height(box)
