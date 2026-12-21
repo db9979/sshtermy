@@ -332,12 +332,13 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 		out = append(out, st.danger.Render(t(i18n.T("Nacht: Sicht kürzer"))))
 	}
 	legend := []string{"", st.accent.Render(t(i18n.T("Zeichen")))}
-	legend = append(legend, st.gold.Render("@ ")+st.text.Render(t(i18n.T("du"))))
+	// Zeichen in denselben Farben wie auf der Karte
+	legend = append(legend, lipgloss.NewStyle().Foreground(lipgloss.Color(heroFg.hex())).Background(lipgloss.Color(heroBg.hex())).Bold(true).Render("@")+" "+st.text.Render(t(i18n.T("du"))))
 	for _, k := range []world.PlaceKind{world.Village, world.Town, world.Ruin, world.Tower, world.Shrine} {
-		legend = append(legend, st.gold.Render(string(placeGlyph(k))+" ")+st.text.Render(t(KindName(k))))
+		legend = append(legend, placeColor(k).fg().Render(string(placeGlyph(k)))+" "+st.text.Render(t(KindName(k))))
 	}
 	if len(g.S.World.Graves) > 0 {
-		legend = append(legend, st.muted.Render("† ")+st.text.Render(t(i18n.T("Grab"))))
+		legend = append(legend, graveFg.fg().Render("†")+" "+st.text.Render(t(i18n.T("Grab"))))
 	}
 	legend = append(legend, "", st.muted.Render(t(i18n.T("i Inventar · m Übersicht · H Hallen · F1 Hilfe"))))
 	for _, l := range legend {
@@ -539,7 +540,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit."),
 		i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie."),
 		i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung."),
-		i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Kälte friert Wasser, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt."),
+		i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Wasser trägt nur Schwimmer, Kälte friert es zu Eis, das alle trägt, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt."),
 		i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst."),
 		i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf."),
 		i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz."),
