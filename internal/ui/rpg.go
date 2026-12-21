@@ -22,6 +22,7 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/db9979/sshtermy/internal/domain"
+	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
@@ -29,6 +30,7 @@ import (
 	"github.com/db9979/sshtermy/internal/rpg/seed"
 	"github.com/db9979/sshtermy/internal/rpg/view"
 	"github.com/db9979/sshtermy/internal/rpg/world"
+	"github.com/db9979/sshtermy/internal/ui/clickzone"
 )
 
 // rpgReleased: Deimelis ist für alle sichtbar (ab Meilenstein 5).
@@ -511,7 +513,11 @@ func (a *App) viewRPG() string {
 		Gold: t.Warn, Danger: t.Danger, OK: t.OK, Border: t.Border}
 	o := view.Options{Square: framesSetting != framesRund, English: i18n.English(), Cell: a.rpgCellZone,
 		Press: func(s, key string) string { return a.keyZone(key, s) }, Pulse: a.rpg.pulse, Flash: a.rpg.flash}
-	return view.MarkChips(a.viewRPG0(p, o), p, func(s, label string) string { return a.keyZone(label, s) })
+	img := view.MarkChips(a.viewRPG0(p, o), p, func(s, label string) string { return a.keyZone(label, s) })
+	if gfx.On() {
+		img = view.MarkPixels(img, func(s string) string { return a.z.Mark(s, clickzone.Action{Raw: true}) })
+	}
+	return img
 }
 
 func (a *App) viewRPG0(p view.Palette, o view.Options) string {

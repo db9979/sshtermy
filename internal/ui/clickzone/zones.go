@@ -33,6 +33,9 @@ type Action struct {
 	Tip   func() string                          // Karte beim Verweilen der Maus (motion.go)
 	// Cell: Klick mit Spalte innerhalb der Zone (Spielkarte); dann statt Click
 	Cell func(dx int, double bool) tea.Cmd
+	// Raw: Fläche aus echten Pixeln (Spielkarte, Bilder): das Fenster malt
+	// sie genau so, ohne runde Ecken (wingfx.go)
+	Raw bool
 }
 
 type Rect struct {
@@ -159,6 +162,17 @@ func (z *Map) AtRect(x, y int, wheel bool) (*Action, Rect) {
 		}
 	}
 	return best, br
+}
+
+// Raws: Rechtecke der Pixelflächen (Raw oder Spielkarte).
+func (z *Map) Raws() []Rect {
+	var out []Rect
+	for _, r := range z.rects {
+		if a := z.acts[r.id]; a.Raw || a.Cell != nil {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // TipAt: die innerste Zone unter x/y mit Hover-Karte.

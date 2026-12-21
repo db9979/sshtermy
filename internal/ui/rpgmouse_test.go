@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 )
 
@@ -122,5 +123,25 @@ func TestRPGPoints(t *testing.T) {
 	a.update(rpgPulseMsg{})
 	if a.rpg.pulse == before {
 		t.Fatal("Phase wechselt nicht")
+	}
+}
+
+// TestRPGPixelsRaw: im eigenen Fenster bleiben Karte und Pixelbilder echte
+// Pixel; das Fenster bekommt sie als unberührte Flächen gemeldet.
+func TestRPGPixelsRaw(t *testing.T) {
+	a := rpgTestApp(t)
+	gfx.Enable()
+	gfx.SetOff(false)
+	t.Cleanup(func() { gfx.SetOff(false); gfx.Disable() })
+	a.rpgPress(t, "alt+r")
+	a.View()
+	l := gfx.CurrentLayout()
+	if l == nil || len(l.Raw) == 0 {
+		t.Fatal("keine Pixelflächen gemeldet")
+	}
+	// der Held (Mitte der Karte) liegt in einer Pixelfläche
+	hx, hy, ok := rpgFind(a, "@")
+	if !ok || !l.IsRaw(hx, hy) {
+		t.Fatalf("Karte bei %d/%d nicht als Pixelfläche gemeldet", hx, hy)
 	}
 }

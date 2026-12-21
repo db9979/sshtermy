@@ -169,3 +169,49 @@ func markRun(run, label string, mark func(s, label string) string) string {
 	}
 	return b.String()
 }
+
+// MarkPixels: Pixelbilder (Halbblöcke ▀▄) im fertigen Bild finden und mit
+// mark umschließen, je Zeile und zusammenhängendem Stück.
+func MarkPixels(img string, mark func(s string) string) string {
+	lines := strings.Split(img, "\n")
+	for i, l := range lines {
+		if !strings.ContainsAny(l, "▀▄") {
+			continue
+		}
+		var out, run strings.Builder
+		in := false
+		state := byte(0)
+		s := l
+		for len(s) > 0 {
+			seq, width, n, ns := ansi.DecodeSequence(s, state, nil)
+			state = ns
+			if n <= 0 {
+				break
+			}
+			s = s[n:]
+			switch {
+			case width == 0:
+				if in {
+					run.WriteString(seq)
+				} else {
+					out.WriteString(seq)
+				}
+			case seq == "▀" || seq == "▄":
+				in = true
+				run.WriteString(seq)
+			default:
+				if in {
+					out.WriteString(mark(run.String()))
+					run.Reset()
+					in = false
+				}
+				out.WriteString(seq)
+			}
+		}
+		if in {
+			out.WriteString(mark(run.String()))
+		}
+		lines[i] = out.String()
+	}
+	return strings.Join(lines, "\n")
+}
