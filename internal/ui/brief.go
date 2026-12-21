@@ -461,7 +461,7 @@ func (a *App) briefAI(i int) tea.Cmd {
 		return nil
 	}
 	x.aiBusy, x.aiNote = true, ""
-	material, seq := finishedBrief(*x, time.Now()).Material(), v.seq // ausgewertet: mit Diensten und Abhängigkeiten
+	material, seq := a.finishedBrief(*x, time.Now()).Material(), v.seq // ausgewertet: mit Diensten und Abhängigkeiten
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
