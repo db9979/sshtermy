@@ -113,5 +113,22 @@ func TestDumpShots(t *testing.T) {
 	if zg.Fight() {
 		_ = os.WriteFile(dir+"/zauberkampf.ans", []byte(Render(zg, 132, 40, pal, Options{})), 0o644)
 	}
+	sg := lootGame()
+	sg.S.World.Story.Pages = []int{0, 1}
+	sg.S.World.Bosses = append(sg.S.World.Bosses, sg.StoryGoal())
+	sg.S.World.Bosses = append(sg.S.World.Bosses, sg.StoryGoal())
+	_ = os.WriteFile(dir+"/hauptziel.ans", []byte(Render(sg, 132, 40, pal, Options{})), 0o644)
+	sg.Key("g")
+	_ = os.WriteFile(dir+"/geschichte.ans", []byte(Render(sg, 132, 40, pal, Options{})), 0o644)
+	for sg.Act() != "wahl" {
+		sg.S.World.Bosses = append(sg.S.World.Bosses, sg.StoryGoal())
+	}
+	sg.S.World.Story.Pages = []int{0, 1, 2, 3}
+	sg.S.UI.Sel = 2
+	_ = os.WriteFile(dir+"/wahl.ans", []byte(Render(sg, 132, 40, pal, Options{})), 0o644)
+	er := testReport(game.EndVictory, game.Normal)
+	er.Cause, er.CauseArg, er.Last = "salzloser_koenig", "haintreue", nil
+	sg.S.Death, sg.S.UI.Screen = &er, game.ScrDeath
+	_ = os.WriteFile(dir+"/ende.ans", []byte(Render(sg, 132, 40, pal, Options{})), 0o644)
 	_ = os.WriteFile(dir+"/setup.ans", []byte(RenderSetup(Setup{Seed: "moos-rabe-137-mond", Size: "mittel", CanCancel: true}, 132, 40, pal, Options{})), 0o644)
 }

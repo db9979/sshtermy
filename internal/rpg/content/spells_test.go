@@ -113,3 +113,45 @@ func TestSpellBalance(t *testing.T) {
 		}
 	}
 }
+
+func TestStoryContent(t *testing.T) {
+	c := Get()
+	want := []string{"auftakt", "spur", "siegel", "wahl", "finale", "ende"}
+	if len(c.Saga.Acts) != len(want) {
+		t.Fatalf("%d Akte", len(c.Saga.Acts))
+	}
+	for i, a := range c.Saga.Acts {
+		if a.ID != want[i] {
+			t.Errorf("Akt %d: %s, erwartet %s", i, a.ID, want[i])
+		}
+		both(t, "Akt "+a.ID, a.Title)
+		both(t, "Akt "+a.ID, a.Text)
+		both(t, "Akt "+a.ID, a.Goal)
+		if _, ok := c.Sprite("g/" + a.ID); !ok {
+			t.Errorf("Akt %s ohne Bild", a.ID)
+		}
+	}
+	if len(c.Saga.Sides) != 3 {
+		t.Errorf("%d Seiten", len(c.Saga.Sides))
+	}
+	for _, sd := range c.Saga.Sides {
+		if _, ok := c.Faction(sd.Faction); !ok {
+			t.Errorf("Seite %s ist keine Fraktion", sd.Faction)
+		}
+		both(t, "Seite "+sd.Faction, sd.Pitch)
+		both(t, "Seite "+sd.Faction, sd.Ending)
+		both(t, "Seite "+sd.Faction, sd.EndText)
+	}
+	for _, f := range c.Saga.Figures {
+		both(t, "Gestalt "+f.ID, f.Title)
+		if len(f.Pages) != StoryPages {
+			t.Errorf("Gestalt %s: %d Seiten", f.ID, len(f.Pages))
+		}
+		for _, p := range f.Pages {
+			both(t, "Gestalt "+f.ID, p)
+		}
+	}
+	if len(c.Saga.Figures) < 5 {
+		t.Errorf("nur %d Gestalten", len(c.Saga.Figures))
+	}
+}

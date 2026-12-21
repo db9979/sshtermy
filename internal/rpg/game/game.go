@@ -135,6 +135,7 @@ const (
 	ScrQuests  = "quests" // Aufträge (q)
 	ScrRep     = "rep"    // Ruf bei den Fraktionen (r)
 	ScrSpells  = "spells" // Zauberbuch (z)
+	ScrStory   = "story"  // Hauptgeschichte (g)
 )
 
 // UIState: Ansicht beim Parken, damit Fortsetzen genau dort weitermacht.
@@ -163,6 +164,7 @@ type WorldState struct {
 	Bosses   []int          `json:"bosses,omitempty"`    // Orte, deren Herr besiegt ist
 	BossSeen []int          `json:"boss_seen,omitempty"` // Orte, deren Herr man gesehen hat
 	Chests   []string       `json:"chests,omitempty"`    // geöffnete Gruft-Truhen (Ort:Ebene)
+	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
 }
 
 // State: alles, was gespeichert wird.
@@ -325,7 +327,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -343,6 +345,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	}
 	g.sanitizeQuests()
 	g.sanitizeCrypt()
+	g.sanitizeStory()
 	g.S.UI.Filter = min(max(g.S.UI.Filter, 0), NumFilters-1)
 	g.S.UI.Side = min(max(g.S.UI.Side, 0), 1)
 	if b := g.S.Battle; b != nil && !b.valid() {
@@ -392,7 +395,9 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	}
 	g.log(EvHero, h.Name, "")
 	g.chronicle(EvHero, h.Name, h.Class)
-	g.look() // Sicht des Volkes
+	g.look()                  // Sicht des Volkes
+	g.S.World.Story.Told = "" // jeder neue Held hört, wo die Geschichte steht
+	g.storyCheck()
 	return true
 }
 
@@ -562,6 +567,9 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "z":
 		g.S.UI.Screen, g.S.UI.Sel = ScrSpells, g.activeIndex()
+		return true
+	case "g":
+		g.S.UI.Screen, g.S.UI.Sel = ScrStory, 0
 		return true
 	case "s":
 		return g.shareSalt()
@@ -774,6 +782,9 @@ func (g *Game) screenKey(k string) bool {
 		return g.questKey(k)
 	case ScrSpells:
 		return g.bookKey(k)
+	case ScrStory:
+		ui.Confirm = confirm
+		return g.storyKey(k)
 	case ScrRep:
 		switch k {
 		case "esc", "q", "r":

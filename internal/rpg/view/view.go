@@ -69,6 +69,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(quests(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrRep:
 		lines = append(lines, place(repScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrStory && !g.NeedsHero():
+		lines = append(lines, place(storyScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrSpells && !g.NeedsHero():
 		lines = append(lines, place(book(g, w, dlgH(h-1), st, o), w, h-1)...)
 	default:
@@ -300,6 +302,13 @@ func mapRows(g *game.Game, iw, ih int, base rgb) []string {
 			grid[r][c-1] = mcell{'!', questFg, grid[r][c-1].bg, true}
 		}
 	}
+	// Hauptziel
+	if p := g.StoryGoal(); !g.NeedsHero() && p >= 0 && g.Found(p) {
+		c, r := g.W.Places[p].X-x0, g.W.Places[p].Y-y0
+		if c+1 >= 0 && r >= 0 && c+1 < iw && r < ih {
+			grid[r][c+1] = mcell{'◎', storyFg, grid[r][c+1].bg, true}
+		}
+	}
 	hc, hr := g.S.Pos.X-x0, g.S.Pos.Y-y0
 	if hc >= 0 && hr >= 0 && hc < iw && hr < ih {
 		grid[hr][hc] = mcell{'@', heroFg, heroBg, true}
@@ -325,6 +334,19 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 		out = append(out, st.text.Render(t(BiomeName(c.Biome))))
 	} else if i, d := g.W.Nearest(g.S.Pos.X, g.S.Pos.Y); i >= 0 && g.Found(i) {
 		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("%d Felder bis %s"), d, g.W.Places[i].Name))))
+	}
+	if !g.NeedsHero() {
+		gold := storyFg.fg().UnsetBackground()
+		for i, l := range wrap(StoryGoalText(g), w-2) {
+			if i == 2 {
+				break
+			}
+			pre := "  "
+			if i == 0 {
+				pre = gold.Render("◎ ")
+			}
+			out = append(out, pre+st.muted.Render(l))
+		}
 	}
 	if !g.NeedsHero() && c.Biome != world.Mount {
 		for _, d := range [8][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
@@ -555,6 +577,9 @@ func entryText(e game.Entry) string {
 	if s := spellEntry(e); s != "" {
 		return s
 	}
+	if s := storyEntry(e); s != "" {
+		return s
+	}
 	return "…"
 }
 
@@ -589,6 +614,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"> <", i18n.T("an Ruine oder Turm: Gewölbe betreten, Treppen hinab und hinauf")},
 		{"H", i18n.T("Hallen der Gefallenen: beendete Läufe")},
 		{"z", i18n.T("Zauberbuch bzw. Kniffe: alle Zauber mit Reichweite, Kosten und Wirkung")},
+		{"g", i18n.T("Geschichte: Akt, Hauptziel, Siegel, Chronik des Königs")},
 		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
 		{"w", i18n.T("im Kampf: nächsten Zauber auf f legen")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},
@@ -607,6 +633,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Wasser trägt nur Schwimmer, Kälte friert es zu Eis, das alle trägt, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt."),
 		i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst."),
 		i18n.T("Fraktionen: jede Siedlung gehört einer. Aufträge und geteiltes Salz bringen Ruf, erschlagene Mitglieder kosten ihn. Guter Ruf senkt die Preise, ab feindselig bleiben Laden und Herberge zu."),
+		i18n.T("Das verlorene Salz: jeder besiegte Herr gibt ein Siegel. Vier öffnen den Turm des Salzlosen Königs. Vorher entscheidest du, wem die Siegel gehören, und damit, wie die Geschichte endet. Das Hauptziel steht mit ◎ auf der Karte."),
 		i18n.T("Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Der fernste Turm gehört dem Salzlosen König: wer ihn besiegt, gewinnt den Lauf."),
 		i18n.T("Zauber: neue kommen mit dem Stufenaufstieg, aus Zauberrollen (Probe, eigene Schule; fremde Rollen wirken einmal) und Zauberfibeln (sicher). Kämpfer lernen statt Zaubern Kniffe, die Ausdauer kosten."),
 		i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf."),

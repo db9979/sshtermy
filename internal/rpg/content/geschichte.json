@@ -1,0 +1,317 @@
+{
+ "acts": [
+  {
+   "id": "auftakt",
+   "title": {
+    "de": "Auftakt: Die Gräber halten nicht",
+    "en": "Prologue: The Graves Do Not Hold"
+   },
+   "text": {
+    "de": "Seit Menschengedenken streut man Salz auf die Gräber, damit die Toten liegen bleiben. In diesem Herbst hält es nicht mehr. In der ersten Nacht deiner Reise träumst du von einem König ohne Gesicht, der Salz aus den Gräbern trinkt, und von einer Ruine, in der jemand das Salz falsch herum streut.",
+    "en": "Since time out of mind, salt has been strewn on graves so the dead stay down. This autumn it no longer holds. On the first night of your journey you dream of a faceless king drinking salt from the graves, and of a ruin where someone strews the salt the wrong way round."
+   },
+   "goal": {
+    "de": "Folge dem Traum zur Gruft unter %s.",
+    "en": "Follow the dream to the crypt beneath %s."
+   }
+  },
+  {
+   "id": "spur",
+   "title": {
+    "de": "Akt 1: Die falsche Hand",
+    "en": "Act 1: The Wrong Hand"
+   },
+   "text": {
+    "de": "Der Herr der ersten Gruft trug ein Siegel aus grauem Salz, kalt wie Eis. Der Rabenkult hat solche Siegel verteilt, sieben an der Zahl, an alles, was in den Grüften haust. Wer die Siegel hält, hält die Toten. Und wer sie alle hält, hält den König.",
+    "en": "The lord of the first crypt wore a seal of grey salt, cold as ice. The Raven Cult handed out such seals, seven of them, to whatever dwells in the crypts. Whoever holds the seals holds the dead. And whoever holds them all holds the king."
+   },
+   "goal": {
+    "de": "Nimm den Herren der Grüfte ihre Siegel: %d von %d. Der nächste wartet unter %s.",
+    "en": "Take the seals from the lords of the crypts: %d of %d. The next one waits beneath %s."
+   }
+  },
+  {
+   "id": "siegel",
+   "title": {
+    "de": "Akt 2: Sieben Siegel",
+    "en": "Act 2: Seven Seals"
+   },
+   "text": {
+    "de": "Mit jedem Siegel hörst du den König deutlicher. Er klingt nicht böse, nur hungrig. In den Grüften liegen Seiten einer alten Chronik, und langsam begreifst du, wer er einmal war. Vier Siegel reichen, um das Tor seines Turms zu öffnen.",
+    "en": "With every seal you hear the king more clearly. He does not sound evil, only hungry. Pages of an old chronicle lie in the crypts, and slowly you understand who he once was. Four seals are enough to open the gate of his tower."
+   },
+   "goal": {
+    "de": "Siegel %d von %d. Der nächste Herr wartet unter %s.",
+    "en": "Seals %d of %d. The next lord waits beneath %s."
+   }
+  },
+  {
+   "id": "wahl",
+   "title": {
+    "de": "Akt 3: Wem gehören die Siegel?",
+    "en": "Act 3: Whose Are the Seals?"
+   },
+   "text": {
+    "de": "Das Tor zum letzten Turm würde sich jetzt öffnen. Doch die Siegel sind schwer, und drei haben es gemerkt: die Salzgilde, der Graue Orden und die Haintreuen. Jeder will sie, und jeder verspricht etwas anderes. Nur einer kann sie bekommen.",
+    "en": "The gate to the last tower would open now. But the seals are heavy, and three have noticed: the Salt Guild, the Grey Order and the Grove-Faithful. Each wants them, and each promises something different. Only one can have them."
+   },
+   "goal": {
+    "de": "Entscheide in der Geschichte (g), wem du die Siegel anvertraust.",
+    "en": "Decide in the story (g) whom you entrust the seals to."
+   }
+  },
+  {
+   "id": "finale",
+   "title": {
+    "de": "Finale: Der Salzlose König",
+    "en": "Finale: The Saltless King"
+   },
+   "text": {
+    "de": "Mit den Siegeln und einem Versprechen im Rücken stehst du vor dem Turm. Oben wartet, was einmal %s war. Was du tust, wenn du vor ihm stehst, hast du schon entschieden.",
+    "en": "With the seals and a promise at your back you stand before the tower. Up there waits what was once %s. What you will do when you face him, you have already decided."
+   },
+   "goal": {
+    "de": "Steig in %s hinab und stell dich dem Salzlosen König.",
+    "en": "Descend into %s and face the Saltless King."
+   }
+  },
+  {
+   "id": "ende",
+   "title": {
+    "de": "Nachklang",
+    "en": "Aftermath"
+   },
+   "text": {
+    "de": "Der Salzlose König ist gefallen. Die Gräber dieser Welt halten wieder, und man erzählt sich, wer das getan hat.",
+    "en": "The Saltless King has fallen. The graves of this world hold again, and people tell of who did it."
+   },
+   "goal": {
+    "de": "Die Geschichte dieser Welt ist erzählt.",
+    "en": "The story of this world is told."
+   }
+  }
+ ],
+ "sides": [
+  {
+   "faction": "salzgilde",
+   "pitch": {
+    "de": "„Gebt uns die Siegel. Wir lagern Salz seit dreihundert Jahren. Wir wissen, wie man etwas sicher verwahrt, auch einen König.“",
+    "en": "“Give us the seals. We have stored salt for three hundred years. We know how to keep something safe, even a king.”"
+   },
+   "ending": {
+    "de": "Du beerbst den König",
+    "en": "You inherit the crown"
+   },
+   "endtext": {
+    "de": "Du hast die Krone nicht zerbrochen, sondern aufgesetzt, im Namen der Gilde. Das Salz fließt wieder, gewogen und verkauft. Die Toten liegen ruhig, solange jemand zahlt.",
+    "en": "You did not break the crown, you put it on, in the Guild's name. The salt flows again, weighed and sold. The dead lie quiet as long as someone pays."
+   }
+  },
+  {
+   "faction": "grauer_orden",
+   "pitch": {
+    "de": "„Siegel bindet man nicht, man bricht sie. Gebt sie uns, und wir beenden, was nie hätte beginnen dürfen.“",
+    "en": "“Seals are not to be bound but broken. Give them to us and we will end what should never have begun.”"
+   },
+   "ending": {
+    "de": "Du vernichtest den König",
+    "en": "You destroy the king"
+   },
+   "endtext": {
+    "de": "Der Orden zerschlug die Siegel auf dem Turm, und mit ihnen den König, bis nichts von ihm blieb. Die Gräber halten. Niemand erinnert sich, wer er war, und der Orden sorgt dafür, dass es so bleibt.",
+    "en": "The Order shattered the seals atop the tower, and the king with them, until nothing of him remained. The graves hold. Nobody remembers who he was, and the Order makes sure it stays that way."
+   }
+  },
+  {
+   "faction": "haintreue",
+   "pitch": {
+    "de": "„Er war einer von uns, bevor der Hunger kam. Gebt uns die Siegel, und wir geben ihm zurück, was ihm fehlt.“",
+    "en": "“He was one of us before the hunger came. Give us the seals and we will give back to him what he lacks.”"
+   },
+   "ending": {
+    "de": "Du erlöst den König",
+    "en": "You redeem the king"
+   },
+   "endtext": {
+    "de": "Unter der Linde streuten die Haintreuen das Salz der Siegel auf den König, richtig herum diesmal. Er schlief ein wie ein müder Mann. Im Frühling wuchs an der Stelle ein Baum mit grauen Blättern.",
+    "en": "Beneath the linden the Grove-Faithful strewed the salt of the seals over the king, the right way round this time. He fell asleep like a tired man. In spring a tree with grey leaves grew on the spot."
+   }
+  }
+ ],
+ "figures": [
+  {
+   "id": "salzmeister",
+   "title": {
+    "de": "der Salzmeister",
+    "en": "the Salt Master"
+   },
+   "pages": [
+    {
+     "de": "„{name}, Salzmeister zu {home}, wog jedes Korn zweimal. Man nannte ihn gerecht.“",
+     "en": "“{name}, Salt Master of {home}, weighed every grain twice. They called him fair.”"
+    },
+    {
+     "de": "„Im Hungerwinter verkaufte {name} das Salz der Gräber. Es war ja nur für die Toten.“",
+     "en": "“In the hunger winter {name} sold the salt of the graves. It was only for the dead, after all.”"
+    },
+    {
+     "de": "„Die Toten kamen zurück und wollten bezahlt werden. {name} bezahlte mit dem eigenen Salz.“",
+     "en": "“The dead came back and wanted paying. {name} paid with his own salt.”"
+    },
+    {
+     "de": "„Als kein Salz mehr in ihm war, zog {name} in den Turm {tower} und begann zu trinken.“",
+     "en": "“When no salt was left in him, {name} moved into the tower of {tower} and began to drink.”"
+    },
+    {
+     "de": "„Er trinkt nicht aus Bosheit. Er wiegt noch immer. Er kommt nur nie auf das richtige Gewicht.“",
+     "en": "“He does not drink from malice. He is still weighing. He just never reaches the right weight.”"
+    }
+   ]
+  },
+  {
+   "id": "grauer_bruder",
+   "title": {
+    "de": "der Graue Bruder",
+    "en": "the Grey Brother"
+   },
+   "pages": [
+    {
+     "de": "„Bruder {name} aus {home} hielt Totenwache, vierzig Jahre lang, ohne zu schlafen.“",
+     "en": "“Brother {name} of {home} kept watch over the dead for forty years without sleep.”"
+    },
+    {
+     "de": "„Er wollte, dass niemand mehr sterben muss. Der Orden nannte es Hochmut. Er nannte es Mitleid.“",
+     "en": "“He wanted nobody to have to die any more. The Order called it pride. He called it pity.”"
+    },
+    {
+     "de": "„{name} nahm das Salz von den Gräbern, um die Toten zu wecken, und sie erwachten. Nur nicht als dieselben.“",
+     "en": "“{name} took the salt from the graves to wake the dead, and they woke. Just not as the same.”"
+    },
+    {
+     "de": "„Der Orden mauerte ihn in {tower} ein. Das Salz der Mauern hat er längst getrunken.“",
+     "en": "“The Order walled him up in {tower}. He drank the salt of the walls long ago.”"
+    },
+    {
+     "de": "„Wer ihm zuhört, hört immer noch Mitleid. Das macht ihn so gefährlich.“",
+     "en": "“Whoever listens to him still hears pity. That is what makes him so dangerous.”"
+    }
+   ]
+  },
+  {
+   "id": "haintochter",
+   "title": {
+    "de": "das Kind des Hains",
+    "en": "the Child of the Grove"
+   },
+   "pages": [
+    {
+     "de": "„{name} wuchs unter der Linde von {home} auf und sprach mit den Wurzeln.“",
+     "en": "“{name} grew up beneath the linden of {home} and spoke with the roots.”"
+    },
+    {
+     "de": "„Als das Meer das Land fraß, wollte {name} es mit Salz bannen. Salz gegen Salz.“",
+     "en": "“When the sea devoured the land, {name} wanted to bind it with salt. Salt against salt.”"
+    },
+    {
+     "de": "„Das Ritual gelang. Das Meer wich. Aber das Salz blieb in {name} und wollte mehr.“",
+     "en": "“The ritual worked. The sea withdrew. But the salt stayed in {name} and wanted more.”"
+    },
+    {
+     "de": "„Die Haintreuen trugen {name} in den Turm {tower}, damit der Hain nicht verdorrt.“",
+     "en": "“The Grove-Faithful carried {name} into the tower of {tower} so the grove would not wither.”"
+    },
+    {
+     "de": "„Manchmal blüht etwas Graues am Fuß des Turms. Die Haintreuen gießen es heimlich.“",
+     "en": "“Sometimes something grey blooms at the foot of the tower. The Grove-Faithful water it in secret.”"
+    }
+   ]
+  },
+  {
+   "id": "graeberkind",
+   "title": {
+    "de": "das Gräberkind",
+    "en": "the Grave Child"
+   },
+   "pages": [
+    {
+     "de": "„{name} stahl als Kind Salz von den Gräbern in {home}, um es zu verkaufen. Niemand hielt es auf.“",
+     "en": "“As a child {name} stole salt from the graves of {home} to sell it. Nobody stopped it.”"
+    },
+    {
+     "de": "„Mit jedem Korn wurde {name} etwas kälter und etwas reicher.“",
+     "en": "“With every grain {name} grew a little colder and a little richer.”"
+    },
+    {
+     "de": "„Mit zwanzig kaufte {name} den Turm {tower}. Mit dreißig hörte das Herz auf zu schlagen. {name} merkte es nicht.“",
+     "en": "“At twenty {name} bought the tower of {tower}. At thirty the heart stopped beating. {name} did not notice.”"
+    },
+    {
+     "de": "„Seither stiehlt der König weiter, Grab um Grab. Gewohnheit ist stärker als der Tod.“",
+     "en": "“Since then the king keeps stealing, grave after grave. Habit is stronger than death.”"
+    },
+    {
+     "de": "„Auf einem Grabstein in {home} steht ein Name, frisch nachgezogen: {name}. Wer pflegt ihn?“",
+     "en": "“On a gravestone in {home} a name stands freshly retraced: {name}. Who tends it?”"
+    }
+   ]
+  },
+  {
+   "id": "kroenung",
+   "title": {
+    "de": "der Gekrönte aus Salz",
+    "en": "the One Crowned in Salt"
+   },
+   "pages": [
+    {
+     "de": "„König {name} aus {home} ließ seine Krone aus Salz gießen, damit niemand sie ihm stehlen wollte.“",
+     "en": "“King {name} of {home} had his crown cast from salt so that nobody would want to steal it.”"
+    },
+    {
+     "de": "„Doch Salz ist kostbarer als Gold, wenn die Toten wandern. Das Volk wollte die Krone zurück.“",
+     "en": "“But salt is dearer than gold when the dead walk. The people wanted the crown back.”"
+    },
+    {
+     "de": "„{name} gab sie nicht her. Er setzte sie auf und schmolz sie in sich hinein.“",
+     "en": "“{name} would not give it up. He put it on and melted it into himself.”"
+    },
+    {
+     "de": "„Seither herrscht er in {tower} über ein Reich, das nur er sehen kann.“",
+     "en": "“Since then he rules in {tower} over a realm only he can see.”"
+    },
+    {
+     "de": "„Seine Untertanen sind die, die er aus den Gräbern ruft. Sie widersprechen nie.“",
+     "en": "“His subjects are those he calls from the graves. They never disagree.”"
+    }
+   ]
+  },
+  {
+   "id": "seefahrerin",
+   "title": {
+    "de": "die Seefahrerin",
+    "en": "the Seafarer"
+   },
+   "pages": [
+    {
+     "de": "„Kapitänin {name} aus {home} wollte dem Meer sein Salz stehlen. Alles davon.“",
+     "en": "“Captain {name} of {home} wanted to steal the sea's salt. All of it.”"
+    },
+    {
+     "de": "„Sie fuhr hinaus mit leeren Fässern und kam zurück mit vollen und ohne Mannschaft.“",
+     "en": "“She sailed out with empty barrels and came back with full ones and without a crew.”"
+    },
+    {
+     "de": "„Das Meer will sein Salz zurück. Seither ist {name} durstig, so durstig.“",
+     "en": "“The sea wants its salt back. Since then {name} has been thirsty, so thirsty.”"
+    },
+    {
+     "de": "„Im Turm {tower} stehen die Fässer noch. Leer. Sie hat sie selbst ausgetrunken.“",
+     "en": "“In the tower of {tower} the barrels still stand. Empty. She drank them herself.”"
+    },
+    {
+     "de": "„Man sagt, man hört nachts im Turm das Meer. Es ist nur ihr Atem.“",
+     "en": "“They say you hear the sea in the tower at night. It is only her breath.”"
+    }
+   ]
+  }
+ ]
+}
