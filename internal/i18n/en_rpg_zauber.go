@@ -27,7 +27,7 @@ func init() {
 		"%s: dein Licht reicht weiter.":                 "%s: your light reaches further.",
 		"%s: eine Weile lässt man dich in Ruhe.":        "%s: you are left alone for a while.",
 		"Bekannt %d von %d · %s %d/%d":                  "Known %d of %d · %s %d/%d",
-		"Das Land zeigt sich: %s neue Felder.":          "The land reveals itself: %s new squares.",
+		"Das Land zeigt sich: %s neu erkundet.":         "The land reveals itself: %s newly explored.",
 		"Deine Schule (%s): lernbar.":                   "Your school (%s): learnable.",
 		"Die Rolle flammt auf: %s.":                     "The scroll flares up: %s.",
 		"Die Zeichen verschwimmen (%s). Die Rolle zerfällt, %s bleibt fremd.": "The signs blur (%s). The scroll crumbles, %s stays foreign.",

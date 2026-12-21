@@ -462,9 +462,19 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	lines := []string{head, ""}
 	lines = append(lines, joinH(left, right, 3)...)
-	foot := []string{"", st.muted.Render(ansi.Truncate(buildLine(g), iw, "…")), ""}
+	// Überblick umbrechen statt abschneiden; immer zwei Zeilen, damit das
+	// Fenster beim Wechsel der Ausrüstung nicht springt
+	bl := wrap(buildLine(g), iw)
+	for len(bl) < 2 {
+		bl = append(bl, "")
+	}
+	foot := []string{""}
+	for _, l := range bl[:2] {
+		foot = append(foot, st.muted.Render(l))
+	}
+	foot = append(foot, "")
 	if hero.Overloaded() {
-		foot[2] = st.danger.Render(ansi.Truncate(i18n.T("Zu schwer beladen: jeder Schritt dauert doppelt so lang."), iw, "…"))
+		foot[3] = st.danger.Render(ansi.Truncate(i18n.T("Zu schwer beladen: jeder Schritt dauert doppelt so lang."), iw, "…"))
 	}
 	keys := i18n.T("↑↓ wählen · Enter anlegen, benutzen · x zerlegen · d wegwerfen · Tab Filter · Esc")
 	switch g.S.UI.Confirm {

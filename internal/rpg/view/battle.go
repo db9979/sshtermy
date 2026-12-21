@@ -210,7 +210,12 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 		}
 		u := b.Units[i]
 		e := game.EnemyOf(u)
-		out = append(out, st.danger.Render(t(fmt.Sprintf(i18n.T("Ziel %s · %s · Stufe %d"), unitLabel(u), UnitName(g, u), e.Level))))
+		for k, l := range wrap(fmt.Sprintf(i18n.T("Ziel %s · %s · Stufe %d"), unitLabel(u), UnitName(g, u), e.Level), max(4, tw-2)) {
+			if k > 0 {
+				l = "  " + l
+			}
+			out = append(out, st.danger.Render(t(l)))
+		}
 		out = append(out, bar(i18n.T("LP "), u.HP, e.HP, tw, st.danger, st))
 		pct, ranged := g.Chance(i)
 		cl := h.Class
@@ -368,11 +373,11 @@ func battleEntry(e game.Entry) string {
 	case game.EvIgnite:
 		return i18n.T("Es fängt Feuer.")
 	case game.EvFreeze:
-		return fmt.Sprintf(i18n.T("Das Wasser gefriert (%s Felder)."), e.Arg)
+		return fmt.Sprintf(i18n.T("Das Wasser gefriert (%s)."), fieldsS(e.Arg))
 	case game.EvChain:
 		return fmt.Sprintf(i18n.T("Der Blitz springt durchs Wasser: %s weitere getroffen."), e.Arg)
 	case game.EvNoRange:
-		return fmt.Sprintf(i18n.T("Zu weit: Reichweite %s Felder."), e.Arg)
+		return fmt.Sprintf(i18n.T("Zu weit: Reichweite %s."), fieldsS(e.Arg))
 	case game.EvNoSight:
 		return i18n.T("Keine freie Sicht auf das Ziel.")
 	case game.EvNoMana:

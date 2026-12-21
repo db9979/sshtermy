@@ -284,7 +284,7 @@ func townEntry(e game.Entry) string {
 	case game.EvRumor:
 		p := strings.SplitN(e.Arg2, "|", 2)
 		if len(p) == 2 {
-			return fmt.Sprintf(i18n.T("Gerücht: %s, %s Felder nach %s."), e.Arg, p[1], DirName(p[0]))
+			return fmt.Sprintf(i18n.T("Gerücht: %s, %s nach %s."), e.Arg, fieldsS(p[1]), DirName(p[0]))
 		}
 	case game.EvRoom:
 		return fmt.Sprintf(i18n.T("Eine Nacht in der Taverne (%s Salz): ausgeruht."), e.Arg)

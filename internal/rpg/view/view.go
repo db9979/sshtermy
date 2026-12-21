@@ -117,6 +117,28 @@ func (st sty) keys(base lipgloss.Style, s string) string {
 var listKeyRe = regexp.MustCompile(`^(d d|F10 F10|hjkl yubn|hjkl|Tab|Enter|Esc|Leertaste|Strg\+\S+|Alt\+\S+|F\d{1,2}|↑↓|←→|[A-Za-z.\[\]])( |$)`)
 
 // listKey: Taste und Rest eines Abschnitts („Tab Seite“ → „Tab“, „ Seite“).
+// keyRows: Tastenliste „a x · b y“ auf Zeilen der Breite w verteilen,
+// ohne einen Eintrag zu zerschneiden.
+func (st sty) keyRows(base lipgloss.Style, s string, w int) []string {
+	var rows []string
+	cur := ""
+	for _, seg := range strings.Split(s, " · ") {
+		next := seg
+		if cur != "" {
+			next = cur + " · " + seg
+		}
+		if cur != "" && lipgloss.Width(st.keys(base, next)) > w {
+			rows = append(rows, st.keys(base, cur))
+			next = seg
+		}
+		cur = next
+	}
+	if cur != "" {
+		rows = append(rows, ansi.Truncate(st.keys(base, cur), w, "…"))
+	}
+	return rows
+}
+
 func listKey(s string) (string, string) {
 	m := listKeyRe.FindStringSubmatch(s)
 	if m == nil {
@@ -387,13 +409,31 @@ func mapRows(g *game.Game, iw, ih int, base rgb) []string {
 func hereLines(g *game.Game, w, h int, st sty) []string {
 	c := g.W.At(g.S.Pos.X, g.S.Pos.Y)
 	t := func(s string) string { return ansi.Truncate(s, w, "…") }
+	// wr: umbrechen statt abschneiden, Folgezeilen eingerückt
+	wr := func(style lipgloss.Style, s string) []string {
+		if lipgloss.Width(s) <= w {
+			return []string{style.Render(s)}
+		}
+		ls := wrap(s, max(4, w-2))
+		for i, l := range ls {
+			if i > 0 {
+				l = "  " + l
+			}
+			ls[i] = style.Render(t(l))
+		}
+		return ls
+	}
 	out := []string{st.accent.Render(t(BiomeName(c.Biome)))}
 	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); i >= 0 {
 		pl := g.W.Places[i]
-		out[0] = st.gold.Render(t(pl.Name)) + st.muted.Render(t(" · "+KindName(pl.Kind)))
+		if lipgloss.Width(pl.Name+" · "+KindName(pl.Kind)) <= w {
+			out[0] = st.gold.Render(pl.Name) + st.muted.Render(" · "+KindName(pl.Kind))
+		} else {
+			out = append(wr(st.gold, pl.Name), st.muted.Render(t(KindName(pl.Kind))))
+		}
 		out = append(out, st.text.Render(t(BiomeName(c.Biome))))
 	} else if i, d := g.W.Nearest(g.S.Pos.X, g.S.Pos.Y); i >= 0 && g.Found(i) {
-		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("%d Felder bis %s"), d, g.W.Places[i].Name))))
+		out = append(out, wr(st.muted, fmt.Sprintf(i18n.T("%s bis %s"), fields(d), g.W.Places[i].Name))...)
 	}
 	if !g.NeedsHero() {
 		gold := storyFg.fg().UnsetBackground()
@@ -411,53 +451,57 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if !g.NeedsHero() && c.Biome != world.Mount {
 		for _, d := range [8][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
 			if g.W.At(g.S.Pos.X+d[0], g.S.Pos.Y+d[1]).Biome == world.Mount {
-				out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("Gebirge daneben: Aufstieg %d %%"), dice.Chance(g.ClimbBonus(), game.ClimbDC, dice.Plain)))))
+				out = append(out, wr(st.gold, fmt.Sprintf(i18n.T("Gebirge daneben: Aufstieg %d %%"), dice.Chance(g.ClimbBonus(), game.ClimbDC, dice.Plain)))...)
 				if g.S.Hero.HP <= game.ClimbMaxDamage {
-					out = append(out, st.danger.Render(t(i18n.T("Ein Sturz könnte tödlich sein"))))
+					out = append(out, wr(st.danger, i18n.T("Ein Sturz könnte tödlich sein"))...)
 				}
 				break
 			}
 		}
 	}
-	if l := graveLine(g, w, st); l != "" {
-		out = append(out, l)
+	if l := graveLine(g); l != "" {
+		out = append(out, wr(st.muted, l)...)
 	}
 	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); !g.NeedsHero() && g.CryptDepth(i) > 0 {
-		out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("> Gewölbe betreten (%d Ebenen)"), g.CryptDepth(i)))))
+		out = append(out, wr(st.gold, fmt.Sprintf(i18n.T("> Gewölbe betreten (%d Ebenen)"), g.CryptDepth(i)))...)
 		if b, ok := g.BossOf(i); ok && g.BossDown(i) {
-			out = append(out, st.ok.Render(t(fmt.Sprintf(i18n.T("%s ist besiegt"), b.Name.S()))))
+			out = append(out, wr(st.ok, fmt.Sprintf(i18n.T("%s ist besiegt"), b.Name.S()))...)
 		} else if ok && containsInt(g.S.World.BossSeen, i) {
-			out = append(out, st.danger.Render(t(fmt.Sprintf(i18n.T("Herr: %s, Stufe %d"), b.Name.S(), b.Level))))
+			out = append(out, wr(st.danger, fmt.Sprintf(i18n.T("Herr: %s, Stufe %d"), b.Name.S(), b.Level))...)
 		}
 	}
 	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); !g.NeedsHero() && g.PlaceFaction(i) != "" {
 		f := g.PlaceFaction(i)
 		tier := game.RepTier(g.Rep(f))
-		out = append(out, st.muted.Render(t(FactionName(f)+" · "))+tierStyle(tier, st).Render(t(TierName(tier))))
-		if g.Shunned(i) {
-			out = append(out, st.danger.Render(t(i18n.T("Hier bist du nicht willkommen"))))
+		if lipgloss.Width(FactionName(f)+" · "+TierName(tier)) <= w {
+			out = append(out, st.muted.Render(FactionName(f)+" · ")+tierStyle(tier, st).Render(TierName(tier)))
 		} else {
-			out = append(out, st.keys(st.gold, t(i18n.T("e Händler · q Aufträge"))))
+			out = append(out, wr(st.muted, FactionName(f))...)
+			out = append(out, tierStyle(tier, st).Render(t("  "+TierName(tier))))
+		}
+		if g.Shunned(i) {
+			out = append(out, wr(st.danger, i18n.T("Hier bist du nicht willkommen"))...)
+		} else {
+			out = append(out, st.keyRows(st.gold, i18n.T("e Händler · q Aufträge"), w)...)
 			if !g.RitualDone(i) {
-				out = append(out, st.keys(st.gold, t(fmt.Sprintf(i18n.T("s Salz teilen (%d)"), g.RitualCost()))))
+				out = append(out, st.keyRows(st.gold, fmt.Sprintf(i18n.T("s Salz teilen (%d)"), g.RitualCost()), w)...)
 			}
 		}
 	}
 	if !g.NeedsHero() && len(g.S.Quests) > 0 {
 		q := g.S.Quests[0]
-		out = append(out, st.accent.Render(t("! "+QuestName(g, q))))
+		out = append(out, wr(st.accent, "! "+QuestName(g, q))...)
 		for _, l := range wrap(questState(g, q), max(4, w-2)) {
 			out = append(out, st.muted.Render("  "+l))
 		}
 	}
-	out = append(out, "",
-		st.text.Render(t(clock(g))),
-		st.muted.Render(t(fmt.Sprintf(i18n.T("Schritt %d Min. · Sicht %d"), g.StepCost(c.Biome), g.SightRange()))),
-		st.muted.Render(t(fmt.Sprintf(i18n.T("Orte entdeckt: %d von %d"), len(g.S.World.Found), len(g.W.Places)))),
-		st.muted.Render(t(fmt.Sprintf(i18n.T("Welt: %s"), sizeName(g.W.Size)))),
-	)
+	out = append(out, "")
+	out = append(out, wr(st.text, clock(g))...)
+	out = append(out, wr(st.muted, fmt.Sprintf(i18n.T("Schritt %d Min. · Sicht %d"), g.StepCost(c.Biome), g.SightRange()))...)
+	out = append(out, wr(st.muted, fmt.Sprintf(i18n.T("Orte entdeckt: %d von %d"), len(g.S.World.Found), len(g.W.Places)))...)
+	out = append(out, wr(st.muted, fmt.Sprintf(i18n.T("Welt: %s"), sizeName(g.W.Size)))...)
 	if g.Night() {
-		out = append(out, st.danger.Render(t(i18n.T("Nacht: Sicht kürzer"))))
+		out = append(out, wr(st.danger, i18n.T("Nacht: Sicht kürzer"))...)
 	}
 	legend := []string{"", st.accent.Render(t(i18n.T("Zeichen")))}
 	// Zeichen in denselben Farben wie auf der Karte
@@ -471,7 +515,8 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if len(g.S.Quests) > 0 {
 		legend = append(legend, st.gold.Render("! ")+st.text.Render(t(i18n.T("Ziel eines Auftrags"))))
 	}
-	legend = append(legend, "", st.keys(st.muted, t(i18n.T("i Inventar · q Aufträge · r Ruf · m Übersicht · F1 Hilfe"))))
+	legend = append(legend, "")
+	legend = append(legend, st.keyRows(st.muted, i18n.T("i Inventar · q Aufträge · r Ruf · m Übersicht · F1 Hilfe"), w)...)
 	for _, l := range legend {
 		if len(out) < h {
 			out = append(out, l)
@@ -660,8 +705,16 @@ func logLines(g *game.Game, w, h int, st sty) []string {
 	for i := from; i < end; i++ {
 		e := g.S.Log[i]
 		stamp := fmt.Sprintf("%3d %02d:%02d ", e.Minute/(24*60)+1, e.Minute/60%24, e.Minute%60)
-		out = append(out, st.muted.Render(stamp)+st.keys(st.text, ansi.Truncate(entryText(e), max(1, w-len(stamp)), "…")))
+		// lange Meldungen umbrechen statt abschneiden
+		for k, l := range wrap(entryText(e), max(1, w-len(stamp))) {
+			pre := st.muted.Render(stamp)
+			if k > 0 {
+				pre = strings.Repeat(" ", len(stamp))
+			}
+			out = append(out, pre+st.keys(st.text, l))
+		}
 	}
+	out = out[max(0, len(out)-h):]
 	for len(out) < h {
 		out = append(out, "")
 	}

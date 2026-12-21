@@ -122,7 +122,9 @@ func spellFacts(g *game.Game, sp content.Spell, w int, st sty) []string {
 	case sp.Trick():
 		out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("Reichweite %d · braucht freie Sicht"), h.SpellRange(sp)))))
 	default:
-		out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("Reichweite %d · geht durch Bäume, nicht durch Fels"), h.SpellRange(sp)))))
+		for _, l := range wrap(fmt.Sprintf(i18n.T("Reichweite %d · geht durch Bäume, nicht durch Fels"), h.SpellRange(sp)), w) {
+			out = append(out, st.text.Render(l))
+		}
 	}
 	cost := fmt.Sprintf(i18n.T("Kosten %d %s"), sp.Cost, poolName(sp))
 	switch {
@@ -309,7 +311,7 @@ func spellEntry(e game.Entry) string {
 	case game.EvDrain:
 		return fmt.Sprintf(i18n.T("Du nimmst dir %s Lebenspunkte."), e.Arg2)
 	case game.EvRevealed:
-		return fmt.Sprintf(i18n.T("Das Land zeigt sich: %s neue Felder."), e.Arg2)
+		return fmt.Sprintf(i18n.T("Das Land zeigt sich: %s neu erkundet."), fieldsS(e.Arg2))
 	case game.EvGoneHome:
 		return fmt.Sprintf(i18n.T("Ein Schritt, ein Ziehen hinter dem Nabel, und du stehst in %s."), e.Arg)
 	case game.EvActive:

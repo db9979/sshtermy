@@ -60,7 +60,7 @@ func StoryGoalText(g *game.Game) string {
 		pl := g.W.Places[goal]
 		dx, dy := pl.X-g.S.Pos.X, pl.Y-g.S.Pos.Y
 		if d := game.Dist(g.S.Pos, game.Point{X: pl.X, Y: pl.Y}); d > 0 {
-			s += " " + fmt.Sprintf(i18n.T("(%d Felder nach %s)"), d, DirName(game.DirKey(dx, dy)))
+			s += " " + fmt.Sprintf(i18n.T("(%s nach %s)"), fields(d), DirName(game.DirKey(dx, dy)))
 		}
 	}
 	return s

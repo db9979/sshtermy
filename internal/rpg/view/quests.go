@@ -50,6 +50,23 @@ func tierStyle(t int, st sty) lipgloss.Style {
 	return st.muted
 }
 
+// fields: „1 Feld“ / „n Felder“.
+func fields(n int) string {
+	if n == 1 {
+		return i18n.T("1 Feld")
+	}
+	return fmt.Sprintf(i18n.T("%d Felder"), n)
+}
+
+// fieldsS: wie fields, Zahl als Text (aus Ereignissen).
+func fieldsS(s string) string {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return s
+	}
+	return fields(n)
+}
+
 // DirName: Himmelsrichtung aus game.DirKey.
 func DirName(k string) string {
 	switch k {
@@ -151,7 +168,7 @@ func questState(g *game.Game, q game.Quest) string {
 		if d == 0 {
 			parts = append(parts, i18n.T("Ziel ist hier"))
 		} else {
-			parts = append(parts, fmt.Sprintf(i18n.T("%s, %d Felder nach %s"), pl.Name, d, DirName(game.DirKey(pl.X-g.S.Pos.X, pl.Y-g.S.Pos.Y))))
+			parts = append(parts, fmt.Sprintf(i18n.T("%s, %s nach %s"), pl.Name, fields(d), DirName(game.DirKey(pl.X-g.S.Pos.X, pl.Y-g.S.Pos.Y))))
 		}
 	}
 	return strings.Join(parts, " · ")
@@ -360,7 +377,7 @@ func questEntry(e game.Entry) string {
 	case game.EvSecret:
 		p := strings.SplitN(e.Arg2, "|", 2)
 		if len(p) == 2 {
-			return fmt.Sprintf(i18n.T("Man erzählt dir von %s: %s Felder nach %s."), e.Arg, p[1], DirName(p[0]))
+			return fmt.Sprintf(i18n.T("Man erzählt dir von %s: %s nach %s."), e.Arg, fieldsS(p[1]), DirName(p[0]))
 		}
 	case game.EvQuestTake:
 		return fmt.Sprintf(i18n.T("Auftrag angenommen: %s."), labelName(e.Arg))
