@@ -23,6 +23,16 @@ type rpgWalkMsg struct{ seq int }
 func (a *App) rpgCellZone(row string, gr view.Grid, r int) string {
 	return a.z.Mark(row, clickzone.Action{
 		Click: func(tea.Mouse, bool) tea.Cmd { return nil },
+		Wheel: func(up bool) tea.Cmd {
+			if gr.Plane == "welt" && a.rpg != nil && a.rpg.g != nil {
+				k := "-"
+				if up {
+					k = "+"
+				}
+				a.rpgGameKey(k)
+			}
+			return nil
+		},
 		Cell: func(dx int, double bool) tea.Cmd {
 			cw, ch := max(1, gr.CW), max(1, gr.CH)
 			return a.rpgClickCell(gr.Plane, game.Point{X: gr.X0 + dx/cw, Y: gr.Y0 + r/ch}, double)

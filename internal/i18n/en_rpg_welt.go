@@ -13,6 +13,7 @@ func init() {
 		"× Spuren: %s":              "× tracks: %s",
 		"Maus: ein Klick auf die Karte läuft dorthin (jede Taste hält an), Knöpfe im Bild drücken ihre Taste. Im Kampf zielt ein Klick auf einen Gegner, ein zweiter schießt oder zaubert, daneben schlägt er zu.": "Mouse: a click on the map walks there (any key stops), buttons in the picture press their key. In battle a click on an enemy aims, a second one shoots or casts, next to you it strikes.",
 		"Spuren (×): hier lauert etwas, im Kasten „Hier“ steht, wer. Auf Spuren kommt es dreimal so oft zum Kampf, und zwar mit ihm; wer sie meidet, kommt ruhiger durch. Sie sind jeden Tag frisch.":              "Tracks (×): something lurks here, the “Here” box says who. On tracks fights come three times as often, and with it; who avoids them travels more quietly. They are fresh every day.",
+		"Karte größer, kleiner (auch Mausrad über der Karte)": "map larger, smaller (also mouse wheel over the map)",
 		"1 Feld":              "1 square",
 		"%d Felder":           "%d squares",
 		"%s bis %s":           "%s to %s",
