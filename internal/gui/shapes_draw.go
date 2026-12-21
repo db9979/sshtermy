@@ -29,33 +29,73 @@ func (w *window) analyze(cells []uv.Cell, cw, ch int, dFg, dBg color.RGBA) *shap
 // borderBg: Hintergrund einer Randzelle = der Grund außerhalb des Rahmens
 // (die Ecken sind rund, außen scheint durch, was daneben liegt).
 func (w *window) borderBg(sh *shapes, cells []uv.Cell, cw, ch, x, y int, dFg, dBg color.RGBA) color.RGBA {
-	for _, f := range sh.frames {
+	for i, f := range sh.frames {
 		if x < f.x0 || x > f.x1 || y < f.y0 || y > f.y1 {
 			continue
 		}
-		ox, oy := x, y
-		switch {
-		case x == f.x0:
-			ox--
-		case x == f.x1:
-			ox++
-		}
+		edge := 0
 		switch {
 		case y == f.y0:
-			oy--
 		case y == f.y1:
-			oy++
+			edge = 1
+		case x == f.x0:
+			edge = 2
+		default:
+			edge = 3
 		}
-		if ox < 0 || oy < 0 || ox >= cw || oy >= ch {
-			return dBg
+		k := [2]int{i, edge}
+		if c, ok := sh.edgeBg[k]; ok {
+			return c
 		}
-		if sh.flag[oy*cw+ox]&skipBorder != 0 { // daneben gleich noch ein Rahmen
-			return dBg
+		c := edgeOutside(sh, f, edge, cells, cw, ch, dFg, dBg)
+		if sh.edgeBg == nil {
+			sh.edgeBg = map[[2]int]color.RGBA{}
 		}
-		_, b, _ := cellColors(&cells[oy*cw+ox].Style, dFg, dBg)
-		return b
+		sh.edgeBg[k] = c
+		return c
 	}
 	return dBg
+}
+
+// edgeOutside: häufigster Grund der Zellen direkt außen an einer Kante.
+// Eine einzelne Zelle reicht nicht: Liegt oben eine Leiste mit Chips, zog
+// jede Randzelle die Farbe des Chips darüber nach unten, und unter den
+// Chips standen helle Streifen über dem Rahmen.
+func edgeOutside(sh *shapes, f frameShape, edge int, cells []uv.Cell, cw, ch int, dFg, dBg color.RGBA) color.RGBA {
+	count := map[color.RGBA]int{}
+	add := func(x, y int) {
+		if x < 0 || y < 0 || x >= cw || y >= ch || sh.flag[y*cw+x]&skipBorder != 0 {
+			count[dBg]++ // Fensterrand oder gleich noch ein Rahmen
+			return
+		}
+		_, b, _ := cellColors(&cells[y*cw+x].Style, dFg, dBg)
+		count[b]++
+	}
+	switch edge {
+	case 0, 1:
+		y := f.y0 - 1
+		if edge == 1 {
+			y = f.y1 + 1
+		}
+		for x := f.x0; x <= f.x1; x++ {
+			add(x, y)
+		}
+	default:
+		x := f.x0 - 1
+		if edge == 3 {
+			x = f.x1 + 1
+		}
+		for y := f.y0; y <= f.y1; y++ {
+			add(x, y)
+		}
+	}
+	best, n := dBg, -1
+	for c, k := range count {
+		if k > n || (k == n && c == dBg) {
+			best, n = c, k
+		}
+	}
+	return best
 }
 
 // drawUnder malt Schatten und Flächen der Rahmen. Danach kommen die
