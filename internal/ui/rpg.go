@@ -520,7 +520,10 @@ func (a *App) rpgKeys() [][2]string {
 		case r.rewind != nil:
 			return [][2]string{{"⏎", i18n.T("zurückspulen")}, {"↑/↓", i18n.T("auswählen")}, {"Esc", i18n.T("zurück")}}
 		case r.g != nil && r.g.S.Battle != nil && r.g.S.UI.Screen == "" && !r.g.S.UI.Help:
-			return [][2]string{{"hjkl", i18n.T("gehen/angreifen")}, {"f", i18n.T("Fernangriff")}, {"Tab", i18n.T("Ziel")}, {"i", i18n.T("Trank")}, {".", i18n.T("warten")}, {a.keys.label(actManager), i18n.T("parken")}}
+			if r.g.S.Hero.IsCaster() {
+				return [][2]string{{"hjkl", i18n.T("gehen/angreifen")}, {"f", i18n.T("zaubern")}, {"w", i18n.T("Zauber wechseln")}, {"z", i18n.T("Zauberbuch")}, {"Tab", i18n.T("Ziel")}, {a.keys.label(actManager), i18n.T("parken")}}
+			}
+			return [][2]string{{"hjkl", i18n.T("gehen/angreifen")}, {"f", i18n.T("Fernangriff")}, {"z", i18n.T("Kniffe")}, {"Tab", i18n.T("Ziel")}, {"i", i18n.T("Trank")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrInv && !r.g.S.UI.Help:
 			return [][2]string{{"⏎", i18n.T("anlegen/benutzen")}, {"Tab", i18n.T("Filter")}, {"d", i18n.T("wegwerfen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrShop && !r.g.S.UI.Help:
@@ -529,6 +532,8 @@ func (a *App) rpgKeys() [][2]string {
 			return [][2]string{{"hjkl", i18n.T("gehen")}, {"<", i18n.T("hinauf")}, {">", i18n.T("hinab")}, {"i", i18n.T("Inventar")}, {".", i18n.T("warten")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrQuests && !r.g.S.UI.Help:
 			return [][2]string{{"⏎", i18n.T("annehmen")}, {"Tab", i18n.T("Seite")}, {"d", i18n.T("aufgeben")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrSpells && !r.g.S.UI.Help:
+			return [][2]string{{"⏎", i18n.T("wirken/auf f")}, {"Tab", i18n.T("Schule")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrRep && !r.g.S.UI.Help:
 			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrDeath:
@@ -548,7 +553,7 @@ func (a *App) rpgKeys() [][2]string {
 	if a.rpg != nil && a.rpg.g != nil && a.rpg.g.S.UI.Screen == game.ScrMap {
 		return [][2]string{{"m/Esc", i18n.T("zurück")}, {"F1", i18n.T("Hilfe")}, {a.keys.label(actManager), i18n.T("parken")}}
 	}
-	return [][2]string{{a.keys.label(actManager), i18n.T("parken")}, {"F1", i18n.T("Hilfe")}, {"hjkl", i18n.T("gehen")}, {"i", i18n.T("Inventar")}, {"q", i18n.T("Aufträge")}, {"m", i18n.T("Übersicht")}, {".", i18n.T("rasten")}}
+	return [][2]string{{a.keys.label(actManager), i18n.T("parken")}, {"F1", i18n.T("Hilfe")}, {"hjkl", i18n.T("gehen")}, {"i", i18n.T("Inventar")}, {"z", i18n.T("Zauber")}, {"q", i18n.T("Aufträge")}, {"m", i18n.T("Übersicht")}, {".", i18n.T("rasten")}}
 }
 
 // rpgChip: Marke „Deimelis“ in der Kopfzeile, wie ein eigener Tab. Aktiv

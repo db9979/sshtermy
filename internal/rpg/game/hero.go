@@ -31,7 +31,9 @@ type Hero struct {
 	Stats      Stats           `json:"stats"`
 	Equip      [NumEquip]*Item `json:"equip"`
 	Inv        []Item          `json:"inv,omitempty"`
-	Kit        bool            `json:"kit,omitempty"` // Startausrüstung bekommen
+	Kit        bool            `json:"kit,omitempty"`    // Startausrüstung bekommen
+	Spells     []string        `json:"spells,omitempty"` // bekannte Zauber bzw. Kniffe
+	Active     string          `json:"active,omitempty"` // Zauber auf f
 }
 
 // Stats: Taten des Helden, für Todesbericht und Hallen.
@@ -87,6 +89,7 @@ func NewHero(name, race, class, background string, base [6]int, hybrids bool) (H
 	h.TalentPts += h.raceEffect("talent_pts")
 	bg, _ := c.Background(background)
 	h.Salt = bg.Salt + h.Effect("salt")
+	h.learnStart()
 	h.Restore()
 	return h, nil
 }
@@ -307,6 +310,7 @@ func (h *Hero) sanitize() {
 	}
 	h.Talents = kept
 	h.sanitizeGear()
+	h.sanitizeSpells()
 	h.HP = min(max(h.HP, 0), h.MaxHP())
 	h.MP = min(max(h.MP, 0), h.MaxMP())
 	h.SP = min(max(h.SP, 0), h.MaxSP())

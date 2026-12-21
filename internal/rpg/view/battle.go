@@ -211,9 +211,12 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 		cl := h.Class
 		c, _ := content.Get().Class(cl)
 		d := game.Dist(game.Point{X: hu.X, Y: hu.Y}, game.Point{X: u.X, Y: u.Y})
+		sp, caster := h.ActiveSpell()
 		switch {
 		case !ranged:
 			out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("Nahkampf: %d %% · W%d"), pct, c.Attack.Melee.Die))))
+		case caster:
+			out = append(out, activeLine(g, sp, d, i, t, st))
 		case d > g.RangedReach():
 			out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("f: zu weit (%d von %d Feldern)"), d, g.RangedReach()))))
 		case !g.HeroSight(game.Point{X: hu.X, Y: hu.Y}, game.Point{X: u.X, Y: u.Y}):
@@ -247,9 +250,18 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 				st.text.Render(t(i18n.T("Gegenmittel: die Felder !! verlassen"))))
 		}
 	}
+	if ShieldUp(g) {
+		out = append(out, "", st.accent.Render(t(fmt.Sprintf(i18n.T("Schutz: Rüstung +%d, noch %d Runden"), b.Shield, b.ShieldT))))
+	}
+	keys := i18n.T("f Fernangriff · Tab Ziel · . warten")
+	if sp, ok := h.ActiveSpell(); ok {
+		keys = fmt.Sprintf(i18n.T("f %s · w wechseln · z Buch · Tab Ziel"), SpellName(sp.ID))
+	} else if len(h.Spells) > 0 {
+		keys = i18n.T("f Fernangriff · z Kniffe · Tab Ziel · . warten")
+	}
 	return out, []string{"",
 		st.muted.Render(t(i18n.T("hjkl gehen · auf Gegner: angreifen"))),
-		st.muted.Render(t(i18n.T("f Fernangriff · Tab Ziel · . warten"))),
+		st.muted.Render(t(keys)),
 		st.muted.Render(t(i18n.T("über den Rand: fliehen")))}
 }
 

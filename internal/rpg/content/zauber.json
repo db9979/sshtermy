@@ -1,0 +1,1905 @@
+{
+ "schools": [
+  {
+   "id": "feuer",
+   "name": {
+    "de": "Feuer",
+    "en": "Fire"
+   },
+   "element": "fire"
+  },
+  {
+   "id": "eis",
+   "name": {
+    "de": "Eis",
+    "en": "Ice"
+   },
+   "element": "cold"
+  },
+  {
+   "id": "blitz",
+   "name": {
+    "de": "Blitz",
+    "en": "Storm"
+   },
+   "element": "lightning"
+  },
+  {
+   "id": "licht",
+   "name": {
+    "de": "Licht",
+    "en": "Light"
+   },
+   "element": "radiant"
+  },
+  {
+   "id": "schatten",
+   "name": {
+    "de": "Schatten",
+    "en": "Shadow"
+   },
+   "element": "necrotic"
+  },
+  {
+   "id": "blut",
+   "name": {
+    "de": "Blut",
+    "en": "Blood"
+   },
+   "element": "necrotic"
+  },
+  {
+   "id": "natur",
+   "name": {
+    "de": "Natur",
+    "en": "Nature"
+   },
+   "element": "poison"
+  },
+  {
+   "id": "rune",
+   "name": {
+    "de": "Runen",
+    "en": "Runes"
+   },
+   "element": "force"
+  },
+  {
+   "id": "klang",
+   "name": {
+    "de": "Klang",
+    "en": "Song"
+   },
+   "element": "sonic"
+  },
+  {
+   "id": "kniffe",
+   "name": {
+    "de": "Kniffe",
+    "en": "Tricks"
+   },
+   "element": ""
+  }
+ ],
+ "classes": {
+  "magier": [
+   "feuer",
+   "eis",
+   "blitz"
+  ],
+  "priester": [
+   "licht",
+   "natur"
+  ],
+  "druide": [
+   "natur",
+   "blitz",
+   "eis"
+  ],
+  "barde": [
+   "klang",
+   "licht"
+  ],
+  "eidritter": [
+   "licht",
+   "rune"
+  ],
+  "paktierer": [
+   "schatten",
+   "blut",
+   "eis"
+  ],
+  "wildmagier": [
+   "feuer",
+   "eis",
+   "blitz",
+   "blut"
+  ],
+  "runenschmied": [
+   "rune",
+   "feuer"
+  ],
+  "krieger": [
+   "kniffe"
+  ],
+  "waldlaeufer": [
+   "kniffe"
+  ],
+  "schurke": [
+   "kniffe"
+  ],
+  "faustmoench": [
+   "kniffe"
+  ],
+  "berserker": [
+   "kniffe"
+  ],
+  "klingensturm": [
+   "kniffe"
+  ]
+ },
+ "start": {
+  "magier": [
+   "feuerpfeil",
+   "frostsplitter"
+  ],
+  "priester": [
+   "heiliges_licht",
+   "linderung"
+  ],
+  "druide": [
+   "donnerkeil",
+   "ranken"
+  ],
+  "barde": [
+   "spottlied",
+   "schlaflied"
+  ],
+  "eidritter": [
+   "schwurlicht",
+   "schutzrune"
+  ],
+  "paktierer": [
+   "nachtstrahl",
+   "blutpfeil"
+  ],
+  "wildmagier": [
+   "chaosfunke",
+   "blutpfeil"
+  ],
+  "runenschmied": [
+   "essfunke",
+   "schutzrune"
+  ],
+  "krieger": [
+   "deckung"
+  ],
+  "waldlaeufer": [
+   "faehrtenkunde"
+  ],
+  "schurke": [
+   "sandwurf"
+  ],
+  "faustmoench": [
+   "verschnaufen"
+  ],
+  "berserker": [
+   "wurfnetz"
+  ],
+  "klingensturm": [
+   "messerhagel"
+  ]
+ },
+ "spells": [
+  {
+   "id": "feuerpfeil",
+   "school": "feuer",
+   "kind": "bolt",
+   "level": 1,
+   "name": {
+    "de": "Feuerpfeil",
+    "en": "Fire Bolt"
+   },
+   "desc": {
+    "de": "Ein Pfeil aus Glut. Setzt Gras und Bäume in Brand.",
+    "en": "An arrow of embers. Sets grass and trees alight."
+   },
+   "die": 10,
+   "n": 1,
+   "element": "fire",
+   "cost": 2,
+   "range": 6
+  },
+  {
+   "id": "chaosfunke",
+   "school": "feuer",
+   "kind": "bolt",
+   "level": 1,
+   "name": {
+    "de": "Chaosfunke",
+    "en": "Chaos Spark"
+   },
+   "desc": {
+    "de": "Feuer, Eis oder Blitz. Niemand weiß es vorher, auch du nicht.",
+    "en": "Fire, ice or lightning. Nobody knows beforehand, not even you."
+   },
+   "die": 10,
+   "n": 1,
+   "element": "wild",
+   "cost": 2,
+   "range": 6,
+   "class": "wildmagier"
+  },
+  {
+   "id": "funkenregen",
+   "school": "feuer",
+   "kind": "area",
+   "level": 3,
+   "name": {
+    "de": "Funkenregen",
+    "en": "Spark Rain"
+   },
+   "desc": {
+    "de": "Ein Schauer heißer Funken auf alles um das Ziel.",
+    "en": "A shower of hot sparks on everything around the target."
+   },
+   "die": 8,
+   "n": 1,
+   "element": "fire",
+   "radius": 1,
+   "cool": 1,
+   "cost": 3,
+   "range": 6
+  },
+  {
+   "id": "glutmal",
+   "school": "feuer",
+   "kind": "weaken",
+   "level": 5,
+   "name": {
+    "de": "Glutmal",
+    "en": "Ember Mark"
+   },
+   "desc": {
+    "de": "Ein glühendes Zeichen, das Rüstung weich macht.",
+    "en": "A glowing sign that softens armour."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cost": 1,
+   "range": 6
+  },
+  {
+   "id": "flammenmantel",
+   "school": "feuer",
+   "kind": "shield",
+   "level": 7,
+   "name": {
+    "de": "Flammenmantel",
+    "en": "Flame Cloak"
+   },
+   "desc": {
+    "de": "Ein Mantel aus Flammen hält Klingen auf Abstand.",
+    "en": "A cloak of flame keeps blades at bay."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cool": 3,
+   "cost": 3,
+   "range": 0
+  },
+  {
+   "id": "feuerball",
+   "school": "feuer",
+   "kind": "area",
+   "level": 10,
+   "name": {
+    "de": "Feuerball",
+    "en": "Fireball"
+   },
+   "desc": {
+    "de": "Die alte Antwort auf viele Fragen.",
+    "en": "The old answer to many questions."
+   },
+   "die": 8,
+   "n": 2,
+   "element": "fire",
+   "radius": 1,
+   "cool": 1,
+   "cost": 4,
+   "range": 6
+  },
+  {
+   "id": "lohenlanze",
+   "school": "feuer",
+   "kind": "bolt",
+   "level": 13,
+   "name": {
+    "de": "Lohenlanze",
+    "en": "Blaze Lance"
+   },
+   "desc": {
+    "de": "Eine Lanze aus weißem Feuer.",
+    "en": "A lance of white fire."
+   },
+   "die": 10,
+   "n": 4,
+   "element": "fire",
+   "cost": 4,
+   "range": 7
+  },
+  {
+   "id": "phoenixfeder",
+   "school": "feuer",
+   "kind": "heal",
+   "level": 16,
+   "name": {
+    "de": "Phönixfeder",
+    "en": "Phoenix Feather"
+   },
+   "desc": {
+    "de": "Warme Asche schließt Wunden.",
+    "en": "Warm ash closes wounds."
+   },
+   "die": 10,
+   "n": 6,
+   "field": true,
+   "cost": 5,
+   "range": 0
+  },
+  {
+   "id": "sonnenglut",
+   "school": "feuer",
+   "kind": "area",
+   "level": 21,
+   "name": {
+    "de": "Sonnenglut",
+    "en": "Sunfire"
+   },
+   "desc": {
+    "de": "Für einen Atemzug brennt hier die Sonne.",
+    "en": "For one breath the sun burns here."
+   },
+   "die": 8,
+   "n": 4,
+   "element": "fire",
+   "radius": 2,
+   "cool": 1,
+   "cost": 7,
+   "range": 6
+  },
+  {
+   "id": "frostsplitter",
+   "school": "eis",
+   "kind": "bolt",
+   "level": 1,
+   "name": {
+    "de": "Frostsplitter",
+    "en": "Frost Shard"
+   },
+   "desc": {
+    "de": "Ein Splitter aus Eis. Lässt Wasser gefrieren.",
+    "en": "A shard of ice. Freezes water."
+   },
+   "die": 10,
+   "n": 1,
+   "element": "cold",
+   "cost": 2,
+   "range": 6
+  },
+  {
+   "id": "eishauch",
+   "school": "eis",
+   "kind": "hold",
+   "level": 3,
+   "name": {
+    "de": "Eishauch",
+    "en": "Ice Breath"
+   },
+   "desc": {
+    "de": "Kalter Atem friert Füße am Boden fest.",
+    "en": "Cold breath freezes feet to the ground."
+   },
+   "turns": 1,
+   "cool": 2,
+   "cost": 3,
+   "range": 6
+  },
+  {
+   "id": "reifpanzer",
+   "school": "eis",
+   "kind": "shield",
+   "level": 5,
+   "name": {
+    "de": "Reifpanzer",
+    "en": "Rime Armour"
+   },
+   "desc": {
+    "de": "Eine Schicht Reif wie eine zweite Haut.",
+    "en": "A layer of rime like a second skin."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cool": 3,
+   "cost": 2,
+   "range": 0
+  },
+  {
+   "id": "frostnova",
+   "school": "eis",
+   "kind": "area",
+   "level": 8,
+   "name": {
+    "de": "Frostnova",
+    "en": "Frost Nova"
+   },
+   "desc": {
+    "de": "Kälte bricht in alle Richtungen aus.",
+    "en": "Cold bursts out in all directions."
+   },
+   "die": 8,
+   "n": 2,
+   "element": "cold",
+   "radius": 1,
+   "cool": 1,
+   "cost": 4,
+   "range": 6
+  },
+  {
+   "id": "eislanze",
+   "school": "eis",
+   "kind": "bolt",
+   "level": 11,
+   "name": {
+    "de": "Eislanze",
+    "en": "Ice Lance"
+   },
+   "desc": {
+    "de": "Spitz, schwer und sehr kalt.",
+    "en": "Sharp, heavy and very cold."
+   },
+   "die": 12,
+   "n": 3,
+   "element": "cold",
+   "cost": 4,
+   "range": 6
+  },
+  {
+   "id": "gletschergriff",
+   "school": "eis",
+   "kind": "hold",
+   "level": 14,
+   "name": {
+    "de": "Gletschergriff",
+    "en": "Glacier Grip"
+   },
+   "desc": {
+    "de": "Der Boden selbst hält fest.",
+    "en": "The ground itself holds on."
+   },
+   "turns": 2,
+   "cool": 2,
+   "cost": 5,
+   "range": 6
+  },
+  {
+   "id": "schneesturm",
+   "school": "eis",
+   "kind": "area",
+   "level": 18,
+   "name": {
+    "de": "Schneesturm",
+    "en": "Blizzard"
+   },
+   "desc": {
+    "de": "Weißes Heulen, in dem nichts mehr warm bleibt.",
+    "en": "A white howl in which nothing stays warm."
+   },
+   "die": 10,
+   "n": 3,
+   "element": "cold",
+   "radius": 2,
+   "cool": 1,
+   "cost": 6,
+   "range": 6
+  },
+  {
+   "id": "winterherz",
+   "school": "eis",
+   "kind": "bolt",
+   "level": 22,
+   "name": {
+    "de": "Winterherz",
+    "en": "Winter's Heart"
+   },
+   "desc": {
+    "de": "Ein Herzschlag lang Winter, mitten im Ziel.",
+    "en": "Winter for one heartbeat, right inside the target."
+   },
+   "die": 10,
+   "n": 6,
+   "element": "cold",
+   "cost": 6,
+   "range": 7
+  },
+  {
+   "id": "grabeskaelte",
+   "school": "eis",
+   "kind": "bolt",
+   "level": 1,
+   "name": {
+    "de": "Grabeskälte",
+    "en": "Grave Chill"
+   },
+   "desc": {
+    "de": "Kälte aus einem Ort, an dem nichts lebt.",
+    "en": "Cold from a place where nothing lives."
+   },
+   "die": 10,
+   "n": 1,
+   "element": "cold",
+   "cost": 2,
+   "range": 6,
+   "class": "paktierer"
+  },
+  {
+   "id": "donnerkeil",
+   "school": "blitz",
+   "kind": "bolt",
+   "level": 1,
+   "name": {
+    "de": "Donnerkeil",
+    "en": "Thunderbolt"
+   },
+   "desc": {
+    "de": "Ein Blitz aus heiterem Himmel. Im Wasser springt er weiter.",
+    "en": "A bolt from a clear sky. In water it jumps on."
+   },
+   "die": 8,
+   "n": 1,
+   "element": "lightning",
+   "cost": 2,
+   "range": 6,
+   "class": "druide"
+  },
+  {
+   "id": "kettenblitz",
+   "school": "blitz",
+   "kind": "chain",
+   "level": 4,
+   "name": {
+    "de": "Kettenblitz",
+    "en": "Chain Lightning"
+   },
+   "desc": {
+    "de": "Springt vom Ziel zum nächsten und weiter.",
+    "en": "Jumps from the target to the next and onward."
+   },
+   "die": 10,
+   "n": 1,
+   "element": "lightning",
+   "jumps": 2,
+   "cool": 1,
+   "cost": 3,
+   "range": 6
+  },
+  {
+   "id": "sturmmal",
+   "school": "blitz",
+   "kind": "weaken",
+   "level": 6,
+   "name": {
+    "de": "Sturmmal",
+    "en": "Storm Mark"
+   },
+   "desc": {
+    "de": "Knisternde Luft lässt das Ziel zucken.",
+    "en": "Crackling air makes the target twitch."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cost": 2,
+   "range": 6
+  },
+  {
+   "id": "funkenschild",
+   "school": "blitz",
+   "kind": "shield",
+   "level": 8,
+   "name": {
+    "de": "Funkenschild",
+    "en": "Spark Shield"
+   },
+   "desc": {
+    "de": "Ein Netz aus Funken fängt Hiebe ab.",
+    "en": "A net of sparks catches blows."
+   },
+   "amount": 3,
+   "turns": 3,
+   "cool": 3,
+   "cost": 3,
+   "range": 0
+  },
+  {
+   "id": "donnerschlag",
+   "school": "blitz",
+   "kind": "area",
+   "level": 10,
+   "name": {
+    "de": "Donnerschlag",
+    "en": "Thunderclap"
+   },
+   "desc": {
+    "de": "Ein Schlag, der den Boden beben lässt.",
+    "en": "A clap that makes the ground shake."
+   },
+   "die": 8,
+   "n": 2,
+   "element": "lightning",
+   "radius": 1,
+   "cool": 1,
+   "cost": 4,
+   "range": 6
+  },
+  {
+   "id": "kugelblitz",
+   "school": "blitz",
+   "kind": "bolt",
+   "level": 13,
+   "name": {
+    "de": "Kugelblitz",
+    "en": "Ball Lightning"
+   },
+   "desc": {
+    "de": "Eine träge Kugel, die sehr plötzlich wird.",
+    "en": "A lazy ball that becomes very sudden."
+   },
+   "die": 10,
+   "n": 4,
+   "element": "lightning",
+   "cost": 4,
+   "range": 7
+  },
+  {
+   "id": "gewitter",
+   "school": "blitz",
+   "kind": "chain",
+   "level": 16,
+   "name": {
+    "de": "Gewitter",
+    "en": "Thunderstorm"
+   },
+   "desc": {
+    "de": "Der Himmel sucht sich seine Ziele selbst.",
+    "en": "The sky picks its own targets."
+   },
+   "die": 10,
+   "n": 3,
+   "element": "lightning",
+   "jumps": 4,
+   "cool": 1,
+   "cost": 6,
+   "range": 6
+  },
+  {
+   "id": "himmelszorn",
+   "school": "blitz",
+   "kind": "area",
+   "level": 21,
+   "name": {
+    "de": "Himmelszorn",
+    "en": "Wrath of Heaven"
+   },
+   "desc": {
+    "de": "Wolken öffnen sich nur für dich.",
+    "en": "The clouds open only for you."
+   },
+   "die": 8,
+   "n": 4,
+   "element": "lightning",
+   "radius": 2,
+   "cool": 1,
+   "cost": 7,
+   "range": 6
+  },
+  {
+   "id": "heiliges_licht",
+   "school": "licht",
+   "kind": "bolt",
+   "level": 1,
+   "name": {
+    "de": "Heiliges Licht",
+    "en": "Sacred Light"
+   },
+   "desc": {
+    "de": "Ein Strahl, der Untote besonders schmerzt.",
+    "en": "A ray that hurts the undead most."
+   },
+   "die": 8,
+   "n": 1,
+   "element": "radiant",
+   "cost": 2,
+   "range": 5,
+   "class": "priester"
+  },
+  {
+   "id": "schwurlicht",
+   "school": "licht",
+   "kind": "bolt",
+   "level": 1,
+   "name": {
+    "de": "Schwurlicht",
+    "en": "Oath Light"
+   },
+   "desc": {
+    "de": "Das Licht deines Schwurs, kurz und hell.",
+    "en": "The light of your oath, short and bright."
+   },
+   "die": 6,
+   "n": 1,
+   "element": "radiant",
+   "cost": 2,
+   "range": 4,
+   "class": "eidritter"
+  },
+  {
+   "id": "fackellicht",
+   "school": "licht",
+   "kind": "light",
+   "level": 1,
+   "name": {
+    "de": "Fackellicht",
+    "en": "Torchlight"
+   },
+   "desc": {
+    "de": "Ein Licht, das in Grüften weiter reicht als jede Fackel.",
+    "en": "A light that reaches further in crypts than any torch."
+   },
+   "amount": 4,
+   "turns": 300,
+   "field": true,
+   "cost": 2,
+   "range": 0
+  },
+  {
+   "id": "linderung",
+   "school": "licht",
+   "kind": "heal",
+   "level": 2,
+   "name": {
+    "de": "Linderung",
+    "en": "Soothing"
+   },
+   "desc": {
+    "de": "Eine Hand auf der Wunde, und es wird besser.",
+    "en": "A hand on the wound, and it gets better."
+   },
+   "die": 6,
+   "n": 2,
+   "field": true,
+   "cost": 2,
+   "range": 0
+  },
+  {
+   "id": "segensschild",
+   "school": "licht",
+   "kind": "shield",
+   "level": 4,
+   "name": {
+    "de": "Segensschild",
+    "en": "Shield of Blessing"
+   },
+   "desc": {
+    "de": "Ein Segen, der sich zwischen dich und die Klinge stellt.",
+    "en": "A blessing that stands between you and the blade."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cool": 3,
+   "cost": 2,
+   "range": 0
+  },
+  {
+   "id": "bannstrahl",
+   "school": "licht",
+   "kind": "bolt",
+   "level": 7,
+   "name": {
+    "de": "Bannstrahl",
+    "en": "Banishing Ray"
+   },
+   "desc": {
+    "de": "Gebündeltes Licht, das Dunkles verbrennt.",
+    "en": "Focused light that burns the dark."
+   },
+   "die": 8,
+   "n": 3,
+   "element": "radiant",
+   "cost": 3,
+   "range": 6
+  },
+  {
+   "id": "lichtkreis",
+   "school": "licht",
+   "kind": "area",
+   "level": 10,
+   "name": {
+    "de": "Lichtkreis",
+    "en": "Circle of Light"
+   },
+   "desc": {
+    "de": "Ein Kreis aus Licht, in dem Böses glüht.",
+    "en": "A circle of light in which evil glows."
+   },
+   "die": 8,
+   "n": 2,
+   "element": "radiant",
+   "radius": 1,
+   "cool": 1,
+   "cost": 4,
+   "range": 6
+  },
+  {
+   "id": "heilsquell",
+   "school": "licht",
+   "kind": "heal",
+   "level": 13,
+   "name": {
+    "de": "Heilsquell",
+    "en": "Wellspring"
+   },
+   "desc": {
+    "de": "Licht fließt wie Wasser in jede Wunde.",
+    "en": "Light flows like water into every wound."
+   },
+   "die": 10,
+   "n": 5,
+   "field": true,
+   "cost": 4,
+   "range": 0
+  },
+  {
+   "id": "richtspruch",
+   "school": "licht",
+   "kind": "bolt",
+   "level": 17,
+   "name": {
+    "de": "Richtspruch",
+    "en": "Judgement"
+   },
+   "desc": {
+    "de": "Ein Urteil ohne Berufung.",
+    "en": "A verdict without appeal."
+   },
+   "die": 10,
+   "n": 5,
+   "element": "radiant",
+   "cost": 5,
+   "range": 7
+  },
+  {
+   "id": "morgenrot",
+   "school": "licht",
+   "kind": "area",
+   "level": 21,
+   "name": {
+    "de": "Morgenrot",
+    "en": "Dawnbreak"
+   },
+   "desc": {
+    "de": "Der Morgen bricht an, genau hier.",
+    "en": "Dawn breaks, right here."
+   },
+   "die": 8,
+   "n": 4,
+   "element": "radiant",
+   "radius": 2,
+   "cool": 1,
+   "cost": 7,
+   "range": 6
+  },
+  {
+   "id": "nachtstrahl",
+   "school": "schatten",
+   "kind": "bolt",
+   "level": 1,
+   "name": {
+    "de": "Nachtstrahl",
+    "en": "Night Ray"
+   },
+   "desc": {
+    "de": "Ein Strahl aus kalter Dunkelheit, Gabe deines Paktes.",
+    "en": "A ray of cold darkness, gift of your pact."
+   },
+   "die": 10,
+   "n": 1,
+   "element": "cold",
+   "cost": 2,
+   "range": 6,
+   "class": "paktierer"
+  },
+  {
+   "id": "schattengriff",
+   "school": "schatten",
+   "kind": "hold",
+   "level": 3,
+   "name": {
+    "de": "Schattengriff",
+    "en": "Shadow Grasp"
+   },
+   "desc": {
+    "de": "Der eigene Schatten hält das Ziel fest.",
+    "en": "The target's own shadow holds it fast."
+   },
+   "turns": 1,
+   "cool": 2,
+   "cost": 3,
+   "range": 6
+  },
+  {
+   "id": "furchtmal",
+   "school": "schatten",
+   "kind": "weaken",
+   "level": 5,
+   "name": {
+    "de": "Furchtmal",
+    "en": "Mark of Dread"
+   },
+   "desc": {
+    "de": "Angst macht unvorsichtig.",
+    "en": "Fear makes careless."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cost": 1,
+   "range": 6
+  },
+  {
+   "id": "schleier",
+   "school": "schatten",
+   "kind": "calm",
+   "level": 6,
+   "name": {
+    "de": "Schleier",
+    "en": "Veil"
+   },
+   "desc": {
+    "de": "Ein Schleier aus Dämmerung: unterwegs findet dich niemand.",
+    "en": "A veil of dusk: on the road nobody finds you."
+   },
+   "amount": 32,
+   "field": true,
+   "cost": 3,
+   "range": 0
+  },
+  {
+   "id": "nebelmantel",
+   "school": "schatten",
+   "kind": "shield",
+   "level": 7,
+   "name": {
+    "de": "Nebelmantel",
+    "en": "Mist Cloak"
+   },
+   "desc": {
+    "de": "Wer zuschlägt, trifft Nebel.",
+    "en": "Whoever strikes hits mist."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cool": 3,
+   "cost": 3,
+   "range": 0
+  },
+  {
+   "id": "seelenzug",
+   "school": "schatten",
+   "kind": "drain",
+   "level": 9,
+   "name": {
+    "de": "Seelenzug",
+    "en": "Soul Draw"
+   },
+   "desc": {
+    "de": "Nimmt ein wenig vom Leben des Ziels für dich.",
+    "en": "Takes a little of the target's life for you."
+   },
+   "die": 8,
+   "n": 3,
+   "element": "necrotic",
+   "cost": 3,
+   "range": 6
+  },
+  {
+   "id": "dunkelwoge",
+   "school": "schatten",
+   "kind": "area",
+   "level": 12,
+   "name": {
+    "de": "Dunkelwoge",
+    "en": "Wave of Dark"
+   },
+   "desc": {
+    "de": "Eine Woge aus Schwärze rollt über das Feld.",
+    "en": "A wave of black rolls across the field."
+   },
+   "die": 10,
+   "n": 2,
+   "element": "necrotic",
+   "radius": 1,
+   "cool": 1,
+   "cost": 5,
+   "range": 6
+  },
+  {
+   "id": "schattenlanze",
+   "school": "schatten",
+   "kind": "bolt",
+   "level": 15,
+   "name": {
+    "de": "Schattenlanze",
+    "en": "Shadow Lance"
+   },
+   "desc": {
+    "de": "Eine Lanze, die keinen Schatten wirft.",
+    "en": "A lance that casts no shadow."
+   },
+   "die": 12,
+   "n": 4,
+   "element": "necrotic",
+   "cost": 4,
+   "range": 7
+  },
+  {
+   "id": "ewige_nacht",
+   "school": "schatten",
+   "kind": "area",
+   "level": 20,
+   "name": {
+    "de": "Ewige Nacht",
+    "en": "Endless Night"
+   },
+   "desc": {
+    "de": "Für einen Moment endet die Welt am Rand deiner Fackel.",
+    "en": "For a moment the world ends at the edge of your torch."
+   },
+   "die": 8,
+   "n": 4,
+   "element": "necrotic",
+   "radius": 2,
+   "cool": 1,
+   "cost": 6,
+   "range": 6
+  },
+  {
+   "id": "blutpfeil",
+   "school": "blut",
+   "kind": "bolt",
+   "level": 2,
+   "name": {
+    "de": "Blutpfeil",
+    "en": "Blood Bolt"
+   },
+   "desc": {
+    "de": "Ein Tropfen deines Blutes, sehr schnell.",
+    "en": "A drop of your blood, very fast."
+   },
+   "die": 6,
+   "n": 2,
+   "element": "necrotic",
+   "cost": 2,
+   "range": 6
+  },
+  {
+   "id": "aderlass",
+   "school": "blut",
+   "kind": "drain",
+   "level": 4,
+   "name": {
+    "de": "Aderlass",
+    "en": "Bloodletting"
+   },
+   "desc": {
+    "de": "Was dem Ziel fehlt, fließt zu dir.",
+    "en": "What the target loses flows to you."
+   },
+   "die": 6,
+   "n": 2,
+   "element": "necrotic",
+   "cost": 2,
+   "range": 6
+  },
+  {
+   "id": "blutschild",
+   "school": "blut",
+   "kind": "shield",
+   "level": 6,
+   "name": {
+    "de": "Blutschild",
+    "en": "Blood Shield"
+   },
+   "desc": {
+    "de": "Geronnenes Blut, hart wie Leder.",
+    "en": "Clotted blood, hard as leather."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cool": 3,
+   "cost": 3,
+   "range": 0
+  },
+  {
+   "id": "blutbann",
+   "school": "blut",
+   "kind": "hold",
+   "level": 8,
+   "name": {
+    "de": "Blutbann",
+    "en": "Blood Bond"
+   },
+   "desc": {
+    "de": "Das Blut des Ziels gehorcht für einen Moment dir.",
+    "en": "The target's blood obeys you for a moment."
+   },
+   "turns": 2,
+   "cool": 2,
+   "cost": 4,
+   "range": 6
+  },
+  {
+   "id": "rote_ernte",
+   "school": "blut",
+   "kind": "area",
+   "level": 11,
+   "name": {
+    "de": "Rote Ernte",
+    "en": "Red Harvest"
+   },
+   "desc": {
+    "de": "Ein roter Nebel, der nimmt.",
+    "en": "A red mist that takes."
+   },
+   "die": 10,
+   "n": 2,
+   "element": "necrotic",
+   "radius": 1,
+   "cool": 1,
+   "cost": 5,
+   "range": 6
+  },
+  {
+   "id": "lebensdieb",
+   "school": "blut",
+   "kind": "drain",
+   "level": 14,
+   "name": {
+    "de": "Lebensdieb",
+    "en": "Life Thief"
+   },
+   "desc": {
+    "de": "Ein langer Zug aus fremden Adern.",
+    "en": "A long draught from foreign veins."
+   },
+   "die": 12,
+   "n": 3,
+   "element": "necrotic",
+   "cost": 4,
+   "range": 6
+  },
+  {
+   "id": "blutmond",
+   "school": "blut",
+   "kind": "area",
+   "level": 18,
+   "name": {
+    "de": "Blutmond",
+    "en": "Blood Moon"
+   },
+   "desc": {
+    "de": "Der Mond färbt sich und alle bluten.",
+    "en": "The moon turns and everyone bleeds."
+   },
+   "die": 10,
+   "n": 3,
+   "element": "necrotic",
+   "radius": 2,
+   "cool": 1,
+   "cost": 6,
+   "range": 6
+  },
+  {
+   "id": "herzstoss",
+   "school": "blut",
+   "kind": "bolt",
+   "level": 22,
+   "name": {
+    "de": "Herzstoß",
+    "en": "Heartstrike"
+   },
+   "desc": {
+    "de": "Ein Stoß, direkt ins Herz, ohne Klinge.",
+    "en": "A strike straight to the heart, without a blade."
+   },
+   "die": 10,
+   "n": 6,
+   "element": "necrotic",
+   "cost": 6,
+   "range": 7
+  },
+  {
+   "id": "dornenpfeil",
+   "school": "natur",
+   "kind": "bolt",
+   "level": 1,
+   "name": {
+    "de": "Dornenpfeil",
+    "en": "Thorn Dart"
+   },
+   "desc": {
+    "de": "Ein Dorn mit etwas Gift daran.",
+    "en": "A thorn with a little poison on it."
+   },
+   "die": 10,
+   "n": 1,
+   "element": "poison",
+   "cost": 2,
+   "range": 6
+  },
+  {
+   "id": "ranken",
+   "school": "natur",
+   "kind": "hold",
+   "level": 2,
+   "name": {
+    "de": "Ranken",
+    "en": "Vines"
+   },
+   "desc": {
+    "de": "Ranken schießen aus dem Boden und halten fest.",
+    "en": "Vines shoot from the ground and hold fast."
+   },
+   "turns": 1,
+   "cool": 2,
+   "cost": 3,
+   "range": 6
+  },
+  {
+   "id": "heilkraut",
+   "school": "natur",
+   "kind": "heal",
+   "level": 3,
+   "name": {
+    "de": "Heilkraut",
+    "en": "Healing Herb"
+   },
+   "desc": {
+    "de": "Ein Kraut, das an jedem Wegrand wächst, wenn man es ruft.",
+    "en": "A herb that grows by every road if you call it."
+   },
+   "die": 8,
+   "n": 2,
+   "field": true,
+   "cost": 2,
+   "range": 0
+  },
+  {
+   "id": "spurlesen",
+   "school": "natur",
+   "kind": "reveal",
+   "level": 4,
+   "name": {
+    "de": "Spurlesen",
+    "en": "Read the Land"
+   },
+   "desc": {
+    "de": "Das Land erzählt dir, was hinter dem Hügel liegt.",
+    "en": "The land tells you what lies beyond the hill."
+   },
+   "amount": 14,
+   "field": true,
+   "cost": 3,
+   "range": 0
+  },
+  {
+   "id": "rindenhaut",
+   "school": "natur",
+   "kind": "shield",
+   "level": 5,
+   "name": {
+    "de": "Rindenhaut",
+    "en": "Barkskin"
+   },
+   "desc": {
+    "de": "Deine Haut wird zu Rinde.",
+    "en": "Your skin turns to bark."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cool": 3,
+   "cost": 2,
+   "range": 0
+  },
+  {
+   "id": "giftwolke",
+   "school": "natur",
+   "kind": "area",
+   "level": 8,
+   "name": {
+    "de": "Giftwolke",
+    "en": "Poison Cloud"
+   },
+   "desc": {
+    "de": "Eine gelbe Wolke, die niemand gern einatmet.",
+    "en": "A yellow cloud nobody likes to breathe."
+   },
+   "die": 8,
+   "n": 2,
+   "element": "poison",
+   "radius": 1,
+   "cool": 1,
+   "cost": 4,
+   "range": 6
+  },
+  {
+   "id": "lebensquell",
+   "school": "natur",
+   "kind": "heal",
+   "level": 12,
+   "name": {
+    "de": "Lebensquell",
+    "en": "Wellspring of Life"
+   },
+   "desc": {
+    "de": "Grün wächst in jede Wunde.",
+    "en": "Green grows into every wound."
+   },
+   "die": 10,
+   "n": 5,
+   "field": true,
+   "cost": 4,
+   "range": 0
+  },
+  {
+   "id": "wurzelgriff",
+   "school": "natur",
+   "kind": "hold",
+   "level": 15,
+   "name": {
+    "de": "Wurzelgriff",
+    "en": "Root Grip"
+   },
+   "desc": {
+    "de": "Alte Wurzeln vergessen nichts, was sie halten.",
+    "en": "Old roots forget nothing they hold."
+   },
+   "turns": 2,
+   "cool": 2,
+   "cost": 5,
+   "range": 6
+  },
+  {
+   "id": "wilder_schwarm",
+   "school": "natur",
+   "kind": "area",
+   "level": 19,
+   "name": {
+    "de": "Wilder Schwarm",
+    "en": "Wild Swarm"
+   },
+   "desc": {
+    "de": "Alles, was fliegt und sticht, auf einmal.",
+    "en": "Everything that flies and stings, all at once."
+   },
+   "die": 8,
+   "n": 4,
+   "element": "poison",
+   "radius": 2,
+   "cool": 1,
+   "cost": 6,
+   "range": 6
+  },
+  {
+   "id": "essfunke",
+   "school": "rune",
+   "kind": "bolt",
+   "level": 1,
+   "name": {
+    "de": "Essfunke",
+    "en": "Forge Spark"
+   },
+   "desc": {
+    "de": "Ein Funke aus der Esse, gut gezielt.",
+    "en": "A spark from the forge, well aimed."
+   },
+   "die": 6,
+   "n": 1,
+   "element": "fire",
+   "cost": 2,
+   "range": 4,
+   "class": "runenschmied"
+  },
+  {
+   "id": "schutzrune",
+   "school": "rune",
+   "kind": "shield",
+   "level": 2,
+   "name": {
+    "de": "Schutzrune",
+    "en": "Ward Rune"
+   },
+   "desc": {
+    "de": "Eine Rune auf der Haut, die Hiebe ablenkt.",
+    "en": "A rune on the skin that turns blows aside."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cool": 3,
+   "cost": 2,
+   "range": 0
+  },
+  {
+   "id": "bannrune",
+   "school": "rune",
+   "kind": "hold",
+   "level": 5,
+   "name": {
+    "de": "Bannrune",
+    "en": "Binding Rune"
+   },
+   "desc": {
+    "de": "Eine Rune unter den Füßen des Ziels.",
+    "en": "A rune under the target's feet."
+   },
+   "turns": 1,
+   "cool": 2,
+   "cost": 3,
+   "range": 6
+  },
+  {
+   "id": "heimkehrrune",
+   "school": "rune",
+   "kind": "home",
+   "level": 6,
+   "name": {
+    "de": "Heimkehrrune",
+    "en": "Homeward Rune"
+   },
+   "desc": {
+    "de": "Bringt dich in die letzte Siedlung zurück, in der du warst.",
+    "en": "Brings you back to the last settlement you were in."
+   },
+   "field": true,
+   "cost": 5,
+   "range": 0
+  },
+  {
+   "id": "brechrune",
+   "school": "rune",
+   "kind": "weaken",
+   "level": 7,
+   "name": {
+    "de": "Brechrune",
+    "en": "Breaking Rune"
+   },
+   "desc": {
+    "de": "Rüstung erinnert sich daran, aus Teilen zu bestehen.",
+    "en": "Armour remembers that it is made of parts."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cost": 2,
+   "range": 6
+  },
+  {
+   "id": "runenschlag",
+   "school": "rune",
+   "kind": "bolt",
+   "level": 9,
+   "name": {
+    "de": "Runenschlag",
+    "en": "Rune Strike"
+   },
+   "desc": {
+    "de": "Reine Kraft in Form einer Rune.",
+    "en": "Pure force in the shape of a rune."
+   },
+   "die": 10,
+   "n": 3,
+   "element": "force",
+   "cost": 3,
+   "range": 6
+  },
+  {
+   "id": "runenkreis",
+   "school": "rune",
+   "kind": "area",
+   "level": 12,
+   "name": {
+    "de": "Runenkreis",
+    "en": "Rune Circle"
+   },
+   "desc": {
+    "de": "Ein Kreis aus Zeichen, die gleichzeitig zünden.",
+    "en": "A circle of signs that fire at once."
+   },
+   "die": 10,
+   "n": 2,
+   "element": "force",
+   "radius": 1,
+   "cool": 1,
+   "cost": 5,
+   "range": 6
+  },
+  {
+   "id": "wehrstein",
+   "school": "rune",
+   "kind": "shield",
+   "level": 15,
+   "name": {
+    "de": "Wehrstein",
+    "en": "Wardstone"
+   },
+   "desc": {
+    "de": "Ein Stein, der für dich steht.",
+    "en": "A stone that stands for you."
+   },
+   "amount": 3,
+   "turns": 4,
+   "cool": 4,
+   "cost": 4,
+   "range": 0
+  },
+  {
+   "id": "urrune",
+   "school": "rune",
+   "kind": "area",
+   "level": 20,
+   "name": {
+    "de": "Urrune",
+    "en": "First Rune"
+   },
+   "desc": {
+    "de": "Die erste Rune, die je geschrieben wurde.",
+    "en": "The first rune ever written."
+   },
+   "die": 8,
+   "n": 4,
+   "element": "force",
+   "radius": 2,
+   "cool": 1,
+   "cost": 6,
+   "range": 6
+  },
+  {
+   "id": "spottlied",
+   "school": "klang",
+   "kind": "bolt",
+   "level": 1,
+   "name": {
+    "de": "Spottlied",
+    "en": "Mocking Tune"
+   },
+   "desc": {
+    "de": "Ein Lied, das wehtut, im wörtlichen Sinn.",
+    "en": "A song that hurts, quite literally."
+   },
+   "die": 6,
+   "n": 1,
+   "element": "sonic",
+   "cost": 1,
+   "range": 6,
+   "class": "barde"
+  },
+  {
+   "id": "schlaflied",
+   "school": "klang",
+   "kind": "hold",
+   "level": 3,
+   "name": {
+    "de": "Schlaflied",
+    "en": "Lullaby"
+   },
+   "desc": {
+    "de": "Ein Lied, bei dem selbst Wölfe gähnen.",
+    "en": "A song that makes even wolves yawn."
+   },
+   "turns": 1,
+   "cool": 2,
+   "cost": 3,
+   "range": 6
+  },
+  {
+   "id": "friedenslied",
+   "school": "klang",
+   "kind": "calm",
+   "level": 4,
+   "name": {
+    "de": "Friedenslied",
+    "en": "Song of Peace"
+   },
+   "desc": {
+    "de": "Unterwegs lässt man dich eine Weile in Ruhe.",
+    "en": "On the road you are left alone for a while."
+   },
+   "amount": 28,
+   "field": true,
+   "cost": 3,
+   "range": 0
+  },
+  {
+   "id": "mutlied",
+   "school": "klang",
+   "kind": "shield",
+   "level": 5,
+   "name": {
+    "de": "Mutlied",
+    "en": "Song of Courage"
+   },
+   "desc": {
+    "de": "Mit diesem Lied steht man fester.",
+    "en": "With this song you stand firmer."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cool": 3,
+   "cost": 2,
+   "range": 0
+  },
+  {
+   "id": "misston",
+   "school": "klang",
+   "kind": "weaken",
+   "level": 6,
+   "name": {
+    "de": "Misston",
+    "en": "Discord"
+   },
+   "desc": {
+    "de": "Ein falscher Ton, der alles aus dem Takt bringt.",
+    "en": "A wrong note that throws everything off beat."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cost": 2,
+   "range": 6
+  },
+  {
+   "id": "schallwelle",
+   "school": "klang",
+   "kind": "area",
+   "level": 9,
+   "name": {
+    "de": "Schallwelle",
+    "en": "Soundwave"
+   },
+   "desc": {
+    "de": "Ein Ton so laut, dass er schiebt.",
+    "en": "A note so loud it pushes."
+   },
+   "die": 8,
+   "n": 2,
+   "element": "sonic",
+   "radius": 1,
+   "cool": 1,
+   "cost": 4,
+   "range": 6
+  },
+  {
+   "id": "heldenlied",
+   "school": "klang",
+   "kind": "heal",
+   "level": 12,
+   "name": {
+    "de": "Heldenlied",
+    "en": "Hero's Ballad"
+   },
+   "desc": {
+    "de": "Ein Lied über dich. Es hilft.",
+    "en": "A song about you. It helps."
+   },
+   "die": 10,
+   "n": 5,
+   "field": true,
+   "cost": 4,
+   "range": 0
+  },
+  {
+   "id": "bruchton",
+   "school": "klang",
+   "kind": "bolt",
+   "level": 15,
+   "name": {
+    "de": "Bruchton",
+    "en": "Shattering Note"
+   },
+   "desc": {
+    "de": "Der Ton, bei dem Glas und Knochen springen.",
+    "en": "The note at which glass and bone crack."
+   },
+   "die": 12,
+   "n": 4,
+   "element": "sonic",
+   "cost": 4,
+   "range": 7
+  },
+  {
+   "id": "schicksalschor",
+   "school": "klang",
+   "kind": "area",
+   "level": 20,
+   "name": {
+    "de": "Schicksalschor",
+    "en": "Choir of Fate"
+   },
+   "desc": {
+    "de": "Viele Stimmen, wo nur deine ist.",
+    "en": "Many voices where there is only yours."
+   },
+   "die": 8,
+   "n": 4,
+   "element": "sonic",
+   "radius": 2,
+   "cool": 1,
+   "cost": 6,
+   "range": 6
+  },
+  {
+   "id": "wurfnetz",
+   "school": "kniffe",
+   "kind": "hold",
+   "level": 1,
+   "name": {
+    "de": "Wurfnetz",
+    "en": "Throwing Net"
+   },
+   "desc": {
+    "de": "Ein Netz mit Bleigewichten.",
+    "en": "A net with lead weights."
+   },
+   "turns": 1,
+   "cool": 2,
+   "attr": "dex",
+   "cost": 4,
+   "range": 4
+  },
+  {
+   "id": "sandwurf",
+   "school": "kniffe",
+   "kind": "weaken",
+   "level": 2,
+   "name": {
+    "de": "Sandwurf",
+    "en": "Sand Throw"
+   },
+   "desc": {
+    "de": "Sand in die Augen, ganz ohne Ehre.",
+    "en": "Sand in the eyes, entirely without honour."
+   },
+   "amount": 2,
+   "turns": 3,
+   "attr": "dex",
+   "cost": 2,
+   "range": 3
+  },
+  {
+   "id": "verschnaufen",
+   "school": "kniffe",
+   "kind": "heal",
+   "level": 3,
+   "name": {
+    "de": "Verschnaufen",
+    "en": "Second Wind"
+   },
+   "desc": {
+    "de": "Kurz durchatmen, dann weiter.",
+    "en": "A short breath, then onward."
+   },
+   "die": 8,
+   "n": 2,
+   "field": true,
+   "attr": "dex",
+   "cost": 3,
+   "range": 0
+  },
+  {
+   "id": "deckung",
+   "school": "kniffe",
+   "kind": "shield",
+   "level": 4,
+   "name": {
+    "de": "Deckung",
+    "en": "Take Cover"
+   },
+   "desc": {
+    "de": "Den Kopf unten halten und die Schulter vor.",
+    "en": "Head down, shoulder forward."
+   },
+   "amount": 2,
+   "turns": 3,
+   "cool": 3,
+   "attr": "dex",
+   "cost": 3,
+   "range": 0
+  },
+  {
+   "id": "messerhagel",
+   "school": "kniffe",
+   "kind": "area",
+   "level": 6,
+   "name": {
+    "de": "Messerhagel",
+    "en": "Knife Rain"
+   },
+   "desc": {
+    "de": "Viele kleine Messer, alle auf einmal.",
+    "en": "Many small knives, all at once."
+   },
+   "die": 6,
+   "n": 2,
+   "element": "",
+   "radius": 1,
+   "cool": 1,
+   "attr": "dex",
+   "cost": 5,
+   "range": 4
+  },
+  {
+   "id": "faehrtenkunde",
+   "school": "kniffe",
+   "kind": "reveal",
+   "level": 7,
+   "name": {
+    "de": "Fährtenkunde",
+    "en": "Pathfinding"
+   },
+   "desc": {
+    "de": "Wer Spuren liest, sieht weiter.",
+    "en": "Whoever reads tracks sees further."
+   },
+   "amount": 17,
+   "field": true,
+   "attr": "dex",
+   "cost": 4,
+   "range": 0
+  },
+  {
+   "id": "meisterwurf",
+   "school": "kniffe",
+   "kind": "bolt",
+   "level": 8,
+   "name": {
+    "de": "Meisterwurf",
+    "en": "Master Throw"
+   },
+   "desc": {
+    "de": "Ein Wurf, über den man in Tavernen spricht.",
+    "en": "A throw people talk about in taverns."
+   },
+   "die": 10,
+   "n": 3,
+   "element": "",
+   "attr": "dex",
+   "cost": 4,
+   "range": 6
+  },
+  {
+   "id": "rauchbombe",
+   "school": "kniffe",
+   "kind": "calm",
+   "level": 10,
+   "name": {
+    "de": "Rauchbombe",
+    "en": "Smoke Bomb"
+   },
+   "desc": {
+    "de": "Ein Knall, viel Rauch, und du bist woanders.",
+    "en": "A bang, a lot of smoke, and you are elsewhere."
+   },
+   "amount": 40,
+   "field": true,
+   "attr": "dex",
+   "cost": 4,
+   "range": 0
+  }
+ ]
+}
