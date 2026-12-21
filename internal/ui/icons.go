@@ -21,11 +21,19 @@ import (
 // Im übrigen Text stehen nur Zeichen, die Cascadia Mono selbst hat
 // (TestGlyphsInCascadia).
 
-// iconSet: Symbolstil aus den Einstellungen: "" = Text-Tags [+],
+// iconSet: Symbolstil, der gerade gilt: "" = Text-Tags [+],
 // "uni" = Unicode-Formen, "min" = Minimal, "nerd" = Nerd-Font-Symbole.
-var iconSet = ""
+// iconChoice: was in den Einstellungen gewählt ist ("" = automatisch:
+// im eigenen Fenster Nerd-Font-Symbole, die Schrift ist dort eingebaut,
+// im Terminal Text-Tags; "tag" = immer Text-Tags).
+var iconSet, iconChoice = "", ""
+
+// iconWide: Nerd-Symbole im eigenen Fenster bekommen eine freie Zelle
+// dahinter; das Fenster zeichnet sie darüber größer (gui/icons.go).
+var iconWide bool
 
 const (
+	iconTag  = "tag"
 	iconUni  = "uni"
 	iconMin  = "min"
 	iconNerd = "nerd"
@@ -33,7 +41,8 @@ const (
 
 // iconStyles: Auswahl unter Einstellungen › Symbole, mit Beispiel.
 var iconStyles = []struct{ id, label, sample string }{
-	{"", "Text-Tags", "[+] [k] [/]"},
+	{"", "Automatisch", "Fenster: Bildsymbole, Terminal: [+]"},
+	{iconTag, "Text-Tags", "[+] [k] [/]"},
 	{iconUni, "Unicode-Formen", "+ ¤ ◎ ◈"},
 	{iconMin, "Minimal", "▸ » ◆"},
 	{iconNerd, "Nerd Font", "braucht Nerd Font"},
@@ -109,6 +118,9 @@ func ic(name string) string {
 	}
 	switch iconSet {
 	case iconNerd:
+		if iconWide {
+			return d.nerd + " "
+		}
 		return d.nerd
 	case iconUni:
 		return d.uni
@@ -132,10 +144,26 @@ func minGlyph(name string) string {
 	return "▸"
 }
 
+// effectiveIcons: Symbolstil, der bei dieser Wahl gilt. Im eigenen Fenster
+// ist Cascadia Mono NF eingebaut; dort zeigt „automatisch“ echte Symbole
+// in einem Stil statt der Text-Tags.
+func effectiveIcons(choice string, window bool) string {
+	switch {
+	case choice == iconTag:
+		return ""
+	case choice == "" && window:
+		return iconNerd
+	}
+	return choice
+}
+
 // iconCol: Breite der Symbolspalte in Listen (Tags 3, sonst 1).
 func iconCol() int {
-	if iconSet == "" {
+	switch {
+	case iconSet == "":
 		return 3
+	case iconSet == iconNerd && iconWide:
+		return 2
 	}
 	return 1
 }

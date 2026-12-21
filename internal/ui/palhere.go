@@ -121,7 +121,7 @@ var palDefaults = map[string]string{
 	"Tipps zu Tasten":                                         "an",
 	"Fenster beim Start":                                      "Vollbild",
 	"Farbschema wählen …":                                     "Dunkel (Nacht)",
-	"Symbole":                                                 "Text-Tags",
+	"Symbole":                                                 "Automatisch",
 	"Fensterstil":                                             "eckig + Schatten",
 	"Bewegung":                                                "voll",
 	"Barrierearm: keine Animationen, Formen statt nur Farben": "aus",

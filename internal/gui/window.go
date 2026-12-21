@@ -219,7 +219,8 @@ type window struct {
 	scale     float64                  // Gerätepixel je logischem Pixel
 	regular   text.Face                // Cascadia, sonst DejaVu
 	bold      text.Face
-	ascentF   float64 // Oberlänge laut Schrift
+	iconFace  text.Face // Nerd-Font-Symbole größer (icons.go)
+	ascentF   float64   // Oberlänge laut Schrift
 	cellW     float64
 	cellH     float64
 	ascent    float64
@@ -268,6 +269,7 @@ type glyphKey struct {
 	s            string
 	bold, italic bool
 	wide         bool
+	icon         bool // Symbol, darf in die leere Nachbarzelle ragen
 }
 
 // setFaces baut Schrift und Zellmaße für den Skalierungsfaktor neu auf.
@@ -279,6 +281,7 @@ func (w *window) setFaces(scale float64) {
 	bold := &text.GoTextFace{Source: w.src, Size: size}
 	bold.SetVariation(text.MustParseTag("wght"), 700)
 	w.regular, w.bold = regular, bold
+	w.iconFace = &text.GoTextFace{Source: w.src, Size: size * iconScale}
 	reg, bol := []text.Face{regular}, []text.Face{bold}
 	for _, src := range w.fallbacks {
 		fb := &text.GoTextFace{Source: src, Size: size}
@@ -759,7 +762,7 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 			}
 			inter := sh != nil && sh.flag[y*cw+x]&skipProse != 0
 			if c.Content != "" && c.Content != " " && !inter {
-				if g := w.glyph(c); g != nil {
+				if g := w.glyph(c, sh != nil && w.iconAt(x, y, cw)); g != nil {
 					op := &ebiten.DrawImageOptions{}
 					op.GeoM.Translate(px, py)
 					op.ColorScale.ScaleWithColor(fg)
@@ -795,10 +798,15 @@ func (w *window) rect(dst *ebiten.Image, x, y, width, height float64, c color.RG
 
 // glyph: weißes Zeichen auf durchsichtigem Grund, einmal gezeichnet und dann
 // nur noch eingefärbt.
-func (w *window) glyph(c *uv.Cell) *ebiten.Image {
-	k := glyphKey{s: c.Content, bold: c.Style.Attrs&uv.AttrBold != 0, italic: c.Style.Attrs&uv.AttrItalic != 0, wide: c.Width > 1}
+func (w *window) glyph(c *uv.Cell, icon bool) *ebiten.Image {
+	k := glyphKey{s: c.Content, bold: c.Style.Attrs&uv.AttrBold != 0, italic: c.Style.Attrs&uv.AttrItalic != 0, wide: c.Width > 1, icon: icon}
 	if g, ok := w.glyphs[k]; ok {
 		return g
+	}
+	if icon {
+		img := w.iconGlyph(k.s)
+		w.glyphs[k] = img
+		return img
 	}
 	if len(w.glyphs) > 8192 {
 		w.glyphs = map[glyphKey]*ebiten.Image{}

@@ -102,13 +102,16 @@ func TestIconStyles(t *testing.T) {
 	}
 	a.chooseIcons("")
 	if a.st.Settings().Icons != "" || ic("settings") != "[:]" {
-		t.Fatal("zurück zu Text-Tags")
+		t.Fatal("zurück zu automatisch: im Terminal Text-Tags")
+	}
+	if effectiveIcons("", true) != iconNerd || effectiveIcons(iconTag, true) != "" || effectiveIcons(iconUni, true) != iconUni {
+		t.Fatal("automatisch: im Fenster Nerd-Symbole, Text-Tags bleiben auf Wunsch")
 	}
 	// Die Palette zeigt einen Durchschalt-Eintrag; die Suche findet alle
 	// vier Stile einzeln, den aktiven mit Haken.
 	a.palEnter("settings")
 	a.pal.tab = pgSetLook
-	if it, ok := hasLabel(a.paletteItems(), "Symbole"); !ok || it.cycle == nil || it.hint != "Text-Tags" {
+	if it, ok := hasLabel(a.paletteItems(), "Symbole"); !ok || it.cycle == nil || it.hint != "Automatisch" {
 		t.Fatalf("Durchschalt-Eintrag Symbole: %+v", it)
 	}
 	a.pal.in.SetValue("symbole")

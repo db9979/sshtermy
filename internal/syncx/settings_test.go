@@ -104,7 +104,7 @@ var localSettings = map[string]bool{
 	"NoPaneStatus":     true,
 	"KeepTabOnExit":    true, // Tab nach exit offen lassen: je Rechner
 	"NoWindowGfx":      true, // echte Grafik im eigenen Fenster: je Rechner (Grafikkarte)
-	"NoWindowProse":    true, // Menüschrift im eigenen Fenster: je Rechner
+	"WindowProse":      true, // Menüschrift im eigenen Fenster: je Rechner
 }
 
 // ownMerge: gehen mit dem Sync, aber pro Eintrag statt als Teil der

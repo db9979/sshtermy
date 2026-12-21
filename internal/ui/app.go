@@ -1221,7 +1221,7 @@ func (a *App) footer(keys [][2]string) string {
 	fbar := a.isMainBar(keys)
 	var b strings.Builder
 	for _, k := range shown {
-		if fbar && isFKeyLabel(k[0]) {
+		if fbar && isFKeyLabel(k[0]) && !gfx.On() {
 			b.WriteString(a.fkeyChip(k[0], k[1]))
 			continue
 		}
@@ -1246,7 +1246,9 @@ func (a *App) sortedFooter(keys [][2]string) [][2]string {
 	for i := range keys {
 		keys[i][0] = i18n.Keys(keys[i][0])
 	}
-	shown := a.fitFooterAs(keys, a.isMainBar(keys))
+	// Im Fenster mit Grafik sehen F-Tasten aus wie alle anderen Tasten
+	// („F1 Hilfe“); dort ist Platz genug.
+	shown := a.fitFooterAs(keys, a.isMainBar(keys) && !gfx.On())
 	pal := strings.ReplaceAll(i18n.Keys(a.keys.label(actPalette)), "Shift+", "⇧")
 	for _, k := range shown {
 		if k[0] == pal { // nur Hauptleisten; Panel-Leisten bleiben wie sie sind

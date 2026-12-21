@@ -89,11 +89,11 @@ func (a *App) publishGfx() {
 	gfx.SetLayout(l)
 }
 
-func (a *App) winProseOn() bool { return a.st == nil || !a.st.Settings().NoWindowProse }
+func (a *App) winProseOn() bool { return a.st != nil && a.st.Settings().WindowProse }
 
 func (a *App) toggleWinProse() tea.Cmd {
 	on := !a.winProseOn()
-	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.NoWindowProse = !on }); err != nil {
+	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.WindowProse = on }); err != nil {
 		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
 		return nil
 	}
