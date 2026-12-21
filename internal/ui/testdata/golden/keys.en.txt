@@ -2,7 +2,7 @@
  ▪ Customize shortcuts   ⏎/double-click rebinds · applies on all computers · l = here only
 
  EVERYWHERE
-▶Command palette                                Ctrl+Space / Ctrl+@
+▸Command palette                                Ctrl+Space / Ctrl+@
  Help                                           F1
  Manager ↔ terminal                             F10
  About & update                                 F12

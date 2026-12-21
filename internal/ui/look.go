@@ -252,7 +252,7 @@ func (a *App) viewKeys() string {
 		}
 		line := " " + padRight(ansi.Truncate(i18n.T(d.label), colW, "…"), colW) + " "
 		if i == e.sel {
-			line = s.Selected.Render("▶"+line[1:]) + keyTxt + mark
+			line = s.Selected.Render("▸"+line[1:]) + keyTxt + mark
 		} else {
 			line = s.Text.Render(line) + keyTxt + mark
 		}

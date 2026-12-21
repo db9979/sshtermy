@@ -6,7 +6,7 @@
  Hilfe                                          F1
  Manager ↔ Terminal                             F10
  Über & Update                                  F12
-▶Tastenzeile erklären an/aus                    Alt+M  ◆ nur hier Standard: Shift+F9
+▸Tastenzeile erklären an/aus                    Alt+M  ◆ nur hier Standard: Shift+F9
  Beenden                                        Strg+Q
  Lokale Shell öffnen                            Alt+L
  TERMINAL

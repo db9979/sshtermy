@@ -6,7 +6,7 @@
  Help                                           F1
  Manager ↔ terminal                             F10
  About & update                                 F12
-▶Explain key bar on/off                         Alt+M  ◆ here only default: Shift+F9
+▸Explain key bar on/off                         Alt+M  ◆ here only default: Shift+F9
  Quit                                           Ctrl+Q
  Open local shell                               Alt+L
  TERMINAL

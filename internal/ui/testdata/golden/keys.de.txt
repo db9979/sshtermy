@@ -2,7 +2,7 @@
  ▪ Tastenkürzel anpassen   ⏎/Doppelklick belegt neu · gilt auf allen Rechnern · l = nur hier
 
  ÜBERALL
-▶Befehlspalette                                 Strg+Space / Strg+@
+▸Befehlspalette                                 Strg+Space / Strg+@
  Hilfe                                          F1
  Manager ↔ Terminal                             F10
  Über & Update                                  F12
