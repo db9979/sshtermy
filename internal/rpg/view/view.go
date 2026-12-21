@@ -31,6 +31,13 @@ type Options struct {
 	Plain   bool // ASCII-Rahmen für Terminals ohne Rahmenzeichen
 	Square  bool // eckige statt runde Ecken (Rahmenstil von sshTermy)
 	English bool // Seed in englischen Wörtern
+	// Cell: Kartenzeile r klickbar machen (sshTermy: Klick läuft hin);
+	// nil = keine Maus
+	Cell func(row string, gr Grid, r int) string
+	// Press: Text anklickbar machen, ein Klick drückt key; nil = keine Maus
+	Press func(s, key string) string
+	// Pulse: zweite Phase des Pulsierens (freie Punkte), wechselt im Takt
+	Pulse bool
 }
 
 func toRGB(c color.Color) rgb {
@@ -47,6 +54,7 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		return fit([]string{i18n.T("Fenster zu klein für Deimelis")}, w, h)
 	}
 	st := styles(p)
+	st.o = o
 	lines := []string{statusLine(g, w, st, o)}
 	switch {
 	case g.S.UI.Help:
@@ -89,6 +97,27 @@ type sty struct {
 	text, muted, accent, gold, danger, ok, border, bar lipgloss.Style
 	base                                               rgb            // Grund für Pixelbilder
 	key                                                lipgloss.Style // Tasten im Text (keytext)
+	pts, pts2                                          lipgloss.Style // freie Punkte, zwei Phasen
+	o                                                  Options        // Maus und Takt (nur Render)
+}
+
+// press: Text anklickbar, ein Klick drückt key (ohne Maus unverändert).
+func (st sty) press(s, key string) string {
+	if st.o.Press == nil {
+		return s
+	}
+	return st.o.Press(s, key)
+}
+
+// pointsLine: freie Punkte als pulsierender Knopf, ein Klick öffnet den
+// Bildschirm zum Ausgeben.
+func (st sty) pointsLine(text, key string, w int) string {
+	s := st.pts
+	if st.o.Pulse {
+		s = st.pts2
+	}
+	label := ansi.Truncate(" ▲ "+text+" ", max(1, w-len(key)-3), "…")
+	return st.press(s.Render(label)+" "+st.key.Render(key), key)
 }
 
 // keys: Text mit Tasten als Knöpfe (wie in sshTermy). Tastenzeilen
@@ -170,6 +199,8 @@ func styles(p Palette) sty {
 		border: n.Foreground(p.Border), bar: n.Background(p.Surface).Foreground(p.Text),
 		base: toRGB(p.Bg),
 		key:  n.Background(p.Surface).Foreground(p.Accent).Bold(true).Padding(0, 1),
+		pts:  n.Background(p.Gold).Foreground(p.Bg).Bold(true),
+		pts2: n.Background(lipgloss.Color(toRGB(p.Gold).mix(rgb{255, 255, 255}, 0.35).hex())).Foreground(p.Bg).Bold(true),
 	}
 }
 
@@ -299,7 +330,7 @@ func region(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	if i, d := g.W.Nearest(g.S.Pos.X, g.S.Pos.Y); i >= 0 && g.Found(i) && d < 40 {
 		title += " · " + g.W.Places[i].Name
 	}
-	box := tightFrame(mapRows(g, iw, ih, toRGB(p.Bg)), iw, title, st, o)
+	box := tightFrame(mapRows(g, iw, ih, toRGB(p.Bg), o), iw, title, st, o)
 	if side > 0 {
 		// beide Kästen mit fester Höhe: „Hier“ reicht immer bis zum
 		// Kartenrand, der Held hat Platz für alle Zeilen, die kommen können
@@ -329,7 +360,7 @@ func view0(pos, n, total int) int {
 	return min(max(pos-n/2, 0), total-n)
 }
 
-func mapRows(g *game.Game, iw, ih int, base rgb) []string {
+func mapRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
 	x0, y0 := view0(g.S.Pos.X, iw, g.W.W), view0(g.S.Pos.Y, ih, g.W.H)
 	grid := make([][]mcell, ih)
 	night := g.Night()
@@ -403,7 +434,7 @@ func mapRows(g *game.Game, iw, ih int, base rgb) []string {
 		}
 		out[r] = cw.String()
 	}
-	return out
+	return o.cells(out, Grid{Plane: "welt", X0: x0, Y0: y0, CW: 1, CH: 1})
 }
 
 func hereLines(g *game.Game, w, h int, st sty) []string {
@@ -438,9 +469,6 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if !g.NeedsHero() {
 		gold := storyFg.fg().UnsetBackground()
 		for i, l := range wrap(StoryGoalText(g), w-2) {
-			if i == 2 {
-				break
-			}
 			pre := "  "
 			if i == 0 {
 				pre = gold.Render("◎ ")

@@ -42,7 +42,7 @@ func cryptCell(t game.CTile) (ch rune, fg, bg rgb, bold bool) {
 	return '·', cFloorFg, cFloorBg, false
 }
 
-func cryptRows(g *game.Game, iw, ih int, base rgb) []string {
+func cryptRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
 	c := g.S.Crypt
 	x0, y0 := view0(c.Pos.X, iw, game.CryptW), view0(c.Pos.Y, ih, game.CryptH)
 	out := make([]string, ih)
@@ -73,7 +73,7 @@ func cryptRows(g *game.Game, iw, ih int, base rgb) []string {
 		}
 		out[r] = cw.String()
 	}
-	return out
+	return o.cells(out, Grid{Plane: "gruft", X0: x0, Y0: y0, CW: 1, CH: 1})
 }
 
 // nearMob: nächster Gegner im Licht (−1: keiner).
@@ -178,7 +178,7 @@ func cryptView(g *game.Game, w, h int, st sty, o Options) []string {
 	iw, ih := max(1, mapW-2), max(1, mapH-2)
 	c := g.S.Crypt
 	title := fmt.Sprintf(i18n.T("Gruft · %s · Ebene %d/%d"), g.W.Places[c.Place].Name, c.Floor+1, g.CryptDepth(c.Place))
-	box := tightFrame(cryptRows(g, iw, ih, st.base), iw, title, st, o)
+	box := tightFrame(cryptRows(g, iw, ih, st.base, o), iw, title, st, o)
 	if side > 0 {
 		hl := heroLines(g, side-4, st)
 		if heroH := min(14, (mapH-4)/2); heroH > 0 {

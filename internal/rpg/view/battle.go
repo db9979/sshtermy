@@ -72,7 +72,7 @@ func unitLabel(u game.Unit) string {
 func battle(g *game.Game, w, h int, st sty, o Options) []string {
 	b := g.S.Battle
 	out := []string{initiative(g, w, st)}
-	arena := tightFrame(arenaRows(g), game.ArenaW*2, fmt.Sprintf(i18n.T("Kampf · Runde %d"), b.Round), st, o)
+	arena := tightFrame(arenaRows(g, o), game.ArenaW*2, fmt.Sprintf(i18n.T("Kampf · Runde %d"), b.Round), st, o)
 	side := w - (game.ArenaW*2 + 2) - 1
 	if side >= 24 {
 		// feste Höhe: das Protokoll darunter springt nicht, wenn das Ziel
@@ -116,7 +116,7 @@ func initiative(g *game.Game, w int, st sty) string {
 }
 
 // arenaRows: das Kampffeld, je Feld zwei Zeichen.
-func arenaRows(g *game.Game) []string {
+func arenaRows(g *game.Game, o Options) []string {
 	b := g.S.Battle
 	hero := game.Point{X: b.Units[0].X, Y: b.Units[0].Y}
 	reach := g.RangedReach()
@@ -177,7 +177,7 @@ func arenaRows(g *game.Game) []string {
 		}
 		rows[y] = cw.String()
 	}
-	return rows
+	return o.cells(rows, Grid{Plane: "kampf", CW: 2, CH: 1})
 }
 
 // battleSide: Held, Ziel mit Chance, Ansagen, Gelände, Tasten.

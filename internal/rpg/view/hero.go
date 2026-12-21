@@ -84,10 +84,10 @@ func heroLines(g *game.Game, w int, st sty) []string {
 		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Narben: %d"), h.Scars))))
 	}
 	if h.TalentPts > 0 {
-		out = append(out, st.keys(st.gold, t(fmt.Sprintf(i18n.T("Talentpunkte frei: %d (t)"), h.TalentPts))))
+		out = append(out, st.pointsLine(fmt.Sprintf(i18n.T("%d Talentpunkte frei"), h.TalentPts), "t", w))
 	}
 	if h.AttrPts > 0 {
-		out = append(out, st.keys(st.gold, t(fmt.Sprintf(i18n.T("Attributpunkte frei: %d (c)"), h.AttrPts))))
+		out = append(out, st.pointsLine(fmt.Sprintf(i18n.T("%d Attributpunkte frei"), h.AttrPts), "c", w))
 	}
 	return out
 }
