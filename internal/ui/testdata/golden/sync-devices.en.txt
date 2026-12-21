@@ -21,10 +21,10 @@
   │  ● macbook                 3 min ago                                                         │
   │  ● uconsole                2 h ago                                                           │
   │  Synced: Connections, folders, tunnels, runbooks, workspaces, schedules (run only on their   │
-  │  computer), AI including house rules, all settings and keys.                                 │
-  │  Stays here: Sync location, own key paths, shell/port “this computer only”, keys “here       │
-  │  only”, passwords in the keychain, team folders, relays, audit, debug, MCP, editor, window   │
-  │  font size.                                                                                  │
+  │  computer), AI including house rules, all settings and keys, shell/keys/editor/font size per │
+  │  operating system, audit for all, phone notifications, security check.                       │
+  │  Stays here: Sync location, own key paths, values “this computer only”, passwords in the     │
+  │  keychain, team folders, relays, debug, MCP (offered to the others).                         │
   │                                                                                              │
   │ Live test                                                                                    │
   │ ⠿ checking connection …                                                                      │

@@ -48,7 +48,7 @@ sshTermy is a lean terminal application (TUI, a single file, ~9 MB, no installer
 - **Drag tabs with the mouse**: a tab can be dragged to another position in the tab bar.
 - **Everything with the mouse**: every menu and window can be opened and left again by clicking. “Esc back” stays clickable in the footer even in a narrow window, the mouse wheel scrolls in all lists and result windows (config diff, security check, session logs, log view …), the mouse back button works like Esc everywhere, a right-click on empty space goes up one level in the command menu, a click outside closes result windows. In the help (F1) a click switches the tab, a click selects a row, a double-click runs it. In the manager a right-click on empty space shows new connection, new folder, import, scan network, tag filter and fold/unfold all folders; folders and connections also have “Tasks …” and “New folder here …” in their right-click menu
 - **Finished in the background**: a command that ran 10 s or longer in a hidden tab marks the tab (✓ / ×) and shows a toast; if the sshTermy window is in the background you also get a desktop notification (Windows, macOS, Linux). The terminal bell marks the tab too. Both can be switched off in the palette
-- **Phone notifications** (palette *Phone notifications*: ntfy, Gotify or webhook): whatever comes as a desktop notification (long command done, schedule ran, log watch, color rule with `!`, a program or AI agent waiting for you, cross-check with doubt) also goes to your phone when you are away: window in the background, locked or no key for 5 minutes. The text passes the secret filter, when locked no command is in it; failures and waiting come with high priority. A test notification follows the setup. Per computer, not synced.
+- **Phone notifications** (palette *Phone notifications*: ntfy, Gotify or webhook): whatever comes as a desktop notification (long command done, schedule ran, log watch, color rule with `!`, a program or AI agent waiting for you, cross-check with doubt) also goes to your phone when you are away: window in the background, locked or no key for 5 minutes. The text passes the secret filter, when locked no command is in it; failures and waiting come with high priority. A test notification follows the setup. Synced; only the computer where you set it up sends (switchable to “all computers” in the menu), so nothing arrives twice.
 - **Agent forwarding** per connection (like `ssh -A`): `git pull`, `ssh` and `scp` on the server use your local keys from ssh-agent, Pageant or the Windows OpenSSH agent, the keys never leave your computer
 - **X11 forwarding** per connection (like `ssh -X`): graphical programs from the server open here; needs a local X server (XQuartz, VcXsrv, WSLg), the X cookie never leaves your computer
 - **FIDO2 security keys** (`id_ed25519_sk`, `id_ecdsa_sk`, e.g. YubiKey) are used directly; sshTermy asks you to touch the key (needs OpenSSH ssh-agent/ssh-add)
@@ -469,8 +469,10 @@ sshTermy only binds keys that shells and full-screen programs practically never 
 **Customize keys** (b in the manager or palette → “Customize shortcuts”): pick an action, ⏎, press the new key.
 Del resets an action, r resets all. Duplicate bindings are marked red. Alt+⏎ is blocked because
 Windows Terminal uses it for full screen. Your bindings travel to your other computers with the sync. `l` switches
-to “this computer only”: keys you set then apply only here (marked ◆) and win over the synced ones, e.g. on a
-uConsole without an F row or a Mac terminal without Alt; r in that mode removes them again.
+on: “all macOS computers” (or Windows/Linux) sets keys only for computers with this operating system (marked ◇,
+synced, e.g. a Mac terminal without Alt), “this computer only” only here (marked ◆, e.g. a uConsole without an F
+row). This computer wins over the operating system, which wins over all computers; r removes the keys of the chosen
+level again.
 
 **Language:** palette (Ctrl+Space) → “Language” or F12 → `l` switches between English and German, immediately and
 without a restart. The choice is stored in the settings (synced to your other computers) and additionally, unencrypted,
@@ -505,8 +507,8 @@ PuTTY export (`reg export HKCU\Software\SimonTatham\PuTTY putty.reg`), a portabl
 **Telnet and serial console:** in the connection form, “Connection type” switches between SSH, Telnet and
 “Serial (console cable)”, e.g. for an Aruba switch on a USB console cable. Port “automatic” uses the only USB
 console cable that is plugged in, so a synced connection also works on the other computer (COM5 on Windows,
-`/dev/cu.usbserial-…` on macOS, `/dev/ttyUSB0` on Linux). With “This computer only” a fixed port applies only
-here and the other computers keep theirs. Default 9600 baud 8N1. If user and password are stored,
+`/dev/cu.usbserial-…` on macOS, `/dev/ttyUSB0` on Linux). “Applies to” sets a fixed port for all computers, all
+computers with this operating system or this computer only; the others keep theirs. Default 9600 baud 8N1. If user and password are stored,
 sshTermy types them as soon as the device asks (and answers “Press any key to continue”). In the palette,
 `telnet 10.0.0.5`, `COM3` or `console /dev/ttyUSB0 115200` connects right away; palette → “Send break” sends a serial
 break. Host overview (F6), config backup, quick commands and the AI work as with SSH; files, tunnels and broadcast
@@ -517,7 +519,8 @@ computer in a tab: PowerShell 7 (`pwsh`), otherwise Windows PowerShell or cmd on
 newer), your login shell on macOS and `$SHELL` on Linux. Typing `pwsh`, `cmd`, `wsl -d Ubuntu` or `zsh` in the palette
 starts that one. As a saved connection (“Connection type: Local”) you can set the shell and a start folder;
 left empty, each computer uses its own default, so a synced entry works on Windows and Mac alike. With
-“This computer only” a shell such as `pwsh` applies only on this computer; the others keep theirs. The AI knows whether it
+“Applies to” a shell such as `pwsh` can be set for all computers, all Windows computers (or macOS/Linux, synced) or
+this computer only; the others keep theirs. The AI knows whether it
 is talking to PowerShell, cmd or a Unix shell; danger rules and the agent levels work as on a server. Files (F5),
 tunnels and broadcast need SSH.
 
@@ -962,10 +965,17 @@ Syncing happens at start, a few seconds after every change and every 5 minutes; 
 (“Sync now”). All settings travel along: look, colors, icons, language, keys, AI, lock, notifications, monitoring
 limits, danger check, paste preview, session logs, intro animation and so on. Your own command sets sync too; on another computer
 a changed or new set only takes effect after you take it over there (Settings › Network devices › Command sets, `f`, with a diff), and a
-set deleted on one computer is moved aside to `befehlssaetze/.geloescht` on the others. Only computer-specific things stay local:
-DPAPI, the sync settings themselves, key file paths, paired relays, team folder paths, the "mouse" switch (depends on
-the terminal program), audit/debug log, MCP server, editor, the font size of the own window and everything marked
-“this computer only” (keys, shell, serial port). Passwords in the OS keychain stay on each computer; only the switch
+set deleted on one computer is moved aside to `befehlssaetze/.geloescht` on the others. **Three levels:** keys,
+shell, start folder and serial port can apply to all computers, to all computers with the same operating system
+(synced) or to this computer only; the narrower level wins. Editor and the font size of the own window apply per
+operating system (palette “Window: font size for this computer only” keeps it here). Phone notifications, security
+check (including the NVD key), search engine, update channel, cross-check, command check, ghost text from history,
+container alerts and “keep tab after exit” sync too; phone notifications are sent only by the computer where you set
+them up (switchable to “all computers”). “Audit log on all computers in sync” turns the audit on everywhere; a sync
+never turns it off silently. The sync never turns MCP access on by itself: the other computers offer it once as a
+notification. Only computer-specific things stay local: DPAPI, the sync settings themselves, key file paths, paired
+relays, team folder paths, the "mouse" switch (depends on the terminal program), debug log, MCP server, panel layout,
+header command and everything marked “this computer only”. Passwords in the OS keychain stay on each computer; only the switch
 travels, and each computer asks once. Nerd Font icons sync too, but on another computer they only turn on after the
 test, since the font may be missing there. Schedules sync per entry and run only on their computer. With “Command
 history” (on by default) the favorite suggestions (F9) count the commands from all computers; each computer only

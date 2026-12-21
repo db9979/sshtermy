@@ -44,7 +44,7 @@ func (a *App) applyLook() {
 	gfx.SetOff(set.NoWindowGfx) // echte Grafik im eigenen Fenster (wingfx.go)
 	gfx.SetProseOff(!set.WindowProse)
 	iconWide = gfx.On() // Symbole mit freier Zelle dahinter (icons.go)
-	sig, _ := json.Marshal([]any{set.Theme, set.Keys, set.KeysHere, set.Colors, set.Icons, set.NerdFont, set.Frames})
+	sig, _ := json.Marshal([]any{set.Theme, set.Keys, set.KeysOS, set.KeysHere, set.Colors, set.Icons, set.NerdFont, set.Frames})
 	if string(sig) == a.lookSig {
 		return
 	}
@@ -85,7 +85,7 @@ func (a *App) setTheme(name string) tea.Cmd {
 type keyEditor struct {
 	sel       int
 	capturing bool
-	here      bool // neue Tasten nur für diesen Rechner (Settings.KeysHere)
+	scope     domain.Scope // wofür neue Tasten gelten (Keys, KeysOS, KeysHere)
 	err       string
 }
 
@@ -109,10 +109,14 @@ func (a *App) setKey(id action, key string) error {
 			return fmt.Errorf(i18n.T("%s ist im Manager schon belegt"), key)
 		}
 	}
-	here := a.keyEd.here
+	scope := a.keyEd.scope
 	set := a.st.Settings()
+	osk := domain.ThisOS()
 	src := set.Keys
-	if here {
+	switch scope {
+	case domain.ScopeOS:
+		src = set.KeysOS[osk]
+	case domain.ScopeHere:
 		src = set.KeysHere
 	}
 	over := map[string]string{}
@@ -120,21 +124,15 @@ func (a *App) setKey(id action, key string) error {
 		over[k] = v
 	}
 	delete(over, string(id))
-	// nur hier: auch die Standardtaste merken, sie geht dann vor einer
-	// geänderten Taste aus dem Sync
-	if key != "" && (here || !(len(d.def) == 1 && d.def[0] == key)) {
+	// nur hier bzw. je System: auch die Standardtaste merken, sie geht dann
+	// vor einer geänderten Taste für alle Rechner
+	if key != "" && (scope != domain.ScopeAll || !(len(d.def) == 1 && d.def[0] == key)) {
 		over[string(id)] = key
 	}
 	if len(over) == 0 {
 		over = nil
 	}
-	if err := a.st.UpdateSettings(func(s *domain.Settings) {
-		if here {
-			s.KeysHere = over
-		} else {
-			s.Keys = over
-		}
-	}); err != nil {
+	if err := a.st.UpdateSettings(func(s *domain.Settings) { setScopedKeys(s, scope, over) }); err != nil {
 		return err
 	}
 	a.applyLook()
@@ -145,10 +143,7 @@ func (a *App) keysKeys() [][2]string {
 	if a.keyEd.capturing {
 		return [][2]string{{i18n.T("neue Taste"), i18n.T("drücken")}, {"Esc", i18n.T("abbrechen")}}
 	}
-	where := i18n.T("nur dieser Rechner")
-	if a.keyEd.here {
-		where = i18n.T("alle Rechner")
-	}
+	where := scopeLabel(a.keyEd.scope.Next())
 	return [][2]string{{"⏎", i18n.T("neu belegen")}, {i18n.T("Entf"), i18n.T("Standard")}, {"l", where}, {"r", i18n.T("alle zurücksetzen")}, {"Esc", i18n.T("zurück")}}
 }
 
@@ -191,25 +186,22 @@ func (a *App) updateKeys(msg tea.Msg) tea.Cmd {
 	case "enter":
 		e.capturing, e.err = true, ""
 	case "l":
-		e.here, e.err = !e.here, ""
+		e.scope, e.err = e.scope.Next(), ""
 	case "delete", "backspace":
 		if err := a.setKey(actionDefs[e.sel].id, ""); err != nil {
 			e.err = err.Error()
 		}
 	case "r":
 		q := i18n.T("Alle Tastenkürzel auf Standard zurücksetzen?")
-		if e.here {
+		switch e.scope {
+		case domain.ScopeHere:
 			q = i18n.T("Eigene Tasten dieses Rechners entfernen? Dann gilt die Belegung aus dem Sync.")
+		case domain.ScopeOS:
+			q = i18n.T("Eigene Tasten für ") + scopeLabel(domain.ScopeOS) + i18n.T(" entfernen? Dann gilt die Belegung für alle Rechner.")
 		}
-		here := e.here
+		scope := e.scope
 		a.modal = confirmModal(i18n.T("Tastenkürzel"), q, func() tea.Cmd {
-			if err := a.st.UpdateSettings(func(s *domain.Settings) {
-				if here {
-					s.KeysHere = nil
-				} else {
-					s.Keys = nil
-				}
-			}); err != nil {
+			if err := a.st.UpdateSettings(func(s *domain.Settings) { setScopedKeys(s, scope, nil) }); err != nil {
 				a.flashErr(humanErr(err))
 			}
 			a.applyLook()
@@ -226,6 +218,7 @@ func (a *App) viewKeys() string {
 	selLine := 0
 	conf := a.keys.conflicts()
 	hereKeys := a.st.Settings().KeysHere
+	osKeys := a.st.Settings().KeysOS[domain.ThisOS()]
 	// Spalte so breit wie die längste Bezeichnung (höchstens 45 und nicht
 	// mehr als das halbe Fenster), sonst rutschte die Taste aus der Spalte.
 	colW := 10
@@ -246,6 +239,8 @@ func (a *App) viewKeys() string {
 		mark := ""
 		if _, ok := hereKeys[string(d.id)]; ok {
 			mark = s.Warn.Render(i18n.T(" ◆ nur hier")) + s.Muted.Render(i18n.T(" Standard: ")+keyLabel(d.def[0]))
+		} else if _, ok := osKeys[string(d.id)]; ok {
+			mark = s.AI.Render(" ◇ "+domain.OSLabel(domain.ThisOS())) + s.Muted.Render(i18n.T(" Standard: ")+keyLabel(d.def[0]))
 		} else if _, ok := a.keys.overrides()[string(d.id)]; ok {
 			mark = s.AI.Render(" ●") + s.Muted.Render(i18n.T(" Standard: ")+keyLabel(d.def[0]))
 		}
@@ -275,8 +270,11 @@ func (a *App) viewKeys() string {
 		}))
 	}
 	var b strings.Builder
-	scope := s.Muted.Render(i18n.T("   ⏎/Doppelklick belegt neu · gilt auf allen Rechnern · l = nur hier"))
-	if e.here {
+	scope := s.Muted.Render(i18n.T("   ⏎/Doppelklick belegt neu · gilt auf allen Rechnern · l = ") + scopeLabel(domain.ScopeOS))
+	switch e.scope {
+	case domain.ScopeOS:
+		scope = s.AI.Render(i18n.T("   ◇ neue Tasten gelten für ")+scopeLabel(domain.ScopeOS)) + s.Muted.Render(i18n.T(" · l = nur dieser Rechner"))
+	case domain.ScopeHere:
 		scope = s.Warn.Render(i18n.T("   ◆ neue Tasten gelten nur auf diesem Rechner")) + s.Muted.Render(i18n.T(" · l = wieder alle Rechner"))
 	}
 	b.WriteString(s.screenHead(titleIconAs("▪", "keys"), i18n.T("Tastenkürzel anpassen"), "") + scope + "\n\n")
@@ -299,4 +297,28 @@ func (a *App) viewKeys() string {
 	}
 	b.WriteString(s.Muted.Render(i18n.T(" Alt+⏎ ist gesperrt: Windows Terminal schaltet damit auf Vollbild.\n ") + fontHint()))
 	return b.String()
+}
+
+// setScopedKeys: eigene Tasten einer Ebene setzen (nil = Ebene leeren).
+func setScopedKeys(s *domain.Settings, scope domain.Scope, keys map[string]string) {
+	switch scope {
+	case domain.ScopeHere:
+		s.KeysHere = keys
+	case domain.ScopeOS:
+		osk := domain.ThisOS()
+		next := map[string]map[string]string{} // neue Karte: Kopien der Einstellungen teilen die alte
+		for k, v := range s.KeysOS {
+			next[k] = v
+		}
+		delete(next, osk)
+		if keys != nil {
+			next[osk] = keys
+		}
+		s.KeysOS = next
+		if len(next) == 0 {
+			s.KeysOS = nil
+		}
+	default:
+		s.Keys = keys
+	}
 }

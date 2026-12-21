@@ -216,6 +216,7 @@ func (a *App) syncDone(m syncDoneMsg) tea.Cmd {
 		_, _ = a.hostKeys.AddLines(m.merged.KnownHosts)
 	}
 	a.applySyncCmdSets(m.merged)
+	a.afterSyncSettings()
 	if n := len(a.st.Connections()); a.mgr.sel >= n {
 		a.mgr.sel = max(0, n-1)
 	}
@@ -802,7 +803,7 @@ func (a *App) viewSyncOverview(width int) string {
 		b.WriteString(" " + s.OK.Render("●") + " " + s.Text.Render(lipgloss.NewStyle().Width(24).Render(trunc(n, 23))) + s.Muted.Render(ago(devs[n])) + mark + "\n")
 	}
 	wrap := lipgloss.NewStyle().PaddingLeft(1).Width(width)
-	b.WriteString(wrap.Render(s.OK.Render(i18n.T("Geht mit: "))+s.Muted.Render(i18n.T("Verbindungen, Ordner, Tunnel, Runbooks, Arbeitsplätze, Zeitpläne (laufen nur auf ihrem Rechner), KI samt Hausregeln, alle Einstellungen und Tasten."))) + "\n")
-	b.WriteString(wrap.Render(s.Warn.Render(i18n.T("Bleibt hier: "))+s.Muted.Render(i18n.T("Sync-Ort, eigene Key-Pfade, Shell/Schnittstelle „nur dieser Rechner“, Tasten „nur hier“, Passwörter im Schlüsselbund, Team-Ordner, Vermittler, Audit, Debug, MCP, Editor, Schriftgröße im Fenster."))) + "\n")
+	b.WriteString(wrap.Render(s.OK.Render(i18n.T("Geht mit: "))+s.Muted.Render(i18n.T("Verbindungen, Ordner, Tunnel, Runbooks, Arbeitsplätze, Zeitpläne (laufen nur auf ihrem Rechner), KI samt Hausregeln, alle Einstellungen und Tasten, Shell/Tasten/Editor/Schriftgröße je Betriebssystem, Audit für alle, Handy-Meldungen, Sicherheitscheck."))) + "\n")
+	b.WriteString(wrap.Render(s.Warn.Render(i18n.T("Bleibt hier: "))+s.Muted.Render(i18n.T("Sync-Ort, eigene Key-Pfade, Werte „nur dieser Rechner“, Passwörter im Schlüsselbund, Team-Ordner, Vermittler, Debug, MCP (wird den anderen angeboten)."))) + "\n")
 	return b.String()
 }

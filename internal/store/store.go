@@ -201,11 +201,17 @@ func (s *Store) AfterUnlock() error {
 	if err := s.V.Load(d); err != nil {
 		return err
 	}
+	// Früher lokale Einstellungen, die jetzt mit dem Sync gehen: eigene
+	// Werte einmal mit frischer Zeit versehen (syncx.StampPromoted).
+	stamped := syncx.StampPromoted(d, time.Now().UTC())
 	s.mu.Lock()
 	s.data = d
 	s.mu.Unlock()
 	s.changed()
 	s.SweepSide()
+	if stamped {
+		return s.save()
+	}
 	return nil
 }
 
@@ -362,7 +368,11 @@ func (s *Store) withLocalKey(c domain.Connection) domain.Connection {
 	if p := s.data.LocalKeys[c.ID]; p != "" && c.Auth == domain.AuthKeyFile {
 		c.KeyPath = p
 	}
-	if h, ok := s.data.ConnHere[c.ID]; ok {
+	h, ok := s.data.ConnHere[c.ID]
+	if !ok {
+		h, ok = c.ByOS[domain.ThisOS()]
+	}
+	if ok {
 		switch c.Protocol {
 		case domain.ProtoLocal:
 			c.LocalShell, c.LocalDir = h.LocalShell, h.LocalDir
@@ -390,32 +400,82 @@ func (s *Store) ConnHere(id string) (domain.ConnHere, bool) {
 // die Verbindung im Sync behält ihre bisherigen Werte. here == nil: die
 // Werte gehen mit dem Sync, eine lokale Abweichung entfällt.
 func (s *Store) UpsertConnectionHere(c domain.Connection, here *domain.ConnHere) (domain.Connection, error) {
-	s.Fresh()
-	if here != nil {
-		s.mu.RLock()
-		var old domain.Connection
-		if s.data != nil {
-			for _, o := range s.data.Connections {
-				if o.ID == c.ID && c.ID != "" {
-					old = o
-				}
+	if here == nil {
+		return s.UpsertConnectionScope(c, domain.ScopeAll)
+	}
+	c.LocalShell, c.LocalDir, c.SerialPort = here.LocalShell, here.LocalDir, here.SerialPort
+	return s.UpsertConnectionScope(c, domain.ScopeHere)
+}
+
+// ConnScope: wofür Shell, Startordner und Schnittstelle der Verbindung
+// gerade gelten (nur hier, je Betriebssystem oder für alle).
+func (s *Store) ConnScope(id string) domain.Scope {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.data == nil || id == "" {
+		return domain.ScopeAll
+	}
+	if _, ok := s.data.ConnHere[id]; ok {
+		return domain.ScopeHere
+	}
+	for _, c := range s.data.Connections {
+		if c.ID == id {
+			if _, ok := c.ByOS[domain.ThisOS()]; ok {
+				return domain.ScopeOS
 			}
 		}
-		s.mu.RUnlock()
+	}
+	return domain.ScopeAll
+}
+
+// UpsertConnectionScope speichert wie UpsertConnection; Shell, Startordner
+// und Schnittstelle aus c gelten je nach scope für alle Rechner (die Werte
+// dieses Betriebssystems und dieses Rechners entfallen), für alle Rechner
+// mit diesem Betriebssystem (Connection.ByOS, geht mit dem Sync) oder nur
+// hier (Data.ConnHere). Die übrigen Ebenen behalten ihre Werte.
+func (s *Store) UpsertConnectionScope(c domain.Connection, scope domain.Scope) (domain.Connection, error) {
+	s.Fresh()
+	vals := domain.ConnHere{LocalShell: c.LocalShell, LocalDir: c.LocalDir, SerialPort: c.SerialPort}
+	osk := domain.ThisOS()
+	s.mu.RLock()
+	var old domain.Connection
+	if s.data != nil && c.ID != "" {
+		for _, o := range s.data.Connections {
+			if o.ID == c.ID {
+				old = o
+			}
+		}
+	}
+	s.mu.RUnlock()
+	byOS := map[string]domain.ConnHere{}
+	for k, v := range old.ByOS {
+		byOS[k] = v
+	}
+	if scope != domain.ScopeAll {
 		c.LocalShell, c.LocalDir, c.SerialPort = old.LocalShell, old.LocalDir, old.SerialPort
+	}
+	switch scope {
+	case domain.ScopeOS:
+		byOS[osk] = vals
+	case domain.ScopeAll:
+		delete(byOS, osk)
+	}
+	c.ByOS = byOS
+	if len(byOS) == 0 {
+		c.ByOS = nil
 	}
 	out, err := s.UpsertConnection(c)
 	if err != nil {
 		return out, err
 	}
 	s.mu.Lock()
-	if here == nil {
+	if scope != domain.ScopeHere {
 		delete(s.data.ConnHere, out.ID)
 	} else {
 		if s.data.ConnHere == nil {
 			s.data.ConnHere = map[string]domain.ConnHere{}
 		}
-		s.data.ConnHere[out.ID] = *here
+		s.data.ConnHere[out.ID] = vals
 	}
 	out = s.withLocalKey(out)
 	s.mu.Unlock()

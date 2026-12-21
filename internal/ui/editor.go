@@ -101,7 +101,7 @@ func terminalEditor(cmd string) bool {
 	return false
 }
 
-func (a *App) editorSetting() string { return a.st.Settings().Editor }
+func (a *App) editorSetting() string { return a.st.Settings().EditorNow() }
 
 // editRemote: Datei p des Servers im Editor öffnen.
 func (a *App) editRemote(s *session, p string, hook ...*dkComposeHook) tea.Cmd {
@@ -342,14 +342,28 @@ func (a *App) askEditor() tea.Cmd {
 		def = "xdg-open"
 	}
 	m := inputModal(i18n.T("Editor für Server-Dateien"),
-		i18n.T("Befehl, dem sshTermy den Dateinamen anhängt, z. B. code --new-window, notepad++, subl, gedit. Leer = Standard: ")+def, a.editorSetting(),
+		i18n.T("Befehl, dem sshTermy den Dateinamen anhängt, z. B. code --new-window, notepad++, subl, gedit. Gilt für ")+scopeLabel(domain.ScopeOS)+i18n.T(" im Sync. Leer = Standard: ")+def, a.editorSetting(),
 		func(v string) tea.Cmd {
 			v = strings.TrimSpace(v)
 			if v != "" && terminalEditor(v) {
 				a.flashErr(i18n.T("vim, nano & Co. laufen im Terminal: dafür die Datei einfach im Terminal öffnen"))
 				return nil
 			}
-			_ = a.st.UpdateSettings(func(s *domain.Settings) { s.Editor = v })
+			_ = a.st.UpdateSettings(func(s *domain.Settings) {
+				s.Editor = "" // ältere Einstellung nur für diesen Rechner geht im System-Wert auf
+				next := map[string]string{}
+				for k, x := range s.EditorOS {
+					next[k] = x
+				}
+				next[domain.ThisOS()] = v
+				if v == "" {
+					delete(next, domain.ThisOS())
+				}
+				s.EditorOS = next
+				if len(next) == 0 {
+					s.EditorOS = nil
+				}
+			})
 			a.flash(i18n.T("Editor: ") + orDefault(v, def))
 			return nil
 		})

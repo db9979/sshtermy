@@ -830,9 +830,9 @@ func (a *App) openConnForm(c domain.Connection) tea.Cmd {
 	f.choice("sport", i18n.T("Schnittstelle"), sports, scur, serialPortHelp()).hidden = notSerial
 	f.choice("baud", "Baud", baudOpts(c.SerialBaud()), strconv.Itoa(c.SerialBaud()), i18n.T("Aruba/HPE/Cisco: 9600 · viele neuere Geräte: 115200")).hidden = notSerial
 	f.choice("frame", i18n.T("Datenformat"), frameOpts(c.SerialFrame()), c.SerialFrame(), i18n.T("Datenbits, Parität, Stoppbits · fast immer 8N1")).hidden = notSerial
-	_, hereOn := a.st.ConnHere(c.ID)
-	f.toggle("connhere", i18n.T("Nur dieser Rechner"), hereOn && c.ID != "",
-		i18n.T("Shell, Startordner bzw. Schnittstelle gelten nur hier; die anderen Rechner im Sync behalten ihre (z. B. pwsh am PC, zsh am Mac, COM3 ↔ /dev/ttyUSB0)")).hidden = func(f *form) bool {
+	scopes := scopeOptions()
+	f.choice("connscope", i18n.T("Gilt für"), scopes, scopes[a.st.ConnScope(c.ID)],
+		i18n.T("Shell, Startordner bzw. Schnittstelle: für alle Rechner im Sync, alle mit diesem Betriebssystem (pwsh am PC, zsh am Mac) oder nur hier (COM3 ↔ /dev/ttyUSB0)")).hidden = func(f *form) bool {
 		return notLocal(f) && notSerial(f)
 	}
 	self := c
@@ -1296,11 +1296,14 @@ func (a *App) connFromForm() (domain.Connection, error) {
 
 func (a *App) storeConn(c domain.Connection) error {
 	secret := a.connFormKeychain(&c)
-	var here *domain.ConnHere
-	if a.form != nil && a.form.flag("connhere") && (c.Protocol == domain.ProtoLocal || c.Protocol == domain.ProtoSerial) {
-		here = &domain.ConnHere{LocalShell: c.LocalShell, LocalDir: c.LocalDir, SerialPort: c.SerialPort}
+	scope := domain.ScopeAll
+	switch {
+	case a.form != nil && (c.Protocol == domain.ProtoLocal || c.Protocol == domain.ProtoSerial):
+		scope = scopeFromLabel(a.form.sel("connscope"))
+	case a.form == nil && c.ID != "":
+		scope = a.st.ConnScope(c.ID) // ohne Formular: eigene Werte bleiben auf ihrer Ebene
 	}
-	saved, err := a.st.UpsertConnectionHere(c, here)
+	saved, err := a.st.UpsertConnectionScope(c, scope)
 	if err == nil {
 		err = a.saveConnKeychain(saved, secret)
 	}

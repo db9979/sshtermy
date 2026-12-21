@@ -63,7 +63,23 @@ func (a *App) pushCfg() push.Config {
 	return push.Config{Kind: p.Kind, URL: p.URL, Token: string(p.Token)}
 }
 
-func (a *App) pushOn() bool { return a.st.Settings().Push.Kind != "" }
+// pushOn: Meldungen an? Im Sync schickt sie nur der eingetragene Rechner
+// (PushConfig.From, "" = alle), sonst kämen sie von jedem Rechner doppelt.
+func (a *App) pushOn() bool {
+	p := a.st.Settings().Push
+	return p.Kind != "" && (p.From == "" || strings.EqualFold(p.From, deviceName()))
+}
+
+// pushFromLabel: welcher Rechner meldet.
+func pushFromLabel(from string) string {
+	if from == "" {
+		return i18n.T("alle Rechner")
+	}
+	if strings.EqualFold(from, deviceName()) {
+		return from + i18n.T(" (dieser)")
+	}
+	return from
+}
 
 // desktopAway: Desktop-Meldung jetzt sinnvoll?
 func (a *App) desktopAway() bool { return (a.blurred || a.lock != nil) && a.desktopNotifyOn() }
@@ -148,6 +164,20 @@ func (a *App) openPushSetup() tea.Cmd {
 			return a.askPushURL(k, cur)
 		}})
 	}
+	if cur.Kind != "" {
+		from := cur.From
+		items = append(items, menuItem{label: i18n.T("Meldet: ") + pushFromLabel(from),
+			hint: i18n.T("welcher Rechner im Sync die Meldungen schickt · ⏎ wechselt zwischen diesem Rechner und allen"),
+			run: func() tea.Cmd {
+				next := deviceName()
+				if strings.EqualFold(from, deviceName()) {
+					next = ""
+				}
+				_ = a.st.UpdateSettings(func(s *domain.Settings) { s.Push.From = next })
+				a.flash(i18n.T("Handy-Meldungen schickt: ") + pushFromLabel(next))
+				return nil
+			}})
+	}
 	return a.showMenu(i18n.T("Handy-Meldungen, wenn du nicht am Rechner bist"), items)
 }
 
@@ -197,7 +227,9 @@ func (a *App) askPushToken(kind, u string, cur domain.PushConfig) tea.Cmd {
 			a.flashErr(humanErr(err))
 			return nil
 		}
-		_ = a.st.UpdateSettings(func(s *domain.Settings) { s.Push = domain.PushConfig{Kind: kind, URL: strings.TrimSpace(u), Token: t} })
+		_ = a.st.UpdateSettings(func(s *domain.Settings) {
+			s.Push = domain.PushConfig{Kind: kind, URL: strings.TrimSpace(u), Token: t, From: deviceName()}
+		})
 		return a.pushTest()
 	})
 	m.in.EchoMode = textinput.EchoPassword
@@ -210,7 +242,7 @@ type pushTestMsg struct{ err error }
 
 // pushTest: Probemeldung, gleich nach dem Einrichten.
 func (a *App) pushTest() tea.Cmd {
-	if !a.pushOn() {
+	if a.st.Settings().Push.Kind == "" { // Probe geht auch von einem Rechner, der sonst nicht meldet
 		a.flash(i18n.T("Handy-Meldungen sind aus"))
 		return nil
 	}

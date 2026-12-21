@@ -95,8 +95,20 @@ func (a *App) cycleMCP(dir int) tea.Cmd {
 			cur = i
 		}
 	}
-	next := levels[cycleIndex(cur, len(levels), dir)]
-	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.MCP = next }); err != nil {
+	return a.setMCP(levels[cycleIndex(cur, len(levels), dir)])
+}
+
+// setMCP: MCP-Zugriff hier einstellen. An: die anderen Rechner im Sync
+// bieten ihn einmal an (Settings.MCPOffer, syncscope.go).
+func (a *App) setMCP(next string) tea.Cmd {
+	if err := a.st.UpdateSettings(func(s *domain.Settings) {
+		s.MCP = next
+		if next != mcpOff {
+			s.MCPOffer, s.MCPOfferSeen = deviceName(), deviceName()
+		} else if strings.EqualFold(s.MCPOffer, deviceName()) {
+			s.MCPOffer = ""
+		}
+	}); err != nil {
 		a.flashErr(humanErr(err))
 		return nil
 	}

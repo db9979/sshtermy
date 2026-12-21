@@ -79,6 +79,33 @@ type SharedMore struct {
 	Simple      bool                   `json:"simple,omitempty"` // einfacher Modus
 	NoTabFrames bool                   `json:"no_tab_frames,omitempty"`
 	LogScan     *domain.LogScanConfig  `json:"log_scan,omitempty"`
+
+	// Seit Sync-Format 13: Werte je Betriebssystem und bisher lokale Werte,
+	// die jetzt überall gelten (Vorschläge „möglichst alles im Sync“).
+	KeysOS           map[string]map[string]string `json:"keys_os,omitempty"`
+	EditorOS         map[string]string            `json:"editor_os,omitempty"`
+	FontOS           map[string]float64           `json:"font_os,omitempty"`
+	AuditAll         bool                         `json:"audit_all,omitempty"`
+	MCPOffer         string                       `json:"mcp_offer,omitempty"`
+	Push             domain.PushConfig            `json:"push,omitzero"`
+	Vuln             domain.VulnConfig            `json:"vuln,omitzero"`
+	WebSearch        string                       `json:"web_search,omitempty"`
+	UpdateWaitH      int                          `json:"update_wait_h,omitempty"`
+	NoHistGhost      bool                         `json:"no_hist_ghost,omitempty"`
+	NoVerify         bool                         `json:"no_verify,omitempty"`
+	NoCmdCheck       bool                         `json:"no_cmd_check,omitempty"`
+	NoContainerWatch bool                         `json:"no_container_watch,omitempty"`
+	KeepTabOnExit    bool                         `json:"keep_tab_on_exit,omitempty"`
+}
+
+// promotedFields: Felder, die früher nur lokal waren. Beim ersten Start nach
+// dem Update bekommen eigene Werte ≠ Nullwert eine frische Feldzeit
+// (StampPromoted), damit ein anderer Rechner mit leerem Wert sie nicht
+// überschreibt, nur weil seine Einstellungen zuletzt geändert wurden.
+var promotedFields = []string{
+	"prefs.more.push", "prefs.more.vuln", "prefs.more.web_search", "prefs.more.update_wait_h",
+	"prefs.more.no_hist_ghost", "prefs.more.no_verify", "prefs.more.no_cmd_check",
+	"prefs.more.no_container_watch", "prefs.more.keep_tab_on_exit",
 }
 
 func sharedSettings(s domain.Settings) SharedSettings {
@@ -95,6 +122,11 @@ func sharedSettings(s domain.Settings) SharedSettings {
 			More: &SharedMore{
 				Companion: s.Companion, ConfigRules: append([]string(nil), s.ConfigRules...), Simple: s.Simple, NoTabFrames: s.NoTabFrames,
 				LogScan: copyLogScan(s.LogScan),
+				KeysOS:  copyKeysOS(s.KeysOS), EditorOS: copyKeys(s.EditorOS), FontOS: copyFonts(s.FontOS),
+				AuditAll: s.AuditAll, MCPOffer: s.MCPOffer, Push: s.Push, Vuln: copyVuln(s.Vuln),
+				WebSearch: s.WebSearch, UpdateWaitH: s.UpdateWaitH, NoHistGhost: s.NoHistGhost,
+				NoVerify: s.NoVerify, NoCmdCheck: s.NoCmdCheck, NoContainerWatch: s.NoContainerWatch,
+				KeepTabOnExit: s.KeepTabOnExit,
 			},
 		},
 	}
@@ -130,6 +162,11 @@ func applyShared(p SharedSettings, d *domain.Settings) {
 		if x.More.LogScan != nil {
 			d.LogScan = *copyLogScan(*x.More.LogScan)
 		}
+		m := x.More
+		d.KeysOS, d.EditorOS, d.FontOS = copyKeysOS(m.KeysOS), copyKeys(m.EditorOS), copyFonts(m.FontOS)
+		d.AuditAll, d.MCPOffer, d.Push, d.Vuln = m.AuditAll, m.MCPOffer, m.Push, copyVuln(m.Vuln)
+		d.WebSearch, d.UpdateWaitH, d.NoHistGhost = m.WebSearch, m.UpdateWaitH, m.NoHistGhost
+		d.NoVerify, d.NoCmdCheck, d.NoContainerWatch, d.KeepTabOnExit = m.NoVerify, m.NoCmdCheck, m.NoContainerWatch, m.KeepTabOnExit
 	}
 	// Nerd-Font-Symbole von einem anderen Rechner: hier erst nach der Probe,
 	// sonst stünden in jedem Menü Kästchen.
@@ -484,10 +521,42 @@ func copyKeys(m map[string]string) map[string]string {
 	return out
 }
 
+func copyKeysOS(m map[string]map[string]string) map[string]map[string]string {
+	if len(m) == 0 {
+		return nil
+	}
+	out := make(map[string]map[string]string, len(m))
+	for k, v := range m {
+		if c := copyKeys(v); c != nil {
+			out[k] = c
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func copyFonts(m map[string]float64) map[string]float64 {
+	if len(m) == 0 {
+		return nil
+	}
+	out := make(map[string]float64, len(m))
+	for k, v := range m {
+		out[k] = v
+	}
+	return out
+}
+
 func copyColors(c *domain.CustomColors) *domain.CustomColors {
 	if c == nil {
 		return nil
 	}
 	x := *c
 	return &x
+}
+
+func copyVuln(v domain.VulnConfig) domain.VulnConfig {
+	v.Ignore = append([]domain.VulnIgnore(nil), v.Ignore...)
+	return v
 }

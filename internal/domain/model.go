@@ -179,6 +179,10 @@ type Connection struct {
 	// damit der Eintrag nach dem Sync auf jedem Rechner passt. LocalDir: Startordner.
 	LocalShell string `json:"local_shell,omitempty"`
 	LocalDir   string `json:"local_dir,omitempty"`
+	// ByOS: Shell, Startordner und Schnittstelle je Betriebssystem
+	// ("darwin", "windows", "linux" → Werte). Gehen mit dem Sync, gelten vor
+	// den Werten oben und nach den Werten nur dieses Rechners (Data.ConnHere).
+	ByOS map[string]ConnHere `json:"by_os,omitempty"`
 
 	// PowerShell über WinRM (Protocol "winrm", wie Enter-PSSession):
 	// WinRMHTTPS = Port 5986 mit TLS statt 5985 (dort verschlüsselt NTLM die
@@ -587,8 +591,8 @@ type Settings struct {
 	// LogScan: Log-Blick (Zeitraum, als Rauschen ausgeblendete Meldungen)
 	// und Logwache. Geht mit dem Sync.
 	LogScan LogScanConfig `json:"log_scan,omitempty"`
-	// Vuln: Sicherheitscheck der installierten Pakete gegen OSV. Nur lokal
-	// (Quelle und Spiegel hängen am Netz dieses Rechners).
+	// Vuln: Sicherheitscheck der installierten Pakete gegen OSV. Geht mit
+	// dem Sync (Quelle, Spiegel, NVD-Schlüssel verschlüsselt).
 	Vuln VulnConfig `json:"vuln,omitempty"`
 	// SyslogPort: Syslog-Empfänger der Logwache auf diesem Rechner (UDP),
 	// 0 = aus. Nur lokal: jeder Rechner hat seinen eigenen Port.
@@ -668,8 +672,8 @@ type Settings struct {
 	// Share: Vorgaben fürs Teilen einer Sitzung. Bleibt auf dem Rechner.
 	Share ShareConfig `json:"share,omitempty"`
 
-	// Editor: Befehl für Server-Dateien im eigenen Editor ("" = Standard des
-	// Systems). Bleibt auf dem Rechner, nie im Sync.
+	// Editor: Befehl für Server-Dateien im eigenen Editor nur für diesen
+	// Rechner ("" = EditorOS bzw. Standard des Systems). Nie im Sync.
 	Editor string `json:"editor,omitempty"`
 
 	// Schedules: Zeitpläne für Broadcast/Runbooks. Gehen pro Eintrag mit dem
@@ -709,8 +713,9 @@ type Settings struct {
 	// Rechner, nie im Sync.
 	Debug bool `json:"debug,omitempty"`
 
-	// Audit: fälschungssicheres Audit-Protokoll (internal/audit) schreiben.
-	// Nur dieser Rechner: ein Sync soll es nirgends still abschalten.
+	// Audit: fälschungssicheres Audit-Protokoll (internal/audit) auf diesem
+	// Rechner schreiben. Lokal, damit ein Sync es nirgends still abschaltet;
+	// für alle Rechner gilt AuditAll.
 	Audit bool `json:"audit,omitempty"`
 
 	// MCP: sshTermy als MCP-Server für KI-Clients (internal/mcp):
@@ -721,25 +726,58 @@ type Settings struct {
 	// Keys: eigene Tastenkürzel, Aktion → Taste (bubbletea-Schreibweise,
 	// z. B. "goal": "ctrl+g"). Fehlt eine Aktion, gilt der Standard.
 	Keys map[string]string `json:"keys,omitempty"`
-	// KeysHere: Tasten nur für diesen Rechner (z. B. uConsole ohne F-Reihe,
-	// Mac ohne Alt-Tasten im Terminal). Gehen vor Keys, nie in den Sync.
+	// KeysOS: Tasten je Betriebssystem (z. B. Mac ohne Alt-Tasten im
+	// Terminal). Gehen mit dem Sync, gelten vor Keys.
+	KeysOS map[string]map[string]string `json:"keys_os,omitempty"`
+	// KeysHere: Tasten nur für diesen Rechner (z. B. uConsole ohne F-Reihe).
+	// Gehen vor Keys und KeysOS, nie in den Sync.
 	KeysHere map[string]string `json:"keys_here,omitempty"`
+
+	// EditorOS: Editor-Befehl je Betriebssystem (geht mit dem Sync). Editor
+	// oben gilt nur hier und geht vor.
+	EditorOS map[string]string `json:"editor_os,omitempty"`
+	// FontOS: Schriftgröße im eigenen Fenster je Betriebssystem (Retina und
+	// Windows-Skalierung brauchen andere Größen). Geht mit dem Sync.
+	// FontHere: dieser Rechner behält seine eigene Größe (window.json).
+	FontOS   map[string]float64 `json:"font_os,omitempty"`
+	FontHere bool               `json:"font_here,omitempty"`
+	// AuditAll: Audit-Protokoll auf allen Rechnern im Sync. Ein Rechner
+	// schreibt, wenn Audit oder AuditAll an ist; der Sync schaltet es so nie
+	// still ab, wenn es hier jemand eingeschaltet hat.
+	AuditAll bool `json:"audit_all,omitempty"`
+	// MCPOffer: Rechner, auf dem zuletzt jemand den MCP-Zugriff
+	// eingeschaltet hat (geht mit dem Sync). Die anderen fragen dann einmal,
+	// ob er dort auch an soll; MCPOfferSeen merkt die Antwort (lokal).
+	MCPOffer     string `json:"mcp_offer,omitempty"`
+	MCPOfferSeen string `json:"mcp_offer_seen,omitempty"`
 }
 
-// KeysNow: die Tastenbelegung, die auf diesem Rechner gilt.
+// KeysNow: die Tastenbelegung, die auf diesem Rechner gilt (alle Rechner,
+// dann dieses Betriebssystem, dann nur dieser Rechner).
 func (s Settings) KeysNow() map[string]string {
-	if len(s.KeysHere) == 0 {
+	osKeys := s.KeysOS[ThisOS()]
+	if len(s.KeysHere) == 0 && len(osKeys) == 0 {
 		return s.Keys
 	}
-	out := make(map[string]string, len(s.Keys)+len(s.KeysHere))
-	for k, v := range s.Keys {
-		out[k] = v
-	}
-	for k, v := range s.KeysHere {
-		out[k] = v
+	out := make(map[string]string, len(s.Keys)+len(osKeys)+len(s.KeysHere))
+	for _, m := range []map[string]string{s.Keys, osKeys, s.KeysHere} {
+		for k, v := range m {
+			out[k] = v
+		}
 	}
 	return out
 }
+
+// EditorNow: Editor-Befehl auf diesem Rechner ("" = Standard des Systems).
+func (s Settings) EditorNow() string {
+	if s.Editor != "" {
+		return s.Editor
+	}
+	return s.EditorOS[ThisOS()]
+}
+
+// AuditNow: Audit-Protokoll auf diesem Rechner schreiben?
+func (s Settings) AuditNow() bool { return s.Audit || s.AuditAll }
 
 // HighlightConfig: Farbregeln. Off schaltet das Einfärben ab, NoDefaults
 // lässt die eingebauten Regeln weg, Rules sind eigene Zeilen „[!]farbe muster“
@@ -774,31 +812,29 @@ func (s Settings) SyncedPart() Settings {
 	s.UseDPAPI, s.NoMouse, s.LastVersion, s.NerdFont, s.FilesNoPeek = false, false, "", "", false
 	s.FileMarks = nil                                                   // lokale Ordner gibt es nur auf diesem Rechner
 	s.LastLayout, s.Editor, s.Schedules, s.KeysHere = nil, "", nil, nil // Zeitpläne: eigener Abgleich
-	s.Debug, s.Audit, s.MCP = false, false, ""
+	s.Debug, s.Audit, s.MCP, s.MCPOfferSeen = false, false, "", ""      // Audit/MCP: AuditAll und MCPOffer gehen mit
+	s.FontHere = false
 	s.SyslogPort, s.SyslogAny = 0, false
 	s.TunnelWatch, s.TunnelAskRelay = 0, false                                              // Tunnel-Wache je Rechner, Vermittler sind lokal
-	s.UpdateWaitH = 0                                                                       // Update-Kanal gilt je Rechner
 	s.CmdSetApproved = nil                                                                  // Freigaben gelten für die Team-Dateien dieses Rechners
 	s.Share = ShareConfig{}                                                                 // Teilen: Vorgaben und Weg gelten je Rechner (Vermittler sind lokal)
-	s.Vuln = VulnConfig{}                                                                   // Sicherheitscheck: Quelle/Spiegel/Ausnahmen je Rechner
 	s.Header = HeaderConfig{}                                                               // lokaler Befehl in der Kopfzeile: nie per Sync
 	s.RestoreTabs = ""                                                                      // Tabs vom letzten Mal: je Rechner
-	s.WebSearch, s.NoHistGhost = "", false                                                  // Suchmaschine, Ghost aus dem Verlauf: je Rechner
-	s.NoVerify, s.NoCmdCheck = false, false                                                 // Gegenprüfung, Befehle vorab prüfen: je Rechner
-	s.NoContainerWatch = false                                                              // Container-Meldungen: je Rechner
 	s.PanelDock, s.PanelW, s.PanelH, s.FilesBeside, s.NoPaneStatus = "", 0, 0, false, false // Panel-Lage passt zum Bildschirm dieses Rechners
-	s.Push = PushConfig{}                                                                   // Handy-Meldungen: je Rechner (sonst melden alle Rechner doppelt)
-	s.KeepTabOnExit = false                                                                 // Tab nach exit offen lassen: je Rechner
 	s.NoWindowGfx = false                                                                   // echte Grafik im eigenen Fenster: je Rechner
 	s.WindowProse = false                                                                   // Menüschrift Inter im eigenen Fenster: je Rechner
 	return s
 }
 
-// PushConfig: Handy-Meldungen über ntfy, Gotify oder Webhook (push.go). Lokal.
+// PushConfig: Handy-Meldungen über ntfy, Gotify oder Webhook (push.go). Geht mit dem Sync.
 type PushConfig struct {
 	Kind  string `json:"kind,omitempty"` // "" = aus, ntfy, gotify, webhook
 	URL   string `json:"url,omitempty"`
 	Token Secret `json:"token,omitempty"`
+	// From: Rechner, der die Meldungen schickt ("" = alle Rechner im Sync).
+	// Standard ist der Rechner, auf dem man sie eingerichtet hat; sonst
+	// meldet jeder Rechner dasselbe doppelt.
+	From string `json:"from,omitempty"`
 }
 
 // HeaderConfig: eigene Felder rechts in der Kopfzeile.

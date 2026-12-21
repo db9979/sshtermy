@@ -382,6 +382,7 @@ func (w *window) Update() error {
 		startMenu() // erst jetzt: Ebiten hat seine eigene Leiste angelegt
 	}
 	w.handleMenu()
+	w.handleFont()
 	w.rememberGeometry(false)
 	w.keyboard()
 	w.mouse()

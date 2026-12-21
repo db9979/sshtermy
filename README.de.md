@@ -48,7 +48,7 @@ sshTermy ist eine schlanke Terminal-Anwendung (TUI, eine einzige Datei, ~9 MB, k
 - **Tabs mit der Maus ziehen**: Ein Tab lässt sich in der Tab-Leiste an eine andere Stelle ziehen.
 - **Alles mit der Maus**: Jedes Menü und Fenster lässt sich per Klick öffnen und wieder verlassen. „Esc zurück“ bleibt auch im schmalen Fenster in der Fußzeile klickbar, das Mausrad blättert in allen Listen und Ergebnisfenstern (Config-Diff, Sicherheitscheck, Protokolle, Log-Blick …), die Seitentaste „Zurück“ der Maus wirkt überall wie Esc, ein Rechtsklick ins Leere führt im Befehlsmenü eine Ebene zurück, ein Klick daneben schließt Ergebnisfenster. In der Hilfe (F1) wechselt ein Klick den Reiter, ein Klick wählt eine Zeile, ein Doppelklick führt sie aus. Im Manager zeigt ein Rechtsklick auf die freie Fläche Neue Verbindung, Neuer Ordner, Importieren, Netz scannen, Tag-Filter und alle Ordner zu/auf; Ordner und Verbindungen haben im Rechtsklick-Menü auch „Aufgaben …“ und „Neuer Ordner hier …“
 - **Fertig im Hintergrund**: Ein Befehl, der 10 s oder länger in einem verdeckten Tab lief, markiert den Tab (✓ / ×) und meldet sich mit einer Einblendung; ist das sshTermy-Fenster im Hintergrund, kommt zusätzlich eine Desktop-Benachrichtigung (Windows, macOS, Linux). Die Terminal-Glocke markiert den Tab ebenso. Beides ist in der Palette abschaltbar
-- **Handy-Meldungen** (Palette *Handy-Meldungen*: ntfy, Gotify oder Webhook): Was als Desktop-Meldung kommt (langer Befehl fertig, Zeitplan gelaufen, Logwache, Farbregel mit `!`, Programm oder KI-Agent wartet auf dich, Gegenprüfung mit Zweifel), geht zusätzlich aufs Handy, wenn du nicht am Rechner bist: Fenster im Hintergrund, gesperrt oder 5 Minuten keine Taste. Der Text läuft durch den Geheimnisfilter, gesperrt steht kein Befehl darin; Fehler und Wartendes kommen mit hoher Priorität. Nach dem Einrichten kommt eine Probemeldung. Gilt je Rechner, geht nicht mit dem Sync.
+- **Handy-Meldungen** (Palette *Handy-Meldungen*: ntfy, Gotify oder Webhook): Was als Desktop-Meldung kommt (langer Befehl fertig, Zeitplan gelaufen, Logwache, Farbregel mit `!`, Programm oder KI-Agent wartet auf dich, Gegenprüfung mit Zweifel), geht zusätzlich aufs Handy, wenn du nicht am Rechner bist: Fenster im Hintergrund, gesperrt oder 5 Minuten keine Taste. Der Text läuft durch den Geheimnisfilter, gesperrt steht kein Befehl darin; Fehler und Wartendes kommen mit hoher Priorität. Nach dem Einrichten kommt eine Probemeldung. Geht mit dem Sync; schicken tut nur der Rechner, auf dem du sie eingerichtet hast (im Menü auf „alle Rechner“ umschaltbar), damit nichts doppelt kommt.
 - **Agent-Weiterleitung** pro Verbindung (wie `ssh -A`): `git pull`, `ssh` und `scp` auf dem Server nutzen deine lokalen Keys aus ssh-agent, Pageant oder dem Windows-OpenSSH-Agent, die Keys verlassen deinen Rechner nie
 - **X11-Weiterleitung** pro Verbindung (wie `ssh -X`): Grafische Programme vom Server öffnen sich hier; braucht lokal einen X-Server (XQuartz, VcXsrv, WSLg), das X-Cookie verlässt deinen Rechner nie
 - **FIDO2-Sicherheitsschlüssel** (`id_ed25519_sk`, `id_ecdsa_sk`, z. B. YubiKey) werden direkt genutzt; sshTermy sagt dir, wann du den Schlüssel berühren musst (braucht OpenSSH ssh-agent/ssh-add)
@@ -479,8 +479,10 @@ belegt nur Tasten, die Shells und Vollbildprogramme praktisch nie brauchen.
 **Tasten anpassen** (b im Manager oder Palette → „Tastenkürzel anpassen“): Aktion wählen, ⏎, neue Taste drücken.
 Entf setzt eine Aktion zurück, r alle. Doppelte Belegungen werden rot markiert. Alt+⏎ ist gesperrt, weil
 Windows Terminal damit auf Vollbild schaltet. Die Belegung wandert mit dem Sync auf deine anderen Rechner. `l`
-schaltet auf „nur dieser Rechner“: dann gelten neue Tasten nur hier (markiert mit ◆) und gehen vor der Belegung aus
-dem Sync, z. B. auf der uConsole ohne F-Reihe oder im Mac-Terminal ohne Alt; r entfernt sie in diesem Modus wieder.
+schaltet weiter: „alle macOS-Rechner“ (bzw. Windows/Linux) legt neue Tasten nur für Rechner mit diesem Betriebssystem
+fest (markiert mit ◇, geht mit dem Sync, z. B. Mac-Terminal ohne Alt), „nur dieser Rechner“ nur hier (markiert mit ◆,
+z. B. uConsole ohne F-Reihe). Es gilt: nur dieser Rechner vor Betriebssystem vor allen Rechnern; r entfernt die Tasten
+der gewählten Ebene wieder.
 
 **Sprache:** Palette (Strg+Leertaste) → „Sprache“ oder F12 → `l` schaltet zwischen Deutsch und Englisch um, sofort
 und ohne Neustart. Die Wahl steht in den Einstellungen (geht mit dem Sync auf andere Rechner) und zusätzlich
@@ -515,8 +517,9 @@ PuTTY-Export (`reg export HKCU\Software\SimonTatham\PuTTY putty.reg`), eine port
 **Telnet und serielle Konsole:** Im Verbindungsformular wählt „Verbindungsart“ zwischen SSH, Telnet und
 „Seriell (Konsolenkabel)“, z. B. für einen Aruba-Switch am USB-Konsolenkabel. Schnittstelle „automatisch“ nimmt das
 einzige eingesteckte USB-Konsolenkabel, so klappt eine synchronisierte Verbindung auch auf dem anderen Rechner (COM5
-unter Windows, `/dev/cu.usbserial-…` unter macOS, `/dev/ttyUSB0` unter Linux). Mit „Nur dieser Rechner“ gilt eine
-fest gewählte Schnittstelle nur hier, die anderen Rechner behalten ihre. Standard 9600 Baud 8N1. Sind Benutzer
+unter Windows, `/dev/cu.usbserial-…` unter macOS, `/dev/ttyUSB0` unter Linux). „Gilt für“ legt eine fest gewählte
+Schnittstelle für alle Rechner, alle Rechner mit diesem Betriebssystem oder nur diesen Rechner fest; die anderen
+behalten ihre. Standard 9600 Baud 8N1. Sind Benutzer
 und Passwort hinterlegt, tippt sshTermy sie ein, sobald das Gerät fragt (und beantwortet „Press any key to
 continue“). In der Palette verbindet `telnet 10.0.0.5`, `COM3` oder `konsole /dev/ttyUSB0 115200` sofort;
 Palette → „Break senden“ schickt ein serielles Break. Host-Übersicht (F6), Config-Sicherung, Schnellbefehle und KI
@@ -528,8 +531,8 @@ des eigenen Rechners in einem Tab: unter Windows PowerShell 7 (`pwsh`), sonst Wi
 Windows 10 1809), unter macOS die Login-Shell, unter Linux `$SHELL`. `pwsh`, `cmd`, `wsl -d Ubuntu` oder `zsh` in der
 Palette startet genau diese. Als gespeicherte Verbindung („Verbindungsart: Lokal“) lassen sich Shell
 und Startordner einstellen; leer nimmt jeder Rechner seinen eigenen Standard, ein gesyncter Eintrag passt also unter
-Windows wie auf dem Mac. Mit „Nur dieser Rechner“ gilt eine Shell wie `pwsh` nur auf diesem Rechner, die anderen
-behalten ihre. Die KI weiß, ob sie mit PowerShell, cmd oder einer Unix-Shell spricht; Gefahren-Check und
+Windows wie auf dem Mac. „Gilt für“ legt fest, ob eine Shell wie `pwsh` auf allen Rechnern, auf allen
+Windows-Rechnern (bzw. macOS/Linux, geht mit dem Sync) oder nur auf diesem Rechner gilt; die anderen behalten ihre. Die KI weiß, ob sie mit PowerShell, cmd oder einer Unix-Shell spricht; Gefahren-Check und
 Agent-Stufen arbeiten wie auf einem Server. Dateien (F5), Tunnel und Broadcast brauchen SSH.
 
 **PowerShell-Fernzugriff (WinRM):** für Windows-Server ohne SSH. Im Verbindungsformular „Verbindungsart: PowerShell“
@@ -979,10 +982,17 @@ betreffen. Abgeglichen wird beim Start, wenige Sekunden nach jeder Änderung und
 Meldungen, Grenzwerte der Überwachung, Gefahren-Check, Einfüge-Vorschau, Protokolle, Startanimation usw. Eigene Befehlssätze gehen ebenfalls
 mit; auf einem anderen Rechner wirkt ein neuer oder geänderter Satz erst, wenn du ihn dort übernimmst (Einstellungen › Netzwerkgeräte ›
 Befehlssätze, `f`, mit Diff), und ein anderswo gelöschter Satz wird nach `befehlssaetze/.geloescht` gelegt.
+**Drei Ebenen:** Tasten, Shell, Startordner und Schnittstelle können für alle Rechner, für alle Rechner mit demselben
+Betriebssystem (geht mit dem Sync) oder nur für diesen Rechner gelten; die engere Ebene gewinnt. Editor und
+Schriftgröße im eigenen Fenster gelten je Betriebssystem (Palette „Fenster: Schriftgröße nur für diesen Rechner“
+hält sie hier fest). Handy-Meldungen, Sicherheitscheck (samt NVD-Schlüssel), Suchmaschine, Update-Kanal,
+Gegenprüfung, Befehlsprüfung, Ghost aus dem Verlauf, Container-Meldungen und „Tab nach exit offen“ gehen mit;
+Handy-Meldungen schickt nur der Rechner, auf dem sie eingerichtet wurden (umschaltbar auf „alle Rechner“).
+„Audit-Protokoll auf allen Rechnern im Sync“ schaltet das Audit überall ein; ein Sync schaltet es nie still ab.
+Den MCP-Zugriff schaltet der Sync nie selbst ein: die anderen Rechner bieten ihn einmal per Meldung an.
 Nur rechnerspezifische Dinge bleiben lokal: DPAPI, die Sync-Einstellungen selbst, Schlüsseldatei-Pfade, gekoppelte
-Vermittler, Team-Ordner-Pfade, der Schalter „Maus“ (hängt vom Terminalprogramm ab), Audit-/Debug-Protokoll,
-MCP-Server, Editor, die Schriftgröße im eigenen Fenster und alles, was auf „nur dieser Rechner“ steht (Tasten, Shell,
-Schnittstelle). Passwörter im Schlüsselbund des Betriebssystems bleiben auf jedem Rechner; nur der Schalter wandert
+Vermittler, Team-Ordner-Pfade, der Schalter „Maus“ (hängt vom Terminalprogramm ab), Debug-Protokoll, MCP-Server,
+Panel-Lage, Kopfzeilen-Befehl und alles, was auf „nur dieser Rechner“ steht. Passwörter im Schlüsselbund des Betriebssystems bleiben auf jedem Rechner; nur der Schalter wandert
 mit, jeder Rechner fragt einmal. Nerd-Font-Symbole gehen ebenfalls mit, schalten sich auf einem anderen Rechner aber
 erst nach der Probe ein, weil die Schrift dort fehlen kann. Zeitpläne gehen pro Eintrag mit und laufen nur auf ihrem
 Rechner. Mit „Befehlsverlauf“ (Standard an) zählen die Favoriten-Vorschläge (F9) die Befehle aller Rechner; jeder

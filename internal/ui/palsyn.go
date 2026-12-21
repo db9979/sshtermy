@@ -67,6 +67,8 @@ var palSyn = map[string]string{
 	"Fenster beim Start":  "vollbild fullscreen maximiert",
 	"Fenster: echte Grafik (runde Rahmen, glatte Kurven)": "grafik design schöner modern weich",
 	"Fenster: Menüschrift Inter (proportional)":           "schrift font schriftart lesbar",
+	"Fenster: Schriftgröße nur für diesen Rechner":        "font size zoom machine local",
+	"Audit-Protokoll auf allen Rechnern im Sync":          "audit all machines everywhere",
 	"Sprache / Language":                                  "sprache language englisch english deutsch",
 	"Updates anbieten":                                    "updates aktualisieren upgrade version",
 	"Master-Passwort ändern …":                            "passwort kennwort password ändern master",

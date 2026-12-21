@@ -77,6 +77,9 @@ func newGold(t *testing.T, lang string, w, h int, seed bool) *gold {
 	dn := deviceName
 	deviceName = func() string { return "golden-pc" } // Rechnername steht im Sync-Assistenten
 	t.Cleanup(func() { deviceName = dn })
+	osk := domain.ThisOS
+	domain.ThisOS = func() string { return "darwin" } // Werte je Betriebssystem: überall gleiches Bild
+	t.Cleanup(func() { domain.ThisOS = osk })
 	subnets := netscan.LocalSubnets // eigene Netzwerkkarten, je Rechner anders
 	netscan.LocalSubnets = func() []string { return []string{"192.168.1.0/24", "10.8.0.0/24"} }
 	t.Cleanup(func() { netscan.LocalSubnets = subnets })
@@ -341,7 +344,8 @@ var goldenCases = []goldenCase{
 	{name: "quick-form", w: 100, h: 30, setup: func(g *gold) { g.keys("down", "down", "down", "down", "f9") }},
 	{name: "import", w: 100, h: 30, setup: func(g *gold) { g.keys("i") }},
 	{name: "keys", w: 110, h: 34, setup: func(g *gold) { g.keys("b") }},
-	{name: "keys-here", w: 110, h: 34, setup: func(g *gold) { g.keys("b", "l", "down", "down", "down", "down", "enter", "alt+m") }},
+	{name: "keys-here", w: 110, h: 34, setup: func(g *gold) { g.keys("b", "l", "l", "down", "down", "down", "down", "enter", "alt+m") }},
+	{name: "keys-os", w: 110, h: 34, setup: func(g *gold) { g.keys("b", "l", "down", "down", "enter", "f18") }},
 	{name: "themes", w: 120, h: 36, setup: func(g *gold) { g.keys("a", "down", "down") }},
 	{name: "broadcast", w: 120, h: 32, setup: func(g *gold) { g.keys("m") }},
 	{name: "scan", w: 100, h: 30, setup: func(g *gold) { g.keys("f") }},
