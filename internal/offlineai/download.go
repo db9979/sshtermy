@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -170,39 +171,103 @@ func ParseSums(r io.Reader) map[string]string {
 	return out
 }
 
+// stallTimeout: so lange ohne ein einziges Byte = Abbruch (wie in
+// internal/update). Ein Gesamtlimit gibt es bei mehreren GB nicht.
+var stallTimeout = 60 * time.Second
+
+var errStalled = errors.New("offlineai: download stalled")
+
+// stallReader verlängert die Leerlauf-Frist bei jedem empfangenen Byte.
+type stallReader struct {
+	r    io.Reader
+	idle *time.Timer
+}
+
+func (s stallReader) Read(p []byte) (int, error) {
+	n, err := s.r.Read(p)
+	if n > 0 {
+		s.idle.Reset(stallTimeout)
+	}
+	return n, err
+}
+
 // download lädt url nach dest (über dest.part) und prüft die Prüfsumme.
-// Ohne Prüfsumme lädt es nicht.
-func download(ctx context.Context, url, dest, sum, step string, total int64, progress func(Progress)) error {
+// Ohne Prüfsumme lädt es nicht. Liegt schon ein dest.part (abgebrochener
+// Versuch), wird per HTTP-Range ab dessen Ende weitergeladen, sofern der
+// Server mit 206 antwortet; sonst von vorn. Die Prüfsumme gilt immer der
+// ganzen Datei (vorhandener Teil wird mitgehasht).
+func download(parent context.Context, url, dest, sum, step string, total int64, progress func(Progress)) error {
 	if len(sum) != 64 {
 		return fmt.Errorf(i18n.T("%s: keine Prüfsumme, Herunterladen abgebrochen"), filepath.Base(dest))
+	}
+	ctx, cancel := context.WithCancelCause(parent)
+	defer cancel(nil)
+	idle := time.AfterFunc(stallTimeout, func() { cancel(errStalled) })
+	defer idle.Stop()
+	stalled := func(err error) error {
+		if errors.Is(context.Cause(ctx), errStalled) && parent.Err() == nil {
+			return fmt.Errorf(i18n.T("%s: Download kam %s lang nicht voran, erneut versuchen setzt fort"), filepath.Base(dest), stallTimeout)
+		}
+		return err
+	}
+	part := dest + ".part"
+	var have int64
+	if fi, err := os.Stat(part); err == nil && fi.Mode().IsRegular() && (total <= 0 || fi.Size() < total) {
+		have = fi.Size()
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
 	}
 	req.Header.Set("User-Agent", "sshTermy")
+	if have > 0 {
+		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", have))
+	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return err
+		return stalled(err)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	h := sha256.New()
+	var f *os.File
+	switch {
+	case have > 0 && resp.StatusCode == http.StatusPartialContent && rangeFrom(resp.Header.Get("Content-Range")) == have:
+		// Vorhandenen Teil mithashen, dann anhängen.
+		old, err := os.Open(part)
+		if err != nil {
+			return err
+		}
+		n, err := io.Copy(h, old)
+		old.Close()
+		if err != nil {
+			return err
+		}
+		if n != have {
+			return fmt.Errorf("%s: .part changed", filepath.Base(dest))
+		}
+		if f, err = os.OpenFile(part, os.O_WRONLY|os.O_APPEND, 0o644); err != nil {
+			return err
+		}
+	case resp.StatusCode == http.StatusOK:
+		have = 0 // Server kann kein Range: von vorn
+		if f, err = os.Create(part); err != nil {
+			return err
+		}
+	case resp.StatusCode == http.StatusRequestedRangeNotSatisfiable || resp.StatusCode == http.StatusPartialContent:
+		os.Remove(part) // .part passt nicht (Datei auf dem Server geändert): nächster Versuch von vorn
+		return fmt.Errorf("%s: HTTP %d", url, resp.StatusCode)
+	default:
 		return fmt.Errorf("%s: HTTP %d", url, resp.StatusCode)
 	}
-	if total <= 0 {
-		total = resp.ContentLength
+	if total <= 0 && resp.ContentLength > 0 {
+		total = have + resp.ContentLength
 	}
-	part := dest + ".part"
-	f, err := os.Create(part)
-	if err != nil {
-		return err
-	}
-	h := sha256.New()
-	var done int64
+	done := have
 	buf := make([]byte, 256<<10)
 	last := time.Time{}
+	body := stallReader{resp.Body, idle}
 	for {
-		n, rerr := resp.Body.Read(buf)
+		n, rerr := body.Read(buf)
 		if n > 0 {
 			if _, err := f.Write(buf[:n]); err != nil {
 				f.Close()
@@ -219,11 +284,15 @@ func download(ctx context.Context, url, dest, sum, step string, total int64, pro
 			break
 		}
 		if rerr != nil {
-			f.Close()
-			return rerr
+			f.Close() // .part bleibt: der nächste Versuch setzt fort
+			return stalled(rerr)
 		}
 	}
 	if err := f.Close(); err != nil {
+		return err
+	}
+	// Abgeschnitten durch Stillstand (Verbindung zu = scheinbar fertig)?
+	if err := stalled(nil); err != nil {
 		return err
 	}
 	if hex.EncodeToString(h.Sum(nil)) != sum {
@@ -231,6 +300,23 @@ func download(ctx context.Context, url, dest, sum, step string, total int64, pro
 		return fmt.Errorf(i18n.T("Prüfsumme von %s stimmt nicht"), filepath.Base(dest))
 	}
 	return os.Rename(part, dest)
+}
+
+// rangeFrom: Anfang aus „bytes 100-199/200“ (-1 = unlesbar).
+func rangeFrom(cr string) int64 {
+	rest, ok := strings.CutPrefix(strings.TrimSpace(cr), "bytes ")
+	if !ok {
+		return -1
+	}
+	from, _, ok := strings.Cut(rest, "-")
+	if !ok {
+		return -1
+	}
+	n, err := strconv.ParseInt(from, 10, 64)
+	if err != nil {
+		return -1
+	}
+	return n
 }
 
 // Download holt Server (falls keiner auf dem Rechner ist) und Modell.

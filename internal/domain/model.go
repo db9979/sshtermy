@@ -978,10 +978,14 @@ type Data struct {
 	Settings    Settings     `json:"settings"`
 
 	// Sync: Zeitstempel für die Zusammenführung pro Eintrag.
-	LLMUpdatedAt      time.Time            `json:"llm_updated_at,omitempty"`
-	SettingsUpdatedAt time.Time            `json:"settings_updated_at,omitempty"`
-	Deleted           map[string]time.Time `json:"deleted,omitempty"` // ID → Löschzeit (Grabsteine)
-	Sync              SyncConfig           `json:"sync,omitempty"`
+	LLMUpdatedAt      time.Time `json:"llm_updated_at,omitempty"`
+	SettingsUpdatedAt time.Time `json:"settings_updated_at,omitempty"`
+	// SettingsFieldAt: Änderungszeit je gemeinsamem Einstellungsfeld (Sync
+	// pro Feld, syncx/settingsmerge.go); nil = noch keine, dann gilt
+	// SettingsUpdatedAt für alle.
+	SettingsFieldAt map[string]time.Time `json:"settings_field_at,omitempty"`
+	Deleted         map[string]time.Time `json:"deleted,omitempty"` // ID → Löschzeit (Grabsteine)
+	Sync            SyncConfig           `json:"sync,omitempty"`
 
 	// Relays: gekoppelte Vermittler. Rein lokal wie Sync: jeder Rechner
 	// koppelt sich selbst (eigener Geräteschlüssel), nie in der Sync-Datei.
@@ -1075,9 +1079,12 @@ type TeamLink struct {
 	Have        []string `json:"have,omitempty"` // IDs, die zuletzt aus dem Paket kamen
 	Skip        []string `json:"skip,omitempty"` // in der Vorschau abgewählt: nie übernehmen
 
-	LastSum string    `json:"last_sum,omitempty"` // Stand des zuletzt geschriebenen/gelesenen Pakets
-	LastRun time.Time `json:"last_run,omitempty"` // letzte Änderung (geschrieben/übernommen)
-	LastErr string    `json:"last_err,omitempty"`
+	LastSum string `json:"last_sum,omitempty"` // Stand des zuletzt geschriebenen/gelesenen Pakets
+	// LastFile: Prüfsumme der zuletzt veröffentlichten Datei (team.Sum);
+	// liegt dort etwas anderes, hat jemand anderes veröffentlicht.
+	LastFile string    `json:"last_file,omitempty"`
+	LastRun  time.Time `json:"last_run,omitempty"` // letzte Änderung (geschrieben/übernommen)
+	LastErr  string    `json:"last_err,omitempty"`
 }
 
 // Relay ist ein gekoppelter Vermittler.

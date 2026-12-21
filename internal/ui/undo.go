@@ -56,6 +56,11 @@ func (a *App) finishUndo() {
 	if u.finalize != nil {
 		u.finalize()
 	}
+	if u.trash != nil {
+		// Steckbrief, Messverlauf, Inventar der endgültig gelöschten
+		// Verbindungen (meist schon geladen: nur ein Schreiben je Datei).
+		a.st.Purge(u.trash)
+	}
 }
 
 // expireUndo: nach Ablauf endgültig (aus dem Takt der Toasts).

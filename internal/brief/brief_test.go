@@ -237,7 +237,7 @@ func TestDiff(t *testing.T) {
 	cur.Running = append(cur.Running, "nginx")
 	cur.Containers[0].Image = "grafana/grafana:10.0.0"
 	cur.Kernel = "5.4.0-210-generic"
-	ch := strings.Join(Diff(prev, cur), "\n")
+	ch := strings.Join((&Brief{Delta: Diff(prev, cur)}).ChangeLines(), "\n")
 	for _, want := range []string{"+ Dienst nginx", "grafana/grafana:9.1.0 → grafana/grafana:10.0.0", "Kernel: 5.4.0-200-generic → 5.4.0-210-generic"} {
 		if !strings.Contains(ch, want) {
 			t.Errorf("Diff ohne %q:\n%s", want, ch)

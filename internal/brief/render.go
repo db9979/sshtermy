@@ -348,9 +348,9 @@ func (b *Brief) Document(now time.Time, notes []string) Doc {
 		d.add(Block{Kind: BHead, Text: i18n.T("Offene Punkte")})
 		d.add(Block{Kind: BList, Items: items})
 	}
-	if len(b.Changes) > 0 {
+	if b.HasChanges() {
 		d.add(Block{Kind: BHead, Text: fmt.Sprintf(i18n.T("Änderungen seit %s"), dateDE(b.PrevAt))})
-		d.add(Block{Kind: BList, Items: b.Changes})
+		d.add(Block{Kind: BList, Items: b.ChangeLines()})
 	}
 	return d
 }

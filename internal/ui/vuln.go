@@ -112,6 +112,12 @@ func (a *App) openVuln(s *session) tea.Cmd {
 	if a.st.Settings().Vuln.Mode == "" {
 		return a.askVulnMode(func() tea.Cmd { return a.openVuln(s) })
 	}
+	if a.vscan.busy && a.vscan.sid != s.id {
+		// Eine Prüfung läuft schon (im Hintergrund) für einen anderen Tab:
+		// nicht abbrechen, sondern zeigen, was läuft.
+		a.flash(fmt.Sprintf(i18n.T("Sicherheitscheck läuft noch für %s · danach erneut F6 s, x bricht ab"), a.vscan.conn.Alias))
+		return a.showVulnScreen()
+	}
 	back := a.scr
 	if back == scrVuln {
 		back = a.vscan.back
@@ -127,6 +133,25 @@ func (a *App) openVuln(s *session) tea.Cmd {
 	}
 	return nil
 }
+
+// showVulnScreen: laufende oder letzte Prüfung wieder zeigen (Klick auf
+// die Hintergrund-Marke oder den Fertig-Toast).
+func (a *App) showVulnScreen() tea.Cmd {
+	if a.vscan.sid == 0 && a.vscan.rep == nil && !a.vscan.busy {
+		return nil
+	}
+	if a.scr != scrVuln {
+		a.vscan.back = a.scr
+		if a.vscan.back == scrUnlock {
+			a.vscan.back = scrTerminal
+		}
+	}
+	a.scr = scrVuln
+	return nil
+}
+
+// vulnBackground: läuft die Prüfung, während anderswo gearbeitet wird?
+func (a *App) vulnBackground() bool { return a.vscan.busy && a.scr != scrVuln }
 
 func (v *vulnState) stop() {
 	if v.cancel != nil {
@@ -232,15 +257,29 @@ func (a *App) vulnMsgs(msg tea.Msg) (tea.Cmd, bool) {
 			return nil, true
 		}
 		v.busy, v.cancel = false, nil
+		away := a.scr != scrVuln // lief im Hintergrund: Bescheid geben
 		if m.err != nil {
 			v.err = m.err.Error()
+			if away {
+				a.pushToastOpen(toastErr, fmt.Sprintf(i18n.T("Sicherheitscheck %s: %s · Klick zeigt"), v.conn.Alias, trunc(v.err, 80)), a.showVulnScreen)
+			}
 			return nil, true
 		}
 		v.rep = m.rep
 		v.sel, v.top = 0, 0
 		a.saveVuln(v.conn.ID, m.rep)
 		c := m.rep.Count(a.vulnSkip(v.conn))
-		if c.KEV > 0 {
+		switch {
+		case away:
+			k := toastOK
+			switch {
+			case c.KEV > 0 || c.Critical > 0:
+				k = toastErr
+			case c.High > 0 || c.Medium > 0:
+				k = toastWarn
+			}
+			a.pushToastOpen(k, fmt.Sprintf(i18n.T("Sicherheitscheck %s fertig: %s · Klick zeigt"), v.conn.Alias, vulnSumText(c)), a.showVulnScreen)
+		case c.KEV > 0:
 			a.pushToast(toastWarn, fmt.Sprintf(i18n.T("%s: %d Pakete mit aktiv ausgenutzten Lücken"), v.conn.Alias, c.KEV))
 		}
 		return nil, true

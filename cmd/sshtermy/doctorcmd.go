@@ -10,6 +10,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/doctor"
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/store"
 )
 
 // runDoctor: „sshtermy doctor“ prüft die Umgebung ohne Oberfläche und ohne
@@ -18,7 +19,7 @@ func runDoctor(dir string) int {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	fmt.Println(i18n.T("sshTermy-Selbstprüfung …"))
-	rs := doctor.Run(ctx, doctor.Env{Dir: dir, Extra: []doctor.Check{checkTerminal}})
+	rs := doctor.Run(ctx, doctor.Env{Dir: dir, SideFiles: store.SideFiles(), Extra: []doctor.Check{checkTerminal}})
 	fmt.Print("\n" + doctor.Format(rs))
 	if doctor.Worst(rs) == doctor.Fail {
 		return 1

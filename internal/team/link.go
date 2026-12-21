@@ -19,6 +19,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/vault"
 )
 
 // Team-Ordner: Das Team-Paket liegt an einem festen Ort, den alle erreichen
@@ -50,7 +51,7 @@ func ShowLoc(loc string) string {
 	return u.String()
 }
 
-func request(ctx context.Context, method, loc string, body []byte) (*http.Response, error) {
+func request(ctx context.Context, method, loc string, body []byte, hdr http.Header) (*http.Response, error) {
 	u, err := url.Parse(strings.TrimSpace(loc))
 	if err != nil {
 		return nil, err
@@ -68,6 +69,9 @@ func request(ctx context.Context, method, loc string, body []byte) (*http.Respon
 	if user != "" {
 		req.SetBasicAuth(user, pass)
 	}
+	for k, v := range hdr {
+		req.Header[k] = v
+	}
 	return linkClient.Do(req)
 }
 
@@ -84,7 +88,7 @@ func ReadLoc(ctx context.Context, loc string) ([]byte, error) {
 		}
 		return b, err
 	}
-	resp, err := request(ctx, http.MethodGet, loc, nil)
+	resp, err := request(ctx, http.MethodGet, loc, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -98,28 +102,79 @@ func ReadLoc(ctx context.Context, loc string) ([]byte, error) {
 	return io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 }
 
-// WriteLoc schreibt das Team-Paket (Datei: erst temporär, dann umbenennen,
-// damit Leser nie eine halbe Datei sehen).
+// ErrConflict: am Ort liegt nicht mehr das Paket, das wir zuletzt
+// geschrieben haben (jemand anderes hat inzwischen veröffentlicht).
+var ErrConflict = i18n.NewError("das Team-Paket wurde inzwischen von jemand anderem veröffentlicht; „Jetzt veröffentlichen“ überschreibt es")
+
+// WriteLoc schreibt das Team-Paket ohne Stand-Prüfung (Datei: erst
+// temporär, dann umbenennen, damit Leser nie eine halbe Datei sehen).
 func WriteLoc(ctx context.Context, loc string, data []byte) error {
+	_, err := WriteLocIf(ctx, loc, data, "")
+	return err
+}
+
+// WriteLocIf schreibt das Team-Paket nur, wenn am Ort noch der Stand expect
+// liegt (Sum der zuletzt geschriebenen Datei; "" = ohne Prüfung, ebenso wenn
+// dort gar nichts liegt). Sonst ErrConflict: zwei Veröffentlichende
+// überschreiben sich nicht still. Liefert Sum des Geschriebenen.
+//
+// Datei: auf diesem Rechner schützt eine Sperre (im Temp-Ordner, nicht im
+// geteilten Ordner) Prüfen und Schreiben; zwischen Rechnern bleibt ein
+// kleines Zeitfenster, das kein Netzlaufwerk zuverlässig schließt.
+// http(s)/WebDAV: If-Match mit dem ETag des geprüften Stands.
+func WriteLocIf(ctx context.Context, loc string, data []byte, expect string) (string, error) {
+	sum := Sum(data)
 	if !IsURL(loc) {
 		if err := os.MkdirAll(filepath.Dir(loc), 0o700); err != nil {
-			return err
+			return "", err
 		}
-		tmp := filepath.Join(filepath.Dir(loc), "."+filepath.Base(loc)+".tmp")
-		if err := os.WriteFile(tmp, data, 0o644); err != nil {
-			return err
+		unlock := vault.FileLock(filepath.Join(os.TempDir(), "sshtermy-team-"+Sum([]byte(loc))+".lock"))
+		defer unlock()
+		if expect != "" {
+			if cur, err := os.ReadFile(loc); err == nil && Sum(cur) != expect {
+				return "", ErrConflict
+			}
 		}
-		return os.Rename(tmp, loc)
+		return sum, vault.WriteDurableMode(loc, data, 0o644)
 	}
-	resp, err := request(ctx, http.MethodPut, loc, data)
+	var etag string
+	if expect != "" {
+		resp, err := request(ctx, http.MethodGet, loc, nil, nil)
+		if err != nil {
+			return "", err
+		}
+		cur, rerr := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
+		resp.Body.Close()
+		switch {
+		case resp.StatusCode == http.StatusNotFound:
+		case resp.StatusCode/100 != 2:
+			return "", fmt.Errorf("GET: HTTP %d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
+		case rerr != nil:
+			return "", rerr
+		case Sum(cur) != expect:
+			return "", ErrConflict
+		default:
+			if e := resp.Header.Get("ETag"); e != "" && !strings.HasPrefix(e, "W/") {
+				etag = e
+			}
+		}
+	}
+	var hdr http.Header
+	if etag != "" {
+		hdr = http.Header{"If-Match": {etag}}
+	}
+	resp, err := request(ctx, http.MethodPut, loc, data, hdr)
 	if err != nil {
-		return err
+		return "", err
 	}
 	resp.Body.Close()
-	if resp.StatusCode/100 != 2 {
-		return fmt.Errorf("PUT: HTTP %d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
+	if resp.StatusCode == http.StatusPreconditionFailed {
+		return "", ErrConflict
 	}
-	return nil
+	if resp.StatusCode/100 != 2 {
+		return "", fmt.Errorf("PUT: HTTP %d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
+	}
+	return sum, nil
 }
 
 // Sum: Prüfsumme für „hat sich etwas geändert?“.
