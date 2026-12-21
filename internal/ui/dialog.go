@@ -35,6 +35,7 @@ type dialog struct {
 	maxW        int         // größte Außenbreite; 0 = 90
 	compact     bool        // Menüs und Listen: kein Leerraum oben und unten
 	noClose     bool        // kein × oben rechts
+	minH        int         // kleinste Außenhöhe; fehlende Zeilen leer vor den Tasten (steady.go)
 }
 
 const dialogMaxW = 90
@@ -192,7 +193,20 @@ func (s Styles) dialog(d dialog, w int) string {
 	for _, l := range lines {
 		row(l)
 	}
-	if kr := s.keyRows(d.info, d.keys, inner); len(kr) > 0 {
+	kr := s.keyRows(d.info, d.keys, inner)
+	if d.minH > 0 {
+		used := 2 + 2*py + len(lines)
+		if len(kr) > 0 {
+			used += len(kr)
+			if len(lines) > 0 {
+				used++
+			}
+		}
+		for i := used; i < d.minH; i++ {
+			row("")
+		}
+	}
+	if len(kr) > 0 {
 		if len(lines) > 0 {
 			row("")
 		}

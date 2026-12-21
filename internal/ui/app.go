@@ -211,6 +211,7 @@ type App struct {
 	perf          perfState      // Bildrate und Leistungsanzeige (perf.go)
 	styleGen      int            // zählt Theme-Wechsel (termView)
 	ovMemo        overlayMemo    // Hintergrund unter dem Modal (overlay)
+	steady        steadyBox      // Lage/Höhe von Fenstern mit Reitern (steady.go)
 	toastTicking  bool
 	animTicking   bool       // Takt für Bewegung (motion.go)
 	hov           hoverState // Karte unter der Maus (motion.go)
@@ -1501,6 +1502,7 @@ func (a *App) frame(content string, keys [][2]string) string {
 func (a *App) overlay(base, box string) string {
 	bw, bh := lipgloss.Width(box), lipgloss.Height(box)
 	x, y := max(0, (a.w-bw)/2), max(0, (a.h-bh)/2)
+	y = a.steadyY(y, bh) // Fenster mit Reitern bleiben stehen (steady.go)
 	if m := a.modal; m != nil && m.anchored {
 		x, y = clamp(m.at[0]+1, 0, max(0, a.w-bw)), clamp(m.at[1]+1, 0, max(0, a.h-bh))
 	}

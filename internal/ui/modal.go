@@ -65,6 +65,7 @@ type modal struct {
 	ctx        helpCtx              // nur Hilfe: aktueller Bereich
 	helpTab    int                  // nur Hilfe: gewählter Reiter (helpTabs)
 	filter     string               // nur Hilfe: getippter Suchtext über alle Reiter
+	helpMinH   int                  // nur Hilfe: kleinste Höhe, damit der Rahmen beim Reiterwechsel stehen bleibt (steady.go)
 	helpSel    int                  // nur Hilfe: gewählte Zeile (-1 = keine)
 	helpRows   [][2]string          // nur Hilfe: sichtbare Zeilen (Taste, Text) beim letzten Zeichnen
 	helpGo     int                  // nur Hilfe: 1 = Zeile ausführen, 2 = in der Palette zeigen
@@ -488,7 +489,20 @@ func (a *App) modalView() string {
 		return a.layoutView()
 	case mHelp:
 		a.modal.hints = a.modalKeys()
-		return a.modal.helpViewZ(a.s, a.w, a.helpAreaH(), &helpMouse{z: &a.z, press: a.pressKey})
+		m, h := a.modal, a.helpAreaH()
+		minH := a.steadyMinH("help") // steady.go: Fenster springt nicht
+		if minH == 0 {
+			// Höhe des höchsten Reiters vorab, an einer Kopie gemessen
+			for i := range helpTabs {
+				c := *m
+				c.helpTab, c.filter, c.scroll, c.helpSel, c.helpMinH = i+1, "", 0, -1, 0
+				minH = max(minH, lipgloss.Height(c.helpView(a.s, a.w, h)))
+			}
+		}
+		m.helpMinH = minH
+		box := m.helpViewZ(a.s, a.w, h, &helpMouse{z: &a.z, press: a.pressKey})
+		a.steadyNote(lipgloss.Height(box))
+		return box
 	}
 	a.modal.hints = a.modalKeys()
 	return a.modal.view(a.s, a.w, a.h)
