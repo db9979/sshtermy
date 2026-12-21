@@ -416,12 +416,21 @@ func (a *App) closeTab(s *session) {
 	a.endLog(s)
 	a.stopRecording(s)
 	s.close()
+	cur := a.current()
 	for i, x := range a.sessions {
 		if x == s {
 			a.sessions = append(a.sessions[:i], a.sessions[i+1:]...)
+			break
 		}
 	}
 	a.cur = max(0, min(a.cur, len(a.sessions)-1))
+	// Hintergrund-Tab geschlossen: der aktive bleibt aktiv (Tasten nicht an
+	// einen anderen Server).
+	if cur != nil && cur != s {
+		if i := a.indexOf(cur); i >= 0 {
+			a.cur = i
+		}
+	}
 	if len(a.sessions) == 0 {
 		a.scr = scrManager
 	}

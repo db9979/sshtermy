@@ -176,3 +176,55 @@ func TestSFTPRoundTrip(t *testing.T) {
 		t.Fatalf("RemoveAll: %v", err)
 	}
 }
+
+// Rewrite ersetzt über eine Nachbardatei (Original bleibt bei Abbruch heil),
+// behält die Rechte und lässt nichts liegen. Ohne Schreibrecht im Ordner
+// geht es an Ort und Stelle.
+func TestSFTPRewriteViaTemp(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Server-Pfade im Test sind Unix-Pfade")
+	}
+	remote := t.TempDir()
+	cl := dialAddr(t, startSFTPServer(t, remote), domain.DeviceServer)
+	r, err := cl.OpenSFTP()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	f := filepath.Join(remote, "a.conf")
+	if err := os.WriteFile(f, []byte("alter langer Inhalt"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := os.Stat(f)
+	if err := r.Rewrite(r.Join(remote, "a.conf"), []byte("neu")); err != nil {
+		t.Fatal(err)
+	}
+	after, _ := os.Stat(f)
+	if b, _ := os.ReadFile(f); string(b) != "neu" {
+		t.Fatalf("Inhalt: %q", b)
+	}
+	if after.Mode().Perm() != 0o640 {
+		t.Fatalf("Rechte: %v", after.Mode())
+	}
+	if os.SameFile(before, after) {
+		t.Fatal("nicht über Nachbardatei ersetzt")
+	}
+	if _, err := os.Stat(f + ".sshtermy-tmp"); err == nil {
+		t.Fatal("Nachbardatei liegt noch da")
+	}
+	if os.Geteuid() == 0 {
+		return // root darf auch in schreibgeschützte Ordner
+	}
+	ro := filepath.Join(remote, "ro")
+	_ = os.Mkdir(ro, 0o755)
+	g := filepath.Join(ro, "b.conf")
+	_ = os.WriteFile(g, []byte("x"), 0o644)
+	_ = os.Chmod(ro, 0o555)
+	t.Cleanup(func() { _ = os.Chmod(ro, 0o755) })
+	if err := r.Rewrite(r.Join(ro, "b.conf"), []byte("y")); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(g); string(b) != "y" {
+		t.Fatalf("an Ort und Stelle: %q", b)
+	}
+}

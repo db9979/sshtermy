@@ -328,6 +328,8 @@ var helpSections = []helpSection{
 	{hcVuln, "■", "Steckbrief", "F6 p", false, [][2]string{
 		{"o", "offene Punkte bestätigen"},
 		{"z", "Zweck neu von der KI"},
+		{"t", "KI-Tiefenanalyse: Datenfluss"},
+		{"s", "mit sudo erfassen"},
 		{"r", "neu erfassen"},
 		{"e", "Markdown, HTML und PDF speichern"},
 		{"h", "Ordner: Steckbrief eines Hosts"},

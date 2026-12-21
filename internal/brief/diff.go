@@ -55,6 +55,19 @@ func Diff(prev, cur *Brief) []string {
 	setDiff(i18n.T("Admin"), prev.Admins, cur.Admins)
 	setDiff("VLAN", prev.VLANs, cur.VLANs)
 	setDiff(i18n.T("Zugangsdaten in"), credKeys(prev), credKeys(cur))
+	if prev.Priv != "" && cur.Priv != "" { // ältere Steckbriefe kennen das nicht
+		setDiff("Software", verKeys(prev), verKeys(cur))
+		setDiff(i18n.T("Abhängigkeit"), cfgKeys(prev), cfgKeys(cur))
+		setDiff(i18n.T("Sicherung"), backupKeys(prev), backupKeys(cur))
+		setDiff(i18n.T("Datenbank"), dbKeys(prev), dbKeys(cur))
+	}
+	if prev.Priv == cur.Priv {
+		for _, s := range cur.StorageBad {
+			if !contains(prev.StorageBad, s) {
+				out = append(out, "+ "+s)
+			}
+		}
+	}
 	// Images: gleicher Container, neue Version
 	pi := map[string]string{}
 	for _, c := range prev.Containers {
@@ -125,6 +138,38 @@ func credKeys(b *Brief) []string {
 	var out []string
 	for _, c := range b.Creds {
 		out = addUniq(out, c.File)
+	}
+	return out
+}
+
+func verKeys(b *Brief) []string {
+	var out []string
+	for _, v := range b.Versions {
+		out = append(out, appName(v.Name)+" "+v.Version)
+	}
+	return out
+}
+
+func cfgKeys(b *Brief) []string {
+	var out []string
+	for _, c := range b.CfgDeps {
+		out = append(out, c.Role+" "+c.Target)
+	}
+	return out
+}
+
+func backupKeys(b *Brief) []string {
+	var out []string
+	for _, x := range b.Backups {
+		out = append(out, x.Tool)
+	}
+	return out
+}
+
+func dbKeys(b *Brief) []string {
+	var out []string
+	for _, x := range b.DBs {
+		out = append(out, x.Engine+"/"+x.Name)
 	}
 	return out
 }

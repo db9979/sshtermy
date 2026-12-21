@@ -90,6 +90,31 @@ type Brief struct {
 	Uptime     string    `json:"uptime,omitempty"`   // wie das Gerät es meldet
 	NetDeps    []Dep     `json:"net_deps,omitempty"` // aus der Konfiguration
 
+	// Tiefer (deep.go)
+	Priv        string    `json:"priv,omitempty"` // root, sudo, user: mit welchen Rechten erfasst
+	CfgDeps     []CfgDep  `json:"cfg_deps,omitempty"`
+	ComposeDeps []string  `json:"compose_deps,omitempty"` // „parsedmarc → elasticsearch“
+	HostsFile   []string  `json:"hosts_file,omitempty"`   // „app01 → 10.0.0.5“
+	Inbound     []Peer    `json:"inbound,omitempty"`      // Port = eigener Port
+	Versions    []AppVer  `json:"versions,omitempty"`
+	Data        []DataDir `json:"data,omitempty"`
+	Volumes     []DataDir `json:"volumes,omitempty"`
+	DBs         []DB      `json:"dbs,omitempty"`
+	Backups     []Backup  `json:"backups,omitempty"`
+	GPUs        []GPU     `json:"gpus,omitempty"`
+	NICs        []NIC     `json:"nics,omitempty"`
+	Storage     []string  `json:"storage,omitempty"`     // RAID, ZFS, SMART
+	StorageBad  []string  `json:"storage_bad,omitempty"` // davon auffällig
+	BIOS        string    `json:"bios,omitempty"`
+	Board       string    `json:"board,omitempty"`
+	Serial      string    `json:"serial,omitempty"`
+	Sites       []string  `json:"sites,omitempty"`    // IIS: „Name: Bindungen (Pool, Konto)“
+	SvcAcct     []string  `json:"svc_acct,omitempty"` // Windows-Dienste unter Domänenkonten
+	Deep        *DeepAI   `json:"deep,omitempty"`     // KI-Tiefenanalyse
+
+	// Names: Adresse → gespeicherte Verbindung (vom Aufrufer, nicht gespeichert).
+	Names map[string]string `json:"-"`
+
 	// Ausgewertet (Derive, AI, Apply)
 	Purpose  string    `json:"purpose,omitempty"`
 	PurpSrc  string    `json:"purpose_src,omitempty"` // SrcRule, SrcAI, SrcFact
@@ -158,6 +183,12 @@ type Container struct {
 	Restarts int       `json:"restarts,omitempty"`
 	Started  time.Time `json:"started,omitempty"`
 	Created  time.Time `json:"created,omitempty"`
+	Restart  string    `json:"restart,omitempty"` // Neustart-Regel
+	Health   string    `json:"health,omitempty"`  // healthy, unhealthy, starting
+	Networks []string  `json:"networks,omitempty"`
+	Mounts   []string  `json:"mounts,omitempty"` // „volume:/var/lib/…>/data“
+	Env      []string  `json:"env,omitempty"`    // nur Namen
+	ImageAt  time.Time `json:"image_at,omitempty"`
 }
 
 // Share: SMB-Freigabe.
@@ -168,9 +199,11 @@ type Share struct {
 
 // Peer: ausgehende Verbindung zu einem Dienst (aus ss/Get-NetTCPConnection).
 type Peer struct {
-	Addr  string `json:"addr"`
-	Port  int    `json:"port"`
-	Count int    `json:"count"`
+	Addr  string    `json:"addr"`
+	Port  int       `json:"port"`
+	Count int       `json:"count"`
+	Seen  time.Time `json:"seen,omitempty"` // zuletzt gesehen
+	Runs  int       `json:"runs,omitempty"` // in wie vielen früheren Läufen
 }
 
 // Cred: Datei mit Zugangsdaten im Klartext. Der Wert wird nie gelesen.
@@ -254,6 +287,7 @@ func (b *Brief) RiskCount() (high, warn int) {
 func (b Brief) Store() Brief {
 	b.Excerpts = nil
 	b.Procs = nil
+	b.Names = nil
 	return b
 }
 
