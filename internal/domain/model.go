@@ -669,6 +669,8 @@ type Settings struct {
 	// KeepTabOnExit: nach exit/logout den Tab stehen lassen statt ihn zu
 	// schließen (ui/tabexit.go).
 	KeepTabOnExit bool `json:"keep_tab_on_exit,omitempty"`
+	// NoRPG: das Rollenspiel Deimelis ausblenden (ui/rpg.go). Nur lokal.
+	NoRPG bool `json:"no_rpg,omitempty"`
 	// Workspaces: gespeicherte Arbeitsplätze (Aufteilung + Verbindungen),
 	// LastLayout: Aufteilung beim letzten Beenden (Eintrag „Zuletzt“).
 	// Arbeitsplätze gehen mit dem Sync, „Zuletzt“ bleibt auf dem Rechner.
@@ -837,6 +839,7 @@ func (s Settings) SyncedPart() Settings {
 	s.PanelDock, s.PanelW, s.PanelH, s.FilesBeside, s.NoPaneStatus = "", 0, 0, false, false // Panel-Lage passt zum Bildschirm dieses Rechners
 	s.NoWindowGfx = false                                                                   // echte Grafik im eigenen Fenster: je Rechner
 	s.WindowProse = false                                                                   // Menüschrift Inter im eigenen Fenster: je Rechner
+	s.NoRPG = false                                                                         // Deimelis ausblenden: je Rechner
 	return s
 }
 

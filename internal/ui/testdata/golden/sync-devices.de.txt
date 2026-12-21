@@ -13,6 +13,7 @@
   │   Archiv                 ○ aus                                                               │
   │   Rechnerprofil          ● an                                                                │
   │   Befehlsverlauf         ● an                                                                │
+  │   Deimelis               ● an                                                                │
   │   Automatisch            ● an                                                                │
   │                                                                                              │
   │ ──────────────────────────────────────────────────────────────────────────────────────────── │
@@ -36,5 +37,4 @@
   │ ⠿ prüfe Verbindung …                                                                         │
   │                                                                                              │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
-
  Tab weiter  ←/→ wählen  Strg+T testen  Strg+S speichern  Esc schließen

@@ -13,6 +13,7 @@
   │   Archive                ○ off                                                               │
   │   Computer profile       ● on                                                                │
   │   Command history        ● on                                                                │
+  │   Deimelis               ● on                                                                │
   │   Automatic              ● on                                                                │
   │                                                                                              │
   │ ──────────────────────────────────────────────────────────────────────────────────────────── │
@@ -35,6 +36,5 @@
   │ ⠿ checking connection …                                                                      │
   │                                                                                              │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
-
 
  Tab next  ←/→ select  Ctrl+T test  Ctrl+S save  Esc close

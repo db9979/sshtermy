@@ -9,6 +9,7 @@
  Tastenzeile erklären an/aus                    Shift+F9 / F21
  Beenden                                        Strg+Q
  Lokale Shell öffnen                            Alt+L
+ Deimelis (Rollenspiel) öffnen / fortsetzen     Alt+R
  TERMINAL
  Ziel-Modus (Agent)                             F2
  KI fragen                                      F3
@@ -25,7 +26,6 @@
  Tab vor                                        F8
  Neuer Tab                                      Alt+N
  Tab schließen                                  Alt+W
- Alle Tabs (Liste)                              Alt+T
  ↓ mehr
 
  Achtung: F18 ist auch „Schnellbefehl 6“

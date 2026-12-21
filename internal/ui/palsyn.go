@@ -21,6 +21,9 @@ var palSyn = map[string]string{
 	"Break senden (serielle Konsole)":             "break serial seriell konsole console",
 	"Jetzt sperren":                               "sperren lock bildschirmsperre abschließen pause weg",
 	"Tab bei exit schließen":                      "exit logout beenden tab schließen zu offen lassen close quit keep",
+	"Deimelis (Rollenspiel) anzeigen":             "deimelis rollenspiel spiel game rpg roguelike ausblenden anzeigen verstecken zocken",
+	"Deimelis: Rollenspiel öffnen":                "deimelis rollenspiel spiel game rpg roguelike pause zocken abenteuer held",
+	"Deimelis fortsetzen":                         "deimelis rollenspiel spiel game rpg weiterspielen fortsetzen pause zocken",
 
 	// Schnellbefehle & Tunnel
 	"Tunnel-Panel":              "tunnel port weiterleiten forwarding portforward socks proxy weiterleitung -L -R",

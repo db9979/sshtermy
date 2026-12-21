@@ -75,18 +75,21 @@ func lockExists(a *App) bool {
 	return err == nil
 }
 
-// TestRPGHidden: ohne Freischaltung gibt es Deimelis nicht, und
-// SSHTERMY_NO_RPG gewinnt immer.
+// TestRPGHidden: In den Einstellungen ausgeblendet gibt es Deimelis nicht,
+// und SSHTERMY_NO_RPG gewinnt immer.
 func TestRPGHidden(t *testing.T) {
 	a := vulnTestApp(t)
 	a.scr = scrManager
 	t.Cleanup(func() { a.parkRPG() }) // Schreiber schließen, bevor der Testordner verschwindet
-	t.Setenv(rpgEnvOn, "")
+	a.toggleRPG()
+	if !a.st.Settings().NoRPG || a.rpgOn() {
+		t.Fatal("Ausblenden nicht gespeichert")
+	}
 	a.rpgPress(t, "alt+r")
 	if a.scr == scrRPG || a.rpg != nil {
-		t.Fatal("verborgenes Spiel geöffnet")
+		t.Fatal("ausgeblendetes Spiel geöffnet")
 	}
-	t.Setenv(rpgEnvOn, "1")
+	a.toggleRPG()
 	t.Setenv(rpgEnvOff, "1")
 	a.rpgPress(t, "alt+r")
 	if a.scr == scrRPG {

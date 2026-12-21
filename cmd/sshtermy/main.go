@@ -92,7 +92,7 @@ func main() {
 	debug := flag.Bool("debug", false, i18n.T("Debug-Protokoll für diesen Start schreiben (debug.log im Datenordner)"))
 	forceWindow := flag.Bool("window", false, i18n.T("im eigenen Fenster starten statt im Terminal"))
 	forceTUI := flag.Bool("tui", false, i18n.T("im Terminal starten, auch ohne Terminal kein eigenes Fenster öffnen"))
-	rpg := flag.Bool("rpg", false, i18n.T("Vorschau: das Spiel Deimelis freischalten und nach dem Entsperren öffnen (noch in Arbeit)"))
+	rpg := flag.Bool("rpg", false, i18n.T("das Rollenspiel Deimelis nach dem Entsperren gleich öffnen"))
 	crashTest := flag.String("crash-test", "", i18n.T("nur zum Ausprobieren des Absturzberichts: ui, cmd oder fatal"))
 	flag.Parse()
 	fixMacApp() // auch bei -version: Icon, Version und Aufbau der .app (macicon_darwin.go)

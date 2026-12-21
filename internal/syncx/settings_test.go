@@ -99,6 +99,7 @@ var localSettings = map[string]bool{
 	"NoPaneStatus":   true,
 	"NoWindowGfx":    true, // echte Grafik im eigenen Fenster: je Rechner (Grafikkarte)
 	"WindowProse":    true, // Menüschrift im eigenen Fenster: je Rechner
+	"NoRPG":          true, // Deimelis ausblenden: je Rechner
 	"FontHere":       true, // Schriftgröße nur hier (sonst FontOS im Sync)
 	"MCPOfferSeen":   true, // Antwort auf das MCP-Angebot gilt für diesen Rechner
 }

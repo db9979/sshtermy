@@ -4,9 +4,8 @@ package ui
 // es an die Oberfläche: öffnen (Alt+R), parken (F10, Tab-Wechsel, Sperren,
 // Beenden), schließen (F10 zweimal schnell) und die Marke in der Kopfzeile.
 //
-// Meilenstein 1 ist ein Gerüst und bleibt verborgen, bis Welt, Held und
-// Kampf spielbar sind: Nur mit SSHTERMY_RPG=1 oder `sshtermy -rpg` gibt es
-// Deimelis. SSHTERMY_NO_RPG schaltet es immer ab.
+// Seit Meilenstein 5 ist Deimelis für alle da. Ausblenden lässt es sich je
+// Rechner in den Einstellungen (NoRPG); SSHTERMY_NO_RPG schaltet es immer ab.
 
 import (
 	"context"
@@ -22,6 +21,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
@@ -32,12 +32,7 @@ import (
 )
 
 // rpgReleased: Deimelis ist für alle sichtbar (ab Meilenstein 5).
-const rpgReleased = false
-
-// rpgKey: öffnet bzw. setzt fort. Solange Deimelis verborgen ist, steht die
-// Taste nicht im Tasteneditor; belegt der Nutzer Alt+R selbst, gilt seine
-// Belegung.
-const rpgKey = "alt+r"
+const rpgReleased = true
 
 // rpgDoubleF10: zweites F10 so schnell nach dem Parken schließt das Spiel.
 const rpgDoubleF10 = 600 * time.Millisecond
@@ -85,21 +80,32 @@ type rpgState struct {
 // StartRPG: nach dem Entsperren gleich Deimelis öffnen (`sshtermy -rpg`).
 func (a *App) StartRPG() { a.rpgPending = rpgAvailable() }
 
-// rpgKeyFree: Alt+R gehört keiner anderen Aktion.
-func (a *App) rpgKeyFree() bool {
-	for _, ks := range a.keys.keys {
-		for _, k := range ks {
-			if k == rpgKey {
-				return false
-			}
-		}
-	}
-	return true
+// rpgOn: Deimelis ist da und auf diesem Rechner nicht ausgeblendet.
+func (a *App) rpgOn() bool {
+	return rpgAvailable() && (a.st == nil || !a.st.Settings().NoRPG)
 }
 
-// rpgOpenKey: Taste zum Öffnen gedrückt (und Deimelis verfügbar)?
+// toggleRPG: Deimelis in den Einstellungen ein- oder ausblenden.
+func (a *App) toggleRPG() tea.Cmd {
+	on := !a.rpgOn()
+	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.NoRPG = !on }); err != nil {
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
+		return nil
+	}
+	if on {
+		a.flash(i18n.T("Deimelis ist da · ") + a.rpgKeyLabel() + i18n.T(" öffnet"))
+	} else {
+		if a.rpg != nil {
+			a.closeRPG()
+		}
+		a.flash(i18n.T("Deimelis ausgeblendet"))
+	}
+	return nil
+}
+
+// rpgOpenKey: Taste zum Öffnen gedrückt (und Deimelis an)?
 func (a *App) rpgOpenKey(key string) bool {
-	return key == rpgKey && rpgAvailable() && a.rpgKeyFree()
+	return a.keys.is(actRPG, key) && a.rpgOn()
 }
 
 func rpgErrText(err error) string {
@@ -117,7 +123,7 @@ func rpgErrText(err error) string {
 // openRPG öffnet Deimelis oder setzt es fort. force übernimmt den
 // Spielstand aus einem anderen Fenster.
 func (a *App) openRPG(force bool) tea.Cmd {
-	if !rpgAvailable() || a.scr == scrRPG || a.scr == scrUnlock || a.lock != nil {
+	if !a.rpgOn() || a.scr == scrRPG || a.scr == scrUnlock || a.lock != nil {
 		return nil
 	}
 	now := time.Now()
@@ -255,7 +261,7 @@ func (a *App) leaveRPG() {
 	if a.scr == scrTerminal && a.current() == nil {
 		a.scr = scrManager
 	}
-	a.flash(i18n.T("Deimelis geparkt · ") + rpgKeyLabel() + i18n.T(" setzt fort"))
+	a.flash(i18n.T("Deimelis geparkt · ") + a.rpgKeyLabel() + i18n.T(" setzt fort"))
 }
 
 // closeRPG: Spiel ganz schließen und den Speicher freigeben.
@@ -268,7 +274,7 @@ func (a *App) closeRPG() {
 	a.flash(i18n.T("Deimelis geschlossen"))
 }
 
-func rpgKeyLabel() string { return keyLabel(rpgKey) }
+func (a *App) rpgKeyLabel() string { return a.keys.label(actRPG) }
 
 // rpgOverlay: Tasten vor allen Ansichten. Öffnen per Alt+R und F10 zweimal
 // schnell nach dem Parken (dann wechselt F10 nicht noch einmal die Ansicht).
