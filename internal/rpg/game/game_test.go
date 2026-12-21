@@ -197,7 +197,7 @@ func TestScaffoldSaveMigrates(t *testing.T) {
 
 // TestSingleHeroModel: Weder Zustand noch Welt kennen eine Gruppe.
 func TestSingleHeroModel(t *testing.T) {
-	allowed := map[string]bool{"Log": true, "Places": true, "Seen": true, "Found": true, "Visited": true, "RNG": true, "Talents": true, "Chronicle": true, "HallPending": true, "Graves": true, "Inv": true}
+	allowed := map[string]bool{"Log": true, "Places": true, "Seen": true, "Found": true, "Visited": true, "RNG": true, "Talents": true, "Chronicle": true, "HallPending": true, "Graves": true, "Inv": true, "Quests": true, "QuestsDone": true, "StoryDone": true}
 	if reflect.TypeOf(State{}.Hero).Kind() != reflect.Struct {
 		t.Fatal("State.Hero ist kein einzelner Held")
 	}

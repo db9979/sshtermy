@@ -687,6 +687,8 @@ func (g *Game) kill(i int) {
 	b.XP += e.XP
 	b.Salt += e.Salt
 	g.dropFrom(e)
+	g.killRep(e)
+	g.questKill(e)
 	g.S.Hero.Stats.Kills++
 	g.log(EvKill, u.Enemy, "")
 	for _, o := range b.Units[1:] {

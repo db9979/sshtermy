@@ -153,6 +153,7 @@ type Set struct {
 	Talents     []Talent
 	Enemies     []Enemy
 	Items       Items
+	Quests      Quests
 }
 
 var (
@@ -190,7 +191,7 @@ func load() (*Set, error) {
 	for _, f := range []struct {
 		name string
 		v    any
-	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}, {"gegenstaende.json", &s.Items}} {
+	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}, {"gegenstaende.json", &s.Items}, {"fraktionen.json", &s.Quests}} {
 		if err := read(f.name, f.v); err != nil {
 			return nil, err
 		}

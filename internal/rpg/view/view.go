@@ -63,6 +63,10 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(inventory(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrShop && g.S.Shop != nil:
 		lines = append(lines, place(shop(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrQuests && !g.NeedsHero():
+		lines = append(lines, place(quests(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrRep:
+		lines = append(lines, place(repScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	default:
 		lines = append(lines, region(g, w, h-1, p, st, o)...)
 	}
@@ -279,6 +283,17 @@ func mapRows(g *game.Game, iw, ih int, base rgb) []string {
 		}
 		grid[r][c] = mcell{'†', graveFg, grid[r][c].bg, true}
 	}
+	// Ziele der Aufträge
+	for _, q := range g.S.Quests {
+		p := q.QuestGoal()
+		if p < 0 || p >= len(g.W.Places) || !g.Found(p) {
+			continue
+		}
+		c, r := g.W.Places[p].X-x0, g.W.Places[p].Y-y0
+		if c > 0 && r >= 0 && c <= iw && r < ih {
+			grid[r][c-1] = mcell{'!', questFg, grid[r][c-1].bg, true}
+		}
+	}
 	hc, hr := g.S.Pos.X-x0, g.S.Pos.Y-y0
 	if hc >= 0 && hr >= 0 && hc < iw && hr < ih {
 		grid[hr][hc] = mcell{'@', heroFg, heroBg, true}
@@ -319,8 +334,25 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if l := graveLine(g, w, st); l != "" {
 		out = append(out, l)
 	}
-	if !g.NeedsHero() && g.ShopHere() >= 0 {
-		out = append(out, st.gold.Render(t(i18n.T("e Händler: kaufen und verkaufen"))))
+	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); !g.NeedsHero() && g.PlaceFaction(i) != "" {
+		f := g.PlaceFaction(i)
+		tier := game.RepTier(g.Rep(f))
+		out = append(out, st.muted.Render(t(FactionName(f)+" · "))+tierStyle(tier, st).Render(t(TierName(tier))))
+		if g.Shunned(i) {
+			out = append(out, st.danger.Render(t(i18n.T("Hier bist du nicht willkommen"))))
+		} else {
+			out = append(out, st.gold.Render(t(i18n.T("e Händler · q Aufträge"))))
+			if !g.RitualDone(i) {
+				out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("s Salz teilen (%d)"), g.RitualCost()))))
+			}
+		}
+	}
+	if !g.NeedsHero() && len(g.S.Quests) > 0 {
+		q := g.S.Quests[0]
+		out = append(out, st.accent.Render(t("! "+QuestName(g, q))))
+		for _, l := range wrap(questState(g, q), max(4, w-2)) {
+			out = append(out, st.muted.Render("  "+l))
+		}
 	}
 	out = append(out, "",
 		st.text.Render(t(clock(g))),
@@ -340,7 +372,10 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if len(g.S.World.Graves) > 0 {
 		legend = append(legend, graveFg.fg().Render("†")+" "+st.text.Render(t(i18n.T("Grab"))))
 	}
-	legend = append(legend, "", st.muted.Render(t(i18n.T("i Inventar · m Übersicht · H Hallen · F1 Hilfe"))))
+	if len(g.S.Quests) > 0 {
+		legend = append(legend, st.gold.Render("! ")+st.text.Render(t(i18n.T("Ziel eines Auftrags"))))
+	}
+	legend = append(legend, "", st.muted.Render(t(i18n.T("i Inventar · q Aufträge · r Ruf · m Übersicht · F1 Hilfe"))))
 	for _, l := range legend {
 		if len(out) < h {
 			out = append(out, l)
@@ -497,6 +532,9 @@ func entryText(e game.Entry) string {
 	if s := lootEntry(e); s != "" {
 		return s
 	}
+	if s := questEntry(e); s != "" {
+		return s
+	}
 	return "…"
 }
 
@@ -525,6 +563,9 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"t", i18n.T("Talente lernen")},
 		{"i", i18n.T("Inventar: anlegen, vergleichen, Tränke (auch im Kampf)")},
 		{"e", i18n.T("in Dorf oder Stadt: Händler (kaufen, verkaufen, feilschen, reparieren)")},
+		{"q", i18n.T("Aufträge: angenommene und, in einer Siedlung, der Anschlag")},
+		{"r", i18n.T("Ruf bei den Fraktionen")},
+		{"s", i18n.T("in einer Siedlung: Salz teilen (Ruf und ein Geheimnis, einmal je Woche)")},
 		{"H", i18n.T("Hallen der Gefallenen: beendete Läufe")},
 		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},
@@ -542,6 +583,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung."),
 		i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Wasser trägt nur Schwimmer, Kälte friert es zu Eis, das alle trägt, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt."),
 		i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst."),
+		i18n.T("Fraktionen: jede Siedlung gehört einer. Aufträge und geteiltes Salz bringen Ruf, erschlagene Mitglieder kosten ihn. Guter Ruf senkt die Preise, ab feindselig bleiben Laden und Herberge zu."),
 		i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf."),
 		i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz."),
 	}

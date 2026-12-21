@@ -97,6 +97,19 @@ const (
 	EvHaggle     = "haggle"      // Arg: ok, fail, again; Arg2: Wurf
 	EvGraveItems = "grave_items" // Arg: Name, Arg2: Zahl
 	EvOverload   = "overload"
+	// Fraktionen und Aufträge (Arg: Auftrags-ID)
+	EvRitual     = "ritual"    // Arg: Fraktion, Arg2: Salz
+	EvRitualNo   = "ritual_no" // Arg: place, week
+	EvSecret     = "secret"    // Arg: Ort, Arg2: Richtung|Felder
+	EvQuestTake  = "quest_take"
+	EvQuestStep  = "quest_step" // Arg2: n/N
+	EvQuestReady = "quest_ready"
+	EvQuestDone  = "quest_done" // Arg2: EP|Salz
+	EvQuestDrop  = "quest_drop"
+	EvQuestFull  = "quest_full"
+	EvRelic      = "relic" // Arg2: Ort
+	EvShunned    = "shunned"
+	EvNoRest     = "no_rest"
 )
 
 // Ansichten im Spiel (UIState.Screen).
@@ -104,9 +117,11 @@ const (
 	ScrMap     = "map"
 	ScrSheet   = "sheet"
 	ScrTalents = "talents"
-	ScrDeath   = "death" // Todesbericht bzw. Ruhestand
-	ScrInv     = "inv"   // Inventar (i)
-	ScrShop    = "shop"  // Händler (e in der Siedlung)
+	ScrDeath   = "death"  // Todesbericht bzw. Ruhestand
+	ScrInv     = "inv"    // Inventar (i)
+	ScrShop    = "shop"   // Händler (e in der Siedlung)
+	ScrQuests  = "quests" // Aufträge (q)
+	ScrRep     = "rep"    // Ruf bei den Fraktionen (r)
 )
 
 // UIState: Ansicht beim Parken, damit Fortsetzen genau dort weitermacht.
@@ -123,13 +138,15 @@ type UIState struct {
 
 // WorldState: die Welt im Spielstand.
 type WorldState struct {
-	Size    world.Size    `json:"size"`
-	Start   Point         `json:"start"`
-	Places  []world.Place `json:"places,omitempty"`
-	Seen    []byte        `json:"seen,omitempty"`    // erkundete Felder, ein Bit je Feld
-	Found   []int         `json:"found,omitempty"`   // entdeckte Orte (Index in Places)
-	Visited []int         `json:"visited,omitempty"` // betretene Orte
-	Graves  []Grave       `json:"graves,omitempty"`
+	Size    world.Size     `json:"size"`
+	Start   Point          `json:"start"`
+	Places  []world.Place  `json:"places,omitempty"`
+	Seen    []byte         `json:"seen,omitempty"`    // erkundete Felder, ein Bit je Feld
+	Found   []int          `json:"found,omitempty"`   // entdeckte Orte (Index in Places)
+	Visited []int          `json:"visited,omitempty"` // betretene Orte
+	Graves  []Grave        `json:"graves,omitempty"`
+	Rep     map[string]int `json:"rep,omitempty"`     // Ruf je Fraktion (bleibt über Läufe, halbiert)
+	Rituals map[string]int `json:"rituals,omitempty"` // Siedlung → Woche des letzten Salzteilens
 }
 
 // State: alles, was gespeichert wird.
@@ -155,6 +172,10 @@ type State struct {
 	Battle      *Battle    `json:"battle,omitempty"`
 	Calm        int        `json:"calm,omitempty"` // Schritte ohne Begegnung
 	Shop        *Shop      `json:"shop,omitempty"`
+	Quests      []Quest    `json:"quests,omitempty"`
+	QuestsDone  []Quest    `json:"quests_done,omitempty"` // zuletzt erledigt oder aufgegeben
+	Board       *Board     `json:"board,omitempty"`
+	StoryDone   []string   `json:"story_done,omitempty"` // erzählte Aufträge dieser Welt
 	UI          UIState    `json:"ui"`
 	// Desecrated: Datei wurde einmal von außen verändert. Bleibt für immer.
 	Desecrated bool `json:"desecrated,omitempty"`
@@ -286,7 +307,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -302,6 +323,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		}
 		s.Stock = stock
 	}
+	g.sanitizeQuests()
 	g.S.UI.Filter = min(max(g.S.UI.Filter, 0), NumFilters-1)
 	g.S.UI.Side = min(max(g.S.UI.Side, 0), 1)
 	if b := g.S.Battle; b != nil && !b.valid() {
@@ -501,6 +523,17 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "e":
 		return g.openShop()
+	case "q":
+		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Side = ScrQuests, 0, 0
+		if g.CurrentBoard() != nil && len(g.S.Quests) == 0 {
+			g.S.UI.Side = 1 // in der Siedlung ohne Aufträge gleich den Anschlag
+		}
+		return true
+	case "r":
+		g.S.UI.Screen, g.S.UI.Sel = ScrRep, 0
+		return true
+	case "s":
+		return g.shareSalt()
 	case "[":
 		if g.S.UI.LogScroll < len(g.S.Log)-1 {
 			g.S.UI.LogScroll++
@@ -600,11 +633,16 @@ func (g *Game) step(d Point, confirmed bool) bool {
 			g.xp(xp, string(pl.Kind))
 			g.chest(pl)
 		}
+		g.questArrive(i)
 		if pl.Kind == world.Village || pl.Kind == world.Town {
-			g.S.Hero.Restore() // Herberge: ausgeruht weiter
-			g.S.Home = n
 			g.S.Snap = true
 			g.S.Calm = calmAfter
+			if g.Shunned(i) {
+				g.log(EvNoRest, g.PlaceFaction(i), "")
+			} else {
+				g.S.Hero.Restore() // Herberge: ausgeruht weiter
+				g.S.Home = n
+			}
 		}
 	}
 	return true
@@ -692,6 +730,22 @@ func (g *Game) screenKey(k string) bool {
 		return g.invKey(k)
 	case ScrShop:
 		return g.shopKey(k)
+	case ScrQuests:
+		ui.Confirm = confirm
+		return g.questKey(k)
+	case ScrRep:
+		switch k {
+		case "esc", "q", "r":
+			ui.Screen = ""
+			return true
+		case "up", "k":
+			ui.Sel = max(0, ui.Sel-1)
+			return true
+		case "down", "j":
+			ui.Sel = min(len(content.Get().Quests.Factions)-1, ui.Sel+1)
+			return true
+		}
+		return false
 	}
 	switch k {
 	case "esc", "q":

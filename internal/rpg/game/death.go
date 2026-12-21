@@ -240,6 +240,11 @@ func (g *Game) endRun(r Report) {
 	clear(g.S.World.Seen)
 	g.S.World.Found, g.S.World.Visited = nil, nil
 	g.S.Snap, g.S.Battle = false, nil
+	// Die Welt erinnert sich, aber nur halb; Aufträge gehen mit dem Helden
+	g.S.Quests, g.S.Board, g.S.Shop = nil, nil, nil
+	for f, v := range g.S.World.Rep {
+		g.S.World.Rep[f] = v / 2
+	}
 }
 
 // chronicle: dauerhafter Eintrag (bleibt über Läufe hinweg).
