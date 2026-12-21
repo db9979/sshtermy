@@ -3,6 +3,10 @@ package i18n
 // Deimelis, Meilenstein 2: Welt, Karten, Neue Welt.
 func init() {
 	for de, e := range map[string]string{
+		"c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · m Übersicht · . Rasten · + Näher · - Weiter · o Legende · F1 Hilfe": "c Hero · t Talents · i Inventory · z Spellbook · q Tasks · r Standing · g Story · w Workbench · m Overview · . Rest · + Closer · - Wider · o Legend · F1 Help",
+		"c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · m Übersicht · . Rasten · F1 Hilfe":                                  "c Hero · t Talents · i Inventory · z Spellbook · q Tasks · r Standing · g Story · w Workbench · m Overview · . Rest · F1 Help",
+		"Esc Tipps aus":    "Esc tips off",
+		"Aktionen":         "Actions",
 		" würfelt neu":     " rolls a new one",
 		" · Esc zurück":    " · Esc back",
 		" · Nacht":         " · night",

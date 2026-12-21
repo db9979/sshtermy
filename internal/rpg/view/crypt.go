@@ -152,7 +152,7 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 			}
 		}
 	}
-	return out[:min(len(out), max(1, h))]
+	return st.withActions(g, out, w, h)
 }
 
 func containsInt(xs []int, v int) bool {

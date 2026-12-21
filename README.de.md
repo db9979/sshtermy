@@ -539,7 +539,7 @@ Agent-Stufen arbeiten wie auf einem Server. Dateien (F5), Tunnel und Broadcast b
 
 **Deimelis:** Alt+R öffnet das Rollenspiel (auch Palette → „Deimelis“), aus dem Manager oder einem Terminal. Du
 erschaffst einen Helden (Volk, Klasse, Herkunft, Modus Nachsichtig, Normal oder Eisen) und ziehst durch eine Welt, die aus
-einem Startwert entsteht; hjkl oder die Pfeiltasten bewegen, `?` zeigt alle Tasten im Spiel. Die Maus geht auch: ein
+einem Startwert entsteht; hjkl oder die Pfeiltasten bewegen, `?` zeigt alle Tasten im Spiel, die Seitenleiste listet unter „Aktionen“ alles, was gerade geht. Die Maus geht auch: ein
 Klick auf die Karte läuft hin, jede Taste im Bild ist ein Knopf zum Anklicken, + und − (oder das Mausrad) zoomen die
 Karte. Rote × sind frische Spuren (mehr Kämpfe, mit dem Wesen, das im Kasten „Hier“ steht), ein kurzer Rundgang zeigt die
 ersten Schritte. Kämpfe laufen auf einem
