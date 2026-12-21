@@ -160,3 +160,23 @@ func TestCmdSetsSync(t *testing.T) {
 		t.Fatal("erledigtes Angebot liegt noch da")
 	}
 }
+
+// writeCmdSet ersetzt atomar (neue Datei, Umbenennen), ohne Reste.
+func TestWriteCmdSetAtomic(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "sub", "a.yaml")
+	if err := writeCmdSet(p, []byte("id: a\n")); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := os.Stat(p)
+	if err := writeCmdSet(p, []byte("id: a\nname: A\n")); err != nil {
+		t.Fatal(err)
+	}
+	after, _ := os.Stat(p)
+	if b, _ := os.ReadFile(p); string(b) != "id: a\nname: A\n" || os.SameFile(before, after) {
+		t.Fatalf("nicht atomar ersetzt: %q", b)
+	}
+	if es, _ := os.ReadDir(filepath.Dir(p)); len(es) != 1 {
+		t.Fatalf("Reste: %v", es)
+	}
+}

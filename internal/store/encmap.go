@@ -2,9 +2,12 @@ package store
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"sync"
+
+	"github.com/db9979/sshtermy/internal/vault"
 )
 
 // encMap: kleine, verschlüsselte Zuordnung Verbindungs-ID → JSON in einer
@@ -16,30 +19,42 @@ type encMap struct {
 	m      map[string]json.RawMessage
 }
 
-func (s *Store) encLoad(e *encMap, file, aad string) bool {
+// encLoad lädt die Datei einmal. Nur „gibt es nicht“ zählt als leer; ein
+// Lese- oder Entschlüsselungsfehler lässt sie ungeladen, damit encSet sie
+// nicht mit einem einzigen Eintrag überschreibt.
+func (s *Store) encLoad(e *encMap, file, aad string) error {
 	if e.loaded {
-		return true
+		return nil
 	}
 	if s.V == nil || !s.V.Unlocked() {
-		return false
+		return vault.ErrLocked
 	}
-	e.m = map[string]json.RawMessage{}
-	if blob, err := os.ReadFile(filepath.Join(s.Dir, file)); err == nil {
-		if plain, err := s.V.OpenBlob(blob, []byte(aad)); err == nil {
-			_ = json.Unmarshal(plain, &e.m)
+	m := map[string]json.RawMessage{}
+	blob, err := os.ReadFile(filepath.Join(s.Dir, file))
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+	case err != nil:
+		return err
+	default:
+		plain, err := s.V.OpenBlob(blob, []byte(aad))
+		if err != nil {
+			return err
+		}
+		if err := json.Unmarshal(plain, &m); err != nil {
+			return err
+		}
+		if m == nil {
+			m = map[string]json.RawMessage{}
 		}
 	}
-	if e.m == nil {
-		e.m = map[string]json.RawMessage{}
-	}
-	e.loaded = true
-	return true
+	e.m, e.loaded = m, true
+	return nil
 }
 
 func (s *Store) encGet(e *encMap, file, aad, key string) json.RawMessage {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if !s.encLoad(e, file, aad) {
+	if s.encLoad(e, file, aad) != nil {
 		return nil
 	}
 	return e.m[key]
@@ -48,8 +63,8 @@ func (s *Store) encGet(e *encMap, file, aad, key string) json.RawMessage {
 func (s *Store) encSet(e *encMap, file, aad, key string, v json.RawMessage) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if !s.encLoad(e, file, aad) {
-		return nil
+	if err := s.encLoad(e, file, aad); err != nil {
+		return err
 	}
 	if v == nil {
 		delete(e.m, key)

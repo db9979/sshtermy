@@ -121,3 +121,34 @@ func TestBriefManagerEmpty(t *testing.T) {
 		t.Fatalf("Hinweis fehlt:\n%s", det)
 	}
 }
+
+// F6 p im Switch-Tab zeigt die Ansicht (auch ohne Daten: mit Hinweis).
+func TestBriefSwitchTabShows(t *testing.T) {
+	a := vulnTestApp(t)
+	s, _ := typedSession(domain.Connection{ID: "sw", Alias: "sw1", Host: "sw1", Device: domain.DeviceNetwork}, "sw1# ", "")
+	a.sessions = []*session{s}
+	a.openBrief(s)
+	if a.modal == nil || !a.modal.brf {
+		t.Fatalf("keine Steckbrief-Ansicht: %+v", a.modal)
+	}
+}
+
+// Wechsel auf einen Host bricht die alte Erfassung ab und lässt keinen
+// hängenden KI-Kreisel zurück (die alte Antwort käme nie an).
+func TestBriefHostPickerResetsAI(t *testing.T) {
+	a := vulnTestApp(t)
+	b := brief.ParseLinux(briefOut, time.Now())
+	cancelled := false
+	a.brf = briefState{seq: 3, title: "Ordner", hosts: []briefHost{
+		{conn: domain.Connection{ID: "a", Alias: "a"}, b: b, done: true, aiBusy: true, aiNote: "x"},
+		{conn: domain.Connection{ID: "b", Alias: "b"}, b: b, done: true},
+	}, cancel: func() { cancelled = true }}
+	a.briefHostPicker()
+	a.pickerChoose(pickItem{value: "0"})
+	if !a.brf.single || len(a.brf.hosts) != 1 {
+		t.Fatal("nicht auf einen Host gewechselt")
+	}
+	if x := a.brf.hosts[0]; x.aiBusy || x.aiNote != "" || !cancelled {
+		t.Fatalf("aiBusy=%v note=%q cancel=%v", x.aiBusy, x.aiNote, cancelled)
+	}
+}
