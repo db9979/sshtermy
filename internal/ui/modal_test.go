@@ -51,8 +51,9 @@ func TestAboutShowsCoffeeLink(t *testing.T) {
 	for _, k := range a.modalKeys() {
 		coffee = coffee || (k[0] == "b" && strings.Contains(k[1], "Kaffee"))
 	}
-	if !strings.Contains(m.body, version.Coffee) || !coffee {
-		t.Fatalf("Kaffee-Link fehlt im Über-Dialog:\n%s", m.body)
+	body := aboutView(NewStyles(Themes[0]), 100, m.body)
+	if !strings.Contains(body, version.Coffee) || !coffee {
+		t.Fatalf("Kaffee-Link fehlt im Über-Dialog:\n%s", body)
 	}
 	if !strings.HasPrefix(version.Coffee, "https://buymeacoffee.com/") {
 		t.Fatal("Coffee-Link falsch")
