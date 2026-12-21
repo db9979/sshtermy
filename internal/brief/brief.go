@@ -60,13 +60,13 @@ type Brief struct {
 	AptProxy   string   `json:"apt_proxy,omitempty"` // nur host:port
 	Relay      string   `json:"relay,omitempty"`     // Postfix relayhost
 
-	Running    []string    `json:"running,omitempty"` // laufende Dienste (systemd/Windows)
-	Failed     []string    `json:"failed,omitempty"`
-	Procs      []string    `json:"procs,omitempty"` // Prozessnamen (nur zum Erkennen)
+	Running []string `json:"running,omitempty"` // laufende Dienste (systemd/Windows)
+	Failed  []string `json:"failed,omitempty"`
+	Procs   []string `json:"procs,omitempty"` // Prozessnamen (nur zum Erkennen)
 	// ProcAgents: aus Procs erkannte Verwaltungs-Agenten (Rohnamen wie
 	// „ninjarmm-agent“). Procs wird nicht gespeichert; ohne diese Liste
 	// verschwänden die Agenten beim gespeicherten Steckbrief aus „Verwaltung“.
-	ProcAgents []string `json:"proc_agents,omitempty"`
+	ProcAgents []string    `json:"proc_agents,omitempty"`
 	OptDirs    []string    `json:"opt_dirs,omitempty"`
 	Listen     []string    `json:"listen,omitempty"` // „tcp *:80 nginx“
 	Containers []Container `json:"containers,omitempty"`
