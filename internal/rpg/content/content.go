@@ -53,6 +53,66 @@ type Class struct {
 	Primary []string `json:"primary"`
 	Hybrid  bool     `json:"hybrid"`
 	Trees   []string `json:"trees"`
+	Attack  Attack   `json:"attack"`
+}
+
+// Attack: Grundangriffe einer Klasse, solange es noch keine Waffen gibt.
+type Attack struct {
+	Melee struct {
+		Die  int    `json:"die"`
+		Attr string `json:"attr"`
+	} `json:"melee"`
+	Ranged Ranged `json:"ranged"`
+}
+
+// Ranged: Fernangriff (f): Wurf, Bogen oder Zauber.
+type Ranged struct {
+	Kind    string `json:"kind"` // throw, bow, spell
+	Die     int    `json:"die"`
+	Attr    string `json:"attr"`
+	Range   int    `json:"range"`
+	Element string `json:"element,omitempty"` // fire, cold, lightning, radiant, sonic, wild
+	Cost    int    `json:"cost,omitempty"`    // Mana
+}
+
+// Dice: nW + Bonus.
+type Dice struct {
+	Die   int `json:"die"`
+	N     int `json:"n"`
+	Bonus int `json:"bonus"`
+}
+
+// Telegraph: großer Angriff mit Ansage eine Runde vorher.
+type Telegraph struct {
+	Name  Text   `json:"name"`
+	Die   int    `json:"die"`
+	N     int    `json:"n"`
+	Shape string `json:"shape"` // line, cone, ring
+	Len   int    `json:"len"`
+}
+
+// Enemy: Gegner.
+type Enemy struct {
+	ID        string     `json:"id"`
+	Name      Text       `json:"name"`
+	Glyph     string     `json:"glyph"`
+	Level     int        `json:"level"`
+	HP        int        `json:"hp"`
+	AC        int        `json:"ac"`
+	Hit       int        `json:"hit"`
+	Dmg       Dice       `json:"dmg"`
+	Range     int        `json:"range"`
+	Speed     int        `json:"speed"`
+	Biomes    []string   `json:"biomes"`
+	Night     bool       `json:"night,omitempty"` // nur nachts unterwegs
+	Behavior  string     `json:"behavior"`        // melee, ranged
+	Element   string     `json:"element,omitempty"`
+	Resist    []string   `json:"resist,omitempty"`
+	Vuln      []string   `json:"vuln,omitempty"`
+	Swim      bool       `json:"swim,omitempty"`
+	Telegraph *Telegraph `json:"telegraph,omitempty"`
+	XP        int64      `json:"xp"`
+	Salt      int        `json:"salt"`
 }
 
 // Background: Hintergrund mit Folge.
@@ -90,6 +150,7 @@ type Set struct {
 	Backgrounds []Background
 	Trees       []Tree
 	Talents     []Talent
+	Enemies     []Enemy
 }
 
 var (
@@ -127,7 +188,7 @@ func load() (*Set, error) {
 	for _, f := range []struct {
 		name string
 		v    any
-	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}} {
+	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}} {
 		if err := read(f.name, f.v); err != nil {
 			return nil, err
 		}
@@ -195,4 +256,14 @@ func (s *Set) TreeTalents(tree string) []Talent {
 		}
 	}
 	return out
+}
+
+// Enemy: Gegner nach Kennung.
+func (s *Set) Enemy(id string) (Enemy, bool) {
+	for _, e := range s.Enemies {
+		if e.ID == id {
+			return e, true
+		}
+	}
+	return Enemy{}, false
 }

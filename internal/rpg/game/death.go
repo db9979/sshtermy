@@ -58,6 +58,7 @@ const (
 	DeedDays    = "days"
 	DeedGraves  = "graves"
 	DeedScars   = "scars"
+	DeedKills   = "kills"
 )
 
 // Report: Todesbericht bzw. Abschluss eines Laufs; so steht er auch in den
@@ -157,9 +158,9 @@ func (g *Game) report(end, cause, arg string, roll, dc int) Report {
 	cand := []Deed{
 		{DeedLevel, int64(h.Level)}, {DeedVisited, int64(h.Stats.Visited)}, {DeedFound, int64(h.Stats.Found)},
 		{DeedClimbs, int64(h.Stats.Climbs)}, {DeedGraves, int64(h.Stats.Graves)}, {DeedScars, int64(h.Scars)},
-		{DeedSteps, h.Stats.Steps}, {DeedDays, int64(g.Day())},
+		{DeedSteps, h.Stats.Steps}, {DeedDays, int64(g.Day())}, {DeedKills, int64(h.Stats.Kills)},
 	}
-	weight := map[string]int64{DeedLevel: 40, DeedVisited: 12, DeedFound: 8, DeedClimbs: 10, DeedGraves: 25, DeedScars: 15, DeedSteps: 0, DeedDays: 3}
+	weight := map[string]int64{DeedLevel: 40, DeedVisited: 12, DeedFound: 8, DeedClimbs: 10, DeedGraves: 25, DeedScars: 15, DeedSteps: 0, DeedDays: 3, DeedKills: 6}
 	score := func(d Deed) int64 {
 		if d.Kind == DeedLevel && d.N <= 1 {
 			return 0
@@ -231,7 +232,7 @@ func (g *Game) endRun(r Report) {
 	g.S.Pos, g.S.Home = g.W.Start, g.W.Start
 	clear(g.S.World.Seen)
 	g.S.World.Found, g.S.World.Visited = nil, nil
-	g.S.Snap = false
+	g.S.Snap, g.S.Battle = false, nil
 }
 
 // chronicle: dauerhafter Eintrag (bleibt über Läufe hinweg).

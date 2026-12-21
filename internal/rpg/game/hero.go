@@ -38,6 +38,7 @@ type Stats struct {
 	Found   int   `json:"found,omitempty"`
 	Visited int   `json:"visited,omitempty"`
 	Graves  int   `json:"graves,omitempty"` // Salz aus Gräbern geholt
+	Kills   int   `json:"kills,omitempty"`
 }
 
 // Punktekauf: Kosten je Wert, 27 Punkte.

@@ -32,6 +32,7 @@ func newGame(t *testing.T, s seed.Seed, size world.Size) *Game {
 	if !g.SetHero(h, Normal) {
 		t.Fatal("SetHero")
 	}
+	g.S.Calm = 1 << 30 // Begegnungen nur in den Kampftests
 	return g
 }
 

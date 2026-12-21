@@ -66,3 +66,24 @@ func TestDeathScreens(t *testing.T) {
 		}
 	}
 }
+
+// TestBattleScreen: Kampfbild passt in jede Größe und nennt Ziel und Chance.
+func TestBattleScreen(t *testing.T) {
+	for _, sz := range [][2]int{{80, 22}, {80, 24}, {120, 40}, {200, 60}, {44, 12}, {19, 5}} {
+		for _, o := range []Options{{}, {Plain: true}, {Square: true}} {
+			g := testGame()
+			if !g.Fight() {
+				t.Fatal("kein Kampf")
+			}
+			checkFit(t, "Kampf", Render(g, sz[0], sz[1], pal, o), sz[0], sz[1], o)
+		}
+	}
+	g := testGame()
+	g.Fight()
+	out := ansi.Strip(Render(g, 80, 24, pal, Options{}))
+	for _, want := range []string{"Reihenfolge", "Kampf · Runde", "@", "Ziel", "%"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("Kampf 80×24: %q fehlt\n%s", want, out)
+		}
+	}
+}

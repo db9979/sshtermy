@@ -38,6 +38,7 @@ func rpgTestApp(t *testing.T) *App {
 	if err != nil || !g.SetHero(h, game.Normal) {
 		t.Fatal("Held", err)
 	}
+	g.S.Calm = 1 << 30 // keine Begegnungen, die Züge sollen zählen
 	data, _ := g.Marshal()
 	if err := st.Write(data, time.Now()); err != nil {
 		t.Fatal(err)

@@ -55,6 +55,17 @@ func causeText(r game.Report) string {
 		return i18n.T("Hat sich zur Ruhe gesetzt.")
 	}
 	switch r.Cause {
+	case game.CauseCombat:
+		switch r.CauseArg {
+		case "fire":
+			return i18n.T("Im Feuer umgekommen.")
+		case "lightning":
+			return i18n.T("Vom Blitz im Wasser getroffen.")
+		}
+		if r.DC > 0 {
+			return fmt.Sprintf(i18n.T("Im Kampf gegen %s gefallen (Wurf %d gegen Rüstung %d)."), EnemyName(r.CauseArg), r.Roll, r.DC)
+		}
+		return fmt.Sprintf(i18n.T("Im Kampf gegen %s gefallen."), EnemyName(r.CauseArg))
 	case game.CauseFall:
 		if r.DC > 0 {
 			return fmt.Sprintf(i18n.T("Beim Aufstieg ins Gebirge abgestürzt (Wurf %d gegen %d)."), r.Roll, r.DC)
@@ -83,6 +94,8 @@ func deedText(d game.Deed) string {
 		return fmt.Sprintf(i18n.T("holte Salz aus %d Gräbern"), d.N)
 	case game.DeedScars:
 		return fmt.Sprintf(i18n.T("überlebte %d Tode"), d.N)
+	case game.DeedKills:
+		return fmt.Sprintf(i18n.T("besiegte %d Gegner"), d.N)
 	}
 	return ""
 }

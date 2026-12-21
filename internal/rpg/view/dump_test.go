@@ -42,5 +42,12 @@ func TestDumpShots(t *testing.T) {
 	g.S.UI.Screen, g.S.Death = "", nil
 	g.S.World.Graves = append(g.S.World.Graves, game.Grave{X: g.S.Pos.X + 1, Y: g.S.Pos.Y, Name: "Odo", Salt: 12})
 	_ = os.WriteFile(dir+"/grab.ans", []byte(Render(g, 132, 40, pal, Options{})), 0o644)
+	g.S.Calm = 0
+	if g.Fight() {
+		g.Key("l")
+		g.Key("l")
+		_ = os.WriteFile(dir+"/kampf.ans", []byte(Render(g, 132, 40, pal, Options{})), 0o644)
+		_ = os.WriteFile(dir+"/kampf80.ans", []byte(Render(g, 80, 24, pal, Options{})), 0o644)
+	}
 	_ = os.WriteFile(dir+"/setup.ans", []byte(RenderSetup(Setup{Seed: "moos-rabe-137-mond", Size: "mittel", CanCancel: true}, 132, 40, pal, Options{})), 0o644)
 }

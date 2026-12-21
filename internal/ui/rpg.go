@@ -513,6 +513,8 @@ func (a *App) rpgKeys() [][2]string {
 			return [][2]string{{"↑/↓", i18n.T("auswählen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.rewind != nil:
 			return [][2]string{{"⏎", i18n.T("zurückspulen")}, {"↑/↓", i18n.T("auswählen")}, {"Esc", i18n.T("zurück")}}
+		case r.g != nil && r.g.S.Battle != nil && r.g.S.UI.Screen == "" && !r.g.S.UI.Help:
+			return [][2]string{{"hjkl", i18n.T("gehen/angreifen")}, {"f", i18n.T("Fernangriff")}, {"Tab", i18n.T("Ziel")}, {".", i18n.T("warten")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrDeath:
 			keys := [][2]string{{"⏎", i18n.T("weiter")}, {"H", i18n.T("Hallen")}}
 			if r.g.S.Mode != game.Iron && !r.g.NeedsHero() {
