@@ -164,6 +164,7 @@ type WorldState struct {
 	Rituals  map[string]int `json:"rituals,omitempty"`   // Siedlung → Woche des letzten Salzteilens
 	Bosses   []int          `json:"bosses,omitempty"`    // Orte, deren Herr besiegt ist
 	BossSeen []int          `json:"boss_seen,omitempty"` // Orte, deren Herr man gesehen hat
+	Talked   map[string]int `json:"talked,omitempty"`    // Gespräche: Person bzw. Chronik → Tag bzw. Woche
 	Chests   []string       `json:"chests,omitempty"`    // geöffnete Gruft-Truhen (Ort:Ebene)
 	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
 }
@@ -198,6 +199,7 @@ type State struct {
 	Board       *Board     `json:"board,omitempty"`
 	StoryDone   []string   `json:"story_done,omitempty"` // erzählte Aufträge dieser Welt
 	UI          UIState    `json:"ui"`
+	Town        *TownVisit `json:"town,omitempty"` // im Ortsplan einer Siedlung
 	// Desecrated: Datei wurde einmal von außen verändert. Bleibt für immer.
 	Desecrated bool `json:"desecrated,omitempty"`
 }
@@ -208,7 +210,8 @@ type Game struct {
 	W   *world.World
 	rng *rand.PCG
 
-	lastRoll, lastAC int // letzter Treffer am Helden (für den Todesbericht)
+	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
+	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 }
 
 // ErrState: gespeicherter Zustand ist unbrauchbar.
@@ -347,6 +350,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeQuests()
 	g.sanitizeCrypt()
 	g.sanitizeStory()
+	g.sanitizeTown()
 	g.S.UI.Filter = min(max(g.S.UI.Filter, 0), NumFilters-1)
 	g.S.UI.Side = min(max(g.S.UI.Side, 0), 1)
 	if b := g.S.Battle; b != nil && !b.valid() {
@@ -528,6 +532,11 @@ func (g *Game) Key(k string) (changed bool) {
 	}
 	confirm := g.S.UI.Confirm
 	g.S.UI.Confirm = ""
+	if g.S.Town != nil {
+		if ok, changed := g.townKey(k); ok {
+			return changed
+		}
+	}
 	if d, ok := dirs[k]; ok {
 		return g.step(d, confirm != "" && confirm == keyOf(d))
 	}
@@ -580,7 +589,7 @@ func (g *Game) Key(k string) (changed bool) {
 		return g.shareSalt()
 	case ">", "enter":
 		if k == "enter" && g.CryptDepth(g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y)) == 0 {
-			return confirm != ""
+			return g.enterTown() || confirm != ""
 		}
 		return g.enterCrypt()
 	case "[":

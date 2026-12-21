@@ -1,0 +1,700 @@
+{
+ "first": [
+  "Alma",
+  "Bertold",
+  "Cora",
+  "Detlef",
+  "Edda",
+  "Falk",
+  "Gesa",
+  "Hagen",
+  "Ida",
+  "Jasper",
+  "Kunna",
+  "Lambert",
+  "Merle",
+  "Nils",
+  "Okka",
+  "Piet",
+  "Quirin",
+  "Ronja",
+  "Sönke",
+  "Thea",
+  "Ulf",
+  "Vroni",
+  "Wido",
+  "Yrsa",
+  "Anselm",
+  "Britt",
+  "Claas",
+  "Dörte",
+  "Eike",
+  "Frieda",
+  "Gunnar",
+  "Hedda",
+  "Imke",
+  "Jost",
+  "Karla",
+  "Lasse",
+  "Malte",
+  "Nele",
+  "Ortwin",
+  "Pauline",
+  "Ragna",
+  "Siebo",
+  "Tilda",
+  "Uwe",
+  "Wiebke",
+  "Arne",
+  "Bente",
+  "Eilert"
+ ],
+ "last": [
+  "Asche",
+  "Brack",
+  "Dorn",
+  "Eschner",
+  "Faller",
+  "Grauhand",
+  "Hollmann",
+  "Kessler",
+  "Lindner",
+  "Moorbach",
+  "Nebelung",
+  "Salzer",
+  "Tanner",
+  "Weidemann",
+  "Rabe",
+  "Krähe",
+  "Steiner",
+  "Wacholt",
+  "Fahlke",
+  "Brandt"
+ ],
+ "roles": [
+  {
+   "id": "wirt",
+   "name": {
+    "de": "Wirt",
+    "en": "innkeeper"
+   },
+   "glyph": "W",
+   "building": "taverne",
+   "town": false,
+   "act": "room",
+   "greet": [
+    {
+     "de": "Setz dich, {hero}, der Eintopf ist heiß.",
+     "en": "Sit down, {hero}, the stew is hot."
+    },
+    {
+     "de": "Ein Gast. Bezahlt wird vorher.",
+     "en": "A guest. Payment comes first."
+    },
+    {
+     "de": "Wir sind voll. Für dich jedenfalls.",
+     "en": "We are full. For you, anyway."
+    }
+   ],
+   "about": {
+    "de": "Wer in {place} etwas zu erzählen hat, erzählt es hier.",
+    "en": "Anyone in {place} with a story tells it here."
+   }
+  },
+  {
+   "id": "schmied",
+   "name": {
+    "de": "Schmied",
+    "en": "smith"
+   },
+   "glyph": "S",
+   "building": "schmiede",
+   "town": false,
+   "act": "forge",
+   "greet": [
+    {
+     "de": "Zeig her, was du mitbringst. Ich mache es besser.",
+     "en": "Show me what you bring. I'll make it better."
+    },
+    {
+     "de": "Das Feuer ist an. Was brauchst du?",
+     "en": "The fire is lit. What do you need?"
+    },
+    {
+     "de": "Ich schmiede nicht für jeden.",
+     "en": "I don't forge for just anyone."
+    }
+   ],
+   "about": {
+    "de": "Sockel bohren, Steine lösen, Klingen umschmieden: das ist mein Handwerk.",
+    "en": "Drilling sockets, freeing stones, reforging blades: that is my trade."
+   }
+  },
+  {
+   "id": "kraemer",
+   "name": {
+    "de": "Krämerin",
+    "en": "trader"
+   },
+   "glyph": "K",
+   "building": "laden",
+   "town": false,
+   "act": "shop",
+   "greet": [
+    {
+     "de": "Für dich lege ich das Beste nach vorn.",
+     "en": "For you I put the best up front."
+    },
+    {
+     "de": "Schau dich um, aber fass nichts an, was du nicht kaufst.",
+     "en": "Look around, but touch nothing you won't buy."
+    },
+    {
+     "de": "Du zahlst im Voraus. Doppelt.",
+     "en": "You pay in advance. Twice."
+    }
+   ],
+   "about": {
+    "de": "Tränke, Rollen, Kleinkram. Und ich höre, was die Leute kaufen.",
+    "en": "Potions, scrolls, odds and ends. And I hear what people buy."
+   }
+  },
+  {
+   "id": "priester",
+   "name": {
+    "de": "Priesterin",
+    "en": "priestess"
+   },
+   "glyph": "P",
+   "building": "tempel",
+   "town": false,
+   "act": "salt",
+   "greet": [
+    {
+     "de": "Das Salz hält dich, {hero}.",
+     "en": "The salt holds you, {hero}."
+    },
+    {
+     "de": "Teil dein Salz, dann teilen wir unser Wissen.",
+     "en": "Share your salt, and we share our knowledge."
+    },
+    {
+     "de": "Der Schutzheilige sieht dich. Er schweigt.",
+     "en": "The patron sees you. He stays silent."
+    }
+   ],
+   "about": {
+    "de": "Seit die Gräber das Salz nicht mehr halten, kommen viele zu uns.",
+    "en": "Since the graves stopped holding the salt, many come to us."
+   }
+  },
+  {
+   "id": "wache",
+   "name": {
+    "de": "Wache",
+    "en": "guard"
+   },
+   "glyph": "G",
+   "building": "",
+   "town": false,
+   "act": "watch",
+   "greet": [
+    {
+     "de": "Gut, dass du da bist. Draußen wird es unruhig.",
+     "en": "Good that you're here. It's getting restless out there."
+    },
+    {
+     "de": "Keine Waffen ziehen innerhalb der Mauern.",
+     "en": "No drawn blades inside the walls."
+    },
+    {
+     "de": "Ich behalte dich im Auge.",
+     "en": "I'm keeping an eye on you."
+    }
+   ],
+   "about": {
+    "de": "Ich weiß, wo die Gewölbe liegen. Hinein gehe ich nicht.",
+    "en": "I know where the vaults lie. I don't go in."
+   }
+  },
+  {
+   "id": "bauer",
+   "name": {
+    "de": "Bäuerin",
+    "en": "farmer"
+   },
+   "glyph": "B",
+   "building": "",
+   "town": false,
+   "act": "work",
+   "greet": [
+    {
+     "de": "Ach, du bist das! Komm, ich hab Arbeit.",
+     "en": "Oh, it's you! Come, I have work."
+    },
+    {
+     "de": "Viel zu tun, wenig Hände.",
+     "en": "Much to do, few hands."
+    },
+    {
+     "de": "Hab keine Zeit für Fremde.",
+     "en": "No time for strangers."
+    }
+   ],
+   "about": {
+    "de": "Die Ernte ist mager, seit die Toten nicht ruhen.",
+    "en": "The harvest is poor since the dead won't rest."
+   }
+  },
+  {
+   "id": "barde",
+   "name": {
+    "de": "Barde",
+    "en": "bard"
+   },
+   "glyph": "L",
+   "building": "taverne",
+   "town": false,
+   "act": "song",
+   "greet": [
+    {
+     "de": "Ein Held! Ich schreibe schon an deinem Lied.",
+     "en": "A hero! I'm already writing your song."
+    },
+    {
+     "de": "Ein Lied für ein paar Körner Salz?",
+     "en": "A song for a few grains of salt?"
+    },
+    {
+     "de": "Über dich singe ich nicht.",
+     "en": "I don't sing about you."
+    }
+   ],
+   "about": {
+    "de": "Ich kenne die Lieder der Gefallenen, jedes einzelne.",
+    "en": "I know the songs of the fallen, every one."
+   }
+  },
+  {
+   "id": "gelehrter",
+   "name": {
+    "de": "Gelehrter",
+    "en": "scholar"
+   },
+   "glyph": "C",
+   "building": "",
+   "town": false,
+   "act": "chronicle",
+   "greet": [
+    {
+     "de": "Endlich jemand, der zuhört.",
+     "en": "At last someone who listens."
+    },
+    {
+     "de": "Wissen kostet. Wie alles.",
+     "en": "Knowledge costs. Like everything."
+    },
+    {
+     "de": "Ich habe zu tun.",
+     "en": "I am busy."
+    }
+   ],
+   "about": {
+    "de": "Die Chronik des Königs ist zerrissen. Ich sammle die Fetzen.",
+    "en": "The king's chronicle is torn. I collect the scraps."
+   }
+  },
+  {
+   "id": "lehrerin",
+   "name": {
+    "de": "Zauberlehrerin",
+    "en": "spell teacher"
+   },
+   "glyph": "Z",
+   "building": "turm",
+   "town": true,
+   "act": "teach",
+   "greet": [
+    {
+     "de": "Du hast Begabung. Lass uns sehen, wie viel.",
+     "en": "You have talent. Let's see how much."
+    },
+    {
+     "de": "Unterricht gibt es nicht umsonst.",
+     "en": "Lessons are not free."
+    },
+    {
+     "de": "Ich unterrichte keine Unruhestifter.",
+     "en": "I don't teach troublemakers."
+    }
+   ],
+   "about": {
+    "de": "Jede Schule hat ihre Fibeln. Ich habe die meisten.",
+    "en": "Every school has its primers. I own most of them."
+   }
+  },
+  {
+   "id": "hehler",
+   "name": {
+    "de": "Hehler",
+    "en": "fence"
+   },
+   "glyph": "H",
+   "building": "",
+   "town": true,
+   "act": "fence",
+   "greet": [
+    {
+     "de": "Psst. Für dich zahle ich gut.",
+     "en": "Psst. For you I pay well."
+    },
+    {
+     "de": "Keine Fragen, keine Namen.",
+     "en": "No questions, no names."
+    },
+    {
+     "de": "Verschwinde, bevor dich die Gilde sieht.",
+     "en": "Get lost before the guild sees you."
+    }
+   ],
+   "about": {
+    "de": "Unerkannte Sachen kaufe ich, wie sie sind. Die Gilde mag das nicht.",
+    "en": "I buy unidentified things as they are. The guild doesn't like that."
+   }
+  }
+ ],
+ "buildings": {
+  "taverne": {
+   "de": "Taverne",
+   "en": "tavern"
+  },
+  "schmiede": {
+   "de": "Schmiede",
+   "en": "smithy"
+  },
+  "laden": {
+   "de": "Laden",
+   "en": "shop"
+  },
+  "tempel": {
+   "de": "Tempel",
+   "en": "temple"
+  },
+  "turm": {
+   "de": "Magierturm",
+   "en": "mage tower"
+  },
+  "haus": {
+   "de": "Haus",
+   "en": "house"
+  },
+  "gildenhaus": {
+   "de": "Gildenhaus",
+   "en": "guild house"
+  }
+ },
+ "saints": [
+  {
+   "de": "Sankt Salzmund",
+   "en": "Saint Saltmouth"
+  },
+  {
+   "de": "die Wegemutter",
+   "en": "the Way Mother"
+  },
+  {
+   "de": "Sankt Fackel",
+   "en": "Saint Torch"
+  },
+  {
+   "de": "der Stille Hirte",
+   "en": "the Silent Shepherd"
+  },
+  {
+   "de": "die Brunnenfrau",
+   "en": "the Well Woman"
+  },
+  {
+   "de": "Sankt Ambos",
+   "en": "Saint Anvil"
+  },
+  {
+   "de": "die Rabenmuhme",
+   "en": "the Raven Aunt"
+  },
+  {
+   "de": "Sankt Furt",
+   "en": "Saint Ford"
+  },
+  {
+   "de": "die Graue Braut",
+   "en": "the Grey Bride"
+  },
+  {
+   "de": "der Kesselvater",
+   "en": "the Kettle Father"
+  },
+  {
+   "de": "Sankt Nebel",
+   "en": "Saint Mist"
+  },
+  {
+   "de": "die Heidewitwe",
+   "en": "the Heath Widow"
+  }
+ ],
+ "taboos": [
+  {
+   "de": "Hier pfeift niemand nach Sonnenuntergang.",
+   "en": "No one here whistles after sundown."
+  },
+  {
+   "de": "Salz wird nie verschüttet, sonst bleibt der Brunnen trocken.",
+   "en": "Salt is never spilled, or the well runs dry."
+  },
+  {
+   "de": "Raben füttert man nicht.",
+   "en": "Ravens are not fed."
+  },
+  {
+   "de": "Wer ein Grab betritt, wäscht sich danach im Bach.",
+   "en": "Whoever steps on a grave washes in the brook afterwards."
+  },
+  {
+   "de": "Spiegel werden nachts verhängt.",
+   "en": "Mirrors are covered at night."
+  },
+  {
+   "de": "Man nennt den König nie beim Namen.",
+   "en": "No one ever names the king."
+  },
+  {
+   "de": "Brot wird nie mit dem Messer geschnitten.",
+   "en": "Bread is never cut with a knife."
+  },
+  {
+   "de": "Am Markttag wird nicht gestritten.",
+   "en": "No quarrels on market day."
+  },
+  {
+   "de": "Eisen über der Tür, immer.",
+   "en": "Iron above the door, always."
+  },
+  {
+   "de": "Wer zuerst grüßt, zahlt die Runde.",
+   "en": "Whoever greets first buys the round."
+  },
+  {
+   "de": "Kerzen löscht man mit den Fingern, nie mit dem Atem.",
+   "en": "Candles are snuffed with fingers, never with breath."
+  },
+  {
+   "de": "Fremde schlafen nie im Norden des Ortes.",
+   "en": "Strangers never sleep in the north of the village."
+  }
+ ],
+ "dishes": [
+  {
+   "de": "Salzhering mit Rübenmus",
+   "en": "salt herring with turnip mash"
+  },
+  {
+   "de": "Graupeneintopf",
+   "en": "barley stew"
+  },
+  {
+   "de": "Moorbeerenkuchen",
+   "en": "bog-berry cake"
+  },
+  {
+   "de": "geräucherter Aal",
+   "en": "smoked eel"
+  },
+  {
+   "de": "Brennnesselsuppe",
+   "en": "nettle soup"
+  },
+  {
+   "de": "Hirsebrei mit Honig",
+   "en": "millet porridge with honey"
+  },
+  {
+   "de": "Wildschweinbraten",
+   "en": "roast boar"
+  },
+  {
+   "de": "Schwarzbrot mit Schmalz",
+   "en": "black bread with lard"
+  },
+  {
+   "de": "Linsen mit Speck",
+   "en": "lentils with bacon"
+  },
+  {
+   "de": "gebackener Kürbis",
+   "en": "baked pumpkin"
+  },
+  {
+   "de": "Pilzpfanne",
+   "en": "mushroom pan"
+  },
+  {
+   "de": "Krabbensuppe",
+   "en": "crab soup"
+  }
+ ],
+ "rumors": {
+  "place": [
+   {
+    "de": "Man erzählt von {place}, {dist} Felder nach {dir}. Kaum einer war dort.",
+    "en": "People talk about {place}, {dist} tiles to the {dir}. Few have been there."
+   },
+   {
+    "de": "Ein Händler kam gestern aus {place}, {dist} Felder nach {dir}.",
+    "en": "A trader came from {place} yesterday, {dist} tiles to the {dir}."
+   }
+  ],
+  "crypt": [
+   {
+    "de": "Unter {place}, {dist} Felder nach {dir}, haust {lord}. Niemand kehrt von dort zurück.",
+    "en": "Beneath {place}, {dist} tiles to the {dir}, dwells {lord}. No one returns from there."
+   },
+   {
+    "de": "Die Hirten meiden {place} ({dist} Felder nach {dir}). Dort unten soll {lord} warten.",
+    "en": "Shepherds avoid {place} ({dist} tiles to the {dir}). {lord} is said to wait down there."
+   }
+  ],
+  "cleared": [
+   {
+    "de": "Seit du {lord} erschlagen hast, schlafen die Leute besser.",
+    "en": "Since you slew {lord}, people sleep better."
+   },
+   {
+    "de": "Alle reden noch davon, wie {lord} gefallen ist.",
+    "en": "Everyone still talks about how {lord} fell."
+   }
+  ],
+  "grave": [
+   {
+    "de": "Bei {place} liegt {name} begraben. Das Salz dort hält nicht.",
+    "en": "{name} lies buried near {place}. The salt there doesn't hold."
+   },
+   {
+    "de": "Man sagt, {name} ruht bei {place}, mit allem, was er trug.",
+    "en": "They say {name} rests near {place}, with everything they carried."
+   }
+  ],
+  "none": [
+   {
+    "de": "Ruhig in letzter Zeit. Zu ruhig.",
+    "en": "Quiet lately. Too quiet."
+   },
+   {
+    "de": "Nichts, was du nicht schon weißt.",
+    "en": "Nothing you don't already know."
+   },
+   {
+    "de": "Die Preise steigen, das Salz wird knapp.",
+    "en": "Prices are rising, salt is getting scarce."
+   }
+  ],
+  "fail": [
+   {
+    "de": "Dir erzähle ich nichts.",
+    "en": "I'm telling you nothing."
+   },
+   {
+    "de": "Frag morgen wieder. Vielleicht.",
+    "en": "Ask again tomorrow. Maybe."
+   },
+   {
+    "de": "Hm? Ich habe nichts gehört.",
+    "en": "Hm? I heard nothing."
+   }
+  ]
+ },
+ "king": {
+  "auftakt": {
+   "de": "Die Gräber halten das Salz nicht mehr. Die Alten sagen, das war schon einmal so, als der König noch lebte.",
+   "en": "The graves no longer hold the salt. The old ones say it was like this once before, when the king still lived."
+  },
+  "spur": {
+   "de": "Die Raben-Leute haben in {place} gefragt, wo die alten Siegel liegen. Folge ihnen.",
+   "en": "The raven folk asked in {place} where the old seals lie. Follow them."
+  },
+  "siegel": {
+   "de": "Jeder Herr unter der Erde trägt ein Siegel. Vier, heißt es, öffnen den letzten Turm. Du hast {count}.",
+   "en": "Every lord beneath the earth bears a seal. Four, they say, open the last tower. You have {count}."
+  },
+  "wahl": {
+   "de": "Drei wollen deine Siegel. Hör dir alle an, bevor du wählst: {side} ist nur eine davon.",
+   "en": "Three want your seals. Hear them all before you choose: {side} is just one of them."
+  },
+  "finale": {
+   "de": "Der Turm steht offen. Geh, bevor er sich wieder schließt.",
+   "en": "The tower stands open. Go, before it closes again."
+  },
+  "ende": {
+   "de": "Es ist vorbei. Oder fängt es gerade erst an?",
+   "en": "It's over. Or is it only beginning?"
+  }
+ },
+ "acts": {
+  "room": {
+   "de": "Ein Zimmer für die Nacht ({cost} Salz)",
+   "en": "A room for the night ({cost} salt)"
+  },
+  "dice": {
+   "de": "Würfeln um {cost} Salz",
+   "en": "Dice for {cost} salt"
+  },
+  "forge": {
+   "de": "An die Werkbank und den Amboss",
+   "en": "To the workbench and anvil"
+  },
+  "shop": {
+   "de": "Handeln",
+   "en": "Trade"
+  },
+  "salt": {
+   "de": "Salz teilen",
+   "en": "Share salt"
+  },
+  "watch": {
+   "de": "Wo liegen die Gewölbe?",
+   "en": "Where are the vaults?"
+  },
+  "work": {
+   "de": "Gibt es Arbeit?",
+   "en": "Is there work?"
+  },
+  "song": {
+   "de": "Ein Lied hören ({cost} Salz)",
+   "en": "Hear a song ({cost} salt)"
+  },
+  "chronicle": {
+   "de": "Was steht in der Chronik? ({cost} Salz)",
+   "en": "What does the chronicle say? ({cost} salt)"
+  },
+  "teach": {
+   "de": "Unterricht: eine Fibel ({cost} Salz)",
+   "en": "Lesson: a primer ({cost} salt)"
+  },
+  "fence": {
+   "de": "Unerkanntes verkaufen",
+   "en": "Sell unidentified goods"
+  },
+  "news": {
+   "de": "Was gibt es Neues?",
+   "en": "What's the news?"
+  },
+  "king": {
+   "de": "Was weißt du über den König?",
+   "en": "What do you know about the king?"
+  },
+  "bye": {
+   "de": "Leb wohl.",
+   "en": "Farewell."
+  }
+ }
+}
