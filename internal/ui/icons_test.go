@@ -212,3 +212,29 @@ func TestColorEditor(t *testing.T) {
 		t.Fatal("Logo fehlt")
 	}
 }
+
+// Titel sprechen im Fenster dieselbe Symbolsprache wie die Menüs; im
+// Terminal bleiben die Zeichen.
+func TestTitleIcons(t *testing.T) {
+	old, wide := iconSet, iconWide
+	t.Cleanup(func() { iconSet, iconWide = old, wide })
+	iconSet, iconWide = "", false
+	if titled("▤ Host-Übersicht") != "▤ Host-Übersicht" || titleIconAs("◆", "search") != "◆ " {
+		t.Fatal("Terminal: Zeichen bleiben")
+	}
+	iconSet, iconWide = iconNerd, true
+	if got := titled("▤ Host-Übersicht"); got != iconDefs["host"].nerd+" Host-Übersicht" {
+		t.Fatalf("Fenster: %q", got)
+	}
+	if titled("Tunnel") != "Tunnel" || titled("x y") != "x y" {
+		t.Fatal("Titel ohne Zeichen bleiben")
+	}
+	if titleIconAs("◆", "search") != iconDefs["search"].nerd+" " {
+		t.Fatal("titleIconAs")
+	}
+	for g, n := range titleGlyphs {
+		if _, ok := iconDefs[n]; !ok {
+			t.Errorf("%s: Symbol %q fehlt", g, n)
+		}
+	}
+}

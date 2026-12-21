@@ -1580,7 +1580,7 @@ func (a *App) viewPalette() string {
 		width = w - 4 + 3 + dw
 		maxW = width + 6
 	}
-	box := st.dialog(dialog{icon: "◆", title: title, sub: sub, tone: st.T.AI,
+	box := st.dialog(dialog{icon: "◆", iconAs: "search", title: title, sub: sub, tone: st.T.AI,
 		body: body, keys: keys, width: width, maxW: maxW, compact: true}, a.w)
 	return a.z.Mark(box, clickzone.Action{Block: true, Wheel: func(up bool) tea.Cmd {
 		if up {

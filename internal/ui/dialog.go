@@ -25,6 +25,7 @@ import (
 
 type dialog struct {
 	icon, title string
+	iconAs      string      // Symbolname im Fenster statt titleGlyphs[icon] (icons.go)
 	sub         string      // grau hinter dem Titel (Host, Version, Zähler)
 	tone        color.Color // Rahmen und Titel; nil = Akzentfarbe
 	body        string
@@ -127,7 +128,11 @@ func (s Styles) dialog(d dialog, w int) string {
 	}
 	title := d.title
 	if d.icon != "" {
-		title = d.icon + " " + title
+		if d.iconAs != "" {
+			title = titleIconAs(d.icon, d.iconAs) + title
+		} else {
+			title = titleIcon(d.icon) + title
+		}
 	}
 	titleR := bc.Bold(true).Render(title)
 	if d.sub != "" {

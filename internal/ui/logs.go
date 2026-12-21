@@ -559,7 +559,7 @@ func (a *App) viewLogs() string {
 	}
 	switch {
 	case m.report != "":
-		rb.WriteString(" " + s.PanelTitle.Foreground(s.T.AI).Render(i18n.T("◆ Änderungsbericht")) + s.Muted.Render("  ") + a.hints(s.Muted, [2]string{"Esc", i18n.T("schließen")}) + "\n")
+		rb.WriteString(" " + s.PanelTitle.Foreground(s.T.AI).Render(titled(i18n.T("◆ Änderungsbericht"))) + s.Muted.Render("  ") + a.hints(s.Muted, [2]string{"Esc", i18n.T("schließen")}) + "\n")
 		rb.WriteString(" " + s.Muted.Render(trunc(i18n.T("kopiert und gespeichert: ")+m.reportFile, w)) + "\n\n")
 		rb.WriteString(indent(wrap(s.Text.Render(m.report), w), " "))
 	case m.group != "":
@@ -752,10 +752,10 @@ func (a *App) logDetail(rb *strings.Builder, r logRow, w int, now time.Time) {
 		rb.WriteString(" " + s.Muted.Render(trunc(sessionsText(len(r.logs))+i18n.T(" seit ")+first.Format("02.01.")+" · "+stats(), w)) + "\n\n")
 		a.activityBlock(rb, r.logs, w, time.Time{}, now)
 		if sum := a.logs.hostSum[r.key]; sum != "" {
-			rb.WriteString(" " + s.PanelTitle.Foreground(s.T.AI).Render(i18n.T("◆ KI-Zusammenfassung")) + "\n")
+			rb.WriteString(" " + s.PanelTitle.Foreground(s.T.AI).Render(titled(i18n.T("◆ KI-Zusammenfassung"))) + "\n")
 			rb.WriteString(indent(wrap(s.Text.Render(sum), w), " ") + "\n\n")
 		} else if len(r.logs) == 1 && l.Summary != "" {
-			rb.WriteString(" " + s.PanelTitle.Foreground(s.T.AI).Render(i18n.T("◆ Zusammenfassung")) + "\n")
+			rb.WriteString(" " + s.PanelTitle.Foreground(s.T.AI).Render(titled(i18n.T("◆ Zusammenfassung"))) + "\n")
 			rb.WriteString(indent(wrap(s.Text.Render(l.Summary), w), " ") + "\n\n")
 		}
 		if top := topCommands(r.logs, 5); len(top) > 0 {
@@ -934,7 +934,7 @@ func (a *App) logSingle(rb *strings.Builder, l *sessionlog.Log, w int) {
 	}
 	rb.WriteString(" " + s.Muted.Render(trunc(info, w)) + "\n\n")
 	if l.Summary != "" {
-		rb.WriteString(" " + s.PanelTitle.Foreground(s.T.AI).Render(i18n.T("◆ Zusammenfassung")) + "\n")
+		rb.WriteString(" " + s.PanelTitle.Foreground(s.T.AI).Render(titled(i18n.T("◆ Zusammenfassung"))) + "\n")
 		rb.WriteString(indent(wrap(s.Text.Render(l.Summary), w), " ") + "\n\n")
 	}
 	a.logEntries(rb, l, w, true)

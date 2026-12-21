@@ -2,6 +2,7 @@ package ui
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
 )
@@ -217,4 +218,49 @@ func padIcon(s string) string {
 // groupHead: Gruppenüberschrift im Terminal-Stil („// verbindungen“).
 func groupHead(s string) string {
 	return "// " + strings.ToLower(s)
+}
+
+// titleGlyphs: Zeichen vor Titeln (Dialoge, Panels, Hilfe-Abschnitte) und
+// das Symbol, das im eigenen Fenster an ihre Stelle tritt. So sprechen
+// Titel und Menüs dieselbe Symbolsprache.
+var titleGlyphs = map[string]string{
+	"◆": "ai", "◎": "goal", "◇": "runbook", "▶": "runbook", "▸": "quick", "►": "quick",
+	"▤": "host", "▣": "backup", "↔": "tunnel", "?": "help", "♦": "news", "▲": "danger",
+	"▦": "split", "□": "tabs", "■": "lock", "≡": "manager", "/": "search", "❯": "command",
+	"◦": "mouse", "◐": "theme", "◈": "settings", "»": "broadcast", "i": "about",
+}
+
+// titleIcon: Zeichen g vor einem Titel samt Leerzeichen dahinter; im
+// eigenen Fenster mit Bildsymbolen das passende Symbol.
+func titleIcon(g string) string {
+	if iconSet == iconNerd && iconWide {
+		if n, ok := titleGlyphs[g]; ok {
+			return ic(n)
+		}
+	}
+	return g + " "
+}
+
+// titleIconAs: wie titleIcon, aber im Fenster mit dem Symbol name, wo das
+// Zeichen allein mehrdeutig ist (◆ steht sonst für die KI).
+func titleIconAs(g, name string) string {
+	if iconSet == iconNerd && iconWide {
+		if _, ok := iconDefs[name]; ok {
+			return ic(name)
+		}
+	}
+	return g + " "
+}
+
+// titled: Titel wie „▤ Host-Übersicht“ mit dem Zeichen vorn durch
+// titleIcon; Titel ohne bekanntes Zeichen bleiben, wie sie sind.
+func titled(s string) string {
+	g, rest, ok := strings.Cut(s, " ")
+	if !ok || utf8.RuneCountInString(g) != 1 {
+		return s
+	}
+	if _, known := titleGlyphs[g]; !known {
+		return s
+	}
+	return titleIcon(g) + rest
 }
