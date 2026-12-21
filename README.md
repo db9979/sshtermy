@@ -719,7 +719,8 @@ Windows login ──DPAPI CryptProtectData────────────�
 - Tunnels bind to `127.0.0.1` by default. SOCKS5 resolves names on the server (no local DNS leaks).
 - **SSH keys (`c` in the manager):** generates ed25519 or RSA-4096 keys (like `ssh-keygen`, optionally with a
   passphrase, as a file in `~/.ssh` or embedded), adds them to `~/.ssh/authorized_keys` like `ssh-copy-id` and
-  switches the connection only after a successful test login with the key.
+  switches the connection only after a successful test login with the key. “This computer only” keeps an own key
+  just here; the other computers in the sync keep theirs.
 - **Keychain:** a password or key passphrase can live in the macOS Keychain, Windows Credential Manager or the
   Secret Service (Linux, `secret-tool`) instead of the store. Each computer has its own entry; if it is missing
   after a sync, sshTermy asks once and saves the answer there.
@@ -941,6 +942,12 @@ sudo systemctl enable --now sshtermy-anker
 3. In sshTermy: Ctrl+Space → “Pair / manage relays”, paste the line. “Systems via relay” lists all servers with an
    online dot, ⏎ creates the connection or connects.
 
+With the sync, your other computers know the relay (address, name, certificate) but not its device key: each computer
+pairs itself and stays individually revocable on the relay. Under “Pair / manage relays” it shows up there as
+“Pair (another computer fetches the code)”: a computer with admin rights fetches a pairing line at the next sync and
+puts it encrypted into the sync, then the requesting computer pairs itself (both need to be running). Synced
+connections via the relay then work right away, since the relay has the same ID everywhere.
+
 The relay only passes encrypted bytes. The anchor reports the host key; if it does not match, sshTermy aborts.
 Without a relay nothing changes.
 
@@ -984,9 +991,16 @@ container alerts and “keep tab after exit” sync too; phone notifications are
 them up (switchable to “all computers”). “Audit log on all computers in sync” turns the audit on everywhere; a sync
 never turns it off silently. The sync never turns MCP access on by itself: the other computers offer it once as a
 notification. Only computer-specific things stay local: DPAPI, the sync settings themselves, key file paths, paired
-relays, team folder paths, the "mouse" switch (depends on the terminal program), debug log, MCP server, panel layout,
-header command and everything marked “this computer only”. Passwords in the OS keychain stay on each computer; only the switch
-travels, and each computer asks once. Nerd Font icons sync too, but on another computer they only turn on after the
+relays, team folder paths and the MCP server; debug log, mouse switch, panel layout, header command and everything
+marked “this computer only” only take effect here but are stored in the computer profile (see below). Passwords in the OS keychain stay on each computer; only the switch
+travels, and each computer asks once.
+**Secrets only on request** (sync wizard, both off by default, apply to all computers): “Key files” embeds, before
+each sync, the SSH keys that exist as a file on a computer; another computer uses its own file if it has one,
+otherwise the key taken along. Switching it off removes those keys everywhere at the next sync, the path stays.
+“Keychain” takes passwords and passphrases from the keychain along encrypted and stores them in each computer's own
+keychain. Instead of taking a key along you can use **one key per computer**: if the key file is missing here, the
+prompt offers “new key for this computer” (or `c` with “This computer only”); sshTermy generates it, logs in with the
+server password, installs it and remembers it only here. Nerd Font icons sync too, but on another computer they only turn on after the
 test, since the font may be missing there. Schedules sync per entry and run only on their computer. With “Command
 history” (on by default) the favorite suggestions (F9) count the commands from all computers; each computer only
 writes its own count. Below the form the wizard lists the computers in the sync with their last sync and what
@@ -997,7 +1011,22 @@ and the session logs also travel to your other computers. They are stored in the
 the sync file, one encrypted file per backup or log (key derived from the sync key; the file name only shows kind and
 day, no host names). Every file is written only once, so there are no conflicts. “Keep” (30, 90 or 365 days) sets how
 long entries stay in the archive; local copies are kept. A deleted log also disappears on the other computers. Running
-sessions go into the archive after they end; the log view shows which computer a log came from.
+sessions go into the archive after they end; the log view shows which computer a log came from. Two more
+switches also take the **goal history** (earlier goals from goal, agent and plan mode) and **recordings**
+(`sshtermy-*.cast` in the downloads folder, up to 20 MB); both are off by default.
+
+**Computer profile:** Whatever applies to one computer only (keys and values “this computer only”, panel layout,
+header, own key paths, saved folders, open tabs) is stored encrypted in the sync file under that computer's name
+(switch “Computer profile” in the wizard, on by default). It only takes effect there: if a computer is set up again
+under the same name, its profile comes back with the first sync. Palette “Copy computer profile …” uses another
+computer's profile as a template (without key paths, serial ports, saved folders and syslog). **Continue on another
+computer:** palette “Open tabs from another computer …” opens the connections that were last open there and
+re-attaches tmux/screen.
+**Pair a new computer with a code:** on the computer with sync, palette “Pair a new computer (show code) …”; on the
+new one “Pair this computer with the sync …” and type the code (e.g. `42-taube-kompass-ofen`). Both find each other on
+the local network; from the code they derive a key with CPace (PAKE), and location, access and sync key travel over
+it encrypted. The code is valid for 10 minutes and exactly one try. The new computer then opens the sync wizard: check
+the location (other operating system, other cloud path), Ctrl+S, done, without the sync password.
 
 To try it without a NAS: `go run ./tools/dev/devdav` (http on port 5005) or `go run ./tools/dev/devdav -tls -addr 127.0.0.1:5006`
 (self-signed), user `dominik`, password `nas-pw`.
@@ -1028,7 +1057,11 @@ passwords, keys and user names stay. A package never removes protection: a “pr
 “network device” stays even if the sender removed it. Changed quick commands show the command on the first key
 press and only run on the second; new or changed runbooks wait before any schedule runs them; tunnels from the
 team never start by themselves. Ctrl+Space → “Team folders” shows the status, checks right away or ends a
-subscription (the connections stay). Team folders are local only and not part of the sync.
+subscription (the connections stay). Team folders sync too (including the team
+password, encrypted): subscriptions then run on all your computers, and only the computer where you set up publishing
+publishes (“Publish from here from now on” takes it over). If the shared folder lives elsewhere on another operating
+system (OneDrive on Windows and macOS), “Location on this operating system …” sets the path for all computers with
+that system; paths under the home folder work everywhere as `~/…` anyway.
 
 ## License
 

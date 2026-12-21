@@ -135,6 +135,8 @@ var palDefaults = map[string]string{
 	"Fenster: Menüschrift Inter (proportional)":               "an",
 	"Fenster: Schriftgröße nur für diesen Rechner":            "aus",
 	"Audit-Protokoll auf allen Rechnern im Sync":              "aus",
+	"Sync: Schlüsseldateien mitnehmen":                        "aus",
+	"Sync: Passwörter aus dem Schlüsselbund mitnehmen":        "aus",
 	"Einfügeschutz: Vorschau bei mehreren Zeilen":             "an",
 	"Server darf in die Zwischenablage kopieren (OSC 52)":     "an",
 	"Automatisch sperren bei Leerlauf":                        "aus",

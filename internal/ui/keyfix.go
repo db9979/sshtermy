@@ -17,7 +17,12 @@ import (
 // Rechner, der andere behält seinen. Wahlweise wird der Key eingebettet und
 // läuft dann verschlüsselt mit dem Sync mit.
 
-const ownKeyPath = "eigener Pfad"
+const (
+	ownKeyPath = "eigener Pfad"
+	// keyNewHere: eigenen Key für diesen Rechner erzeugen und mit dem
+	// Server-Passwort übertragen; die anderen Rechner behalten ihren.
+	keyNewHere = "neuen Key für diesen Rechner"
+)
 
 // openKeyFix öffnet die Abfrage für die Verbindung aus err (kann auch der
 // Jump-Host sein) und verbindet danach die Sitzung sid neu.
@@ -29,15 +34,15 @@ func (a *App) openKeyFix(sid int, km *sshx.KeyMissingError) tea.Cmd {
 	f := &form{title: i18n.T("Schlüsseldatei für „") + c.Alias + i18n.T("“ auf diesem Rechner")}
 	hint := i18n.T("gespeichert: ") + km.Path + i18n.T(" (gibt es hier nicht; andere Rechner behalten ihren Pfad)")
 	found := sshx.LocalKeys()
+	def := ownKeyPath
 	if len(found) > 0 {
-		f.choice("found", "Key", append(found, ownKeyPath), found[0], hint)
-		hint = i18n.T("z. B. ~/.ssh/id_ed25519")
+		def = found[0]
 	}
-	pathField := f.text("keypath", i18n.T("Pfad"), "", hint)
-	if len(found) > 0 {
-		pathField.hidden = func(f *form) bool { return f.sel("found") != ownKeyPath }
+	f.choice("found", "Key", append(found, ownKeyPath, keyNewHere), def, hint)
+	f.text("keypath", i18n.T("Pfad"), "", i18n.T("z. B. ~/.ssh/id_ed25519")).hidden = func(f *form) bool { return f.sel("found") != ownKeyPath }
+	f.toggle("embed", i18n.T("Key mitnehmen"), false, i18n.T("Key verschlüsselt im Store speichern und mitsynchronisieren: dann braucht kein Rechner mehr die Datei")).hidden = func(f *form) bool {
+		return f.sel("found") == keyNewHere
 	}
-	f.toggle("embed", i18n.T("Key mitnehmen"), false, i18n.T("Key verschlüsselt im Store speichern und mitsynchronisieren: dann braucht kein Rechner mehr die Datei"))
 	a.form, a.formID, a.formSID, a.scr = f, c.ID, sid, scrKeyForm
 	a.returnToTerminal = true
 	return f.setFocus(0)
@@ -46,8 +51,15 @@ func (a *App) openKeyFix(sid int, km *sshx.KeyMissingError) tea.Cmd {
 // saveKeyFix übernimmt den gewählten Key und verbindet neu.
 func (a *App) saveKeyFix() (tea.Cmd, error) {
 	f := a.form
+	if f.sel("found") == keyNewHere {
+		c, ok := a.st.Connection(a.formID)
+		if !ok {
+			return nil, errors.New(i18n.T("Verbindung nicht gefunden"))
+		}
+		return a.openSSHKeyForm(c), nil
+	}
 	p := f.str("keypath")
-	if f.get("found") != nil && f.sel("found") != ownKeyPath {
+	if f.sel("found") != ownKeyPath {
 		p = f.sel("found")
 	}
 	if p == "" {

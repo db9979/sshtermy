@@ -8,7 +8,10 @@
   │   Folder                 ~/OneDrive/sshtermy                                                 │
   │   Sync password                                                                              │
   │   Host keys              ○ off                                                               │
+  │   Key files              ○ off                                                               │
+  │   keyring                ○ off                                                               │
   │   Archive                ○ off                                                               │
+  │   Computer profile       ● on                                                                │
   │   Command history        ● on                                                                │
   │   Deimelis               ● on                                                                │
   │   Automatic              ● on                                                                │
@@ -23,18 +26,15 @@
   │  ● uconsole                2 h ago                                                           │
   │  Synced: Connections, folders, tunnels, runbooks, workspaces, schedules (run only on their   │
   │  computer), AI including house rules, all settings and keys, shell/keys/editor/font size per │
-  │  operating system, audit for all, phone notifications, security check.                       │
-  │  Stays here: Sync location, own key paths, values “this computer only”, passwords in the     │
-  │  keychain, team folders, relays, debug, MCP (offered to the others).                         │
+  │  operating system, audit for all, phone notifications, security check, team folders, relay   │
+  │  addresses.                                                                                  │
+  │  Stays here: Sync location, relay device keys (each computer pairs itself), MCP (offered to  │
+  │  the others). Key files and keychain passwords only with the switches above. Values “this    │
+  │  computer only”, key paths and open tabs go into the computer profile and only apply here.   │
   │                                                                                              │
   │ Live test                                                                                    │
   │ ⠿ checking connection …                                                                      │
   │                                                                                              │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
-
-
-
-
-
 
  Tab next  ←/→ select  Ctrl+T test  Ctrl+S save  Esc close

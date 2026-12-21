@@ -160,7 +160,7 @@ func FindLAN(ctx context.Context, platz int, wait time.Duration) ([]Found, error
 	defer c.Close()
 	q := []byte(lanQuery + strconv.Itoa(platz))
 	targets := []string{"255.255.255.255"}
-	targets = append(targets, broadcasts()...)
+	targets = append(targets, Broadcasts()...)
 	targets = append(targets, "127.0.0.1") // derselbe Rechner (Test, zweites Fenster)
 	for _, t := range targets {
 		_, _ = c.WriteToUDP(q, &net.UDPAddr{IP: net.ParseIP(t), Port: LANPort})
@@ -221,7 +221,8 @@ func LocalIP() string {
 	return ""
 }
 
-func broadcasts() []string {
+// Broadcasts: Rundruf-Adressen aller Netze dieses Rechners.
+func Broadcasts() []string {
 	var out []string
 	ifs, _ := net.Interfaces()
 	for _, i := range ifs {

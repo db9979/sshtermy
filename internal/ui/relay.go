@@ -121,6 +121,7 @@ func (a *App) openRelayForm() tea.Cmd {
 	h, _ := os.Hostname()
 	f.text("device", i18n.T("Dieser Rechner"), trunc(h, 40), i18n.T("so heißt dieser Rechner beim Vermittler"))
 	a.form, a.formID, a.scr = f, "", scrRelayForm
+	a.relayPairID = ""
 	return f.setFocus(0)
 }
 
@@ -153,7 +154,7 @@ func (a *App) startRelayPair() (tea.Cmd, error) {
 			if kind == "" {
 				kind = relay.KindSSHTermy
 			}
-			r, err := a.st.UpsertRelay(domain.Relay{Name: orDefault(pr.Name, cl.Base), Kind: kind, Base: cl.Base, FP: pl.FP,
+			r, err := a.st.UpsertRelay(domain.Relay{ID: a.relayIDFor(cl.Base), Name: orDefault(pr.Name, cl.Base), Kind: kind, Base: cl.Base, FP: pl.FP,
 				Key: domain.Secret(pr.Key), Device: device, Admin: pr.Admin})
 			if err != nil {
 				a.flashErr(humanErr(err))
@@ -432,6 +433,7 @@ func (a *App) openRelayManage() tea.Cmd {
 				return nil
 			}})
 	}
+	items = append(items, a.relayInfoItems()...) // aus dem Sync bekannt (relaysync.go)
 	items = append(items, menuItem{label: i18n.T("Systeme über Vermittler"), hint: "⏎", run: func() tea.Cmd { return a.openRelaySystems() }})
 	a.modal = &modal{kind: mMenu, title: i18n.T("Vermittler"), items: items}
 	return nil

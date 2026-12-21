@@ -27,3 +27,19 @@ func TestKeysNowLayers(t *testing.T) {
 		t.Fatal("osKey/OSLabel")
 	}
 }
+
+// Rechnerprofil: Key-Pfad-ähnliches (Ordner, Syslog) nur für denselben
+// Rechner, Audit wird nie abgeschaltet.
+func TestApplyLocal(t *testing.T) {
+	src := Settings{Editor: "code", FileMarks: []string{"/x"}, SyslogPort: 5514, PanelDock: "rechts", Audit: false}
+	var dst Settings
+	dst.Audit = true
+	dst.ApplyLocal(src.LocalPart(), false)
+	if dst.Editor != "code" || dst.PanelDock != "rechts" || dst.FileMarks != nil || dst.SyslogPort != 0 || !dst.Audit {
+		t.Fatalf("%+v", dst)
+	}
+	dst.ApplyLocal(src.LocalPart(), true)
+	if len(dst.FileMarks) != 1 || dst.SyslogPort != 5514 {
+		t.Fatalf("%+v", dst)
+	}
+}

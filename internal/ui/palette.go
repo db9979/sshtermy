@@ -502,7 +502,17 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 			a.flash(i18n.T("Sync läuft …"))
 			return a.runSync()
 		}})
+		if len(a.otherProfiles(true)) > 0 {
+			add("tabs", palItem{icon: ic("sync"), label: i18n.T("Tabs von anderem Rechner öffnen …"), hint: "Sync",
+				run: func() tea.Cmd { return a.openOtherTabsMenu() }})
+		}
+		add("conns", palItem{icon: ic("sync"), label: i18n.T("Rechnerprofil übernehmen …"), hint: "Sync", hidden: true,
+			run: func() tea.Cmd { return a.openProfileMenu() }})
+		add("conns", palItem{icon: ic("sync"), label: i18n.T("Neuen Rechner koppeln (Code zeigen) …"), hint: "Sync",
+			run: func() tea.Cmd { return a.openPairHost() }})
 	}
+	add("conns", palItem{icon: ic("sync"), label: i18n.T("Diesen Rechner mit dem Sync koppeln …"), hint: i18n.T("Code"),
+		hidden: a.st.SyncConfig().Enabled(), run: func() tea.Cmd { return a.openPairGuest() }})
 	add("net",
 		palItem{icon: ic("broadcast"), label: i18n.T("Broadcast: Befehl auf mehreren Hosts"), hint: mk(a.keys.label(actBroadcast)), top: inMgr, run: func() tea.Cmd { return a.openBroadcast() }},
 		palItem{icon: ic("runbook"), label: i18n.T("Zeitpläne: Broadcast/Runbook nach Uhrzeit"), hint: mk(a.keys.label(actSchedule)), run: func() tea.Cmd { return a.openSchedules() }},
@@ -1150,6 +1160,11 @@ func (a *App) palMenuItems() []palItem {
 		palItem{group: pgSetSetup, menu: "settings", icon: ic("open"), label: i18n.T("Editor für Server-Dateien"), hint: trunc(orDefault(a.editorSetting(), i18n.T("Standard")), 18),
 			keys: "editor vscode code notepad bearbeiten", run: func() tea.Cmd { return a.askEditor() }},
 		palItem{group: pgSetSetup, menu: "settings", icon: ic("sync"), label: i18n.T("Sync zwischen Rechnern einrichten"), hint: "y", keys: "sync", run: func() tea.Cmd { return a.openSync() }},
+		// nur über die Suche und den Sync-Assistenten (Geheimnisse, Standard aus)
+		hide(proItem(palToggle(ic("sync"), i18n.T("Sync: Schlüsseldateien mitnehmen"), set.EmbedKeys,
+			"sync key keys schlüssel datei mitnehmen einbetten embed", func() tea.Cmd { return a.toggleEmbedKeys() }))),
+		hide(proItem(palToggle(ic("sync"), i18n.T("Sync: Passwörter aus dem Schlüsselbund mitnehmen"), set.SyncKeychain,
+			"sync schlüsselbund keychain passwort passwörter mitnehmen", func() tea.Cmd { return a.toggleSyncKeychain() }))),
 		a.palFolder("settings/relay"),
 
 		// Einstellungen › Sicherheitscheck (OSV)

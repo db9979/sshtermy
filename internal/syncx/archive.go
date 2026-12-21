@@ -62,6 +62,8 @@ const (
 	// eine Datei je ID, überschrieben bei jedem Abgleich (GetGame/PutGame),
 	// ohne Aufbewahrungsfrist; SyncArchive lässt sie in Ruhe.
 	KindGame = "deimelis"
+	KindGoal = "goal" // ID: Eintrag im Zielverlauf (domain.GoalRun.ID), eigener Schalter
+	KindCast = "cast" // ID: Dateiname der Aufnahme (.cast), eigener Schalter
 )
 
 // ArchiveTombstone: Schlüssel in Payload.Deleted für einen gelöschten Eintrag.
@@ -127,6 +129,10 @@ func kindLetter(kind string) string {
 		return "b"
 	case KindGame:
 		return gameLetter
+	case KindGoal:
+		return "g"
+	case KindCast:
+		return "c"
 	}
 	return "l"
 }
@@ -246,7 +252,20 @@ func openItem(k *Key, name string, raw []byte) (*ArchiveItem, error) {
 //  2. fremde Einträge herunterladen
 //  3. abgelaufene und gelöschte Einträge im Archiv entfernen
 func SyncArchive(ctx context.Context, a ArchiveStore, k *Key, local []LocalItem, deleted map[string]time.Time, days int, device string, now time.Time) (ArchiveResult, error) {
+	return SyncArchiveKinds(ctx, a, k, local, deleted, days, device, now, nil)
+}
+
+// SyncArchiveKinds wie SyncArchive, lädt aber nur Einträge der genannten
+// Arten herunter (nil = alle). Abgelaufene Dateien räumt es trotzdem auf.
+func SyncArchiveKinds(ctx context.Context, a ArchiveStore, k *Key, local []LocalItem, deleted map[string]time.Time, days int, device string, now time.Time, kinds []string) (ArchiveResult, error) {
 	var res ArchiveResult
+	var want map[string]bool
+	if kinds != nil {
+		want = map[string]bool{}
+		for _, kd := range kinds {
+			want[kindLetter(kd)+"-"] = true
+		}
+	}
 	if days <= 0 {
 		days = DefaultArchiveDays
 	}
@@ -310,6 +329,9 @@ func SyncArchive(ctx context.Context, a ArchiveStore, k *Key, local []LocalItem,
 				res.Removed++
 			}
 			continue
+		}
+		if want != nil && (len(name) < 2 || !want[name[:2]]) {
+			continue // Art hier abgeschaltet
 		}
 		if got >= archiveMaxGet {
 			res.Pending = true

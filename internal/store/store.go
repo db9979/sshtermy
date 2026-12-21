@@ -593,7 +593,13 @@ func (s *Store) UpsertConnection(c domain.Connection) (domain.Connection, error)
 				old, found = o, true
 			}
 		}
+		prevLocal := s.data.LocalKeys[c.ID]
 		s.keyPathFor(&c, old, found, home)
+		// automatisch eingebetteter Key (EmbedKeys) passt nicht mehr, wenn
+		// sich Pfad oder Anmeldung geändert haben: neu einbetten lassen
+		if c.KeyAuto && (c.Auth != domain.AuthKeyFile || c.KeyPath != old.KeyPath || s.data.LocalKeys[c.ID] != prevLocal) {
+			c.KeyPEM, c.KeyAuto = "", false
+		}
 		for i := range s.data.Connections {
 			if s.data.Connections[i].ID == c.ID {
 				if s.data.Connections[i].Group != c.Group { // anderer Ordner: hinten anstellen

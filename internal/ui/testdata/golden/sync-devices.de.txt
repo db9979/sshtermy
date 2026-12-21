@@ -8,7 +8,10 @@
   │   Ordner                 ~/OneDrive/sshtermy                                                 │
   │   Sync-Passwort                                                                              │
   │   Host-Keys              ○ aus                                                               │
+  │   Schlüsseldateien       ○ aus                                                               │
+  │   Schlüsselbund          ○ aus                                                               │
   │   Archiv                 ○ aus                                                               │
+  │   Rechnerprofil          ● an                                                                │
   │   Befehlsverlauf         ● an                                                                │
   │   Deimelis               ● an                                                                │
   │   Automatisch            ● an                                                                │
@@ -24,17 +27,14 @@
   │  Geht mit: Verbindungen, Ordner, Tunnel, Runbooks, Arbeitsplätze, Zeitpläne (laufen nur auf  │
   │  ihrem Rechner), KI samt Hausregeln, alle Einstellungen und Tasten,                          │
   │  Shell/Tasten/Editor/Schriftgröße je Betriebssystem, Audit für alle, Handy-Meldungen,        │
-  │  Sicherheitscheck.                                                                           │
-  │  Bleibt hier: Sync-Ort, eigene Key-Pfade, Werte „nur dieser Rechner“, Passwörter im          │
-  │  Schlüsselbund, Team-Ordner, Vermittler, Debug, MCP (wird den anderen angeboten).            │
+  │  Sicherheitscheck, Team-Ordner, Vermittler-Adressen.                                         │
+  │  Bleibt hier: Sync-Ort, Geräteschlüssel der Vermittler (jeder Rechner koppelt sich selbst),  │
+  │  MCP (wird den anderen angeboten). Schlüsseldateien und Passwörter im Schlüsselbund nur mit  │
+  │  den Schaltern oben. Werte „nur dieser Rechner“, Key-Pfade und offene Tabs liegen im         │
+  │  Rechnerprofil und wirken nur hier.                                                          │
   │                                                                                              │
   │ Live-Test                                                                                    │
   │ ⠿ prüfe Verbindung …                                                                         │
   │                                                                                              │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
-
-
-
-
-
  Tab weiter  ←/→ wählen  Strg+T testen  Strg+S speichern  Esc schließen
