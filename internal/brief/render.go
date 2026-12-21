@@ -41,6 +41,25 @@ func (d *Doc) add(b Block) { d.Blocks = append(d.Blocks, b) }
 
 // Platform: „Nutanix-VM, 1 vCPU, 1,8 GB RAM, 40 GB Disk (44 %)“.
 func (b *Brief) Platform() string {
+	p := []string{b.PlatformShort()}
+	if p[0] == "" {
+		p = nil
+	}
+	for i, d := range b.Disks {
+		if i >= 3 {
+			break
+		}
+		t := gb(d.TotalKB) + " Disk"
+		if d.Mount != "/" && d.Mount != "C:" {
+			t += " " + d.Mount
+		}
+		p = append(p, fmt.Sprintf("%s (%d %%)", t, d.Pct()))
+	}
+	return strings.Join(p, ", ")
+}
+
+// PlatformShort: Plattform, Kerne und RAM ohne Platten (Manager).
+func (b *Brief) PlatformShort() string {
 	var p []string
 	if v := b.platformName(); v != "" {
 		p = append(p, v)
@@ -54,17 +73,39 @@ func (b *Brief) Platform() string {
 	if b.MemKB > 0 {
 		p = append(p, gb(b.MemKB)+" RAM")
 	}
-	for i, d := range b.Disks {
-		if i >= 3 {
-			break
-		}
-		t := gb(d.TotalKB) + " Disk"
-		if d.Mount != "/" && d.Mount != "C:" {
-			t += " " + d.Mount
-		}
-		p = append(p, fmt.Sprintf("%s (%d %%)", t, d.Pct()))
-	}
 	return strings.Join(p, ", ")
+}
+
+// hardwareName: „Dell Inc.“ + „Dell Pro Max …“ → „Dell Pro Max …“.
+func (b *Brief) hardwareName() string {
+	v := strings.Join(strings.Fields(b.Vendor), " ")
+	p := strings.Join(strings.Fields(b.Product), " ")
+	if f := strings.Fields(v); len(f) > 0 && strings.HasPrefix(strings.ToLower(p), strings.ToLower(f[0])) {
+		return p
+	}
+	return strings.TrimSpace(v + " " + p)
+}
+
+// UptimeText: „3 Std. (seit 07:12)“, „12 Tage (seit 09.12.2026)“.
+func (b *Brief) UptimeText(now time.Time) string {
+	if b.Boot.IsZero() {
+		return ""
+	}
+	d := now.Sub(b.Boot)
+	since := dateDE(b.Boot)
+	if b.Boot.Local().YearDay() == now.Local().YearDay() && b.Boot.Local().Year() == now.Local().Year() {
+		since = b.Boot.Local().Format("15:04")
+	}
+	var n string
+	switch {
+	case d < time.Hour:
+		n = fmt.Sprintf(i18n.T("%d Min."), int(d.Minutes()))
+	case d < 48*time.Hour:
+		n = fmt.Sprintf(i18n.T("%d Std."), int(d.Hours()))
+	default:
+		n = fmt.Sprintf(i18n.T("%d Tage"), int(d.Hours()/24))
+	}
+	return n + " (" + i18n.T("seit ") + since + ")"
 }
 
 func (b *Brief) platformName() string {
@@ -98,14 +139,14 @@ func (b *Brief) platformName() string {
 	case b.Virt == "oracle":
 		return i18n.T("VirtualBox-VM")
 	case b.Virt == "none" && (b.Vendor != "" || b.Product != ""):
-		return i18n.T("Hardware: ") + strings.TrimSpace(b.Vendor+" "+b.Product)
+		return i18n.T("Hardware: ") + b.hardwareName()
 	case b.Virt == "none":
 		return i18n.T("Hardware")
 	case b.Virt != "":
 		return b.Virt
 	}
 	if b.Vendor != "" || b.Product != "" {
-		return strings.TrimSpace(b.Vendor + " " + b.Product)
+		return b.hardwareName()
 	}
 	return ""
 }
@@ -209,7 +250,7 @@ func (b *Brief) Document(now time.Time, notes []string) Doc {
 		}
 		row("OS", osl)
 		if !b.Boot.IsZero() {
-			row("Uptime", i18n.T("seit ")+dateDE(b.Boot))
+			row("Uptime", b.UptimeText(now))
 		}
 		row(i18n.T("Verwaltung"), strings.Join(b.Manage, ", "))
 		if b.Packages > 0 {
