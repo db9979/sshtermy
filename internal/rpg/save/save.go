@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -184,7 +185,7 @@ func writeAtomic(dir, path string, raw []byte) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, path); err != nil {
+	if err := retry(func() error { return os.Rename(tmp, path) }); err != nil {
 		return err
 	}
 	ok = true
@@ -234,11 +235,31 @@ func (s *Store) ownsLock() bool {
 	return ok && owner == s.token
 }
 
-// lockOwner: Kennung in der Sperrdatei (ok = false: keine Sperre).
+// retry: Unter Windows schlagen Umbenennen und Lesen kurz fehl, solange ein
+// anderes Fenster dieselbe Datei gerade offen hat. Ein paar Versuche
+// genügen; „gibt es nicht“ ist kein Grund zu warten.
+func retry(f func() error) error {
+	var err error
+	for i := range 20 {
+		if err = f(); err == nil || errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		time.Sleep(time.Duration(i+1) * 2 * time.Millisecond)
+	}
+	return err
+}
+
+// lockOwner: Kennung in der Sperrdatei (ok = false: keine Sperre). Lässt
+// sich die Datei gar nicht lesen, gilt sie als fremd: lieber einmal zu oft
+// parken als zwei Fenster in denselben Stand schreiben lassen.
 func (s *Store) lockOwner() (string, bool) {
-	b, err := os.ReadFile(s.lockPath())
-	if err != nil {
+	var b []byte
+	err := retry(func() (err error) { b, err = os.ReadFile(s.lockPath()); return err })
+	if errors.Is(err, fs.ErrNotExist) {
 		return "", false
+	}
+	if err != nil {
+		return "?", true
 	}
 	owner, _, _ := strings.Cut(string(b), "\n")
 	return owner, true
@@ -247,6 +268,6 @@ func (s *Store) lockOwner() (string, bool) {
 // Unlock gibt die eigene Sperre frei (fremde bleiben unberührt).
 func (s *Store) Unlock() {
 	if s.ownsLock() {
-		_ = os.Remove(s.lockPath())
+		_ = retry(func() error { return os.Remove(s.lockPath()) })
 	}
 }

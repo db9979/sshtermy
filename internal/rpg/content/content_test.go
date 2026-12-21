@@ -122,3 +122,89 @@ func TestEnemies(t *testing.T) {
 		}
 	}
 }
+
+// TestItems: Beute vollständig: Kennungen einmalig, Texte zweisprachig,
+// Bezüge (Einzigartige → Grundgegenstand, Set-Teile → Set, Startausrüstung)
+// stimmen, sieben Raritäten, Affixe aus 14 Gruppen.
+func TestItems(t *testing.T) {
+	c := Get()
+	it := c.Items
+	if len(it.Rarities) != NumRarities {
+		t.Fatalf("%d Raritäten, Konzept: %d", len(it.Rarities), NumRarities)
+	}
+	ids := map[string]bool{}
+	slots := map[string]bool{SlotWeapon: true, SlotOffhand: true, SlotHead: true, SlotBody: true, SlotHands: true, SlotFeet: true, SlotNeck: true, SlotRing: true, SlotUse: true}
+	for _, b := range it.Bases {
+		both(t, "Gegenstand "+b.ID, b.Name)
+		if ids[b.ID] || !slots[b.Slot] || b.Level < 1 || b.Value <= 0 || b.Weight <= 0 || !strings.Contains("mfnp", b.G) || b.G == "" {
+			t.Errorf("Gegenstand %q unvollständig", b.ID)
+		}
+		ids[b.ID] = true
+		if b.Slot == SlotWeapon && (b.Die <= 0 || b.N <= 0 || b.Attr == "") {
+			t.Errorf("Waffe %q ohne Schaden", b.ID)
+		}
+		if b.Kind == "bow" && b.Range <= 0 {
+			t.Errorf("Fernwaffe %q ohne Reichweite", b.ID)
+		}
+		if b.IsUse() != (b.Use != nil) {
+			t.Errorf("Verbrauchsgut %q ohne Wirkung (oder umgekehrt)", b.ID)
+		}
+	}
+	groups := map[string]bool{}
+	for _, a := range it.Affixes {
+		both(t, "Affix "+a.ID, a.Name)
+		if ids[a.ID] || a.Key == "" || len(a.Slots) == 0 || len(a.Tiers) == 0 || a.TierFor(60) < 0 {
+			t.Errorf("Affix %q unvollständig", a.ID)
+		}
+		ids[a.ID] = true
+		groups[a.Group] = true
+		for _, s := range a.Slots {
+			if !slots[s] || s == SlotUse {
+				t.Errorf("Affix %q: Platz %q", a.ID, s)
+			}
+		}
+	}
+	if len(groups) != 14 {
+		t.Errorf("%d Affix-Gruppen, Konzept: 14", len(groups))
+	}
+	for _, u := range it.Uniques {
+		both(t, "Einzigartig "+u.ID, u.Name)
+		b, ok := c.Base(u.Base)
+		if ids[u.ID] || !ok || b.IsUse() || len(u.Effects) == 0 {
+			t.Errorf("Einzigartig %q unvollständig", u.ID)
+		}
+		ids[u.ID] = true
+		if u.Set != "" {
+			if _, ok := c.ItemSet(u.Set); !ok {
+				t.Errorf("%q: Set %q fehlt", u.ID, u.Set)
+			}
+		} else {
+			both(t, "Beschreibung "+u.ID, u.Desc)
+		}
+	}
+	for _, s := range it.Sets {
+		both(t, "Set "+s.ID, s.Name)
+		if n := len(c.SetPieces(s.ID)); n < 2 || len(s.Bonus) == 0 {
+			t.Errorf("Set %q: %d Teile", s.ID, n)
+		}
+	}
+	for _, cl := range c.Classes {
+		if len(cl.Kit) == 0 {
+			t.Errorf("Klasse %s ohne Startausrüstung", cl.ID)
+		}
+		for _, k := range cl.Kit {
+			if _, ok := c.Base(k); !ok {
+				t.Errorf("Klasse %s: %q fehlt", cl.ID, k)
+			}
+		}
+	}
+}
+
+func TestAdjective(t *testing.T) {
+	a := Affix{Name: Text{De: "flammend", En: "Flaming"}}
+	for g, want := range map[string]string{"m": "Flammender", "f": "Flammende", "n": "Flammendes", "p": "Flammende"} {
+		if got := a.Adjective(g); got != want {
+			t.Errorf("%s: %q, erwartet %q", g, got, want)
+		}
+	}
+}

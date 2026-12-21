@@ -74,6 +74,12 @@ func heroLines(g *game.Game, w int, st sty) []string {
 	}
 	out = append(out, st.text.Render(t(strings.TrimSpace(a1.String()))), st.text.Render(t(strings.TrimSpace(a2.String()))))
 	out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("Rüstung %d · Salz %d"), h.AC(), h.Salt))))
+	if it := h.Equip[game.EqWeapon]; it != nil {
+		out = append(out, ansi.Truncate(itemLabel(*it, st), w, "…"))
+	}
+	if h.Overloaded() {
+		out = append(out, st.danger.Render(t(i18n.T("zu schwer beladen (i)"))))
+	}
 	if h.Scars > 0 {
 		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Narben: %d"), h.Scars))))
 	}

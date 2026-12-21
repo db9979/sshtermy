@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/world"
 )
 
 func TestDumpShots(t *testing.T) {
@@ -49,5 +50,18 @@ func TestDumpShots(t *testing.T) {
 		_ = os.WriteFile(dir+"/kampf.ans", []byte(Render(g, 132, 40, pal, Options{})), 0o644)
 		_ = os.WriteFile(dir+"/kampf80.ans", []byte(Render(g, 80, 24, pal, Options{})), 0o644)
 	}
+	lg := lootGame()
+	lg.S.UI.Screen, lg.S.UI.Sel = game.ScrInv, game.NumEquip+1
+	_ = os.WriteFile(dir+"/inventar.ans", []byte(Render(lg, 132, 40, pal, Options{})), 0o644)
+	_ = os.WriteFile(dir+"/inventar80.ans", []byte(Render(lg, 80, 24, pal, Options{})), 0o644)
+	lg.S.UI.Screen = ""
+	for _, pl := range lg.W.Places {
+		if pl.Kind == world.Village || pl.Kind == world.Town {
+			lg.S.Pos = world.Point{X: pl.X, Y: pl.Y}
+			break
+		}
+	}
+	lg.Key("e")
+	_ = os.WriteFile(dir+"/haendler.ans", []byte(Render(lg, 132, 40, pal, Options{})), 0o644)
 	_ = os.WriteFile(dir+"/setup.ans", []byte(RenderSetup(Setup{Seed: "moos-rabe-137-mond", Size: "mittel", CanCancel: true}, 132, 40, pal, Options{})), 0o644)
 }

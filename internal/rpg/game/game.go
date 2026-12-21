@@ -76,6 +76,27 @@ const (
 	EvRewind    = "rewind"     // Arg: Tag
 	EvClimbWarn = "climb_warn" // Arg: Lebenspunkte
 	EvSynced    = "synced"     // Arg: Rechner
+	// Beute (Arg: Gegenstand als Item.Key)
+	EvLoot       = "loot"
+	EvLootLost   = "loot_lost" // kein Platz, liegen gelassen
+	EvChest      = "chest"     // Arg: Ort
+	EvIdent      = "ident"
+	EvBroken     = "broken"
+	EvDrop       = "drop"
+	EvEquip      = "equip"
+	EvUnequip    = "unequip"
+	EvInvFull    = "inv_full"
+	EvUse        = "use"    // Arg2: Menge
+	EvUseNo      = "use_no" // Arg: Grundgegenstand, Arg2: full, nothing, battle
+	EvThrow      = "throw"
+	EvNoShop     = "no_shop"
+	EvNoSalt     = "no_salt"     // Arg: Preis
+	EvBuy        = "buy"         // Arg2: Preis
+	EvSell       = "sell"        // Arg2: Preis
+	EvRepair     = "repair"      // Arg: Salz
+	EvHaggle     = "haggle"      // Arg: ok, fail, again; Arg2: Wurf
+	EvGraveItems = "grave_items" // Arg: Name, Arg2: Zahl
+	EvOverload   = "overload"
 )
 
 // Ansichten im Spiel (UIState.Screen).
@@ -84,6 +105,8 @@ const (
 	ScrSheet   = "sheet"
 	ScrTalents = "talents"
 	ScrDeath   = "death" // Todesbericht bzw. Ruhestand
+	ScrInv     = "inv"   // Inventar (i)
+	ScrShop    = "shop"  // Händler (e in der Siedlung)
 )
 
 // UIState: Ansicht beim Parken, damit Fortsetzen genau dort weitermacht.
@@ -94,6 +117,8 @@ type UIState struct {
 	Sel       int    `json:"sel,omitempty"`     // Zeile im Heldenbogen bzw. Talentstufe
 	Tree      int    `json:"tree,omitempty"`    // Talentbaum 0/1
 	Confirm   string `json:"confirm,omitempty"` // wartet auf Bestätigung (gefährlicher Aufstieg, Ruhestand)
+	Side      int    `json:"side,omitempty"`    // Händler: 0 Ware, 1 Gepäck
+	Filter    int    `json:"filter,omitempty"`  // Inventar-Filter
 }
 
 // WorldState: die Welt im Spielstand.
@@ -129,6 +154,7 @@ type State struct {
 	Snap        bool       `json:"snap,omitempty"` // Rückblick-Stand fällig
 	Battle      *Battle    `json:"battle,omitempty"`
 	Calm        int        `json:"calm,omitempty"` // Schritte ohne Begegnung
+	Shop        *Shop      `json:"shop,omitempty"`
 	UI          UIState    `json:"ui"`
 	// Desecrated: Datei wurde einmal von außen verändert. Bleibt für immer.
 	Desecrated bool `json:"desecrated,omitempty"`
@@ -229,6 +255,13 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	for _, gr := range g.S.World.Graves {
 		if g.W.In(gr.X, gr.Y) && len(graves) < 1000 {
 			gr.Salt = max(gr.Salt, 0)
+			items := gr.Items[:0:0]
+			for _, it := range gr.Items {
+				if it.valid() && len(items) < MaxInv+NumEquip {
+					items = append(items, it)
+				}
+			}
+			gr.Items = items
 			graves = append(graves, gr)
 		}
 	}
@@ -248,14 +281,29 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	}
 	if g.S.Hero.Valid() {
 		g.S.Hero.sanitize()
+		g.S.Hero.giveKit() // Held aus einem Stand vor der Beute
 	} else {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop:
 	default:
 		g.S.UI.Screen = ""
 	}
+	if s := g.S.Shop; s != nil && (s.Place < 0 || s.Place >= len(g.W.Places)) {
+		g.S.Shop = nil
+	}
+	if s := g.S.Shop; s != nil {
+		stock := s.Stock[:0:0]
+		for _, it := range s.Stock {
+			if it.valid() {
+				stock = append(stock, it)
+			}
+		}
+		s.Stock = stock
+	}
+	g.S.UI.Filter = min(max(g.S.UI.Filter, 0), NumFilters-1)
+	g.S.UI.Side = min(max(g.S.UI.Side, 0), 1)
 	if b := g.S.Battle; b != nil && !b.valid() {
 		g.S.Battle = nil
 	}
@@ -296,6 +344,7 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	}
 	g.S.Hero, g.S.Mode = h, mode
 	g.S.Hero.Run = g.runID()
+	g.S.Hero.giveKit()
 	g.S.Death, g.S.Snap, g.S.Battle, g.S.Calm = nil, true, nil, 2*calmAfter
 	if g.S.UI.Screen == ScrDeath {
 		g.S.UI.Screen = ""
@@ -447,6 +496,11 @@ func (g *Game) Key(k string) (changed bool) {
 	case "t":
 		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Tree = ScrTalents, 0, 0
 		return true
+	case "i":
+		g.S.UI.Screen, g.S.UI.Sel = ScrInv, 0
+		return true
+	case "e":
+		return g.openShop()
 	case "[":
 		if g.S.UI.LogScroll < len(g.S.Log)-1 {
 			g.S.UI.LogScroll++
@@ -526,6 +580,9 @@ func (g *Game) step(d Point, confirmed bool) bool {
 	g.pass(g.StepCost(c.Biome))
 	g.look()
 	g.takeGrave()
+	if h := &g.S.Hero; h.Overloaded() && h.Stats.Steps%20 == 1 {
+		g.log(EvOverload, "", "")
+	}
 	if g.W.PlaceAt(n.X, n.Y) < 0 {
 		g.maybeEncounter(c.Biome)
 		return true
@@ -541,6 +598,7 @@ func (g *Game) step(d Point, confirmed bool) bool {
 				xp = 30
 			}
 			g.xp(xp, string(pl.Kind))
+			g.chest(pl)
 		}
 		if pl.Kind == world.Village || pl.Kind == world.Town {
 			g.S.Hero.Restore() // Herberge: ausgeruht weiter
@@ -580,7 +638,11 @@ func (g *Game) StepCost(b world.Biome) int {
 	case b == world.Swamp && h.Effect("swamp_walk") > 0, b == world.Forest && h.Effect("forest_walk") > 0:
 		cost = world.Cost(world.Plain)
 	}
-	return max(1, cost*(100-min(h.Effect("travel"), 50))/100)
+	cost = max(1, cost*(100-min(h.Effect("travel"), 50))/100)
+	if h.Overloaded() {
+		cost *= 2
+	}
+	return cost
 }
 
 // xp: Erfahrung mit Eintrag im Protokoll.
@@ -623,6 +685,13 @@ func (g *Game) screenKey(k string) bool {
 	ui.Confirm = ""
 	if g.NeedsHero() {
 		return false
+	}
+	switch ui.Screen {
+	case ScrInv:
+		ui.Confirm = confirm
+		return g.invKey(k)
+	case ScrShop:
+		return g.shopKey(k)
 	}
 	switch k {
 	case "esc", "q":
