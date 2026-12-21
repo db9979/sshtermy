@@ -9,8 +9,8 @@
 ▌    ○   web-02      deploy@1…  │
 ▌  ○   db-01        postgres@…  │  Double-click connects · right-click opens
  ○   nas           admin@nas.…  │  the menu · drag rows on the left onto
- ○   spark         dominik@sp…  │  folders.
-                                │
+ ○   spark         dominik@sp…  │  folders. p creates profiles of all machines
+                                │  in the folder (read-only).
                                 │
                                 │
                                 │

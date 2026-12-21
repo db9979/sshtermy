@@ -323,6 +323,10 @@ func (a *App) updateManager(msg tea.Msg) tea.Cmd {
 		if have && !cur.isFolder() {
 			return a.mgrNewTunnel(cur.conn)
 		}
+	case "p":
+		if have {
+			return a.mgrBriefKey(cur)
+		}
 	case "s":
 		return a.openSettings()
 	case "y":
@@ -725,6 +729,7 @@ func (a *App) mgrConnDetails(c domain.Connection, rightW int, now time.Time) str
 		line := fmt.Sprintf("  %s %-20s %s%s", icon, trunc(t.Name, 20), s.Muted.Render(t.Spec()), auto)
 		rb.WriteString(a.z.Click(line, func(tea.Mouse, bool) tea.Cmd { return a.openTunnelForm(t) }) + "\n")
 	}
+	a.mgrBrief(&rb, c, rightW, now) // brief.go
 	return rb.String()
 }
 

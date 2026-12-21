@@ -11,8 +11,8 @@
  ○   nas                admin@nas.local         │ Tunnel  t = neuer Tunnel · Klick = bearbeiten/löschen
  ○   spark              dominik@spark.lan       │  @ Grafana              -L 3000:localhost:3000
                                                 │
-                                                │
-                                                │
+                                                │ Steckbrief  p = erstellen (nur lesend)
+                                                │  noch keiner · was macht die Maschine, wovon hängt sie ab, was fällt …
                                                 │
                                                 │
                                                 │

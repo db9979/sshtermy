@@ -95,6 +95,7 @@ lets them in. The AI status report treats syslog lines as hints, not as proof. T
 - **Color scheme per connection or folder** (palette *Color scheme for this connection/folder*, or the tab's right-click menu): while such a tab is in front, the whole window uses that scheme, e.g. production always in red; the manager and other tabs keep the normal one. A connection's own scheme beats its folder's, subfolders inherit
 - **Key inventory** (`a` in F6, palette *Key inventory*): which public SSH keys are in which `authorized_keys`, on one host or a whole folder (all users with `sudo -n`, otherwise your own). One entry per key with name/comment, type and the hosts and users it is on; outdated keys (DSA, RSA under 2048 bits) come first, keys of this computer are marked. Type a name or host to search. ⏎ shows where a key is, `d` removes it from all those hosts: confirm with `j` twice, then each host separately (`n` skips it); each file is copied to `<file>.sshtermy-<time>` first and keeps its owner and permissions. The key sshTermy itself uses to sign in to a host is never removed there.
 - **Inventory & changes** (`i` in F6, palette *Inventory & changes*): packages, users, sudo/wheel admins, cron jobs, listening ports, enabled services and kernel of a Linux server, read-only, for one host or a whole folder. Every run is compared with the previous one: new admin, new port, new cron job, new kernel show up at the top, package version bumps only as a count. History of the last 30 changes per host, `c` copies as Markdown, `e` saves CSV (for audits). Stored encrypted on this machine only.
+- **Machine profile ("what does this machine do?")** (`p` in F6, `p` in the manager, palette *Machine profile*): read-only inventory that writes a profile like an admin would: purpose in one sentence (rules, optionally the own AI from redacted excerpts, always marked "unconfirmed"), IP/platform/OS with support end, uptime, management (NinjaOne, AD, SSH), services and ports grouped by product, cron/scheduled tasks, dependencies (DNS, NTP, AD, mail relay, mounts, connections), risks (support ended, RAM, disk, restart loops, old containers, plaintext credentials: only file and kind, never the value) and open points. `o` confirms open points (stored at the connection and synced), `z` asks the AI again, `e` saves Markdown, HTML and printer-friendly PDF. Each run shows the changes since the last profile. On a folder: overview of all machines and "who depends on whom". Linux via SSH, Windows via WinRM or SSH, switches from the saved config. The manager's right column shows the last profile.
 - **History curves and "disk full in ~N days"** (F6): every quiet query (also background monitoring) keeps a data point (at most one per 10 minutes, 8 days). F6 shows small curves for CPU, RAM and every disk over 24 hours, `w` switches to 7 days. If a disk grows steadily, a linear estimate says "full in ~N days"; under 14 days you get one warning.
 - **Config backup for switches**: `b` saves the running configuration (`show running-config`; Junos `show configuration | display set`, RouterOS `/export`, FortiOS `show full-configuration`, UniFi `cat /tmp/system.cfg`) encrypted on your computer, `d` shows the diff to the previous state, unchanged states are not stored twice.
   Nightly runs go through a schedule (`z`, type “Config backup”) for a whole folder. **Switch config rules**
@@ -365,7 +366,7 @@ sshtermy doctor          # self-check: data folder, vault, keychain, SSH agent, 
 
 | Where | Key | Effect |
 |---|---|---|
-| Manager | ⏎ / n / e / d / / / t / s / y / l | connect / new / edit / delete / search / tunnel / AI settings / sync / session logs |
+| Manager | ⏎ / n / e / d / / / t / s / y / l / p | connect / new / edit / delete / search / tunnel / AI settings / sync / session logs / machine profile (folder: all machines) |
 | | Space / * | mark a connection / mark all visible ones; then e (bulk change), v and d apply to all marked ones, Esc clears |
 | | right-click | menu for a connection or folder: connect, edit, move, tunnel, SSH key, quick commands, Wake-on-LAN, mark, delete; for folders expand/collapse, new connection here, open as grid |
 | | Ctrl+Z | undo the last delete (connection, folder, runbook; 10 s, or click the toast) |
@@ -389,7 +390,7 @@ sshtermy doctor          # self-check: data folder, vault, keychain, SSH agent, 
 | | Alt+H | explain the typed or last command from the host's man page, without AI |
 | | F4 | tunnels on/off (⏎ or click), a start with connection, open a web service in the browser |
 | | F5 | files (SFTP): Tab side, ⏎/double-click open or view, c copy (up/down), e own editor, o default app, Space/a mark, Ctrl/Shift+click mark, drag copies, right-click menu, F2 rename, ⇧F2 rename many in your editor, y copy path, s sort, v preview, n folder, d trash (Ctrl+Z restores), ⇧D delete permanently, x/p cut/paste, z/u pack/extract, / find file, g places, m bookmark folder, Alt+←/→ previous/next folder, i folder sizes, ⇧I duplicate files, . hidden; “permission denied” → j j repeats with sudo; in the viewer / search, f follow, w wrap, t CSV as table/text, u extract archive |
-| | F6 | host overview: n network helpers (TLS, ports, subnet, cron), r/⏎ query, t graph range 5 min/1 h, z large, l log view, s security check (OSV), h hardening check, a key inventory, i inventory & changes, w curves 24 h/7 days, c containers, b back up switch config, ↑↓ state, d diff, v view |
+| | F6 | host overview: n network helpers (TLS, ports, subnet, cron), r/⏎ query, t graph range 5 min/1 h, z large, l log view, s security check (OSV), h hardening check, a key inventory, i inventory & changes, p machine profile, w curves 24 h/7 days, c containers, b back up switch config, ↑↓ state, d diff, v view |
 | | F6 c | containers: ⏎ shell (project: logs), l logs here (Space marks several), L logs in terminal, d details, s/r sort/reverse, t totals, v groups, ←/→ fold, R/o/u insert restart/start-stop/update, e edit Compose file, X clean up, E events, M proxy map, / search, k AI log analysis; in the logs / regex filter, w wrap, t timestamps |
 | | F7 / F8 | previous / next tab |
 | | Alt+T | all tabs (list: jump, close, rename, duplicate, move) |
@@ -420,6 +421,7 @@ sshtermy doctor          # self-check: data folder, vault, keychain, SSH agent, 
 | | Palette *Patch round* | staged updates across a folder: j j start, w continue after the first host, x stop after the current host, c copy report |
 | | F6 → h / a | hardening check (read-only, c copy) / key inventory: ⏎ where is the key, d remove (j j, then y/n per host), ← back to list |
 | | F6 → i | inventory & changes since last time (read-only): c copy, e save CSV |
+| | F6 → p | machine profile (read-only): o confirm open points, z purpose from AI again, r again, e save Markdown/HTML/PDF, c copy; on a folder h one host |
 | | Alt+K / Alt+J | AI companion: level off · quiet · chatty · coach / companion sidebar |
 | | Alt+V | task across several windows: the AI sees all linked windows |
 | Task (Alt+V) | Space / ← → / ⏎ | choose windows / what the AI sees / start task, send question |
@@ -599,6 +601,7 @@ internal/
   containers/          Docker, Podman, Kubernetes
   vuln/ harden/        security check (OSV, NVD firmware), hardening check
   keyinv/ inventory/   SSH key inventory, inventory & changes
+  brief/               machine profile: parse, rules, risks, Markdown/HTML/PDF
   patchrun/            staged patch round across a folder
   logscan/             log view: patterns, timeline, log watch, syslog
   netmap/ netscan/     MAC/ARP/LLDP tables and topology, subnet scan

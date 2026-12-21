@@ -23,9 +23,9 @@
  │   - / +       collapse/expand all                          Ctrl+S      start scan                                  │
  │   #           filter by tag                                Space / a   select hit / all                            │
  │   t           add tunnel                                   ⏎           create as connections                       │
- │   c           Generate / copy SSH key                      x           stop scan                                   │
- │   q           Quick commands                               r           scan again                                  │
- │   m           Broadcast to hosts                                                                                   │
+ │   p           Machine profile (folder: all machines)       x           stop scan                                   │
+ │   c           Generate / copy SSH key                      r           scan again                                  │
+ │   q           Quick commands                                                                                       │
  │                                                                                                                    │
  │   RED  Dangerous commands need ⏎ twice or Alt+N. AI suggestions are only inserted, never run.                      │
  │  Esc leads back to the terminal from every panel.                                                                  │

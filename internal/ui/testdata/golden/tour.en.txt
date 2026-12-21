@@ -8,7 +8,7 @@
 ▌    ○   web-01┌─ ◆ Welcome to sshTermy  1/5 ─────────────────────────────────── × ─┐g …
 ▌    ○   web-02│                                                                    │
 ▌  ○   db-01   │  ● ○ ○ ○ ○                                                         │the menu ·
- ○   nas       │                                                                    │
+ ○   nas       │                                                                    │tes profiles
  ○   spark     │  Here in the connection manager you add your servers and           │
                │  switches. Passwords and keys are stored encrypted on your         │
                │  computer.                                                         │

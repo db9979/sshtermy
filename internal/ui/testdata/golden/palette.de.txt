@@ -8,8 +8,8 @@
 ▌    ○   web│ [=] Alle als Raster öffnen                                             g │ft …
 ▌    ○   web│ [=] Aufgaben …                                                         u │
 ▌  ○   db-01│ ── HÄUFIG ────────────────────────────────────────────────────────────── │s Menü ·
- ○   nas    │ [+] Neue Verbindung                                                    n │
- ○   spark  │ [$] Lokale Shell in neuem Tab                                      Alt+L │
+ ○   nas    │ [+] Neue Verbindung                                                    n │ erstellt
+ ○   spark  │ [$] Lokale Shell in neuem Tab                                      Alt+L │send).
             │ [*] Broadcast: Befehl auf mehreren Hosts                               m │
             │ [/] Netzwerk-Scan: SSH-Geräte finden                                   f │
             │ [#] Sitzungsprotokolle durchsuchen                                     l │
@@ -23,7 +23,7 @@
             │ ── ALLE AKTIONEN ─────────────────────────────────────────────────────── │
             │ [/] Suchen & Logs ›  Verlauf, alle Tabs, Log-Blick, Protokolle         4 │
             │ [T] Tabs & Ansicht ›  neu, teilen, Zoom, Arbeitsplätze                 3 │
-            │ [*] Mehrere Hosts & Netzwerk ›  Broadcast, Scan, Zeitpläne, Switch…   17 │
+            │ [*] Mehrere Hosts & Netzwerk ›  Broadcast, Scan, Zeitpläne, Switch…   18 │
             │                                                                          │
             │  ↑↓ wählen    ⏎ ausführen    Esc schließen                               │
             └──────────────────────────────────────────────────────────────────────────┘

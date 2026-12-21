@@ -140,6 +140,7 @@ type App struct {
 	kinv          keyinvState          // Schlüssel-Inventar (keyinv.go)
 	trend         trendState           // Verlaufskurven F6 (trend.go)
 	inv           invState             // Inventar & Änderungen (inventory.go)
+	brf           briefState           // Steckbrief (brief.go)
 	play          playerState          // Aufnahme abspielen (player.go)
 	compUse       companionUsage       // Begleiter: Anfragen, Tokens (companion.go)
 	recap         *recapState          // Begleiter: laufender Rückblick
@@ -786,6 +787,9 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return cmd, true
 	}
 	if cmd, ok := a.invMsgs(msg); ok {
+		return cmd, true
+	}
+	if cmd, ok := a.briefMsgs(msg); ok {
 		return cmd, true
 	}
 	if cmd, ok := a.keyinvMsgs(msg); ok {

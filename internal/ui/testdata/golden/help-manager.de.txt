@@ -23,9 +23,9 @@
  │   - / +       alle Ordner zu/auf                           Strg+S      Scan starten                                │
  │   #           nach Tag filtern                             Space / a   Fund / alle wählen                          │
  │   t           Tunnel anlegen                               ⏎           als Verbindungen anlegen                    │
- │   c           SSH-Schlüssel erzeugen / übertragen          x           Scan stoppen                                │
- │   q           Schnellbefehle                               r           neu scannen                                 │
- │   m           Broadcast an mehrere Hosts                                                                           │
+ │   p           Steckbrief (Ordner: alle Maschinen)          x           Scan stoppen                                │
+ │   c           SSH-Schlüssel erzeugen / übertragen          r           neu scannen                                 │
+ │   q           Schnellbefehle                                                                                       │
  │                                                                                                                    │
  │   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. Alt+N. KI-Vorschläge werden nur eingefügt, nie ausgeführt.      │
  │  Esc führt aus jedem Panel zurück ins Terminal.                                                                    │

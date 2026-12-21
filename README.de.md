@@ -96,6 +96,7 @@ nicht als Beweis. Die Liste: Palette *Logwache: Meldungen* oder `w` im Log-Blick
 - **Farbschema je Verbindung oder Ordner** (Palette *Farbschema für diese Verbindung/diesen Ordner*, oder Rechtsklick auf den Tab): solange so ein Tab vorn ist, zeigt das ganze Fenster dieses Schema, z. B. Produktion immer in Rot; Manager und andere Tabs behalten das normale. Das Schema der Verbindung schlägt das des Ordners, Unterordner erben
 - **Schlüssel-Inventar** (`a` in F6, Palette *Schlüssel-Inventar*): welche öffentlichen SSH-Schlüssel in welchen `authorized_keys` stehen, auf einem Host oder einem ganzen Ordner (mit `sudo -n` alle Benutzer, sonst nur der eigene). Ein Eintrag pro Schlüssel mit Name/Kommentar, Typ und den Hosts und Benutzern, bei denen er steht; veraltete Schlüssel (DSA, RSA unter 2048 Bit) stehen oben, Schlüssel dieses Rechners sind markiert. Tippen sucht nach Name oder Host. ⏎ zeigt, wo ein Schlüssel steht, `d` entfernt ihn von allen diesen Hosts: zweimal `j`, dann jeden Host einzeln bestätigen (`n` lässt ihn aus); jede Datei wird vorher nach `<datei>.sshtermy-<Zeit>` kopiert und behält Besitzer und Rechte. Den Schlüssel, mit dem sich sshTermy selbst an einem Host anmeldet, entfernt es dort nie.
 - **Inventar & Änderungen** (`i` in F6, Palette *Inventar & Änderungen*): Pakete, Benutzer, sudo/wheel-Admins, Cron-Jobs, lauschende Ports, aktivierte Dienste und Kernel eines Linux-Servers, nur lesend, für einen Host oder einen ganzen Ordner. Jeder Lauf wird mit dem letzten verglichen: neuer Admin, neuer Port, neuer Cron-Job, neuer Kernel stehen oben, Paket-Versionssprünge nur als Zahl. Verlauf der letzten 30 Änderungen je Host, `c` kopiert als Markdown, `e` speichert CSV (für Audits). Verschlüsselt nur auf diesem Rechner.
+- **Steckbrief („was macht die Maschine?“)** (`p` in F6, `p` im Manager, Palette *Steckbrief*): Inventur nur lesend, daraus ein Steckbrief wie vom Admin: Zweck in einem Satz (Regeln, wahlweise die eigene KI aus geschwärzten Auszügen, immer als „unbestätigt“ markiert), IP/Plattform/OS mit Support-Ende, Uptime, Verwaltung (NinjaOne, AD, SSH), Dienste und Ports nach Produkt gruppiert, Cron/Aufgabenplanung, Abhängigkeiten (DNS, NTP, AD, Mail-Relay, Netzlaufwerke, Verbindungen), Risiken (Support beendet, RAM, Platte, Neustart-Schleifen, alte Container, Klartext-Zugangsdaten: nur Datei und Art, nie der Wert) und offene Punkte. `o` bestätigt offene Punkte (an der Verbindung gespeichert und gesynct), `z` fragt die KI neu, `e` speichert Markdown, HTML und druckerfreundliches PDF. Jeder Lauf zeigt die Änderungen seit dem letzten Steckbrief. Auf einem Ordner: Übersicht aller Maschinen und „wer hängt von wem ab“. Linux über SSH, Windows über WinRM oder SSH, Switches aus der gesicherten Config. Die rechte Spalte im Manager zeigt den letzten Steckbrief.
 - **Verlaufskurven und „Platte voll in ~N Tagen“** (F6): jede stille Abfrage (auch die Überwachung im Hintergrund) legt einen Messpunkt ab (höchstens einer je 10 Minuten, 8 Tage lang). F6 zeigt kleine Kurven für CPU, RAM und jede Platte über 24 Stunden, `w` wechselt auf 7 Tage. Wächst eine Platte gleichmäßig, schätzt sshTermy „voll in ~N Tagen“; unter 14 Tagen kommt einmal eine Meldung.
 - **Config-Sicherung für Switches**: `b` sichert die laufende Konfiguration (`show running-config`; Junos `show configuration | display set`, RouterOS `/export`, FortiOS `show full-configuration`, UniFi `cat /tmp/system.cfg`) verschlüsselt auf dem Rechner, `d` zeigt den Diff zum vorherigen Stand, unveränderte Stände werden nicht doppelt gespeichert.
   Nächtlich geht es per Zeitplan (`z`, Art „Config-Sicherung“) für einen ganzen Ordner. **Regeln für Switch-Configs**
@@ -375,7 +376,7 @@ sshtermy doctor           # Selbstprüfung: Datenordner, Tresor, Schlüsselbund,
 
 | Wo | Taste | Wirkung |
 |---|---|---|
-| Manager | ⏎ / n / e / d / / / t / s / y / l | verbinden / neu / bearbeiten / löschen / suchen / Tunnel / KI-Einstellungen / Sync / Sitzungsprotokolle |
+| Manager | ⏎ / n / e / d / / / t / s / y / l / p | verbinden / neu / bearbeiten / löschen / suchen / Tunnel / KI-Einstellungen / Sync / Sitzungsprotokolle / Steckbrief (Ordner: alle Maschinen) |
 | | Leertaste / * | Verbindung markieren / alle sichtbaren markieren; danach wirken e (Sammeländerung), v und d auf alle markierten, Esc hebt auf |
 | | Rechtsklick | Menü zu Verbindung oder Ordner: verbinden, bearbeiten, verschieben, Tunnel, SSH-Key, Schnellbefehle, Wake-on-LAN, markieren, löschen; bei Ordnern auf-/zuklappen, neue Verbindung hier, als Raster öffnen |
 | | Strg+Z | letztes Löschen rückgängig (Verbindung, Ordner, Runbook; 10 s, oder Klick auf den Hinweis) |
@@ -399,7 +400,7 @@ sshtermy doctor           # Selbstprüfung: Datenordner, Tresor, Schlüsselbund,
 | | Alt+H | getippten oder letzten Befehl aus der man-Seite des Hosts erklären, ohne KI |
 | | F4 | Tunnel an/aus (⏎ oder Klick), a mit Verbindung starten, Web-Service im Browser öffnen |
 | | F5 | Dateien (SFTP): Tab Seite, ⏎/Doppelklick öffnen bzw. ansehen, c kopieren (hoch/runter), e eigener Editor, o Standardprogramm, Leertaste/a markieren, Strg/Umschalt+Klick markieren, Ziehen kopiert, Rechtsklick Menü, F2 umbenennen, ⇧F2 viele im Editor umbenennen, y Pfad kopieren, s sortieren, v Vorschau, n Ordner, d Papierkorb (Strg+Z zurück), ⇧D endgültig löschen, x/p ausschneiden/einfügen, z/u packen/entpacken, / Datei finden, g Orte, m Ordner merken, Alt+←/→ voriger/nächster Ordner, i Ordnergrößen, ⇧I doppelte Dateien, . versteckte; „permission denied“ → j j wiederholt mit sudo; im Betrachter / suchen, f mitlesen, w umbrechen, t CSV als Tabelle/Text, u Archiv entpacken |
-| | F6 | Host-Übersicht: n Netz-Helfer (TLS, Ports, Subnetz, Cron), r/⏎ abfragen, t Zeitraum der Graphen 5 min/1 h, z groß, l Log-Blick, s Sicherheitscheck (OSV), h Härtungs-Check, a Schlüssel-Inventar, i Inventar & Änderungen, w Kurven 24 h/7 Tage, c Container, b Switch-Config sichern, ↑↓ Stand, d Diff, v ansehen |
+| | F6 | Host-Übersicht: n Netz-Helfer (TLS, Ports, Subnetz, Cron), r/⏎ abfragen, t Zeitraum der Graphen 5 min/1 h, z groß, l Log-Blick, s Sicherheitscheck (OSV), h Härtungs-Check, a Schlüssel-Inventar, i Inventar & Änderungen, p Steckbrief, w Kurven 24 h/7 Tage, c Container, b Switch-Config sichern, ↑↓ Stand, d Diff, v ansehen |
 | | F6 c | Container: ⏎ Shell (Projekt: Logs), l Logs hier (Leertaste markiert mehrere), L Logs im Terminal, d Details, s/r sortieren/umdrehen, t Summen, v Gruppen, ←/→ zu-/aufklappen, R/o/u Neustart/Start-Stopp/Update einfügen, e Compose-Datei bearbeiten, X aufräumen, E Ereignisse, M Proxy-Karte, / suchen, k KI wertet Logs aus; in den Logs / Regex-Filter, w umbrechen, t Zeitstempel |
 | | F7 / F8 | vorheriger / nächster Tab |
 | | Alt+T | alle Tabs (Liste: springen, schließen, umbenennen, duplizieren, verschieben) |
@@ -430,6 +431,7 @@ sshtermy doctor           # Selbstprüfung: Datenordner, Tresor, Schlüsselbund,
 | | Palette *Patch-Runde* | Updates gestaffelt über einen Ordner: j j starten, w nach dem ersten Host weiter, x nach dem laufenden Host beenden, c Bericht kopieren |
 | | F6 → h / a | Härtungs-Check (nur lesend, c kopieren) / Schlüssel-Inventar: ⏎ wo steht der Schlüssel, d entfernen (j j, dann je Host j/n), ← zurück zur Liste |
 | | F6 → i | Inventar & Änderungen seit dem letzten Mal (nur lesend): c kopieren, e als CSV speichern |
+| | F6 → p | Steckbrief (nur lesend): o offene Punkte bestätigen, z Zweck neu von der KI, r neu erfassen, e Markdown/HTML/PDF speichern, c kopieren; im Ordner h ein Host |
 | | Alt+K / Alt+J | KI-Begleiter: Stufe Aus · Leise · Gesprächig · Coach / Begleiter-Leiste |
 | | Alt+V | Vorgang über mehrere Fenster: die KI sieht alle verbundenen Fenster |
 | Vorgang (Alt+V) | Leertaste / ← → / ⏎ | Fenster wählen / was die KI sieht / Vorgang starten, Frage senden |
@@ -609,6 +611,7 @@ internal/
   containers/          Docker, Podman, Kubernetes
   vuln/ harden/        Sicherheitscheck (OSV, NVD-Firmware), Härtungs-Check
   keyinv/ inventory/   Schlüssel-Inventar, Inventar & Änderungen
+  brief/               Steckbrief: Auswertung, Regeln, Risiken, Markdown/HTML/PDF
   patchrun/            Patch-Runde in Stufen über einen Ordner
   logscan/             Log-Blick: Muster, Zeitleiste, Logwache, Syslog
   netmap/ netscan/     MAC-/ARP-/LLDP-Tabellen und Topologie, Subnetz-Scan

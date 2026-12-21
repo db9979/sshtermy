@@ -8,7 +8,7 @@
 ▌    ○   web│ [=] Open all as grid                                                   g │
 ▌    ○   web│ [=] Tasks …                                                            u │
 ▌  ○   db-01│ ── FREQUENT ──────────────────────────────────────────────────────────── │ menu ·
- ○   nas    │ [+] New connection                                                     n │
+ ○   nas    │ [+] New connection                                                     n │ profiles
  ○   spark  │ [$] Local shell in a new tab                                       Alt+L │
             │ [*] Broadcast: command on several hosts                                m │
             │ [/] Network scan: find SSH devices                                     f │
@@ -23,7 +23,7 @@
             │ ── ALL ACTIONS ───────────────────────────────────────────────────────── │
             │ [/] Search & logs ›  scrollback, all tabs, log glance, session logs    4 │
             │ [T] Tabs & view ›  new, split, zoom, workspaces                        3 │
-            │ [*] Several hosts & network ›  broadcast, scan, schedules, switches   17 │
+            │ [*] Several hosts & network ›  broadcast, scan, schedules, switches   18 │
             │                                                                          │
             │  ↑↓ select    ⏎ run    Esc close                                         │
             └──────────────────────────────────────────────────────────────────────────┘

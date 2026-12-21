@@ -74,6 +74,11 @@ type Connection struct {
 	// Standort). Nur für Menschen: Sie geht nie an die KI (dafür gibt es die
 	// KI-Notizen im Systemprofil) und nicht in ein Team-Paket.
 	Note string `json:"note,omitempty"`
+	// Facts: im Steckbrief bestätigte Angaben (Zweck der Maschine, einer
+	// Freigabe, eines Skripts …), Schlüssel wie brief.Open.Key, z. B.
+	// "purpose", "share:daten", "cron:/root/backup.sh". Geht mit dem Sync,
+	// nicht ins Team-Paket.
+	Facts map[string]string `json:"facts,omitempty"`
 	// Tasks: offene Arbeiten an dieser Verbindung (domain/tasks.go).
 	Tasks []Task `json:"tasks,omitempty"`
 	// StartCmd: Befehl, den sshTermy nach dem Anmelden einmal sichtbar am
