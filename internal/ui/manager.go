@@ -414,6 +414,12 @@ func (a *App) viewManager() string {
 	h := a.h - 2
 	leftW := min(64, max(32, a.w*2/5)) // breit genug für user@host ohne „…“
 	rightW := a.w - leftW - 1
+	// Schmales Fenster: die Detailspalte zeigte nur noch Bruchstücke. Dann
+	// bekommt die Liste die ganze Breite (Details über e).
+	narrow := a.w < mgrDetailMinW
+	if narrow {
+		leftW, rightW = a.w, 0
+	}
 
 	// linke Spalte: Baum aus Ordnern und Verbindungen
 	var lb strings.Builder
@@ -574,6 +580,9 @@ func (a *App) viewManager() string {
 	lb.Reset()
 	lb.WriteString(listBox)
 	left := frameBlock(clipLines(lb.String(), leftW), leftW, h) // stamp.go: ohne lipgloss-Umbruch
+	if narrow {
+		return left
+	}
 	sep := lipgloss.NewStyle().Foreground(s.T.Border).Render(strings.Repeat("│\n", max(0, h-1)) + "│")
 
 	// rechte Spalte: Details
@@ -772,6 +781,9 @@ func (a *App) mgrLoad(rb *strings.Builder, c domain.Connection, w int, now time.
 		rb.WriteString(" " + label.Render("") + st.Muted.Render(fmt.Sprintf(i18n.T("+%d weitere Platten · F6"), hidden)) + "\n")
 	}
 }
+
+// mgrDetailMinW: ab dieser Fensterbreite zeigt der Manager die Detailspalte.
+const mgrDetailMinW = 72
 
 func trunc(s string, n int) string {
 	r := []rune(s)

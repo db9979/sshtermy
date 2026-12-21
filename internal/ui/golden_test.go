@@ -325,6 +325,7 @@ var goldenCases = []goldenCase{
 	}},
 	{name: "manager", w: 120, h: 32, setup: func(g *gold) {}},
 	{name: "manager-narrow", w: 80, h: 24, setup: func(g *gold) {}},
+	{name: "manager-small", w: 64, h: 22, setup: func(g *gold) {}},
 	{name: "manager-detail", w: 120, h: 32, setup: func(g *gold) { g.keys("down", "down", "down", "down") }},
 	{name: "manager-search", w: 120, h: 32, setup: func(g *gold) { g.keys("/").typ("web") }},
 	{name: "manager-empty", w: 100, h: 30, setup: func(g *gold) {

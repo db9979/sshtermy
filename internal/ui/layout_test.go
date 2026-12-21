@@ -87,3 +87,16 @@ func TestKeysColumnAligned(t *testing.T) {
 		t.Errorf("Tastenspalte uneinheitlich: %d / %d", a, b)
 	}
 }
+
+// Manager unter mgrDetailMinW Spalten: keine Detailspalte, die Liste nutzt
+// die ganze Breite.
+func TestManagerNarrowHidesDetail(t *testing.T) {
+	g := newGold(t, "de", mgrDetailMinW-1, 24, true)
+	if out := g.screen(); strings.Contains(out, "│ Pfad") || strings.Contains(out, "In diesem Ordner") {
+		t.Errorf("Detailspalte trotz schmalem Fenster:\n%s", out)
+	}
+	g = newGold(t, "de", 100, 24, true)
+	if out := g.screen(); !strings.Contains(out, "In diesem Ordner") {
+		t.Errorf("Detailspalte fehlt bei 100 Spalten:\n%s", out)
+	}
+}
