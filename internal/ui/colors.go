@@ -291,7 +291,7 @@ func (a *App) chooseIcons(id string) tea.Cmd {
 	}
 	a.modal = confirmModal(i18n.T("Nerd-Font-Symbole einschalten?"), nerdProbe(), func() tea.Cmd {
 		if err := a.st.UpdateSettings(func(s *domain.Settings) { s.Icons, s.NerdFont = iconNerd, "ja" }); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		a.applyLook()
@@ -312,7 +312,7 @@ func iconStyleLabel(id string) string {
 
 func (a *App) setIcons(set string) {
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.Icons = set }); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return
 	}
 	a.applyLook()

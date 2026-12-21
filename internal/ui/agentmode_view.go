@@ -230,7 +230,7 @@ func (a *App) savePlanRunbook(s *session) {
 	}
 	saved, err := a.st.UpsertRunbook(rb)
 	if err != nil {
-		a.flashErr(i18n.T("Runbook: ") + err.Error())
+		a.flashErr(i18n.T("Runbook: ") + humanErr(err))
 		return
 	}
 	a.flash(i18n.T("Runbook gespeichert: ") + trunc(saved.Name, 40) + " (" + plural(len(saved.Steps), i18n.T("Schritt"), i18n.T("Schritte")) + ")")

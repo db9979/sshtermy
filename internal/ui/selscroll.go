@@ -195,7 +195,7 @@ func (a *App) copyTmuxSel(s *session) tea.Cmd {
 		out, err := c.Output(cmd, 10*time.Second)
 		return relayMsg{apply: func(a *App) tea.Cmd {
 			if err != nil {
-				a.flashErr(i18n.T("Kopieren aus tmux ging nicht: ") + err.Error())
+				a.flashErr(i18n.T("Kopieren aus tmux ging nicht: ") + humanErr(err))
 				return nil
 			}
 			text := cutSelection(out, hi.Line-lo.Line+1, lo.Col, hi.Col)

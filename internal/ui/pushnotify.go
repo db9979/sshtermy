@@ -166,7 +166,7 @@ func (a *App) askPushURL(kind string, cur domain.PushConfig) tea.Cmd {
 	m := inputModal(i18n.T("Handy-Meldungen: ")+pushKindLabel(kind), body, val, func(u string) tea.Cmd {
 		cfg := push.Config{Kind: kind, URL: u, Token: "x"}
 		if err := cfg.Check(); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return a.askPushURL(kind, domain.PushConfig{Kind: kind, URL: u})
 		}
 		return a.askPushToken(kind, u, cur)
@@ -194,7 +194,7 @@ func (a *App) askPushToken(kind, u string, cur domain.PushConfig) tea.Cmd {
 		}
 		cfg := push.Config{Kind: kind, URL: u, Token: string(t)}
 		if err := cfg.Check(); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		_ = a.st.UpdateSettings(func(s *domain.Settings) { s.Push = domain.PushConfig{Kind: kind, URL: strings.TrimSpace(u), Token: t} })
@@ -227,7 +227,7 @@ func (a *App) pushMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch m := msg.(type) {
 	case pushTestMsg:
 		if m.err != nil {
-			a.flashErr(i18n.T("Probemeldung ging nicht raus: ") + m.err.Error())
+			a.flashErr(i18n.T("Probemeldung ging nicht raus: ") + humanErr(m.err))
 		} else {
 			a.flashOK(i18n.T("Probemeldung verschickt, schau aufs Handy"))
 		}

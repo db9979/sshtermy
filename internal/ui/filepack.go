@@ -92,7 +92,7 @@ func (a *App) pack(s *session, side int, paths []string, archive string) tea.Cmd
 	if !isLocal(fsys) {
 		var err error
 		if cmd, err = packx.PackCommand(dir, archive, names); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 	}
@@ -137,7 +137,7 @@ func (a *App) unpack(s *session, side, i int) tea.Cmd {
 	if !isLocal(fsys) {
 		var err error
 		if cmd, err = packx.ExtractCommand(archive, dst); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 	}

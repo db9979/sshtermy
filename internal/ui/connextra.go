@@ -124,7 +124,7 @@ func (a *App) wake(c domain.Connection) tea.Cmd {
 
 func (a *App) onWakeDone(m wakeDoneMsg) {
 	if m.err != nil {
-		a.flashErr(fmt.Sprintf(i18n.T("Aufwecken von %s fehlgeschlagen: %v"), m.alias, m.err))
+		a.flashErr(fmt.Sprintf(i18n.T("Aufwecken von %s fehlgeschlagen: %v"), m.alias, humanErr(m.err)))
 		return
 	}
 	a.flashOK(i18n.F("Weckruf an %s gesendet. Der Rechner braucht meist eine halbe bis zwei Minuten; der Punkt im Manager wird grün, sobald er erreichbar ist.", m.alias))

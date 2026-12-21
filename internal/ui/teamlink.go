@@ -299,7 +299,7 @@ func (a *App) openTeamLink(l domain.TeamLink) tea.Cmd {
 
 func (a *App) dropLink(l domain.TeamLink) tea.Cmd {
 	if err := a.st.DeleteTeamLink(l.ID); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 	} else {
 		a.flash(fmt.Sprintf(i18n.T("Team-Ordner „%s“ beendet"), l.Name))
 	}

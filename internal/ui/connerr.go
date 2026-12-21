@@ -239,7 +239,7 @@ func (a *App) closedKey(s *session, key string) (tea.Cmd, bool) {
 			return nil, false
 		}
 		if err := sshx.OpenBrowser(localNetSettings); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 		} else {
 			a.flash(i18n.T("Systemeinstellungen › Lokales Netzwerk geöffnet"))
 		}
@@ -269,7 +269,7 @@ func (a *App) hostKeyChangedModal(s *session, hc *sshx.HostKeyChangedError) *mod
 	return confirmModal(i18n.T("Host-Key hat sich geändert"), b.String(), func() tea.Cmd {
 		n, err := a.hostKeys.Replace(hc.Host, hc.Remote, hc.Key)
 		if err != nil {
-			a.flashErr(i18n.T("Host-Key nicht gespeichert: ") + err.Error())
+			a.flashErr(i18n.T("Host-Key nicht gespeichert: ") + humanErr(err))
 			return nil
 		}
 		a.auditSess(s.id, audit.EvSettings, fmt.Sprintf("Host-Key ersetzt: %s %s (%d alt)", hc.Host, hc.Fingerprint(), n))

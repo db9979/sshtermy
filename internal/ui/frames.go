@@ -52,7 +52,7 @@ func (a *App) cycleFrames(dir int) tea.Cmd {
 	cur := indexOf(framesValues, a.st.Settings().Frames)
 	next := framesValues[cycleIndex(cur, len(framesValues), dir)]
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.Frames = next }); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	a.applyLook()
