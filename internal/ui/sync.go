@@ -179,6 +179,10 @@ func (a *App) syncMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return a.wizCheckDone(m), true
 	case syncSetupMsg:
 		return a.wizSetupDone(m), true
+	case pairHostDoneMsg:
+		return a.pairHostDone(m), true
+	case pairGuestDoneMsg:
+		return a.pairGuestDone(m), true
 	}
 	return nil, false
 }
@@ -330,6 +334,7 @@ type syncWizard struct {
 	first     *syncx.Step // Ergebnis des ersten Abgleichs nach dem Speichern
 	awaitSync bool
 	cfg       domain.SyncConfig // Stand beim Öffnen
+	paired    bool              // cfg kam per Code von einem anderen Rechner
 }
 
 type syncCheckMsg struct {
@@ -343,9 +348,13 @@ type syncSetupMsg struct {
 	err error
 }
 
-func (a *App) openSync() tea.Cmd {
-	cfg := a.st.SyncConfig()
-	w := &syncWizard{cfg: cfg, pin: cfg.CertPin}
+func (a *App) openSync() tea.Cmd { return a.openSyncWith(a.st.SyncConfig(), false) }
+
+// openSyncWith öffnet den Assistenten mit cfg; paired = Einstellungen kamen
+// per Code von einem anderen Rechner (pairsync.go), der Sync-Schlüssel gilt
+// dann auch bei anderem Ordner.
+func (a *App) openSyncWith(cfg domain.SyncConfig, paired bool) tea.Cmd {
+	w := &syncWizard{cfg: cfg, pin: cfg.CertPin, paired: paired}
 	f := &form{}
 	mode := modeFolder
 	switch {
@@ -459,7 +468,7 @@ func (w *syncWizard) keepKey() bool {
 	f := w.f
 	switch f.sel("mode") {
 	case modeFolder:
-		return c.Backend == domain.SyncFolder && syncx.ExpandHome(c.Folder) == syncx.ExpandHome(f.str("folder"))
+		return c.Backend == domain.SyncFolder && (w.paired || syncx.ExpandHome(c.Folder) == syncx.ExpandHome(f.str("folder")))
 	case modeNAS:
 		return c.Backend == domain.SyncWebDAV && w.rep != nil && w.rep.URL == c.URL
 	}

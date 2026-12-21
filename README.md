@@ -1012,6 +1012,11 @@ under the same name, its profile comes back with the first sync. Palette “Copy
 computer's profile as a template (without key paths, serial ports, saved folders and syslog). **Continue on another
 computer:** palette “Open tabs from another computer …” opens the connections that were last open there and
 re-attaches tmux/screen.
+**Pair a new computer with a code:** on the computer with sync, palette “Pair a new computer (show code) …”; on the
+new one “Pair this computer with the sync …” and type the code (e.g. `42-taube-kompass-ofen`). Both find each other on
+the local network; from the code they derive a key with CPace (PAKE), and location, access and sync key travel over
+it encrypted. The code is valid for 10 minutes and exactly one try. The new computer then opens the sync wizard: check
+the location (other operating system, other cloud path), Ctrl+S, done, without the sync password.
 
 To try it without a NAS: `go run ./tools/dev/devdav` (http on port 5005) or `go run ./tools/dev/devdav -tls -addr 127.0.0.1:5006`
 (self-signed), user `dominik`, password `nas-pw`.

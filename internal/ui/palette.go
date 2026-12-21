@@ -500,7 +500,11 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 		}
 		add("conns", palItem{icon: ic("sync"), label: i18n.T("Rechnerprofil übernehmen …"), hint: "Sync", hidden: true,
 			run: func() tea.Cmd { return a.openProfileMenu() }})
+		add("conns", palItem{icon: ic("sync"), label: i18n.T("Neuen Rechner koppeln (Code zeigen) …"), hint: "Sync",
+			run: func() tea.Cmd { return a.openPairHost() }})
 	}
+	add("conns", palItem{icon: ic("sync"), label: i18n.T("Diesen Rechner mit dem Sync koppeln …"), hint: i18n.T("Code"),
+		hidden: a.st.SyncConfig().Enabled(), run: func() tea.Cmd { return a.openPairGuest() }})
 	add("net",
 		palItem{icon: ic("broadcast"), label: i18n.T("Broadcast: Befehl auf mehreren Hosts"), hint: mk(a.keys.label(actBroadcast)), top: inMgr, run: func() tea.Cmd { return a.openBroadcast() }},
 		palItem{icon: ic("runbook"), label: i18n.T("Zeitpläne: Broadcast/Runbook nach Uhrzeit"), hint: mk(a.keys.label(actSchedule)), run: func() tea.Cmd { return a.openSchedules() }},
