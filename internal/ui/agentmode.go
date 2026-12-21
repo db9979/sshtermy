@@ -555,6 +555,10 @@ func (a *App) agentKey(s *session, key string) (tea.Cmd, bool) {
 		return a.agentResume(s), true
 	case "j", "y":
 		if g.cur != nil {
+			if len(g.cur.Danger) > 0 && !g.armed { // wie ⏎: erst scharf schalten
+				g.armed = true
+				return nil, true
+			}
 			return a.agentResume(s), true
 		}
 	case "S":

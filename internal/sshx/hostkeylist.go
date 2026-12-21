@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"golang.org/x/crypto/ssh"
+
+	"github.com/db9979/sshtermy/internal/vault"
 )
 
 // KnownEntry: eine Zeile der known_hosts-Datei, lesbar aufbereitet für die
@@ -65,5 +67,5 @@ func (h *HostKeyStore) Remove(line string) error {
 	if out != "" {
 		out += "\n"
 	}
-	return os.WriteFile(h.path, []byte(out), 0o600)
+	return vault.WriteDurable(h.path, []byte(out)) // atomar: nie halb geschrieben
 }

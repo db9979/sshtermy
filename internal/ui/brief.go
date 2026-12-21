@@ -199,6 +199,7 @@ func (a *App) openBrief(s *session) tea.Cmd {
 	case s.netDevice():
 		b, err := a.briefSwitch(c, s)
 		v := a.briefStart(c.Alias, true, []domain.Connection{c})
+		a.showBrief() // sonst zeigt F6 p im Switch-Tab nichts
 		return a.briefMsgs1(briefMsg{seq: v.seq, b: b, err: err})
 	case s.isWinRM():
 		run = func(ctx context.Context) (*brief.Brief, error) {
@@ -243,6 +244,11 @@ func (a *App) openBrief(s *session) tea.Cmd {
 		b, err := run(ctx)
 		return briefMsg{seq: seq, b: b, err: err}
 	}
+}
+
+// briefLive: Tab kann selbst einen Steckbrief erfassen (SSH nur verbunden).
+func (s *session) briefLive() bool {
+	return (s.client != nil && s.state == stConnected) || s.isWinRM() || s.netDevice()
 }
 
 func (a *App) briefStart(title string, single bool, conns []domain.Connection) *briefState {
@@ -455,7 +461,7 @@ func (a *App) briefAI(i int) tea.Cmd {
 		return nil
 	}
 	x.aiBusy, x.aiNote = true, ""
-	material, seq := x.b.Material(), v.seq
+	material, seq := finishedBrief(*x, time.Now()).Material(), v.seq // ausgewertet: mit Diensten und Abhängigkeiten
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
@@ -711,7 +717,7 @@ func (a *App) briefKey(key string) (tea.Cmd, bool) {
 		if v.single && len(v.hosts) == 1 {
 			c := v.hosts[0].conn
 			for _, s := range a.sessions {
-				if s.conn.ID == c.ID && (s.client != nil || s.isWinRM() || s.netDevice()) {
+				if s.conn.ID == c.ID && s.briefLive() {
 					return a.openBrief(s), true
 				}
 			}
@@ -771,6 +777,10 @@ func (a *App) briefHostPicker() tea.Cmd {
 			return nil
 		}
 		x := v.hosts[i]
+		if v.cancel != nil {
+			v.cancel()
+		}
+		x.aiBusy, x.aiNote = false, "" // Antwort der alten Ansicht kommt nie an
 		ver, memo := v.ver, v.memo
 		*v = briefState{seq: v.seq + 1, title: x.conn.Alias, single: true, hosts: []briefHost{x}, ver: ver}
 		v.memo = memo
@@ -1186,7 +1196,7 @@ func (a *App) mgrBriefKey(cur mgrRow) tea.Cmd {
 	}
 	// gespeicherten zuerst zeigen, dann frisch erfassen
 	for _, s := range a.sessions {
-		if s.conn.ID == c.ID && (s.client != nil || s.isWinRM() || s.netDevice()) {
+		if s.conn.ID == c.ID && s.briefLive() {
 			return a.openBrief(s)
 		}
 	}
