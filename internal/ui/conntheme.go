@@ -71,7 +71,7 @@ func (a *App) openConnTheme(c domain.Connection) tea.Cmd {
 		}
 		cur.Theme = it.value
 		if _, err := a.st.UpsertConnection(cur); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		for _, s := range a.sessions {
@@ -98,7 +98,7 @@ func (a *App) openFolderTheme(path string) tea.Cmd {
 	}
 	return a.openPicker(newPicker(i18n.F("Farbschema für Ordner %s", path), i18n.T("Farbschema suchen"), themeChoices(inherit), cur, func(it pickItem) tea.Cmd {
 		if err := a.st.SetFolderTheme(path, it.value); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		a.flash(i18n.F("Farbschema für Ordner %s: %s", path, it.label))

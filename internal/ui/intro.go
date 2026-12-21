@@ -75,7 +75,7 @@ func (a *App) toggleIntro() tea.Cmd {
 		want = "an"
 	}
 	if err := syncIntroFile(a.st.Dir, want); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	// Für den Sync auch in den Einstellungen (gesperrt: nur die Datei).

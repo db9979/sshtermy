@@ -71,7 +71,7 @@ func (a *App) applyLook() {
 
 func (a *App) setTheme(name string) tea.Cmd {
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.Theme = name }); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	a.applyLook()
@@ -209,7 +209,7 @@ func (a *App) updateKeys(msg tea.Msg) tea.Cmd {
 					s.Keys = nil
 				}
 			}); err != nil {
-				a.flashErr(err.Error())
+				a.flashErr(humanErr(err))
 			}
 			a.applyLook()
 			return nil

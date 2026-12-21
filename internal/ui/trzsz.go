@@ -188,7 +188,7 @@ func (a *App) trzMsg(msg tea.Msg) (tea.Cmd, bool) {
 		case m.err != nil && m.err == trzsz.ErrCanceled:
 			a.flash(i18n.T("Übertragung abgebrochen"))
 		case m.err != nil:
-			a.flashErr(i18n.T("Übertragung fehlgeschlagen: ") + m.err.Error())
+			a.flashErr(i18n.T("Übertragung fehlgeschlagen: ") + humanErr(m.err))
 		case m.mode == 'S' && len(m.paths) > 0:
 			a.flashOK(i18n.T("Heruntergeladen: ") + strings.Join(m.paths, ", "))
 		case m.mode == 'R' && len(m.paths) > 0:

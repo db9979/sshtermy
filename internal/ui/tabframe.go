@@ -32,7 +32,7 @@ func (a *App) tabFramesOn() bool { return a.st == nil || !a.st.Settings().NoTabF
 func (a *App) toggleTabFrames() tea.Cmd {
 	on := !a.tabFramesOn()
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.NoTabFrames = !on }); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	a.resizeAll()

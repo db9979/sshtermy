@@ -232,7 +232,7 @@ func (a *App) quickModalKey(key string) tea.Cmd {
 			return a.sendCommand(s, u.Cmd)
 		case "a", "+":
 			if err := a.adoptFavorite(s, u.Cmd); err != nil {
-				a.flashErr(err.Error())
+				a.flashErr(humanErr(err))
 			}
 			m.armed = -1
 			m.scroll = min(m.scroll, maxQuick+len(a.favSuggestions(s))-1)

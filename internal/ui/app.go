@@ -606,7 +606,7 @@ func (a *App) coreMsg(msg tea.Msg) (tea.Cmd, bool) {
 			for _, t := range a.st.Tunnels(s.conn.ID) {
 				if t.AutoStart && s.tunnels != nil {
 					if _, err := s.tunnels.Start(t); err != nil {
-						a.flashErr("Tunnel " + t.Name + ": " + err.Error())
+						a.flashErr("Tunnel " + t.Name + ": " + humanErr(err))
 					}
 				}
 			}
@@ -693,7 +693,7 @@ func (a *App) coreMsg(msg tea.Msg) (tea.Cmd, bool) {
 			return nil, true
 		}
 		if m.err != nil {
-			a.flashErr(i18n.T("Update fehlgeschlagen: ") + m.err.Error())
+			a.flashErr(i18n.T("Update fehlgeschlagen: ") + humanErr(m.err))
 			return nil, true
 		}
 		if a.rel != nil {

@@ -155,7 +155,7 @@ func (a *App) schedChooseChecks(id string) tea.Cmd {
 	conns := a.schedConns(sc)
 	ag, err := a.agentClientFor(conns...)
 	if err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	actx, hosts := schedAIContext(sc, conns)
@@ -175,7 +175,7 @@ func (a *App) schedChooseChecks(id string) tea.Cmd {
 
 func (a *App) onSchedChecks(m schedChecksMsg) tea.Cmd {
 	if m.err != nil {
-		a.flashErr(i18n.T("Zeitplan: ") + m.err.Error())
+		a.flashErr(i18n.T("Zeitplan: ") + humanErr(m.err))
 		return nil
 	}
 	var b strings.Builder

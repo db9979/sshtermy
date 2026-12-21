@@ -215,18 +215,18 @@ func (a *App) startShareWith(s *session, opt shareOpts) tea.Cmd {
 	case opt.way == "public":
 		base, fp, err := parsePublicRelay(a.st.Settings().Share.Public)
 		if err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		if cl, err = relay.NewClient(base, "", fp); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		via = strings.TrimPrefix(base, "https://")
 	case strings.HasPrefix(opt.way, "relay:"):
 		c, r, err := a.relayClient(strings.TrimPrefix(opt.way, "relay:"))
 		if err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		cl, via = c, r.Name
@@ -308,7 +308,7 @@ func (a *App) shareMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case shareStartedMsg:
 		s := a.byID(m.sid)
 		if m.err != nil {
-			a.flashErr(i18n.T("Teilen: ") + m.err.Error())
+			a.flashErr(i18n.T("Teilen: ") + humanErr(m.err))
 			return nil, true
 		}
 		if s == nil || s.state != stConnected || s.term == nil {
@@ -895,13 +895,13 @@ func (a *App) askWatch() tea.Cmd {
 func (a *App) watchLink(v string) tea.Cmd {
 	if relay.IsShareLink(v) {
 		if _, err := relay.ParseShareLink(v); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		return a.connect(watchConn(v))
 	}
 	if _, err := relay.ParseInvite(v); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	return a.connect(watchConn(v))
@@ -1099,7 +1099,7 @@ func (a *App) watchHand(s *session) tea.Cmd {
 		return nil
 	}
 	if err := w.hand(); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 	} else {
 		a.flash(i18n.T("Hand gehoben – der Gastgeber sieht die Bitte ums Mitschreiben"))
 	}
