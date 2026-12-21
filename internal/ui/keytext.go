@@ -19,9 +19,7 @@ func keyText(style lipgloss.Style, text string) string {
 	return keytext.Render(style, keyCapStyle, text)
 }
 
-// ktSpan/ktFindKeys: für Tests.
-type ktSpan = keytext.Span
-
+// ktFindKeys: für Tests.
 func ktFindKeys(s string) []keytext.Span { return keytext.Find(s) }
 
 // keyLead: „/ suchen“, „# Tags“ – steht die Taste vorn, wird sie zum
