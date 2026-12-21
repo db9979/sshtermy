@@ -137,4 +137,9 @@ var enVuln = map[string]string{
 	"neu prüfen / kopieren":                                  "check again / copy",
 	"Quelle online/offline, eigener Spiegel, Container":      "source online/offline, own mirror, containers",
 	"Quelle": "Source",
+	"Sicherheitscheck läuft noch für %s · danach erneut F6 s, x bricht ab": "Security check still running for %s · press F6 s again afterwards, x cancels",
+	"Sicherheitscheck %s: %s · Klick zeigt":                                "Security check %s: %s · click to show",
+	"Sicherheitscheck %s fertig: %s · Klick zeigt":                         "Security check %s done: %s · click to show",
+	"weiterarbeiten, läuft im Hintergrund":                                 "keep working, runs in background",
+	"Du musst nicht warten: Esc und weiterarbeiten, die Prüfung läuft im Hintergrund weiter. Oben steht solange eine Marke, am Ende kommt eine Meldung.": "No need to wait: press Esc and keep working, the check carries on in the background. A badge shows it at the top, and a message appears when it is done.",
 }

@@ -249,3 +249,45 @@ func TestVulnNotForSwitches(t *testing.T) {
 		t.Fatalf("Windows: %v", err)
 	}
 }
+
+// Esc während der Prüfung: läuft im Hintergrund weiter, Marke zeigt sie,
+// am Ende ein Toast, dessen Klick das Ergebnis öffnet.
+func TestVulnBackground(t *testing.T) {
+	a := vulnTestApp(t)
+	c, err := a.st.UpsertConnection(domain.Connection{Alias: "klebexha01", Host: "10.0.0.2", Username: "root"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.scr = scrVuln
+	a.vscan = vulnState{sid: 7, conn: c, back: scrManager, seq: 5, busy: true, step: "Ubuntu: Datenbank laden 8 von 927 MB"}
+	if !strings.Contains(a.View().Content, "Hintergrund") {
+		t.Fatal("Hinweis auf Hintergrund fehlt")
+	}
+	a.Update(keyMsg("esc"))
+	if a.scr != scrManager || !a.vscan.busy {
+		t.Fatalf("Esc: scr=%v busy=%v", a.scr, a.vscan.busy)
+	}
+	if chip := a.vulnChip(); !strings.Contains(chip, "klebexha01") || !strings.Contains(chip, "927 MB") {
+		t.Fatalf("Marke: %q", chip)
+	}
+	if !strings.Contains(a.View().Content, "Sicherheitscheck klebexha01") {
+		t.Fatal("Marke fehlt in der Kopfzeile")
+	}
+	a.Update(vulnMsg{seq: 5, rep: sampleVulnReport()})
+	if a.vscan.busy || a.vulnChip() != "" {
+		t.Fatal("läuft noch")
+	}
+	var tst *toastItem
+	for i := range a.toasts {
+		if strings.Contains(a.toasts[i].text, "klebexha01 fertig") {
+			tst = &a.toasts[i]
+		}
+	}
+	if tst == nil || tst.open == nil || tst.kind != toastErr {
+		t.Fatalf("Fertig-Toast: %+v", a.toasts)
+	}
+	tst.open()
+	if a.scr != scrVuln || a.vscan.back != scrManager {
+		t.Fatalf("Klick öffnet nicht: scr=%v back=%v", a.scr, a.vscan.back)
+	}
+}
