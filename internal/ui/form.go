@@ -386,10 +386,10 @@ func (f *form) view(s Styles, width int, z *clickzone.Map) string {
 		above, below := f.top, len(body)-f.top-room
 		body = append([]string(nil), body[f.top:f.top+room]...)
 		if above > 0 {
-			body[0] = s.Muted.Render("  ↑ …")
+			body[0] = s.moreLine("  ", true)
 		}
 		if below > 0 {
-			body[len(body)-1] = s.Muted.Render("  ↓ …")
+			body[len(body)-1] = s.moreLine("  ", false)
 		}
 	} else {
 		f.top = 0

@@ -245,9 +245,9 @@ func (a *App) viewCmdSets() string {
 	c := &a.cmds
 	w := min(120, a.w-2)
 	var b strings.Builder
-	b.WriteString(s.Accent.Render(i18n.T(" ▤ Befehlssätze")) + s.Muted.Render(i18n.T(" · was sshTermy je Hersteller tippt, liest und der KI sagt")) + "\n\n")
+	b.WriteString(s.screenHead(titleIconAs("▤", "command"), i18n.T("Befehlssätze"), i18n.T("was sshTermy je Hersteller tippt, liest und der KI sagt")) + "\n\n")
 	b.WriteString(s.Muted.Render(" "+trunc(i18n.T("Eigene Sätze liegen in ")+a.cmdsetDir()+".", w-1)) + "\n")
-	b.WriteString(s.Muted.Render(wrap(" "+strings.TrimPrefix(i18n.T(". Sie können eingebaute Gefahrenregeln nur ergänzen, tippen nur Lesebefehle und erkennen ein Gerät erst, wenn kein eingebauter Satz passt."), ". "), w)) + "\n\n")
+	b.WriteString(s.Muted.Render(wrapIndent(strings.TrimPrefix(i18n.T(". Sie können eingebaute Gefahrenregeln nur ergänzen, tippen nur Lesebefehle und erkennen ein Gerät erst, wenn kein eingebauter Satz passt."), ". "), w, " ")) + "\n\n")
 	if c.err != "" {
 		b.WriteString(" " + s.Danger.Render(wrap(c.err, w-2)) + "\n\n")
 	}
@@ -280,6 +280,10 @@ func (a *App) viewCmdSets() string {
 			line = s.Selected.Render(name) + " " + s.Muted.Render(id) + " " + s.Muted.Render(src) + " "
 		} else {
 			line = s.Text.Render(name) + " " + s.Muted.Render(id) + " " + s.Muted.Render(src) + " "
+		}
+		if (i == start && start > 0 && i != c.sel) || (i == start+avail-1 && i < len(rows)-1 && i != c.sel) {
+			b.WriteString(s.moreLine("   ", i == start) + "\n") // abgeschnitten: Marke statt Zeile
+			continue
 		}
 		i := i
 		b.WriteString(a.z.Click(" "+mark+line+state, func(_ tea.Mouse, double bool) tea.Cmd {

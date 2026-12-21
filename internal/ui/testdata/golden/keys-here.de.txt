@@ -2,31 +2,31 @@
  ▪ Tastenkürzel anpassen   ◆ neue Tasten gelten nur auf diesem Rechner · l = wieder alle Rechner
 
  ÜBERALL
- Befehlspalette                Strg+Space / Strg+@
- Hilfe                         F1
- Manager ↔ Terminal            F10
- Über & Update                 F12
-▶Tastenzeile erklären an/aus   Alt+M  ◆ nur hier Standard: Shift+F9
- Beenden                       Strg+Q
- Lokale Shell öffnen           Alt+L
+ Befehlspalette                                 Strg+Space / Strg+@
+ Hilfe                                          F1
+ Manager ↔ Terminal                             F10
+ Über & Update                                  F12
+▸Tastenzeile erklären an/aus                    Alt+M  ◆ nur hier Standard: Shift+F9
+ Beenden                                        Strg+Q
+ Lokale Shell öffnen                            Alt+L
  TERMINAL
- Ziel-Modus (Agent)            F2
- KI fragen                     F3
- KI-Begleiter ‹Stufe›          Alt+K
- Begleiter-Leiste              Alt+J
- Vorgang über mehrere Fenster (KI sieht alle)  Alt+V
- Tunnel                        F4
- Dateien (SFTP)                F5
- Host-Übersicht                F6
- Log-Blick (Auffälligkeiten in den Logs)  Alt+E
- Satz am Prompt wird zum Befehl  Strg+G
- Befehl erklären (man-Seite, ohne KI)  Alt+H
- Tab zurück                    F7
- Tab vor                       F8
- Neuer Tab                     Alt+N
- Tab schließen                 Alt+W
- Alle Tabs (Liste)             Alt+T
- Zum nächsten Tab, der wartet oder sich gemeldet hat  Alt+G
+ Ziel-Modus (Agent)                             F2
+ KI fragen                                      F3
+ KI-Begleiter ‹Stufe›                           Alt+K
+ Begleiter-Leiste                               Alt+J
+ Vorgang über mehrere Fenster (KI sieht alle)   Alt+V
+ Tunnel                                         F4
+ Dateien (SFTP)                                 F5
+ Host-Übersicht                                 F6
+ Log-Blick (Auffälligkeiten in den Logs)        Alt+E
+ Satz am Prompt wird zum Befehl                 Strg+G
+ Befehl erklären (man-Seite, ohne KI)           Alt+H
+ Tab zurück                                     F7
+ Tab vor                                        F8
+ Neuer Tab                                      Alt+N
+ Tab schließen                                  Alt+W
+ Alle Tabs (Liste)                              Alt+T
+ ↓ mehr
 
  Alt+⏎ ist gesperrt: Windows Terminal schaltet damit auf Vollbild.
  Schriftgröße: Strg + Plus/Minus im Terminalfenster (macOS: ⌘ + / −)

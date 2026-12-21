@@ -148,5 +148,12 @@ func TestThemeContrast(t *testing.T) {
 				t.Errorf("%s: %s hat nur %.1f:1", th.Name, name, r)
 			}
 		}
+		// Tasten-Chips (Akzent auf Surface2) und Abzeichen (OK auf Surface2)
+		s2 := rgbOf(th.Surface2)
+		for name, c := range map[string][3]int{"Accent/Surface2 (Taste)": rgbOf(th.Accent), "OK/Surface2 (Badge)": rgbOf(th.OK)} {
+			if r := ratio(c, s2); r < 4.5 {
+				t.Errorf("%s: %s hat nur %.2f:1", th.Name, name, r)
+			}
+		}
 	}
 }

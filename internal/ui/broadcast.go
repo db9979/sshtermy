@@ -593,17 +593,17 @@ func (a *App) viewBcSetup() string {
 	b, s := a.bc, a.s
 	w := min(110, a.w-4)
 	var o strings.Builder
-	o.WriteString(s.Accent.Render(i18n.T("» Broadcast")) + s.Muted.Render(i18n.T("  ein Befehl oder Runbook parallel auf mehreren Hosts")) + "\n\n")
 
-	head := func(focus int, title string) string {
+	headW := func(focus int, title string, lw int) string {
 		m := "  "
-		st := s.Label
+		st := s.Label.Width(lw)
 		if b.focus == focus {
 			m = s.Accent.Render("▌ ")
-			st = lipgloss.NewStyle().Foreground(s.T.Text).Bold(true).Width(20)
+			st = lipgloss.NewStyle().Foreground(s.T.Text).Bold(true).Width(lw)
 		}
 		return m + a.z.Click(st.Render(title), func(tea.Mouse, bool) tea.Cmd { return b.setFocus(focus) })
 	}
+	head := func(focus int, title string) string { return headW(focus, title, 20) }
 
 	// Hosts
 	picked := len(b.chosen())
@@ -670,7 +670,9 @@ func (a *App) viewBcSetup() string {
 	if lipgloss.Width(src) > w-24 {
 		src = ansi.Truncate(src, w-24, "…")
 	}
-	o.WriteString(head(bcFocusSource, i18n.T("Quelle")) + src + "\n")
+	// eine Spalte schmaler: die Wahl-Chips beginnen mit einem Leerzeichen,
+	// ihr Text steht so bündig mit den Werten darüber und darunter
+	o.WriteString(headW(bcFocusSource, i18n.T("Quelle"), 19) + src + "\n")
 
 	// Befehl bzw. Runbook-Schritte
 	if b.src == 0 {
@@ -704,7 +706,8 @@ func (a *App) viewBcSetup() string {
 	if b.err != "" {
 		o.WriteString("\n" + s.Danger.Render("× "+b.err) + "\n")
 	}
-	return lipgloss.Place(a.w, a.h-2, lipgloss.Center, lipgloss.Center, s.Panel.Width(w).Render(o.String()))
+	return a.formPlace(s.panelTitled("»", strings.TrimPrefix(i18n.T("» Broadcast"), "» "),
+		strings.TrimSpace(i18n.T("  ein Befehl oder Runbook parallel auf mehreren Hosts")), w, o.String()))
 }
 
 func (a *App) viewBcConfirm() string {

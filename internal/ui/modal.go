@@ -450,6 +450,17 @@ func (m *modal) view(s Styles, w, h int) string {
 	return s.dialog(d, w)
 }
 
+// helpAreaH: Höhe, mit der die Hilfe rechnet. Im Terminal liegen unter dem
+// Inhalt noch die untere Rahmenzeile und eine Leerzeile vor der Tastenleiste;
+// die mittig gesetzte Hilfe darf beide nicht überdecken (sonst stünde ihr
+// unterer Rand unter dem Tab-Rahmen).
+func (a *App) helpAreaH() int {
+	if a.scr == scrTerminal {
+		return max(8, a.h-3)
+	}
+	return a.h
+}
+
 // modalView: Dialoge, die das App-Objekt brauchen (Zonen, Breite), sonst view.
 func (a *App) modalView() string {
 	switch a.modal.kind {
@@ -469,7 +480,7 @@ func (a *App) modalView() string {
 		return a.layoutView()
 	case mHelp:
 		a.modal.hints = a.modalKeys()
-		return a.modal.helpViewZ(a.s, a.w, a.h, &helpMouse{z: &a.z, press: a.pressKey})
+		return a.modal.helpViewZ(a.s, a.w, a.helpAreaH(), &helpMouse{z: &a.z, press: a.pressKey})
 	}
 	a.modal.hints = a.modalKeys()
 	return a.modal.view(a.s, a.w, a.h)

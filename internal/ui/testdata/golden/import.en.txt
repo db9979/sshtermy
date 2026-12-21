@@ -6,7 +6,7 @@
  MobaXterm           not found  /home/golden/Documents/MobaXterm/MobaXterm.ini
 
  Nothing found. f = load file (PuTTY .reg export, MobaXterm.ini, .mxtsessions, ssh_config, Ansible
-inventory or CSV, also NetBox export).
+ inventory or CSV, also NetBox export).
  Export PuTTY: reg export HKCU\Software\SimonTatham\PuTTY putty.reg
 
 
