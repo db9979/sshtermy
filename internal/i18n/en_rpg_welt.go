@@ -3,12 +3,12 @@ package i18n
 // Deimelis, Meilenstein 2: Welt, Karten, Neue Welt.
 func init() {
 	for de, e := range map[string]string{
-		"   Tab würfelt neu":                      "   Tab rolls a new one",
-		" · Esc zurück":                           " · Esc back",
-		" · Nacht":                                " · night",
-		"%d Felder bis %s":                        "%d fields to %s",
-		"%d × %d Felder, %s":                      "%d × %d fields, %s",
-		"%s%s · Zug %d · %s ":                     "%s%s · turn %d · %s ",
+		" würfelt neu":        " rolls a new one",
+		" · Esc zurück":       " · Esc back",
+		" · Nacht":            " · night",
+		"%d Felder bis %s":    "%d fields to %s",
+		"%d × %d Felder, %s":  "%d × %d fields, %s",
+		"%s%s · Zug %d · %s ": "%s%s · turn %d · %s ",
 		"%s%s · Zug %d · Spielzeit %s · Seed %s ": "%s%s · turn %d · played %s · seed %s ",
 		"%s: hier geht es nicht weiter.":          "%s: no way on here.",
 		"Der Morgen graut.":                       "Dawn breaks.",
