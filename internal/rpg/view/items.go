@@ -477,7 +477,7 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 			keys = i18n.T("↑↓ wählen · Enter benutzen (kostet den Zug) · Esc zurück zum Kampf")
 		}
 	}
-	foot = append(foot, st.muted.Render(ansi.Truncate(keys, iw, "…")))
+	foot = append(foot, ansi.Truncate(st.keys(st.muted, keys), iw, "…"))
 	return frame(steady(lines, foot, h-2), iw, fmt.Sprintf(i18n.T("Inventar · i · Salz %d"), hero.Salt), st, o)
 }
 
@@ -562,7 +562,7 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	if len(extra) > 0 {
 		keys += " · " + strings.Join(extra, " · ")
 	}
-	foot := []string{"", st.muted.Render(t(keys+i18n.T(" · Esc zurück"), iw))}
+	foot := []string{"", st.keys(st.muted, t(keys+i18n.T(" · Esc zurück"), iw))}
 	return frame(steady(lines, foot, h-2), iw, fmt.Sprintf(i18n.T("Händler · %s"), KindName(pl.Kind)), st, o)
 }
 

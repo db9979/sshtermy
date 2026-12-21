@@ -1,7 +1,7 @@
  >_ sshTermy                                                                                                       ● KI
 
      ┌─ » Broadcast  ein Befehl oder Runbook parallel auf mehreren Hosts ─────────────────────────────────────────┐
-     │   Hosts               1 von 6 gewählt   Leertaste wählen · g Ordner · a alle                               │
+     │   Hosts               1 von 6 gewählt    Leertaste  wählen ·  g  Ordner ·  a  alle                         │
      │     ALLGEMEIN                                                                                              │
      │     [ ] nas                  admin@nas.local                                                               │
      │     [ ] spark                dominik@spark.lan                                                             │

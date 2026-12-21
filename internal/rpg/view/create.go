@@ -184,11 +184,11 @@ func RenderCreate(c Create, w, h int, p Palette, o Options) string {
 	case c.Err != "":
 		body = append(body, st.danger.Render(c.Err))
 	case Modes[c.Mode] == game.Iron && c.IronWarned:
-		body = append(body, st.danger.Render(i18n.T("Wirklich Eisen? Enter noch einmal bestätigt.")))
+		body = append(body, st.keys(st.danger, i18n.T("Wirklich Eisen? Enter noch einmal bestätigt.")))
 	default:
 		body = append(body, "")
 	}
-	body = append(body, st.muted.Render(i18n.T("↑↓ Feld · ←→ ändern · Strg+R Name · Enter aufbrechen")))
+	body = append(body, st.keys(st.muted, i18n.T("↑↓ Feld · ←→ ändern · Strg+R Name · Enter aufbrechen")))
 	return fit(center(frame(body, iw, i18n.T("Held erschaffen · Deimelis"), st, o), iw, w, h), w, h)
 }
 

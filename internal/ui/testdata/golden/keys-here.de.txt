@@ -1,12 +1,12 @@
  >_ sshTermy                                                                                             ● KI
- ▪ Tastenkürzel anpassen   ◆ neue Tasten gelten nur auf diesem Rechner · l wieder alle Rechner
+ ▪ Tastenkürzel anpassen   ◆ neue Tasten gelten nur auf diesem Rechner ·  l  wieder alle Rechner
 
  ÜBERALL
  Befehlspalette                                 Strg+Space / Strg+@
  Hilfe                                          F1
  Manager ↔ Terminal                             F10
  Über & Update                                  F12
-▸Tastenzeile erklären an/aus                    Alt+M  ◆ nur hier Standard: Shift+F9
+▸Tastenzeile erklären an/aus                    Alt+M  ◆ nur hier Standard:  Shift+F9
  Beenden                                        Strg+Q
  Lokale Shell öffnen                            Alt+L
  Deimelis (Rollenspiel) öffnen / fortsetzen     Alt+R
@@ -28,7 +28,7 @@
  Tab schließen                                  Alt+W
  ↓ mehr
 
- Alt+⏎ ist gesperrt: Windows Terminal schaltet damit auf Vollbild.
+  Alt+⏎  ist gesperrt: Windows Terminal schaltet damit auf Vollbild.
  Schriftgröße: Strg + Plus/Minus im Terminalfenster (macOS: ⌘ + / −)
 
  ⏎ neu belegen  Entf Standard  l alle Rechner  r alle zurücksetzen  Esc zurück

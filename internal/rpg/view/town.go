@@ -125,7 +125,7 @@ func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	if t.NPC >= 0 {
 		keys = i18n.T("↑↓ wählen · Enter sagen · Esc Gespräch beenden")
 	}
-	foot := []string{"", st.muted.Render(ansi.Truncate(keys, iw, "…"))}
+	foot := []string{"", ansi.Truncate(st.keys(st.muted, keys), iw, "…")}
 	return frame(steady(lines, foot, h-2), iw, pl.Name, st, o)
 }
 

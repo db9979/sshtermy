@@ -242,7 +242,7 @@ func book(g *game.Game, w, h int, st sty, o Options) []string {
 	if g.InBattle() {
 		keys = i18n.T("↑↓ wählen · Enter wirken (kostet den Zug) · Esc zurück zum Kampf")
 	}
-	foot := []string{"", st.muted.Render(ansi.Truncate(keys, iw, "…"))}
+	foot := []string{"", ansi.Truncate(st.keys(st.muted, keys), iw, "…")}
 	title := i18n.T("Zauberbuch · z")
 	if !hero.IsCaster() {
 		title = i18n.T("Kniffe · z")

@@ -21,7 +21,7 @@
   │                                                                                              │
   │                                                                                              │
   │ Live-Test                                                                                    │
-  │ startet automatisch, sobald die Angaben vollständig sind (oder Strg+T )                      │
+  │ startet automatisch, sobald die Angaben vollständig sind (oder  Strg+T )                     │
   │                                                                                              │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
 

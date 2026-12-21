@@ -8,7 +8,7 @@
 ▌    │        SSH-Terminal mit KI-Copilot                                                     │
 ▌    │        Idee: Dominik Bornhäußer · MIT-Lizenz                                           │
 ▌  ○ │                                                                                        │·
- ○   │  ── Version ─────────────────────────────────────────────────────────────────────────  │lt
+ ○   │  ── Version ─────────────────────────────────────────────────────────────────────────  │ellt
  ○   │  Build       none                                                                      │
      │  System      linux/amd64                                                               │
      │  Quelle      github.com/db9979/sshtermy                                                │

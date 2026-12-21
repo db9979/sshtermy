@@ -266,7 +266,7 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 	}
 	return out, []string{"",
 		st.muted.Render(t(i18n.T("hjkl gehen · auf Gegner: angreifen"))),
-		st.muted.Render(t(keys)),
+		t(st.keys(st.muted, keys)),
 		st.muted.Render(t(i18n.T("über den Rand: fliehen")))}
 }
 

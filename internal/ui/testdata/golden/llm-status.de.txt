@@ -8,7 +8,7 @@
 ▌    ○   web-01         deploy@10.0.0…  │  ○ switch-core     manager@192.…  ◌ wird geprüft …
 ▌    ○   web-02         deploy@10.0.0…  │
 ▌  ○ ┌─ ◆ KI-Status ────────────────────────────────────────────────────────────────────── × ─┐·
- ○   │                                                                                        │lt
+ ○   │                                                                                        │ellt
  ○   │  ● noch nicht geprüft                                                                  │
      │                                                                                        │
      │  Anbieter     Spark / kompatibel                                                       │

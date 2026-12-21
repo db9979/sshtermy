@@ -9,8 +9,8 @@
 ▌    ○   web-02      deploy@1…  │
 ▌  ○   db-01        postgres@…  │  Doppelklick verbindet · Rechtsklick öffnet
  ○   nas           admin@nas.…  │  das Menü · Zeilen links lassen sich auf
- ○   spark         dominik@sp…  │  Ordner ziehen. p erstellt Steckbriefe aller
-                                │  Maschinen im Ordner (nur lesend).
+ ○   spark         dominik@sp…  │  Ordner ziehen.  p  erstellt Steckbriefe
+                                │  aller Maschinen im Ordner (nur lesend).
                                 │
                                 │
                                 │

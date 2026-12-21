@@ -64,7 +64,7 @@ func RenderSetup(s Setup, w, h int, p Palette, o Options) string {
 	if s.CanCancel {
 		keys += i18n.T(" · Esc zurück")
 	}
-	lines = append(lines, "", st.muted.Render(keys))
+	lines = append(lines, "", st.keys(st.muted, keys))
 	// feste Breite: Tippen am Seed oder eine Fehlermeldung verschiebt den
 	// Kasten nicht
 	iw := min(w-4, 84)

@@ -8,10 +8,10 @@
 ▌    ○   web-01         deploy@10.0.0.11        │ Tags                prod, nginx
 ▌    ○   web-02         deploy@10.0.0.12        │ Farbe               ▌ PRODUKTIV
 ▌  ○   db-01            postgres@10.0.1.5       │
- ○   nas                admin@nas.local         │ System   p Steckbrief erstellen (nur lesend)
+ ○   nas                admin@nas.local         │ System   p  Steckbrief erstellen (nur lesend)
  ○   spark              dominik@spark.lan       │ Erkannt             wird beim ersten Verbinden erkannt
                                                 │
-                                                │ Tunnel   t neuer Tunnel · Klick = bearbeiten/löschen
+                                                │ Tunnel   t  neuer Tunnel · Klick = bearbeiten/löschen
                                                 │  @ Grafana              -L 3000:localhost:3000
                                                 │
                                                 │

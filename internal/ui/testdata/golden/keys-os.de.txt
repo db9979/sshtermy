@@ -1,10 +1,10 @@
  >_ sshTermy                                                                                             ● KI
- ▪ Tastenkürzel anpassen   ◇ neue Tasten gelten für alle macOS-Rechner · l nur dieser Rechner
+ ▪ Tastenkürzel anpassen   ◇ neue Tasten gelten für alle macOS-Rechner ·  l  nur dieser Rechner
 
  ÜBERALL
  Befehlspalette                                 Strg+Space / Strg+@
  Hilfe                                          F1
-▸Manager ↔ Terminal                             F18  ◇ macOS Standard: F10 ▲ auch „Schnellbefehl 6“
+▸Manager ↔ Terminal                             F18  ◇ macOS Standard:  F10  ▲ auch „Schnellbefehl 6“
  Über & Update                                  F12
  Tastenzeile erklären an/aus                    Shift+F9 / F21
  Beenden                                        Strg+Q
@@ -29,6 +29,6 @@
  ↓ mehr
 
  Achtung: F18 ist auch „Schnellbefehl 6“
- Alt+⏎ ist gesperrt: Windows Terminal schaltet damit auf Vollbild.
+  Alt+⏎  ist gesperrt: Windows Terminal schaltet damit auf Vollbild.
  Schriftgröße: Strg + Plus/Minus im Terminalfenster (macOS: ⌘ + / −)
  ⏎ neu belegen  Entf Standard  l nur dieser Rechner  r alle zurücksetzen  Esc zurück

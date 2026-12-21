@@ -16,7 +16,7 @@
   │ Switches and routers (Aruba, Cisco, MikroTik …) are recognized by their banner.              │
   │ Own networks: 192.168.1.0/24, 10.8.0.0/24                                                    │
   │                                                                                              │
-  │  Ctrl+S or ⏎ in the last field starts the scan                                               │
+  │  Ctrl+S  or  ⏎  in the last field starts the scan                                            │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
 
 

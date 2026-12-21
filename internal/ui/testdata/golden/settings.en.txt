@@ -17,10 +17,10 @@
      │   http with API key      ○ off                                                                   │
      │   Price per 1M tokens                                                                            │
      │   House rules                                                                                    │
-     │   Fallback providers     none · ⏎ set up ▾                                                       │
+     │   Fallback providers     none ·  ⏎  set up ▾                                                     │
      │                                                                                                  │
      │ ──────────────────────────────────────────────────────────────────────────────────────────────── │
-     │  ← / → selects; address and model are prefilled                                                  │
+     │  ← / →  selects; address and model are prefilled                                                 │
      │                                                                                                  │
      │                                                                                                  │
      └──────────────────────────────────────────────────────────────────────────────────────────────────┘

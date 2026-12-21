@@ -3,15 +3,15 @@
             │ $ Ziel, Frage, Befehl, Tunnel, Verbindung oder user@host:port …          │
  ▾ Netzwerk │ ──────────────────────────────────────────────────────────────────────── │
    ○ # switc│ ── HIER · NETZWERK ───────────────────────────────────────────────────── │
- ▾ Produktio│ ▶   Neue Verbindung hier …                                             n │
-   ▾ Web    │ [d] Neuer Ordner hier …                                                o │
-▌    ○   web│ [g] Alle als Raster öffnen                                             g │ft …
-▌    ○   web│ [a] Aufgaben …                                                         u │
+ ▾ Produktio│ ▶   Neue Verbindung hier …                                            n  │
+   ▾ Web    │ [d] Neuer Ordner hier …                                               o  │
+▌    ○   web│ [g] Alle als Raster öffnen                                            g  │ft …
+▌    ○   web│ [a] Aufgaben …                                                        u  │
 ▌  ○   db-01│ ── HÄUFIG ────────────────────────────────────────────────────────────── │s Menü ·
- ○   nas    │ [$] Lokale Shell in neuem Tab                                      Alt+L │ erstellt
- ○   spark  │ [*] Broadcast: Befehl auf mehreren Hosts                               m │send).
-            │ [/] Netzwerk-Scan: SSH-Geräte finden                                   f │
-            │ [#] Sitzungsprotokolle durchsuchen                                     l │
+ ○   nas    │ [$] Lokale Shell in neuem Tab                                     Alt+L  │p  erstellt
+ ○   spark  │ [*] Broadcast: Befehl auf mehreren Hosts                              m  │send).
+            │ [/] Netzwerk-Scan: SSH-Geräte finden                                  f  │
+            │ [#] Sitzungsprotokolle durchsuchen                                    l  │
             │ ── VERBINDUNGEN ──────────────────────────────────────────────────────── │
             │ [·] ○ nas                                                admin@nas.local │
             │ [·] ○ spark                                            dominik@spark.lan │

@@ -348,7 +348,7 @@ func (f *form) view(s Styles, width int, z *clickzone.Map) string {
 			continue
 		}
 		first = false
-		label := s.Label.Width(labelW).Render(fl.label)
+		label := keyText(s.Label.Width(labelW), fl.label)
 		var val string
 		switch fl.kind {
 		case fChoice:
@@ -379,7 +379,7 @@ func (f *form) view(s Styles, width int, z *clickzone.Map) string {
 				fc = tint
 			}
 			marker = lipgloss.NewStyle().Foreground(fc).Render("▌ ")
-			label = lipgloss.NewStyle().Foreground(s.T.Text).Bold(true).Width(labelW).Render(fl.label)
+			label = keyText(lipgloss.NewStyle().Foreground(s.T.Text).Bold(true).Width(labelW), fl.label)
 		}
 		row := marker + label + val
 		if z != nil {

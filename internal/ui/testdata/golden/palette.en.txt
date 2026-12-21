@@ -3,15 +3,15 @@
             │ $ Goal, question, command, tunnel, connection or user@host:port …        │
  ▾ Netzwerk │ ──────────────────────────────────────────────────────────────────────── │
    ○ # switc│ ── HERE · NETZWERK ───────────────────────────────────────────────────── │
- ▾ Produktio│ ▶   New connection here …                                              n │
-   ▾ Web    │ [d] New folder here …                                                  o │
-▌    ○   web│ [g] Open all as grid                                                   g │
-▌    ○   web│ [a] Tasks …                                                            u │
+ ▾ Produktio│ ▶   New connection here …                                             n  │
+   ▾ Web    │ [d] New folder here …                                                 o  │
+▌    ○   web│ [g] Open all as grid                                                  g  │
+▌    ○   web│ [a] Tasks …                                                           u  │
 ▌  ○   db-01│ ── FREQUENT ──────────────────────────────────────────────────────────── │ menu ·
- ○   nas    │ [$] Local shell in a new tab                                       Alt+L │ profiles
- ○   spark  │ [*] Broadcast: command on several hosts                                m │
-            │ [/] Network scan: find SSH devices                                     f │
-            │ [#] Search session logs                                                l │
+ ○   nas    │ [$] Local shell in a new tab                                      Alt+L  │es profiles
+ ○   spark  │ [*] Broadcast: command on several hosts                               m  │
+            │ [/] Network scan: find SSH devices                                    f  │
+            │ [#] Search session logs                                               l  │
             │ ── CONNECTIONS ───────────────────────────────────────────────────────── │
             │ [·] ○ nas                                                admin@nas.local │
             │ [·] ○ spark                                            dominik@spark.lan │

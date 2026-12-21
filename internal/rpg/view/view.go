@@ -14,6 +14,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/keytext"
 	"github.com/db9979/sshtermy/internal/rpg/dice"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/world"
@@ -85,8 +86,12 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 
 type sty struct {
 	text, muted, accent, gold, danger, ok, border, bar lipgloss.Style
-	base                                               rgb // Grund für Pixelbilder
+	base                                               rgb            // Grund für Pixelbilder
+	key                                                lipgloss.Style // Tasten im Text (keytext)
 }
+
+// keys: Text mit Tasten als Knöpfe (wie in sshTermy).
+func (st sty) keys(base lipgloss.Style, s string) string { return keytext.Render(base, st.key, s) }
 
 func styles(p Palette) sty {
 	n := lipgloss.NewStyle()
@@ -95,6 +100,7 @@ func styles(p Palette) sty {
 		gold: n.Foreground(p.Gold).Bold(true), danger: n.Foreground(p.Danger).Bold(true), ok: n.Foreground(p.OK),
 		border: n.Foreground(p.Border), bar: n.Background(p.Surface).Foreground(p.Text),
 		base: toRGB(p.Bg),
+		key:  n.Background(p.Surface).Foreground(p.Accent).Bold(true).Padding(0, 1),
 	}
 }
 
@@ -418,7 +424,7 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if len(g.S.Quests) > 0 {
 		legend = append(legend, st.gold.Render("! ")+st.text.Render(t(i18n.T("Ziel eines Auftrags"))))
 	}
-	legend = append(legend, "", st.muted.Render(t(i18n.T("i Inventar · q Aufträge · r Ruf · m Übersicht · F1 Hilfe"))))
+	legend = append(legend, "", t(st.keys(st.muted, i18n.T("i Inventar · q Aufträge · r Ruf · m Übersicht · F1 Hilfe"))))
 	for _, l := range legend {
 		if len(out) < h {
 			out = append(out, l)
