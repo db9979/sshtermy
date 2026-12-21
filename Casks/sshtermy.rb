@@ -1,7 +1,7 @@
 # Wird von .github/workflows/release.yml bei jedem Release neu geschrieben.
 cask "sshtermy" do
-  version "1.0.503"
-  sha256 "bfa48f3ec4fa81621f82042ccbe76b08174ea85a0ca7c7fcd442f519dcb08a84"
+  version "1.0.505"
+  sha256 "47458ab01c1f2553edabd4b05c469052c3cdd262b9353833c6b81d6544bb9108"
 
   url "https://github.com/db9979/sshtermy/releases/download/v#{version}/sshtermy_macos_app.zip"
   name "sshTermy"
