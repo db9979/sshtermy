@@ -78,16 +78,22 @@ func heroLines(g *game.Game, w int, st sty) []string {
 		out = append(out, ansi.Truncate(itemLabel(*it, st), w, "…"))
 	}
 	if h.Overloaded() {
-		out = append(out, st.danger.Render(t(i18n.T("zu schwer beladen (i)"))))
+		out = append(out, st.keys(st.danger, t(i18n.T("zu schwer beladen (i)"))))
 	}
 	if h.Scars > 0 {
 		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Narben: %d"), h.Scars))))
 	}
-	if h.TalentPts > 0 {
-		out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("Talentpunkte frei: %d (t)"), h.TalentPts))))
+	switch {
+	case h.TalentPts == 1:
+		out = append(out, st.pointsLine(i18n.T("1 Talentpunkt frei"), "t", w))
+	case h.TalentPts > 1:
+		out = append(out, st.pointsLine(fmt.Sprintf(i18n.T("%d Talentpunkte frei"), h.TalentPts), "t", w))
 	}
-	if h.AttrPts > 0 {
-		out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("Attributpunkte frei: %d (c)"), h.AttrPts))))
+	switch {
+	case h.AttrPts == 1:
+		out = append(out, st.pointsLine(i18n.T("1 Attributpunkt frei"), "c", w))
+	case h.AttrPts > 1:
+		out = append(out, st.pointsLine(fmt.Sprintf(i18n.T("%d Attributpunkte frei"), h.AttrPts), "c", w))
 	}
 	return out
 }
@@ -119,7 +125,7 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 	}
 	if hero.AttrPts > 0 {
-		lines = append(lines, st.keys(st.gold, t(fmt.Sprintf(i18n.T("%d Attributpunkt(e) frei: Enter erhöht den gewählten Wert."), hero.AttrPts))))
+		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("%d Attributpunkt(e) frei: Enter erhöht den gewählten Wert."), hero.AttrPts))))
 	} else {
 		lines = append(lines, st.muted.Render(t(i18n.T("Alle vier Stufen gibt es einen Attributpunkt."))))
 	}
@@ -140,7 +146,7 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 		lines = append(lines, "", st.accent.Render(i18n.T("Talente"))+" "+st.text.Render(t(strings.Join(names, ", "))))
 	}
-	foot := []string{"", t(st.keys(st.muted, i18n.T("↑↓ wählen · Enter Punkt ausgeben · t Talente · Esc zurück")))}
+	foot := append([]string{""}, st.keyRows(st.muted, i18n.T("↑↓ wählen · Enter Punkt ausgeben · t Talente · Esc zurück"), iw)...)
 	// Länge hängt nicht von der Auswahl ab: so hoch wie nötig
 	return frame(steady(lines, foot, min(h-2, len(lines)+len(foot))), iw, i18n.T("Held · c"), st, o)
 }

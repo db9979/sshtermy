@@ -31,6 +31,11 @@ type Action struct {
 	Pane  int                                    // Dateien: Seite+1 (0 = keine)
 	Tab   int                                    // Tab-Leiste: Tab+1 als Ziel beim Ziehen (0 = keins)
 	Tip   func() string                          // Karte beim Verweilen der Maus (motion.go)
+	// Cell: Klick mit Spalte innerhalb der Zone (Spielkarte); dann statt Click
+	Cell func(dx int, double bool) tea.Cmd
+	// Raw: Fläche aus echten Pixeln (Spielkarte, Bilder): das Fenster malt
+	// sie genau so, ohne runde Ecken (wingfx.go)
+	Raw bool
 }
 
 type Rect struct {
@@ -134,22 +139,40 @@ func (z *Map) Scan(s string, ox, oy int) string {
 // At: die innerste (zuletzt geöffnete, also kleinste) Zone unter x/y, die
 // die gewünschte Aktion hat.
 func (z *Map) At(x, y int, wheel bool) *Action {
+	act, _ := z.AtRect(x, y, wheel)
+	return act
+}
+
+// AtRect: wie At, dazu das Rechteck der Zone (für Cell).
+func (z *Map) AtRect(x, y int, wheel bool) (*Action, Rect) {
 	var best *Action
+	var br Rect
 	bestArea := math.MaxInt
 	for _, r := range z.rects {
 		if !r.Contains(x, y) {
 			continue
 		}
 		act := &z.acts[r.id]
-		if (wheel && act.Wheel == nil) || (!wheel && act.Click == nil) {
+		if (wheel && act.Wheel == nil) || (!wheel && act.Click == nil && act.Cell == nil) {
 			continue
 		}
 		area := (r.Y1-r.Y0+1)*4096 + (r.X1 - r.X0)
 		if area <= bestArea {
-			best, bestArea = act, area
+			best, br, bestArea = act, r, area
 		}
 	}
-	return best
+	return best, br
+}
+
+// Raws: Rechtecke der Pixelflächen (Raw oder Spielkarte).
+func (z *Map) Raws() []Rect {
+	var out []Rect
+	for _, r := range z.rects {
+		if a := z.acts[r.id]; a.Raw || a.Cell != nil {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // TipAt: die innerste Zone unter x/y mit Hover-Karte.

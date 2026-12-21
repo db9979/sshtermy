@@ -3,6 +3,8 @@ package view
 import (
 	"context"
 	"fmt"
+	"github.com/db9979/sshtermy/internal/keytext"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -191,5 +193,120 @@ func TestPortraits(t *testing.T) {
 	g.S.UI.Screen = game.ScrRep
 	if !has(Render(g, 120, 40, pal, Options{})) {
 		t.Error("Ruf ohne Wappen")
+	}
+}
+
+// flat: Bildschirmtext ohne den Rand der Tasten-Knöpfe („ x  zerlegen“ →
+// „x zerlegen“, „( f )“ → „(f)“), damit Tests nach dem Wortlaut suchen.
+func flat(s string) string {
+	s = regexp.MustCompile(` {2,}`).ReplaceAllString(s, " ")
+	return strings.NewReplacer("( ", "(", " )", ")").Replace(s)
+}
+
+// TestKeysAsButtons: auf keiner Ansicht steht eine drückbare Taste als
+// bloßer Text (Dominik: „alle Tasten, die man drücken kann, hervorheben“).
+// Knöpfe erkennt der Test am Grund der Tastenfarbe.
+func TestKeysAsButtons(t *testing.T) {
+	r, g, b, _ := pal.Surface.RGBA()
+	chip := fmt.Sprintf("48;2;%d;%d;%d", r>>8, g>>8, b>>8)
+	sgr := regexp.MustCompile("\x1b\\[([0-9;]*)m|[^\x1b]+")
+	list := regexp.MustCompile(`(^|[│ ])(Tab|Enter|H|E|hjkl|yubn) [a-zäöü]`)
+	for _, sh := range shots(t) {
+		var sb strings.Builder
+		on := false
+		for _, m := range sgr.FindAllStringSubmatch(sh.out, -1) {
+			switch {
+			case strings.HasPrefix(m[0], "\x1b"):
+				if p := m[1]; p == "" || p == "0" || p == "49" {
+					on = false
+				} else if strings.Contains(p, "48;") {
+					on = strings.Contains(p, chip)
+				}
+			case on:
+				sb.WriteString(regexp.MustCompile(`[^\n]`).ReplaceAllString(m[0], "§"))
+			default:
+				sb.WriteString(m[0])
+			}
+		}
+		for n, l := range strings.Split(sb.String(), "\n") {
+			var bad []string
+			for _, sp := range keytext.Find(l) {
+				k := l[sp.From:sp.To]
+				if rest := l[sp.To:]; len(k) == 1 && k[0] >= 'A' && k[0] <= 'Z' && len(rest) > 1 && rest[1] >= 'A' && rest[1] <= 'Z' {
+					continue // Zeichen vor einem Namen (Leute im Ortsplan), keine Taste
+				}
+				bad = append(bad, k)
+			}
+			if m := list.FindStringSubmatch(l); m != nil {
+				bad = append(bad, m[2])
+			}
+			if len(bad) > 0 {
+				t.Errorf("%s Zeile %d: Tasten %q ohne Knopf: %s", sh.name, n, bad, strings.TrimSpace(l))
+			}
+		}
+	}
+}
+
+// TestZoomGrid: die Karte meldet für Mausklicks die Zeichen je Feld der
+// Zoomstufe, das Gewölbe wird größer, wenn Platz ist.
+func TestZoomGrid(t *testing.T) {
+	g := testGame()
+	for z := 0; z <= game.ZoomMax; z++ {
+		g.S.UI.Zoom = z
+		var got Grid
+		rows := 0
+		Render(g, 132, 40, Palette{}, Options{Cell: func(row string, gr Grid, r int) string {
+			got = gr
+			rows++
+			return row
+		}})
+		cw, ch := mapZoom(z)
+		if got.CW != cw || got.CH != ch || rows == 0 {
+			t.Fatalf("Zoom %d: %+v, %d Zeilen", z, got, rows)
+		}
+		// der Held steht in der Mitte des Ausschnitts
+		if hx := (g.S.Pos.X - got.X0) * cw; hx < 0 || hx > 132 {
+			t.Fatalf("Zoom %d: Held außerhalb (%d)", z, hx)
+		}
+	}
+	if cw, ch := fitZoom(game.CryptW, game.CryptH, 94, 30); cw != 2 || ch != 1 {
+		t.Fatalf("Gewölbe im großen Fenster: %d×%d", cw, ch)
+	}
+	if cw, _ := fitZoom(game.CryptW, game.CryptH, 60, 20); cw != 1 {
+		t.Fatal("Gewölbe im kleinen Fenster vergrößert")
+	}
+}
+
+// TestFxShown: Schadenszahlen schweben über den Getroffenen, ein
+// Hinterhalt steht oben im Kampfkasten.
+func TestFxShown(t *testing.T) {
+	g := testGame()
+	g.S.Calm = 0
+	if !g.Fight() {
+		t.Skip("kein Kampf")
+	}
+	b := g.S.Battle
+	b.Fx = []game.Fx{{Unit: 1, Dmg: 7, Kind: game.FxHit}, {Unit: 0, Kind: game.FxMiss}}
+	b.Ambush, b.Round = true, 1
+	out := ansi.Strip(Render(g, 132, 40, Palette{}, Options{Flash: true}))
+	for _, want := range []string{"−7", "daneben", "Hinterhalt"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("%q fehlt im Kampfbild", want)
+		}
+	}
+}
+
+// TestTourCard: der Rundgang steht unten auf der Karte und verdeckt den
+// Helden nicht; ohne Rundgang ist er weg.
+func TestTourCard(t *testing.T) {
+	g := testGame()
+	g.S.UI.Tour = 1
+	out := ansi.Strip(Render(g, 132, 40, Palette{}, Options{}))
+	if !strings.Contains(out, "Erste Schritte 1/4") || !strings.Contains(out, "@") {
+		t.Fatal("Rundgang oder Held fehlt")
+	}
+	g.S.UI.Tour = 0
+	if strings.Contains(ansi.Strip(Render(g, 132, 40, Palette{}, Options{})), "Erste Schritte") {
+		t.Fatal("Rundgang bleibt stehen")
 	}
 }

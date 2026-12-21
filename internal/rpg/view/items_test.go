@@ -97,7 +97,7 @@ func TestShopScreen(t *testing.T) {
 		}
 	}
 	g.S.UI.Side, g.S.UI.Sel = 0, 0
-	out := ansi.Strip(Render(g, 120, 40, pal, Options{}))
+	out := flat(ansi.Strip(Render(g, 120, 40, pal, Options{})))
 	for _, want := range []string{"Händler", "Ware von", "Dein Gepäck", "Feilschen (f)", "Salz", "reparieren"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("Händler: %q fehlt\n%s", want, out)

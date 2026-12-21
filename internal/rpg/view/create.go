@@ -151,7 +151,7 @@ func RenderCreate(c Create, w, h int, p Palette, o Options) string {
 	wrapAdd := func(head string, body string) {
 		right = append(right, st.accent.Render(t(head)))
 		for _, l := range wrap(body, rw) {
-			right = append(right, st.text.Render(l))
+			right = append(right, st.keys(st.text, l))
 		}
 		right = append(right, "")
 	}

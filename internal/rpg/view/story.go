@@ -60,7 +60,7 @@ func StoryGoalText(g *game.Game) string {
 		pl := g.W.Places[goal]
 		dx, dy := pl.X-g.S.Pos.X, pl.Y-g.S.Pos.Y
 		if d := game.Dist(g.S.Pos, game.Point{X: pl.X, Y: pl.Y}); d > 0 {
-			s += " " + fmt.Sprintf(i18n.T("(%d Felder nach %s)"), d, DirName(game.DirKey(dx, dy)))
+			s += " " + fmt.Sprintf(i18n.T("(%s nach %s)"), fields(d), DirName(game.DirKey(dx, dy)))
 		}
 	}
 	return s
@@ -114,7 +114,7 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		if i == 0 {
 			pre = gold.Render("◎ ")
 		}
-		left = append(left, pre+st.text.Render(l))
+		left = append(left, pre+st.keys(st.text, l))
 	}
 	left = append(left, st.muted.Render(t(fmt.Sprintf(i18n.T("Siegel %s %d von %d · %d Herren in dieser Welt"), sealBar(g, o), g.Seals(), min(game.SealsNeeded, g.SealsTotal()), g.SealsTotal()))))
 	if sd, ok := content.Get().Side(g.S.World.Story.Side); ok {
@@ -166,7 +166,7 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	case act == "wahl":
 		keys = i18n.T("↑↓ wählen · Enter entscheiden (für immer) · Esc später")
 	}
-	foot := []string{"", ansi.Truncate(st.keys(st.muted, keys), iw, "…")}
+	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
 	return frame(steady(lines, foot, h-2), iw, i18n.T("Das verlorene Salz · g"), st, o)
 }
 

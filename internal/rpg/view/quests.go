@@ -50,6 +50,23 @@ func tierStyle(t int, st sty) lipgloss.Style {
 	return st.muted
 }
 
+// fields: „1 Feld“ / „n Felder“.
+func fields(n int) string {
+	if n == 1 {
+		return i18n.T("1 Feld")
+	}
+	return fmt.Sprintf(i18n.T("%d Felder"), n)
+}
+
+// fieldsS: wie fields, Zahl als Text (aus Ereignissen).
+func fieldsS(s string) string {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return s
+	}
+	return fields(n)
+}
+
 // DirName: Himmelsrichtung aus game.DirKey.
 func DirName(k string) string {
 	switch k {
@@ -151,7 +168,7 @@ func questState(g *game.Game, q game.Quest) string {
 		if d == 0 {
 			parts = append(parts, i18n.T("Ziel ist hier"))
 		} else {
-			parts = append(parts, fmt.Sprintf(i18n.T("%s, %d Felder nach %s"), pl.Name, d, DirName(game.DirKey(pl.X-g.S.Pos.X, pl.Y-g.S.Pos.Y))))
+			parts = append(parts, fmt.Sprintf(i18n.T("%s, %s nach %s"), pl.Name, fields(d), DirName(game.DirKey(pl.X-g.S.Pos.X, pl.Y-g.S.Pos.Y))))
 		}
 	}
 	return strings.Join(parts, " · ")
@@ -254,7 +271,7 @@ func quests(g *game.Game, w, h int, st sty, o Options) []string {
 	case b != nil:
 		keys = i18n.T("↑↓ wählen · Tab Anschlag · d d aufgeben · Esc zurück")
 	}
-	foot := []string{"", ansi.Truncate(st.keys(st.muted, keys), iw, "…")}
+	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
 	return frame(steady(lines, foot, h-2), iw, i18n.T("Aufträge · q"), st, o)
 }
 
@@ -340,7 +357,7 @@ func repScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	for _, l := range wrap(i18n.T("Ruf bringt bessere Preise. Ab feindselig gibt es keinen Handel und keine Herberge. Salz teilen (s) in einer Siedlung hilft."), iw) {
 		foot = append(foot, st.muted.Render(l))
 	}
-	foot = append(foot, t(st.keys(st.muted, i18n.T("↑↓ wählen · Esc zurück"))))
+	foot = append(foot, st.keyRows(st.muted, i18n.T("↑↓ wählen · Esc zurück"), iw)...)
 	return frame(steady(lines, foot, h-2), iw, i18n.T("Ruf · r"), st, o)
 }
 
@@ -360,7 +377,7 @@ func questEntry(e game.Entry) string {
 	case game.EvSecret:
 		p := strings.SplitN(e.Arg2, "|", 2)
 		if len(p) == 2 {
-			return fmt.Sprintf(i18n.T("Man erzählt dir von %s: %s Felder nach %s."), e.Arg, p[1], DirName(p[0]))
+			return fmt.Sprintf(i18n.T("Man erzählt dir von %s: %s nach %s."), e.Arg, fieldsS(p[1]), DirName(p[0]))
 		}
 	case game.EvQuestTake:
 		return fmt.Sprintf(i18n.T("Auftrag angenommen: %s."), labelName(e.Arg))

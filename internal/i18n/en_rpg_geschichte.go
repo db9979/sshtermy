@@ -3,7 +3,7 @@ package i18n
 // Deimelis: Hauptgeschichte „Das verlorene Salz“.
 func init() {
 	for de, e := range map[string]string{
-		"(%d Felder nach %s)":         "(%d tiles to the %s)",
+		"(%s nach %s)":                "(%s to the %s)",
 		"Chronik: Wer war der König?": "Chronicle: who was the king?",
 		"Das Tor des Turms bleibt zu. Es braucht %s Siegel, du hast %s.": "The tower gate stays shut. It needs %s seals, you have %s.",
 		"Das verlorene Salz · g": "The Lost Salt · g",

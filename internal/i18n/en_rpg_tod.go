@@ -81,7 +81,7 @@ func init() {
 		"im Heldenbogen, in einer Siedlung: zur Ruhe setzen":                                       "on the hero sheet, in a settlement: retire",
 		"m Übersicht · H Hallen · F1 Hilfe":                                                        "m overview · H halls · F1 help",
 		"später":                                                                                   "later",
-		"wanderte %d Felder weit":                                                                  "walked %d fields",
+		"wanderte %s weit":                                                                         "walked %s",
 		"zurückspulen":                                                                             "rewind",
 		"überlebte %d Tode":                                                                        "survived %d deaths",
 		"überstand %d Tage":                                                                        "lasted %d days",

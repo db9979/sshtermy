@@ -267,3 +267,46 @@ func BenchmarkNewMedium(b *testing.B) {
 		_, _ = New(context.Background(), s1, Normal, world.Medium, t0)
 	}
 }
+
+func TestLegendFolds(t *testing.T) {
+	g := newGame(t, s1, world.Small)
+	if !g.LegendShown() {
+		t.Fatal("neues Spiel: Zeichenerklärung soll offen sein")
+	}
+	g.S.PlaySeconds = LegendAuto
+	if g.LegendShown() {
+		t.Fatal("nach der ersten Stunde: eingeklappt")
+	}
+	g.Key("o")
+	if !g.LegendShown() {
+		t.Fatal("o klappt wieder auf")
+	}
+	g.Key("o")
+	if g.LegendShown() || g.S.UI.Legend != 2 {
+		t.Fatal("o klappt zu")
+	}
+}
+
+// TestTour: der erste Held einer Welt bekommt den Rundgang; die Karten
+// gehen weiter, sobald man tut, was sie zeigen, Esc beendet ihn.
+func TestTour(t *testing.T) {
+	g := newGame(t, s1, world.Small)
+	if g.S.UI.Tour != 1 {
+		t.Fatalf("Rundgang startet nicht: %d", g.S.UI.Tour)
+	}
+	for _, k := range []string{"l", "h", "l", "h"} {
+		g.Key(k)
+	}
+	if g.S.UI.Tour != 2 {
+		t.Fatalf("nach drei Schritten Karte %d", g.S.UI.Tour)
+	}
+	g.Key("g")
+	if g.S.UI.Tour != 3 {
+		t.Fatalf("nach der Geschichte Karte %d", g.S.UI.Tour)
+	}
+	g.Key("esc")
+	g.Key("esc")
+	if g.S.UI.Tour != 0 {
+		t.Fatal("Esc beendet den Rundgang nicht")
+	}
+}

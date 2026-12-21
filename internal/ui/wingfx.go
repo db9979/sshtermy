@@ -81,6 +81,12 @@ func (a *App) publishGfx() {
 			}
 		}
 	}
+	if a.lock == nil && a.intro == nil && a.scr == scrRPG {
+		// Deimelis: Karte und Pixelbilder bleiben echte Pixel (keine Chips)
+		for _, r := range a.z.Raws() {
+			raw = append(raw, gfx.Rect{X: r.X0, Y: r.Y0, W: min(r.X1, a.w-1) - r.X0 + 1, H: r.Y1 - r.Y0 + 1})
+		}
+	}
 	gfx.SetMotion(motionLevel())
 	l := gfx.Layout{Raw: raw, Over: append([]gfx.Rect(nil), a.gfxOver...)}
 	if a.gfxPop.W > 0 {

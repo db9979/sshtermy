@@ -60,7 +60,7 @@ func townTile(t game.TTile, st sty, night bool) (rune, rgb, rgb) {
 	return ch, fg, bg
 }
 
-func townMap(g *game.Game, p *game.TownPlan, st sty) []string {
+func townMap(g *game.Game, p *game.TownPlan, st sty, o Options) []string {
 	t := g.S.Town
 	night := g.Night()
 	out := make([]string, 0, p.H)
@@ -83,7 +83,7 @@ func townMap(g *game.Game, p *game.TownPlan, st sty) []string {
 		}
 		out = append(out, cw.String())
 	}
-	return out
+	return o.cells(out, Grid{Plane: "ort", CW: 1, CH: 1})
 }
 
 func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
@@ -101,7 +101,7 @@ func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		kind = i18n.T("Stadt")
 	}
 	head := st.muted.Render(ansi.Truncate(fmt.Sprintf(i18n.T("%s · %s · Schutzheilige(r): %s"), kind, FactionName(g.PlaceFaction(t.Place)), c.Saints[p.Saint].S()), iw, "…"))
-	left := townMap(g, p, st)
+	left := townMap(g, p, st, o)
 	var right []string
 	if sideW > 0 {
 		if t.NPC >= 0 {
@@ -125,7 +125,7 @@ func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	if t.NPC >= 0 {
 		keys = i18n.T("↑↓ wählen · Enter sagen · Esc Gespräch beenden")
 	}
-	foot := []string{"", ansi.Truncate(st.keys(st.muted, keys), iw, "…")}
+	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
 	return frame(steady(lines, foot, h-2), iw, pl.Name, st, o)
 }
 
@@ -284,7 +284,7 @@ func townEntry(e game.Entry) string {
 	case game.EvRumor:
 		p := strings.SplitN(e.Arg2, "|", 2)
 		if len(p) == 2 {
-			return fmt.Sprintf(i18n.T("Gerücht: %s, %s Felder nach %s."), e.Arg, p[1], DirName(p[0]))
+			return fmt.Sprintf(i18n.T("Gerücht: %s, %s nach %s."), e.Arg, fieldsS(p[1]), DirName(p[0]))
 		}
 	case game.EvRoom:
 		return fmt.Sprintf(i18n.T("Eine Nacht in der Taverne (%s Salz): ausgeruht."), e.Arg)

@@ -149,6 +149,27 @@ type UIState struct {
 	Side      int    `json:"side,omitempty"`    // Händler: 0 Ware, 1 Gepäck
 	Filter    int    `json:"filter,omitempty"`  // Inventar-Filter
 	Pick      int    `json:"pick,omitempty"`    // Werkbank: gewählter Stein
+	Legend    int    `json:"legend,omitempty"`  // Zeichenerklärung: 0 von selbst, 1 an, 2 aus
+	Zoom      int    `json:"zoom,omitempty"`    // Karte: 0 klein, 1 mittel, 2 groß (+ und -)
+	Tour      int    `json:"tour,omitempty"`    // Rundgang „Erste Schritte“: Karte 1…TourCards, 0 aus
+}
+
+// ZoomMax: größte Zoomstufe der Karte.
+const ZoomMax = 2
+
+// LegendAuto: so lange zeigt die Gegend die Zeichenerklärung von selbst.
+const LegendAuto = 3600
+
+// LegendShown: Zeichenerklärung in der Gegend zeigen? In der ersten
+// Spielstunde von selbst, danach eingeklappt; o schaltet um.
+func (g *Game) LegendShown() bool {
+	switch g.S.UI.Legend {
+	case 1:
+		return true
+	case 2:
+		return false
+	}
+	return g.S.PlaySeconds < LegendAuto
 }
 
 // WorldState: die Welt im Spielstand.
@@ -408,6 +429,9 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	g.look()                  // Sicht des Volkes
 	g.S.World.Story.Told = "" // jeder neue Held hört, wo die Geschichte steht
 	g.storyCheck()
+	if g.S.Turn == 0 {
+		g.S.UI.Tour = 1 // erster Held dieser Welt: Rundgang
+	}
 	return true
 }
 
@@ -507,6 +531,12 @@ var dirs = map[string]Point{
 // Key verarbeitet eine Taste (bubbletea-Tastenname). changed: Zustand
 // geändert, also speichern.
 func (g *Game) Key(k string) (changed bool) {
+	defer func() {
+		if before := g.S.UI.Tour; before > 0 {
+			g.tourCheck(k)
+			changed = changed || g.S.UI.Tour != before
+		}
+	}()
 	if g.S.UI.Help {
 		switch k {
 		case "esc", "f1", "?", "q":
@@ -595,6 +625,28 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "s":
 		return g.shareSalt()
+	case "+", "=":
+		if g.S.UI.Zoom < ZoomMax {
+			g.S.UI.Zoom++
+			return true
+		}
+	case "-":
+		if g.S.UI.Zoom > 0 {
+			g.S.UI.Zoom--
+			return true
+		}
+	case "esc":
+		if g.S.UI.Tour > 0 {
+			g.S.UI.Tour = 0 // Rundgang beenden
+			return true
+		}
+	case "o":
+		if g.LegendShown() {
+			g.S.UI.Legend = 2
+		} else {
+			g.S.UI.Legend = 1
+		}
+		return true
 	case ">", "enter":
 		if k == "enter" && g.CryptDepth(g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y)) == 0 {
 			return g.enterTown() || confirm != ""

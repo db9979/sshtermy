@@ -122,7 +122,9 @@ func spellFacts(g *game.Game, sp content.Spell, w int, st sty) []string {
 	case sp.Trick():
 		out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("Reichweite %d · braucht freie Sicht"), h.SpellRange(sp)))))
 	default:
-		out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("Reichweite %d · geht durch Bäume, nicht durch Fels"), h.SpellRange(sp)))))
+		for _, l := range wrap(fmt.Sprintf(i18n.T("Reichweite %d · geht durch Bäume, nicht durch Fels"), h.SpellRange(sp)), w) {
+			out = append(out, st.text.Render(l))
+		}
 	}
 	cost := fmt.Sprintf(i18n.T("Kosten %d %s"), sp.Cost, poolName(sp))
 	switch {
@@ -180,7 +182,7 @@ func book(g *game.Game, w, h int, st sty, o Options) []string {
 			known++
 			txt = st.text.Render(SpellName(sp.ID))
 			if sp.ID == hero.Active && hero.IsCaster() {
-				txt += st.gold.Render(" · f")
+				txt += st.gold.Render(" · ") + st.key.Render("f")
 			}
 			if c := g.SpellCool(sp.ID); c > 0 {
 				txt += st.muted.Render(fmt.Sprintf(i18n.T(" · %d Rd."), c))
@@ -242,7 +244,7 @@ func book(g *game.Game, w, h int, st sty, o Options) []string {
 	if g.InBattle() {
 		keys = i18n.T("↑↓ wählen · Enter wirken (kostet den Zug) · Esc zurück zum Kampf")
 	}
-	foot := []string{"", ansi.Truncate(st.keys(st.muted, keys), iw, "…")}
+	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
 	title := i18n.T("Zauberbuch · z")
 	if !hero.IsCaster() {
 		title = i18n.T("Kniffe · z")
@@ -309,7 +311,7 @@ func spellEntry(e game.Entry) string {
 	case game.EvDrain:
 		return fmt.Sprintf(i18n.T("Du nimmst dir %s Lebenspunkte."), e.Arg2)
 	case game.EvRevealed:
-		return fmt.Sprintf(i18n.T("Das Land zeigt sich: %s neue Felder."), e.Arg2)
+		return fmt.Sprintf(i18n.T("Das Land zeigt sich: %s neu erkundet."), fieldsS(e.Arg2))
 	case game.EvGoneHome:
 		return fmt.Sprintf(i18n.T("Ein Schritt, ein Ziehen hinter dem Nabel, und du stehst in %s."), e.Arg)
 	case game.EvActive:
@@ -359,23 +361,23 @@ func activeLine(g *game.Game, sp content.Spell, d, i int, t func(string) string,
 	hu, u := b.Units[0], b.Units[i]
 	switch {
 	case g.SpellCool(sp.ID) > 0:
-		return st.muted.Render(t(fmt.Sprintf(i18n.T("f %s: noch %d Runden Pause"), SpellName(sp.ID), g.SpellCool(sp.ID))))
+		return st.keys(st.muted, t(fmt.Sprintf(i18n.T("f %s: noch %d Runden Pause"), SpellName(sp.ID), g.SpellCool(sp.ID))))
 	case h.MP < sp.Cost:
-		return st.danger.Render(t(fmt.Sprintf(i18n.T("f %s: zu wenig Mana (%d)"), SpellName(sp.ID), sp.Cost)))
+		return st.keys(st.danger, t(fmt.Sprintf(i18n.T("f %s: zu wenig Mana (%d)"), SpellName(sp.ID), sp.Cost)))
 	case !sp.Targeted():
-		return st.text.Render(t(fmt.Sprintf(i18n.T("f %s: %s"), SpellName(sp.ID), spellEffect(h, sp))))
+		return st.keys(st.text, t(fmt.Sprintf(i18n.T("f %s: %s"), SpellName(sp.ID), spellEffect(h, sp))))
 	case d > h.SpellRange(sp):
-		return st.muted.Render(t(fmt.Sprintf(i18n.T("f: zu weit (%d von %d Feldern)"), d, h.SpellRange(sp))))
+		return st.keys(st.muted, t(fmt.Sprintf(i18n.T("f: zu weit (%d von %d Feldern)"), d, h.SpellRange(sp))))
 	case !b.SpellSight(game.Point{X: hu.X, Y: hu.Y}, game.Point{X: u.X, Y: u.Y}):
-		return st.muted.Render(t(i18n.T("f: keine freie Sicht")))
+		return st.keys(st.muted, t(i18n.T("f: keine freie Sicht")))
 	}
 	pct := dice.Chance(h.SpellHit(sp), b.UnitAC(i, true), dice.Plain)
 	n, die, _ := h.SpellDice(sp)
 	if sp.Kind == "area" {
-		return st.text.Render(t(fmt.Sprintf(i18n.T("f %s: trifft sicher · %dW%d · Umkreis %d"), SpellName(sp.ID), n, die, sp.Radius)))
+		return st.keys(st.text, t(fmt.Sprintf(i18n.T("f %s: trifft sicher · %dW%d · Umkreis %d"), SpellName(sp.ID), n, die, sp.Radius)))
 	}
 	if die == 0 {
-		return st.text.Render(t(fmt.Sprintf(i18n.T("f %s: %d %%"), SpellName(sp.ID), pct)))
+		return st.keys(st.text, t(fmt.Sprintf(i18n.T("f %s: %d %%"), SpellName(sp.ID), pct)))
 	}
-	return st.text.Render(t(fmt.Sprintf(i18n.T("f %s: %d %% · %dW%d"), SpellName(sp.ID), pct, n, die)))
+	return st.keys(st.text, t(fmt.Sprintf(i18n.T("f %s: %d %% · %dW%d"), SpellName(sp.ID), pct, n, die)))
 }

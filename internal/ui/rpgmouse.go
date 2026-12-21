@@ -1,0 +1,186 @@
+package ui
+
+import (
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/view"
+	"github.com/db9979/sshtermy/internal/ui/clickzone"
+)
+
+// Deimelis mit der Maus: Klick auf ein Feld läuft dorthin (Schritt für
+// Schritt, jede Taste hält an), Klick auf einen Gegner greift an bzw.
+// zielt, Knöpfe im Bild drücken ihre Taste (view.MarkChips).
+
+// rpgWalkStep: Abstand der Schritte eines Weges.
+const rpgWalkStep = 70 * time.Millisecond
+
+type rpgWalkMsg struct{ seq int }
+
+// rpgCellZone: Kartenzeile r klickbar machen (view.Options.Cell).
+func (a *App) rpgCellZone(row string, gr view.Grid, r int) string {
+	return a.z.Mark(row, clickzone.Action{
+		Click: func(tea.Mouse, bool) tea.Cmd { return nil },
+		Wheel: func(up bool) tea.Cmd {
+			if gr.Plane == "welt" && a.rpg != nil && a.rpg.g != nil {
+				k := "-"
+				if up {
+					k = "+"
+				}
+				a.rpgGameKey(k)
+			}
+			return nil
+		},
+		Cell: func(dx int, double bool) tea.Cmd {
+			cw, ch := max(1, gr.CW), max(1, gr.CH)
+			return a.rpgClickCell(gr.Plane, game.Point{X: gr.X0 + dx/cw, Y: gr.Y0 + r/ch}, double)
+		},
+	})
+}
+
+// rpgClickCell: Klick auf das Feld p der Ebene plane.
+func (a *App) rpgClickCell(plane string, p game.Point, double bool) tea.Cmd {
+	r := a.rpg
+	if r == nil || r.g == nil || r.g.Plane() != plane || r.g.S.UI.Screen != "" || r.g.S.UI.Help {
+		return nil
+	}
+	g := r.g
+	if plane == "kampf" {
+		b := g.S.Battle
+		if i := b.UnitAt(p.X, p.Y); i > 0 {
+			hero := game.Point{X: b.Units[0].X, Y: b.Units[0].Y}
+			switch {
+			case game.Dist(hero, p) <= 1:
+				// daneben: zuschlagen (Schritt auf den Gegner)
+			case i != b.Target:
+				b.Target = i // erster Klick zielt
+				return nil
+			default:
+				a.rpgGameKey("f") // zweiter Klick schießt bzw. wirkt
+				return nil
+			}
+		}
+		// im Kampf zählt jeder Schritt: nur einen
+		if keys := g.Route(p); len(keys) > 0 {
+			a.rpgGameKey(keys[0])
+		}
+		return nil
+	}
+	keys := g.Route(p)
+	if len(keys) == 0 {
+		return nil
+	}
+	r.walk = keys
+	r.walkSeq++
+	return a.rpgWalkNext()
+}
+
+// rpgWalkNext: nächsten Schritt des Weges gehen.
+func (a *App) rpgWalkNext() tea.Cmd {
+	r := a.rpg
+	if r == nil || r.g == nil || len(r.walk) == 0 || !r.active {
+		return nil
+	}
+	g := r.g
+	plane, screen := g.Plane(), g.S.UI.Screen
+	log := len(g.S.Log)
+	k := r.walk[0]
+	r.walk = r.walk[1:]
+	moved := a.rpgGameKey(k)
+	if r.g == nil || !moved || r.g.Plane() != plane || r.g.S.UI.Screen != screen || r.g.S.UI.Confirm != "" || rpgWalkStop(r.g, log) {
+		r.walk = nil // Kampf, Ort, Warnung oder etwas Neues: anhalten
+		return nil
+	}
+	if len(r.walk) == 0 {
+		return nil
+	}
+	seq := r.walkSeq
+	return tea.Tick(rpgWalkStep, func(time.Time) tea.Msg { return rpgWalkMsg{seq} })
+}
+
+// rpgWalkStop: hält ein neuer Protokolleintrag den Weg an? Bloßes Gehen
+// nicht, aber alles, was der Spieler lesen sollte.
+func rpgWalkStop(g *game.Game, from int) bool {
+	for _, e := range g.S.Log[min(from, len(g.S.Log)):] {
+		switch e.Kind {
+		case game.EvDusk, game.EvDawn:
+		default:
+			return true
+		}
+	}
+	return false
+}
+
+func (a *App) rpgWalkMsg(msg tea.Msg) (tea.Cmd, bool) {
+	m, ok := msg.(rpgWalkMsg)
+	if !ok {
+		return nil, false
+	}
+	if r := a.rpg; r == nil || m.seq != r.walkSeq {
+		return nil, true // angehalten oder überholt
+	}
+	return a.rpgWalkNext(), true
+}
+
+// rpgPulseStep: Takt, in dem freie Punkte pulsieren.
+const rpgPulseStep = 700 * time.Millisecond
+
+type rpgPulseMsg struct{}
+
+// rpgPulseWanted: gibt es etwas, das pulsiert, und ist es zu sehen?
+func (a *App) rpgPulseWanted() bool {
+	r := a.rpg
+	if r == nil || !r.active || a.scr != scrRPG || r.g == nil || r.g.NeedsHero() || motionLevel() == 0 || a.blurred || a.lock != nil {
+		return false
+	}
+	h := &r.g.S.Hero
+	return (h.AttrPts > 0 || h.TalentPts > 0) && r.g.S.UI.Screen == "" && r.g.S.Battle == nil
+}
+
+// rpgPulseTick: Takt starten, wenn nötig (nach jeder Nachricht).
+func (a *App) rpgPulseTick() tea.Cmd {
+	r := a.rpg
+	if r == nil || r.pulsing || !a.rpgPulseWanted() {
+		return nil
+	}
+	r.pulsing = true
+	return tea.Tick(rpgPulseStep, func(time.Time) tea.Msg { return rpgPulseMsg{} })
+}
+
+func (a *App) rpgPulseMsg(msg tea.Msg) bool {
+	if _, ok := msg.(rpgPulseMsg); !ok {
+		return false
+	}
+	if r := a.rpg; r != nil {
+		r.pulsing = false
+		r.pulse = !r.pulse && a.rpgPulseWanted()
+	}
+	return true
+}
+
+// rpgFlashStep: so lange blitzen Getroffene auf.
+const rpgFlashStep = 260 * time.Millisecond
+
+type rpgFlashMsg struct{}
+
+// rpgFlashTick: Aufblitzen nach kurzer Zeit wieder ausblenden.
+func (a *App) rpgFlashTick() tea.Cmd {
+	r := a.rpg
+	if r == nil || !r.flash || r.flashing {
+		return nil
+	}
+	r.flashing = true
+	return tea.Tick(rpgFlashStep, func(time.Time) tea.Msg { return rpgFlashMsg{} })
+}
+
+func (a *App) rpgFlashMsg(msg tea.Msg) bool {
+	if _, ok := msg.(rpgFlashMsg); !ok {
+		return false
+	}
+	if r := a.rpg; r != nil {
+		r.flash, r.flashing = false, false
+	}
+	return true
+}

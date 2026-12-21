@@ -18,7 +18,7 @@ func init() {
 		"Ein Lied über %s.":                                                 "A song about %s.",
 		"Eine Nacht in der Taverne (%s Salz): ausgeruht.":                   "A night at the tavern (%s salt): rested.",
 		"Fibel gekauft: %s (%s Salz).":                                      "Primer bought: %s (%s salt).",
-		"Gerücht: %s, %s Felder nach %s.":                                   "Rumour: %s, %s tiles to the %s.",
+		"Gerücht: %s, %s nach %s.":                                          "Rumour: %s, %s to the %s.",
 		"Gespräch beenden":                                                  "end talk",
 		"Gewürfelt und gewonnen: +%s Salz.":                                 "Diced and won: +%s salt.",
 		"Gewürfelt und verloren: −%s Salz.":                                 "Diced and lost: −%s salt.",

@@ -236,7 +236,10 @@ func (a *App) mouse(msg tea.MouseMsg) tea.Cmd {
 	if !isClick || m.Button != tea.MouseLeft {
 		return nil
 	}
-	if act := a.z.At(m.X, m.Y, false); act != nil {
+	if act, r := a.z.AtRect(m.X, m.Y, false); act != nil {
+		if act.Cell != nil {
+			return act.Cell(m.X-r.X0, clicks >= 2)
+		}
 		cmd := act.Click(m, clicks >= 2)
 		a.formChanged() // Klick auf eine Auswahl wirkt wie ←/→
 		return cmd

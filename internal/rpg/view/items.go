@@ -462,9 +462,19 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	lines := []string{head, ""}
 	lines = append(lines, joinH(left, right, 3)...)
-	foot := []string{"", st.muted.Render(ansi.Truncate(buildLine(g), iw, "…")), ""}
+	// Überblick umbrechen statt abschneiden; immer zwei Zeilen, damit das
+	// Fenster beim Wechsel der Ausrüstung nicht springt
+	bl := wrap(buildLine(g), iw)
+	for len(bl) < 2 {
+		bl = append(bl, "")
+	}
+	foot := []string{""}
+	for _, l := range bl[:2] {
+		foot = append(foot, st.muted.Render(l))
+	}
+	foot = append(foot, "")
 	if hero.Overloaded() {
-		foot[2] = st.danger.Render(ansi.Truncate(i18n.T("Zu schwer beladen: jeder Schritt dauert doppelt so lang."), iw, "…"))
+		foot[3] = st.danger.Render(ansi.Truncate(i18n.T("Zu schwer beladen: jeder Schritt dauert doppelt so lang."), iw, "…"))
 	}
 	keys := i18n.T("↑↓ wählen · Enter anlegen, benutzen · x zerlegen · d wegwerfen · Tab Filter · Esc")
 	switch g.S.UI.Confirm {
@@ -477,7 +487,7 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 			keys = i18n.T("↑↓ wählen · Enter benutzen (kostet den Zug) · Esc zurück zum Kampf")
 		}
 	}
-	foot = append(foot, ansi.Truncate(st.keys(st.muted, keys), iw, "…"))
+	foot = append(foot, st.keyRows(st.muted, keys, iw)...)
 	return frame(steady(lines, foot, h-2), iw, fmt.Sprintf(i18n.T("Inventar · i · Salz %d"), hero.Salt), st, o)
 }
 
@@ -530,7 +540,7 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	default:
 		deal = fmt.Sprintf(i18n.T("Heute %d %% teurer: der Händler ist verstimmt"), -s.Deal)
 	}
-	lines := []string{st.gold.Render(fmt.Sprintf(i18n.T("Salz %d"), hero.Salt)) + st.muted.Render("  ·  "+deal), ""}
+	lines := []string{st.gold.Render(fmt.Sprintf(i18n.T("Salz %d"), hero.Salt)) + st.keys(st.muted, "  ·  "+deal), ""}
 	lines = append(lines, joinH(left, right, 3)...)
 	var sel *game.Item
 	if g.S.UI.Side == 0 && g.S.UI.Sel < len(s.Stock) {

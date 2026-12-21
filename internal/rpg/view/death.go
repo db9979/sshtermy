@@ -90,7 +90,7 @@ func deedText(d game.Deed) string {
 	case game.DeedClimbs:
 		return fmt.Sprintf(i18n.T("bezwang %d-mal das Gebirge"), d.N)
 	case game.DeedSteps:
-		return fmt.Sprintf(i18n.T("wanderte %d Felder weit"), d.N)
+		return fmt.Sprintf(i18n.T("wanderte %s weit"), fields(int(d.N)))
 	case game.DeedDays:
 		return fmt.Sprintf(i18n.T("überstand %d Tage"), d.N)
 	case game.DeedGraves:
@@ -301,7 +301,11 @@ func RenderConflict(c Conflict, w, h int, p Palette, o Options) string {
 	if c.Local.ID != c.Remote.ID {
 		head = i18n.T("Auf dem anderen Rechner läuft eine andere Welt. Welche soll gelten? Die andere ist danach weg.")
 	}
-	lines := []string{st.text.Render(t(head)), ""}
+	var lines []string
+	for _, l := range wrap(head, iw) {
+		lines = append(lines, st.text.Render(l))
+	}
+	lines = append(lines, "")
 	lines = append(lines,
 		st.accent.Render(t(i18n.T("1  hier"))), st.text.Render(t("   "+desc(c.Local))), "",
 		st.accent.Render(t(fmt.Sprintf(i18n.T("2  von %s"), orDash(c.Device)))), st.text.Render(t("   "+desc(c.Remote))), "",
@@ -311,7 +315,7 @@ func RenderConflict(c Conflict, w, h int, p Palette, o Options) string {
 }
 
 // graveLine: Grab auf dem Feld oder daneben (Kasten „Hier“).
-func graveLine(g *game.Game, w int, st sty) string {
+func graveLine(g *game.Game) string {
 	for _, d := range [9][2]int{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
 		if i := g.GraveAt(g.S.Pos.X+d[0], g.S.Pos.Y+d[1]); i >= 0 && g.Seen(g.S.Pos.X+d[0], g.S.Pos.Y+d[1]) {
 			gr := g.S.World.Graves[i]
@@ -322,7 +326,7 @@ func graveLine(g *game.Game, w int, st sty) string {
 			if len(gr.Items) > 0 {
 				s += fmt.Sprintf(i18n.T(" · %d Gegenstände"), len(gr.Items))
 			}
-			return st.muted.Render(ansi.Truncate(s, w, "…"))
+			return s
 		}
 	}
 	return ""

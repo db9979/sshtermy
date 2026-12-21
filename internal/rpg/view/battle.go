@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/i18n"
@@ -72,12 +73,17 @@ func unitLabel(u game.Unit) string {
 func battle(g *game.Game, w, h int, st sty, o Options) []string {
 	b := g.S.Battle
 	out := []string{initiative(g, w, st)}
-	arena := tightFrame(arenaRows(g), game.ArenaW*2, fmt.Sprintf(i18n.T("Kampf · Runde %d"), b.Round), st, o)
-	side := w - (game.ArenaW*2 + 2) - 1
+	// großes Fenster: Kampffeld doppelt so groß (je Feld 4×2 Zeichen)
+	z := 1
+	if w-(game.ArenaW*4+2)-1 >= 48 && h-1-2-5 >= game.ArenaH*2 {
+		z = 2
+	}
+	arena := tightFrame(arenaRows(g, o, z), game.ArenaW*2*z, fmt.Sprintf(i18n.T("Kampf · Runde %d"), b.Round), st, o)
+	side := w - (game.ArenaW*2*z + 2) - 1
 	if side >= 24 {
 		// feste Höhe: das Protokoll darunter springt nicht, wenn das Ziel
 		// wechselt oder ein Gegner ausholt
-		n := max(game.ArenaH, min(16, h-1-2-5))
+		n := max(game.ArenaH*z, min(16, h-1-2-5))
 		body, foot := battleSide(g, side-4, st)
 		col := frame(steady(body, foot, n), side-4, i18n.T("Ziel und Lage"), st, o)
 		arena = joinH(steady(arena, nil, n+2), col, 1)
@@ -116,7 +122,7 @@ func initiative(g *game.Game, w int, st sty) string {
 }
 
 // arenaRows: das Kampffeld, je Feld zwei Zeichen.
-func arenaRows(g *game.Game) []string {
+func arenaRows(g *game.Game, o Options, z int) []string {
 	b := g.S.Battle
 	hero := game.Point{X: b.Units[0].X, Y: b.Units[0].Y}
 	reach := g.RangedReach()
@@ -132,9 +138,15 @@ func arenaRows(g *game.Game) []string {
 			danger = append(danger, u.Area...)
 		}
 	}
-	rows := make([]string, game.ArenaH)
+	grid := make([][]mcell, game.ArenaH)
+	flash := map[int]string{} // Figur → Art des Treffers (Aufblitzen)
+	if o.Flash {
+		for _, f := range b.Fx {
+			flash[f.Unit] = f.Kind
+		}
+	}
 	for y := range game.ArenaH {
-		var cw cellWriter
+		grid[y] = make([]mcell, 0, game.ArenaW*2)
 		for x := range game.ArenaW {
 			p := game.Point{X: x, Y: y}
 			t := b.At(x, y)
@@ -172,12 +184,97 @@ func arenaRows(g *game.Game) []string {
 					}
 				}
 			}
-			cw.put(a, fg, bg, bold)
-			cw.put(c, fg, bg, bold)
+			if i := b.UnitAt(x, y); i >= 0 {
+				switch flash[i] {
+				case game.FxHit, game.FxHurt:
+					bg, fg = flashBg, heroFg
+				case game.FxMiss:
+					bg = bg.mix(rgb{255, 255, 255}, 0.25)
+				}
+			}
+			grid[y] = append(grid[y], mcell{a, fg, bg, bold}, mcell{c, fg, bg, bold})
+		}
+	}
+	if z == 2 {
+		grid = arenaZoom(grid)
+	}
+	fxNumbers(grid, b, z)
+	rows := make([]string, len(grid))
+	for y, row := range grid {
+		var cw cellWriter
+		for _, m := range row {
+			cw.put(m.ch, m.fg, m.bg, m.bold)
 		}
 		rows[y] = cw.String()
 	}
-	return rows
+	return o.cells(rows, Grid{Plane: "kampf", CW: 2 * z, CH: z})
+}
+
+// arenaZoom: jedes Feld (zwei Zeichen) auf 4×2 Zeichen. Gelände wiederholt
+// sein Muster versetzt, Figuren und Marken stehen einmal oben links.
+func arenaZoom(grid [][]mcell) [][]mcell {
+	out := make([][]mcell, 0, len(grid)*2)
+	for _, row := range grid {
+		top := make([]mcell, 0, len(row)*2)
+		bot := make([]mcell, 0, len(row)*2)
+		for x := 0; x+1 < len(row); x += 2 {
+			a, c := row[x], row[x+1]
+			if a.bold {
+				sp := mcell{' ', a.fg, a.bg, false}
+				top = append(top, a, c, sp, sp)
+				bot = append(bot, sp, sp, sp, sp)
+				continue
+			}
+			top = append(top, a, c, a, c)
+			bot = append(bot, c, a, c, a)
+		}
+		out = append(out, top, bot)
+	}
+	return out
+}
+
+// fxNumbers: Schadenszahlen über den Getroffenen schweben lassen (eine
+// Zeile darüber, ganz oben darunter); Fehlschläge als „·“.
+func fxNumbers(grid [][]mcell, b *game.Battle, z int) {
+	sum := map[int]int{}
+	kind := map[int]string{}
+	var order []int
+	for _, f := range b.Fx {
+		if _, ok := kind[f.Unit]; !ok {
+			order = append(order, f.Unit)
+		}
+		sum[f.Unit] += f.Dmg
+		if f.Kind != game.FxMiss || kind[f.Unit] == "" {
+			kind[f.Unit] = f.Kind
+		}
+	}
+	for _, i := range order {
+		if i < 0 || i >= len(b.Units) {
+			continue
+		}
+		u := b.Units[i]
+		text, fg := "−"+strconv.Itoa(sum[i]), dmgFg
+		switch {
+		case kind[i] == game.FxMiss:
+			text, fg = i18n.T("daneben"), missFg
+		case i == 0:
+			fg = hurtFg
+		}
+		y := u.Y*z - 1
+		if y < 0 {
+			y = u.Y*z + z
+		}
+		if y >= len(grid) {
+			continue
+		}
+		rs := []rune(text)
+		x := min(max(0, u.X*2*z+z-len(rs)/2), len(grid[y])-len(rs))
+		for k, r := range rs {
+			if x+k >= 0 && x+k < len(grid[y]) {
+				grid[y][x+k] = mcell{r, fg, grid[y][x+k].bg.scale(0.55), true}
+			}
+		}
+	}
 }
 
 // battleSide: Held, Ziel mit Chance, Ansagen, Gelände, Tasten.
@@ -186,6 +283,11 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 	h := &g.S.Hero
 	t := func(s string) string { return ansi.Truncate(s, w, "…") }
 	out := []string{st.gold.Render(t(h.Name))}
+	if b.Ambush && b.Round <= 2 {
+		// Hinterhalt: nicht zu übersehen, solange es zählt
+		banner := lipgloss.NewStyle().Background(lipgloss.Color(flashBg.hex())).Foreground(lipgloss.Color("#ffffff")).Bold(true)
+		out = append([]string{banner.Render(t(" " + i18n.T("! Hinterhalt: sie stehen schon nah") + " "))}, out...)
+	}
 	out = append(out, bar(i18n.T("LP "), h.HP, h.MaxHP(), w, st.ok, st))
 	if h.MaxMP() > 0 {
 		out = append(out, bar(i18n.T("MA "), h.MP, h.MaxMP(), w, st.accent, st))
@@ -210,7 +312,12 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 		}
 		u := b.Units[i]
 		e := game.EnemyOf(u)
-		out = append(out, st.danger.Render(t(fmt.Sprintf(i18n.T("Ziel %s · %s · Stufe %d"), unitLabel(u), UnitName(g, u), e.Level))))
+		for k, l := range wrap(fmt.Sprintf(i18n.T("Ziel %s · %s · Stufe %d"), unitLabel(u), UnitName(g, u), e.Level), max(4, tw-2)) {
+			if k > 0 {
+				l = "  " + l
+			}
+			out = append(out, st.danger.Render(t(l)))
+		}
 		out = append(out, bar(i18n.T("LP "), u.HP, e.HP, tw, st.danger, st))
 		pct, ranged := g.Chance(i)
 		cl := h.Class
@@ -227,7 +334,7 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 		case !g.HeroSight(game.Point{X: hu.X, Y: hu.Y}, game.Point{X: u.X, Y: u.Y}):
 			out = append(out, st.muted.Render(t(i18n.T("f: keine freie Sicht"))))
 		default:
-			out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("f %s: %d %% · W%d%s"), rangedName(c.Attack.Ranged), pct, c.Attack.Ranged.Die, costText(c.Attack.Ranged)))))
+			out = append(out, st.keys(st.text, t(fmt.Sprintf(i18n.T("f %s: %d %% · W%d%s"), rangedName(c.Attack.Ranged), pct, c.Attack.Ranged.Die, costText(c.Attack.Ranged)))))
 		}
 		if u.Frozen > 0 {
 			out = append(out, st.accent.Render(t(i18n.T("festgefroren"))))
@@ -264,10 +371,13 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 	} else if len(h.Spells) > 0 {
 		keys = i18n.T("f Fernangriff · z Kniffe · Tab Ziel · . warten")
 	}
-	return out, []string{"",
-		st.muted.Render(t(i18n.T("hjkl gehen · auf Gegner: angreifen"))),
-		t(st.keys(st.muted, keys)),
-		st.muted.Render(t(i18n.T("über den Rand: fliehen")))}
+	foot = []string{""}
+	kr := st.keyRows(st.muted, keys, w)
+	if len(kr) == 1 { // schmal: hjkl steht ohnehin in der Fußleiste
+		foot = append(foot, st.keyRows(st.muted, i18n.T("hjkl gehen · auf Gegner: angreifen"), w)...)
+	}
+	foot = append(foot, kr...)
+	return out, append(foot, st.muted.Render(t(i18n.T("über den Rand: fliehen"))))
 }
 
 func rangedName(r content.Ranged) string {
@@ -368,11 +478,11 @@ func battleEntry(e game.Entry) string {
 	case game.EvIgnite:
 		return i18n.T("Es fängt Feuer.")
 	case game.EvFreeze:
-		return fmt.Sprintf(i18n.T("Das Wasser gefriert (%s Felder)."), e.Arg)
+		return fmt.Sprintf(i18n.T("Das Wasser gefriert (%s)."), fieldsS(e.Arg))
 	case game.EvChain:
 		return fmt.Sprintf(i18n.T("Der Blitz springt durchs Wasser: %s weitere getroffen."), e.Arg)
 	case game.EvNoRange:
-		return fmt.Sprintf(i18n.T("Zu weit: Reichweite %s Felder."), e.Arg)
+		return fmt.Sprintf(i18n.T("Zu weit: Reichweite %s."), fieldsS(e.Arg))
 	case game.EvNoSight:
 		return i18n.T("Keine freie Sicht auf das Ziel.")
 	case game.EvNoMana:

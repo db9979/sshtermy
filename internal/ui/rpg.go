@@ -22,6 +22,7 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/db9979/sshtermy/internal/domain"
+	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
@@ -29,6 +30,7 @@ import (
 	"github.com/db9979/sshtermy/internal/rpg/seed"
 	"github.com/db9979/sshtermy/internal/rpg/view"
 	"github.com/db9979/sshtermy/internal/rpg/world"
+	"github.com/db9979/sshtermy/internal/ui/clickzone"
 )
 
 // rpgReleased: Deimelis ist für alle sichtbar (ab Meilenstein 5).
@@ -75,6 +77,12 @@ type rpgState struct {
 	conflict bool         // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
 	halls    *view.Halls  // Hallen der Gefallenen offen
 	rewind   *view.Rewind // Rückblick-Auswahl offen
+	walk     []string     // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
+	walkSeq  int
+	pulse    bool // Phase des Pulsierens (freie Punkte)
+	pulsing  bool // Takt läuft
+	flash    bool // Getroffene blitzen gerade auf
+	flashing bool // Takt zum Ausblenden läuft
 }
 
 // StartRPG: nach dem Entsperren gleich Deimelis öffnen (`sshtermy -rpg`).
@@ -328,6 +336,7 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		return nil
 	}
 	key := k.String()
+	r.walk = nil // jede Taste hält einen Weg an
 	if r.conflict && a.rpgIn != nil && !a.keys.is(actManager, key) {
 		return a.rpgConflictKey(key)
 	}
@@ -382,16 +391,27 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 			return nil
 		}
 	}
-	if r.g.Key(key) {
-		a.rpgPlay(time.Now())
-		a.rpgAfterTurn()
-		a.rpgSubmit() // Journal nach jedem Zug, in jedem Modus
-		if r.g.NeedsHero() && r.g.S.Death == nil {
-			// Lauf zu Ende und Bericht gelesen: neuer Held in derselben Welt
-			r.pending, r.g, r.create = r.g, nil, newCreate(r.st)
-		}
-	}
+	a.rpgGameKey(key)
 	return nil
+}
+
+// rpgGameKey: Taste ans Spiel; true, wenn sie etwas bewirkt hat.
+func (a *App) rpgGameKey(key string) bool {
+	r := a.rpg
+	if !r.g.Key(key) {
+		return false
+	}
+	a.rpgPlay(time.Now())
+	a.rpgAfterTurn()
+	a.rpgSubmit() // Journal nach jedem Zug, in jedem Modus
+	if b := r.g.S.Battle; b != nil && len(b.Fx) > 0 && motionLevel() > 0 {
+		r.flash = true // Treffer blitzen kurz auf (rpgmouse.go)
+	}
+	if r.g.NeedsHero() && r.g.S.Death == nil {
+		// Lauf zu Ende und Bericht gelesen: neuer Held in derselben Welt
+		r.pending, r.g, r.create = r.g, nil, newCreate(r.st)
+	}
+	return true
 }
 
 // rpgAfterTurn: beendete Läufe in die Hallen, Rückblick-Stand ablegen.
@@ -491,7 +511,16 @@ func (a *App) viewRPG() string {
 	t := a.s.T
 	p := view.Palette{Bg: t.Bg, Surface: t.Surface, Text: t.Text, Muted: t.Muted, Accent: t.Accent,
 		Gold: t.Warn, Danger: t.Danger, OK: t.OK, Border: t.Border}
-	o := view.Options{Square: framesSetting != framesRund, English: i18n.English()}
+	o := view.Options{Square: framesSetting != framesRund, English: i18n.English(), Cell: a.rpgCellZone,
+		Press: func(s, key string) string { return a.keyZone(key, s) }, Pulse: a.rpg.pulse, Flash: a.rpg.flash}
+	img := view.MarkChips(a.viewRPG0(p, o), p, func(s, label string) string { return a.keyZone(label, s) })
+	if gfx.On() {
+		img = view.MarkPixels(img, func(s string) string { return a.z.Mark(s, clickzone.Action{Raw: true}) })
+	}
+	return img
+}
+
+func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 	if a.rpg.conflict && a.rpgIn != nil {
 		return view.RenderConflict(a.rpgConflictView(), a.w, max(1, a.h-2), p, o)
 	}

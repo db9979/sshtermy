@@ -147,6 +147,11 @@ var (
 	heroBg     = hexc("#e0c068")
 	heroFg     = hexc("#1a1b26")
 	graveFg    = hexc("#e8e4dc")
+	trackFg    = hexc("#f7768e")
+	flashBg    = hexc("#e0563a") // Aufblitzen bei einem Treffer
+	dmgFg      = hexc("#ffd75f") // Schaden am Gegner
+	hurtFg     = hexc("#ff7a7a") // Schaden am Helden
+	missFg     = hexc("#c0c4d8")
 	questFg    = hexc("#ffd75f")
 )
 
