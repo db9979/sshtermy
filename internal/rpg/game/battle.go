@@ -79,6 +79,7 @@ type Battle struct {
 	XP      int64          `json:"xp,omitempty"`
 	Salt    int            `json:"salt,omitempty"`
 	Loot    []Item         `json:"loot,omitempty"`     // Beute der Besiegten, kommt beim Sieg ins Gepäck
+	Mats    map[string]int `json:"mats,omitempty"`     // Werkstoffe der Besiegten
 	Shield  int            `json:"shield,omitempty"`   // Rüstung durch einen Schildzauber
 	ShieldT int            `json:"shield_t,omitempty"` // Restrunden des Schilds
 	Cool    map[string]int `json:"cool,omitempty"`     // Abklingzeit je Zauber in Runden
@@ -742,6 +743,7 @@ func (g *Game) kill(i int) {
 	b.XP += e.XP
 	b.Salt += e.Salt
 	g.dropFrom(e)
+	g.matDrop(e)
 	g.killRep(e)
 	g.questKill(e)
 	g.S.Hero.Stats.Kills++
@@ -1205,6 +1207,7 @@ func (g *Game) endBattle(won bool) {
 		for _, it := range b.Loot {
 			g.gain(it)
 		}
+		g.takeBattleMats(b.Mats)
 		g.identifyWorn()
 	}
 }
@@ -1250,6 +1253,11 @@ func (b *Battle) valid() bool {
 		}
 	}
 	b.Loot = loot
+	for id, n := range b.Mats {
+		if !content.Get().Pouch(id) || n <= 0 {
+			delete(b.Mats, id)
+		}
+	}
 	seen := map[int]bool{}
 	for _, o := range b.Order {
 		if o < 0 || o >= len(b.Units) || seen[o] {

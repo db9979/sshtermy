@@ -148,6 +148,7 @@ type UIState struct {
 	Confirm   string `json:"confirm,omitempty"` // wartet auf Bestätigung (gefährlicher Aufstieg, Ruhestand)
 	Side      int    `json:"side,omitempty"`    // Händler: 0 Ware, 1 Gepäck
 	Filter    int    `json:"filter,omitempty"`  // Inventar-Filter
+	Pick      int    `json:"pick,omitempty"`    // Werkbank: gewählter Stein
 }
 
 // WorldState: die Welt im Spielstand.
@@ -327,7 +328,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -539,6 +540,7 @@ func (g *Game) Key(k string) (changed bool) {
 			g.S.Log = g.S.Log[:last] // langes Rasten: eine Zeile, nicht hundert
 		}
 		g.log(EvWait, "", "")
+		g.gather()
 		h := &g.S.Hero
 		h.HP, h.MP, h.SP = min(h.HP+1, h.MaxHP()), min(h.MP+1, h.MaxMP()), min(h.SP+2, h.MaxSP())
 		return true
@@ -570,6 +572,9 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "g":
 		g.S.UI.Screen, g.S.UI.Sel = ScrStory, 0
+		return true
+	case "w":
+		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Side, g.S.UI.Pick = ScrCraft, 0, 0, 0
 		return true
 	case "s":
 		return g.shareSalt()
@@ -785,6 +790,8 @@ func (g *Game) screenKey(k string) bool {
 	case ScrStory:
 		ui.Confirm = confirm
 		return g.storyKey(k)
+	case ScrCraft:
+		return g.craftKey(k, confirm)
 	case ScrRep:
 		switch k {
 		case "esc", "q", "r":

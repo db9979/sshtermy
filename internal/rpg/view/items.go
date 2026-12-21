@@ -287,6 +287,7 @@ func itemDetail(it game.Item, w int, st sty) []string {
 			}
 		}
 	}
+	out = append(out, socketDetail(it, w, st)...)
 	if it.MaxDur > 0 {
 		s := st.muted
 		if it.Dur*4 <= it.MaxDur {
@@ -450,6 +451,9 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	it, r := g.SelItem()
 	if it != nil {
 		right = itemDetail(*it, rightW, st)
+		if p := spriteLines("i/"+it.Base, st.base); p != nil && h >= 34 && rightW >= SpriteCols {
+			right = append(append(right[:1:1], p...), right[1:]...)
+		}
 		right = append(right, scrollFacts(g, *it, rightW, st)...)
 		if r.Idx >= 0 && !it.BaseOf().IsUse() {
 			right = append(right, "")
@@ -462,11 +466,16 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	if hero.Overloaded() {
 		foot[2] = st.danger.Render(ansi.Truncate(i18n.T("Zu schwer beladen: jeder Schritt dauert doppelt so lang."), iw, "…"))
 	}
-	keys := i18n.T("↑↓ wählen · Enter anlegen, ablegen, benutzen · d wegwerfen · Tab Filter · Esc zurück")
-	if g.S.UI.Confirm == "drop" {
+	keys := i18n.T("↑↓ wählen · Enter anlegen, benutzen · x zerlegen · d wegwerfen · Tab Filter · Esc")
+	switch g.S.UI.Confirm {
+	case "drop":
 		keys = i18n.T("Noch einmal d: wirklich wegwerfen? Andere Taste bricht ab.")
-	} else if g.InBattle() {
-		keys = i18n.T("↑↓ wählen · Enter benutzen (kostet den Zug) · Esc zurück zum Kampf")
+	case "salvage":
+		keys = i18n.T("Noch einmal x: zerlegen (Werkstoffe in den Beutel)? Andere Taste bricht ab.")
+	default:
+		if g.InBattle() {
+			keys = i18n.T("↑↓ wählen · Enter benutzen (kostet den Zug) · Esc zurück zum Kampf")
+		}
 	}
 	foot = append(foot, st.muted.Render(ansi.Truncate(keys, iw, "…")))
 	return frame(steady(lines, foot, h-2), iw, fmt.Sprintf(i18n.T("Inventar · i · Salz %d"), hero.Salt), st, o)
@@ -531,8 +540,13 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	if sel != nil {
 		lines = append(lines, "")
-		d := itemDetail(*sel, iw, st)
-		lines = append(lines, d[:min(len(d), 5)]...)
+		if p := spriteLines("i/"+sel.Base, st.base); p != nil && h >= 34 && iw >= SpriteCols+30 {
+			d := itemDetail(*sel, iw-SpriteCols-3, st)
+			lines = append(lines, joinH(p, d[:min(len(d), SpriteRows)], 3)...)
+		} else {
+			d := itemDetail(*sel, iw, st)
+			lines = append(lines, d[:min(len(d), 5)]...)
+		}
 		if sel.Spell != "" {
 			lines = append(lines, scrollStatus(g, *sel, iw, st))
 		}

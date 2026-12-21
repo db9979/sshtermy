@@ -71,6 +71,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(repScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrStory && !g.NeedsHero():
 		lines = append(lines, place(storyScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrCraft && !g.NeedsHero():
+		lines = append(lines, place(craftScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrSpells && !g.NeedsHero():
 		lines = append(lines, place(book(g, w, dlgH(h-1), st, o), w, h-1)...)
 	default:
@@ -580,6 +582,9 @@ func entryText(e game.Entry) string {
 	if s := storyEntry(e); s != "" {
 		return s
 	}
+	if s := craftEntry(e); s != "" {
+		return s
+	}
 	return "…"
 }
 
@@ -615,6 +620,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"H", i18n.T("Hallen der Gefallenen: beendete Läufe")},
 		{"z", i18n.T("Zauberbuch bzw. Kniffe: alle Zauber mit Reichweite, Kosten und Wirkung")},
 		{"g", i18n.T("Geschichte: Akt, Hauptziel, Siegel, Chronik des Königs")},
+		{"w", i18n.T("Werkbank: Rezepte, Steine sockeln, Beutel (am Amboss in Siedlungen auch Ausrüstung)")},
 		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
 		{"w", i18n.T("im Kampf: nächsten Zauber auf f legen")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},
@@ -635,6 +641,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		i18n.T("Fraktionen: jede Siedlung gehört einer. Aufträge und geteiltes Salz bringen Ruf, erschlagene Mitglieder kosten ihn. Guter Ruf senkt die Preise, ab feindselig bleiben Laden und Herberge zu."),
 		i18n.T("Das verlorene Salz: jeder besiegte Herr gibt ein Siegel. Vier öffnen den Turm des Salzlosen Königs. Vorher entscheidest du, wem die Siegel gehören, und damit, wie die Geschichte endet. Das Hauptziel steht mit ◎ auf der Karte."),
 		i18n.T("Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Der fernste Turm gehört dem Salzlosen König: wer ihn besiegt, gewinnt den Lauf."),
+		i18n.T("Handwerk: x im Inventar zerlegt in Werkstoffe und lehrt manchmal ein Rezept. Beim Rasten im Grünen findest du Heilkraut, Gegner lassen Werkstoffe, Herren Seelensplitter und Steine. Drei gleiche Steine ergeben die nächste Güte. Steine setzt du überall ein, Sockel bohrt, löst und verbessert der Schmied."),
 		i18n.T("Zauber: neue kommen mit dem Stufenaufstieg, aus Zauberrollen (Probe, eigene Schule; fremde Rollen wirken einmal) und Zauberfibeln (sicher). Kämpfer lernen statt Zaubern Kniffe, die Ausdauer kosten."),
 		i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf."),
 		i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz."),
