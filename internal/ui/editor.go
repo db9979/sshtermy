@@ -79,7 +79,8 @@ func editorCommand(setting, file string) (*exec.Cmd, error) {
 	case "darwin":
 		return exec.Command("open", "-t", file), nil
 	}
-	if e := os.Getenv("VISUAL"); e != "" && !terminalEditor(e) {
+	// Nur Leerzeichen zählt als leer, sonst Endlosschleife über editorCommand.
+	if e := strings.TrimSpace(os.Getenv("VISUAL")); e != "" && !terminalEditor(e) {
 		return editorCommand(e, file)
 	}
 	return exec.Command("xdg-open", file), nil
@@ -88,7 +89,11 @@ func editorCommand(setting, file string) (*exec.Cmd, error) {
 // terminalEditor: vim, nano & Co. laufen im Terminal und würden sshTermy
 // überdecken, darum nie automatisch.
 func terminalEditor(cmd string) bool {
-	base := filepath.Base(strings.Fields(cmd)[0])
+	f := strings.Fields(cmd)
+	if len(f) == 0 {
+		return false
+	}
+	base := filepath.Base(f[0])
 	switch base {
 	case "vi", "vim", "nvim", "nano", "emacs", "micro", "joe", "mcedit", "ne", "helix", "hx", "kak":
 		return true

@@ -137,3 +137,39 @@ func TestNewTabViaManager(t *testing.T) {
 		t.Fatalf("nach ⏎: scr %v forTab %v", a.scr, a.mgr.forTab)
 	}
 }
+
+// Schließt man einen Tab links vom aktiven, bleibt der aktive Host aktiv –
+// sonst gingen Tasten an einen anderen Server. Auch in der geteilten Ansicht.
+func TestCloseBackgroundTabKeepsCurrent(t *testing.T) {
+	for _, split := range []bool{false, true} {
+		a := vulnTestApp(t)
+		var ss []*session
+		for i, n := range []string{"A", "B", "C"} {
+			s, _ := typedSession(domain.Connection{ID: n, Alias: n, Host: n}, "$ ", "")
+			s.id = i + 1
+			ss = append(ss, s)
+		}
+		a.sessions = append([]*session(nil), ss...)
+		a.cur = 1
+		if split {
+			a.setSplit(splitGrid)
+		}
+		a.closeTab(ss[0])
+		if a.current() != ss[1] {
+			t.Fatalf("split=%v: jetzt %s statt B", split, a.current().conn.Alias)
+		}
+		// Rückfrage offen, Tab inzwischen anders geschlossen: Ja tut nichts mehr.
+		a.closeTabAsk(ss[2], nil)
+		if a.modal == nil || a.modal.onYes == nil {
+			t.Fatalf("split=%v: keine Rückfrage", split)
+		}
+		yes := a.modal.onYes
+		a.modal = nil
+		a.closeTab(ss[2])
+		n := len(a.closed)
+		yes()
+		if len(a.sessions) != 1 || a.current() != ss[1] || len(a.closed) != n {
+			t.Fatalf("split=%v: zweites Schließen änderte Tabs", split)
+		}
+	}
+}

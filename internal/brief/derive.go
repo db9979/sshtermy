@@ -31,7 +31,9 @@ func Finish(b *Brief, ai *AIResult, facts map[string]string, now time.Time) {
 		b.services()
 		b.deps()
 		b.manage()
+		b.versions()
 	}
+	b.deepDeps()
 	b.rulePurpose()
 	b.applyAI(ai)
 	b.applyFacts(facts)
@@ -667,6 +669,7 @@ func (b *Brief) risks(now time.Time) {
 			b.add("backup", LvNote, false, fmt.Sprintf(i18n.T("Letzte Sicherung der Konfiguration vor %d Tagen."), int(now.Sub(b.LastBackup).Hours()/24)))
 		}
 	}
+	b.deepRisks(now)
 	sort.SliceStable(b.Risks, func(i, j int) bool { return b.Risks[i].Level > b.Risks[j].Level })
 }
 
@@ -742,6 +745,7 @@ func (b *Brief) open(ai *AIResult, f map[string]string) {
 			b.Open = append(b.Open, Open{Key: k, Text: fmt.Sprintf(i18n.T("Zugangsdaten in %s: noch nötig? In einen Tresor verschieben oder Rechte einschränken."), c.File)})
 		}
 	}
+	b.deepOpen(f)
 	if ai != nil {
 		for _, q := range ai.Open {
 			k := "q:" + shortKey(q)

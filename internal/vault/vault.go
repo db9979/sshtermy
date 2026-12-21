@@ -420,6 +420,12 @@ func (v *Vault) Save(in any) error {
 // Quere), fsync, Rename, fsync des Ordners. Ohne fsync kann nach einem
 // Stromausfall eine leere Datei unter dem endgültigen Namen stehen.
 func writeDurable(path string, raw []byte) error {
+	return WriteDurable(path, raw)
+}
+
+// WriteDurable: wie writeDurable, für andere Pakete (known_hosts,
+// Befehlssätze). Datei bekommt 0600.
+func WriteDurable(path string, raw []byte) error {
 	dir := filepath.Dir(path)
 	f, err := os.CreateTemp(dir, filepath.Base(path)+".*.tmp")
 	if err != nil {

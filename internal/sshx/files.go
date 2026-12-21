@@ -2,6 +2,7 @@ package sshx
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -183,8 +184,14 @@ func (r *RemoteFS) Create(p string, mode fs.FileMode) (io.WriteCloser, error) {
 }
 
 // Rewrite überschreibt eine vorhandene Datei, ohne Rechte oder Besitzer
-// anzufassen (Bearbeiten im eigenen Editor).
+// anzufassen (Bearbeiten im eigenen Editor). Erst in eine Nachbardatei
+// schreiben und dann umbenennen: reißt die Leitung ab oder ist die Platte
+// voll, bleibt das Original heil. Geht das nicht (kein Schreibrecht im
+// Ordner, fremder Besitzer, Link), wie bisher an Ort und Stelle.
 func (r *RemoteFS) Rewrite(p string, data []byte) error {
+	if err := r.rewriteViaTemp(p, data); err != errInPlace {
+		return err
+	}
 	f, err := r.c.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC)
 	if err != nil {
 		return remoteErr(err)
@@ -194,6 +201,54 @@ func (r *RemoteFS) Rewrite(p string, data []byte) error {
 		return remoteErr(err)
 	}
 	return remoteErr(f.Close())
+}
+
+// errInPlace: Umweg über die Nachbardatei geht nicht, an Ort und Stelle schreiben.
+var errInPlace = errors.New("in place")
+
+// rewriteViaTemp schreibt <p>.sshtermy-tmp und benennt es über p um.
+// Besitzer, Gruppe und Rechte kommen vom Original.
+func (r *RemoteFS) rewriteViaTemp(p string, data []byte) error {
+	fi, err := r.c.Lstat(p)
+	if err != nil || !fi.Mode().IsRegular() {
+		return errInPlace // neu oder Link: Ziel nicht ersetzen
+	}
+	st, ok := fi.Sys().(*sftp.FileStat)
+	if !ok {
+		return errInPlace
+	}
+	tmp := p + ".sshtermy-tmp"
+	_ = r.c.Remove(tmp) // Rest eines abgebrochenen Speicherns
+	f, err := r.c.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL)
+	if err != nil {
+		return errInPlace // kein Schreibrecht im Ordner
+	}
+	done := false
+	defer func() {
+		if !done {
+			_ = r.c.Remove(tmp)
+		}
+	}()
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		return remoteErr(err) // Original unberührt
+	}
+	if err := f.Close(); err != nil {
+		return remoteErr(err)
+	}
+	// Besitzer vor den Rechten (chown löscht setuid). Fremder Besitzer
+	// lässt sich ohne root nicht setzen: dann an Ort und Stelle.
+	if r.c.Chown(tmp, int(st.UID), int(st.GID)) != nil {
+		return errInPlace
+	}
+	if err := r.c.Chmod(tmp, fi.Mode()&(fs.ModePerm|fs.ModeSetuid|fs.ModeSetgid|fs.ModeSticky)); err != nil {
+		return errInPlace
+	}
+	if r.c.PosixRename(tmp, p) != nil {
+		return errInPlace // Server ohne posix-rename: kein Löschen vorab riskieren
+	}
+	done = true
+	return nil
 }
 
 func (r *RemoteFS) Mkdir(p string) error     { return remoteErr(r.c.MkdirAll(p)) }
