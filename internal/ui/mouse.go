@@ -701,9 +701,10 @@ func (a *App) modalKeys() [][2]string {
 		} else if a.restartPending != "" {
 			keys = append(keys, [2]string{"r", i18n.T("neu starten")})
 		} else {
-			keys = append(keys, [2]string{"c", i18n.T("nach Updates suchen")})
+			keys = append(keys, [2]string{"c", i18n.T("Updates suchen")})
 		}
-		keys = append(keys, [2]string{"w", i18n.T("was ist neu")}, [2]string{"b", i18n.T("♥ Kaffee spendieren")}, [2]string{"l", langTarget()}, [2]string{"Esc", i18n.T("schließen")})
+		// kurz, damit alle Tasten in eine Zeile passen
+		keys = append(keys, [2]string{"w", i18n.T("Neues")}, [2]string{"b", i18n.T("♥ Kaffee")}, [2]string{"l", langTarget()}, [2]string{"Esc", i18n.T("schließen")})
 	case mChangelog:
 		keys = [][2]string{{"b", i18n.T("♥ Kaffee spendieren")}, {"Esc", i18n.T("schließen")}}
 	case mInfo:
