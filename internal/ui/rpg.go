@@ -534,6 +534,8 @@ func (a *App) rpgKeys() [][2]string {
 			return [][2]string{{"⏎", i18n.T("annehmen")}, {"Tab", i18n.T("Seite")}, {"d", i18n.T("aufgeben")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrSpells && !r.g.S.UI.Help:
 			return [][2]string{{"⏎", i18n.T("wirken/auf f")}, {"Tab", i18n.T("Schule")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrStory && !r.g.S.UI.Help:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("entscheiden")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrRep && !r.g.S.UI.Help:
 			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrDeath:
@@ -553,7 +555,7 @@ func (a *App) rpgKeys() [][2]string {
 	if a.rpg != nil && a.rpg.g != nil && a.rpg.g.S.UI.Screen == game.ScrMap {
 		return [][2]string{{"m/Esc", i18n.T("zurück")}, {"F1", i18n.T("Hilfe")}, {a.keys.label(actManager), i18n.T("parken")}}
 	}
-	return [][2]string{{a.keys.label(actManager), i18n.T("parken")}, {"F1", i18n.T("Hilfe")}, {"hjkl", i18n.T("gehen")}, {"i", i18n.T("Inventar")}, {"z", i18n.T("Zauber")}, {"q", i18n.T("Aufträge")}, {"m", i18n.T("Übersicht")}, {".", i18n.T("rasten")}}
+	return [][2]string{{a.keys.label(actManager), i18n.T("parken")}, {"F1", i18n.T("Hilfe")}, {"hjkl", i18n.T("gehen")}, {"i", i18n.T("Inventar")}, {"z", i18n.T("Zauber")}, {"q", i18n.T("Aufträge")}, {"g", i18n.T("Geschichte")}, {"m", i18n.T("Übersicht")}}
 }
 
 // rpgChip: Marke „Deimelis“ in der Kopfzeile, wie ein eigener Tab. Aktiv

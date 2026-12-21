@@ -229,6 +229,16 @@ func TestVictory(t *testing.T) {
 	g := newGame(t, s1, world.Medium)
 	i := atPlace(t, g, world.Tower, true)
 	g.Key(">")
+	if g.S.Crypt != nil || g.S.Log[len(g.S.Log)-1].Kind != EvGateShut {
+		t.Fatal("Tor des Königs ohne Siegel offen")
+	}
+	for j := range g.W.Places {
+		if j != i && g.CryptDepth(j) > 0 && g.Seals() < SealsNeeded {
+			g.S.World.Bosses = append(g.S.World.Bosses, j)
+		}
+	}
+	g.ChooseSide("grauer_orden")
+	g.Key(">")
 	for g.S.Crypt.Floor+1 < g.CryptDepth(i) {
 		cryptWalk(t, g, pathTo(g, CDown))
 	}

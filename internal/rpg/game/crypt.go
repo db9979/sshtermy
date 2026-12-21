@@ -235,6 +235,9 @@ func (g *Game) enterCrypt() bool {
 		g.log(EvCryptNo, "", "")
 		return true
 	}
+	if !g.gateOpen(i) {
+		return true
+	}
 	g.S.Crypt = &Crypt{Place: i, Fight: -1}
 	g.newFloor(0, false)
 	g.log(EvCryptIn, g.W.Places[i].Name, strconv.Itoa(g.CryptDepth(i)))
@@ -455,6 +458,9 @@ func (g *Game) openChest() {
 	if pick(g.rng, 3) == 0 {
 		g.gain(scrollItem(g.rng, lvl, false, g.S.Hero.Class))
 	}
+	if pick(g.rng, 2) == 0 {
+		g.findPage()
+	}
 }
 
 // cryptMobs: Gegner im Licht kommen näher; wer den Helden erreicht, kämpft.
@@ -530,6 +536,11 @@ func (g *Game) cryptBattleOver(won bool) {
 	lvl := g.S.Hero.Level + 2
 	g.gain(rollItem(g.rng, lvl, content.RarLegendary, content.RarSet))
 	g.gain(scrollItem(g.rng, lvl+2, true, g.S.Hero.Class)) // jeder Herr hütet ein Zauberbuch
+	if !e.Final {
+		g.findPage()
+		g.log(EvSeal, strconv.Itoa(g.Seals()), strconv.Itoa(g.sealsNeeded()))
+	}
+	g.storyCheck()
 	if e.Final {
 		g.victory(e)
 	}
@@ -539,7 +550,7 @@ func (g *Game) cryptBattleOver(won bool) {
 func (g *Game) victory(e content.Enemy) {
 	h := &g.S.Hero
 	g.log(EvVictoryRun, h.Name, e.ID)
-	r := g.report(EndVictory, e.ID, "", 0, 0)
+	r := g.report(EndVictory, e.ID, g.S.World.Story.Side, 0, 0)
 	g.S.Crypt = nil
 	g.endRun(r)
 	g.S.Death = &r

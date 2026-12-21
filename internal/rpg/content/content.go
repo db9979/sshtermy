@@ -161,6 +161,7 @@ type Set struct {
 	Quests      Quests
 	Sprites     map[string]Sprite // Pixelbilder (bilder.json)
 	Spells      Spells            // Zauberbuch (zauber.json)
+	Saga        Saga              // Hauptgeschichte (geschichte.json)
 }
 
 var (
@@ -198,7 +199,7 @@ func load() (*Set, error) {
 	for _, f := range []struct {
 		name string
 		v    any
-	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}, {"gegenstaende.json", &s.Items}, {"fraktionen.json", &s.Quests}, {"bilder.json", &s.Sprites}, {"zauber.json", &s.Spells}} {
+	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}, {"gegenstaende.json", &s.Items}, {"fraktionen.json", &s.Quests}, {"bilder.json", &s.Sprites}, {"zauber.json", &s.Spells}, {"geschichte.json", &s.Saga}} {
 		if err := read(f.name, f.v); err != nil {
 			return nil, err
 		}

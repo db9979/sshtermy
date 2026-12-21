@@ -176,6 +176,13 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	case r.End == game.EndRetire:
 		lines = append(lines, st.ok.Render(t(i18n.T("Der Lauf ist zu Ende und steht in den Hallen. Die Welt bleibt: ein neuer Held kann hier anfangen."))))
 	case r.End == game.EndVictory:
+		if sd, ok := content.Get().Side(r.CauseArg); ok {
+			lines = append(lines, st.accent.Render(t(sd.Ending.S())))
+			for _, l := range wrap(sd.EndText.S(), iw) {
+				lines = append(lines, st.text.Render(l))
+			}
+			lines = append(lines, "")
+		}
 		lines = append(lines, st.gold.Render(t(i18n.T("Sieg! Der Lauf steht in den Hallen. Hybridklassen sind jetzt frei."))))
 	case r.Mode == game.Iron:
 		lines = append(lines, st.danger.Render(t(i18n.T("Eisen: der Lauf ist zu Ende. Die Welt bleibt mit deinem Grab, ein neuer Held kann hier anfangen."))))
