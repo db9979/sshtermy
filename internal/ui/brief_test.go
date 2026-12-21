@@ -117,7 +117,7 @@ func TestBriefManagerEmpty(t *testing.T) {
 	a := vulnTestApp(t)
 	c, _ := a.st.UpsertConnection(domain.Connection{Alias: "neu", Host: "h", Username: "u"})
 	det := ansi.Strip(a.mgrConnDetails(c, 100, time.Now()))
-	if !strings.Contains(det, "p = Steckbrief erstellen") {
+	if !strings.Contains(det, "p Steckbrief erstellen") {
 		t.Fatalf("Hinweis fehlt:\n%s", det)
 	}
 }

@@ -1,5 +1,5 @@
  >_ sshTermy                                                          ↕ sync off   ● AI qwen3-coder
- connections  6  / search  # Tags       │ ▾ Netzwerk
+ connections  6   / search   # Tags     │ ▾ Netzwerk
                                         │
  ▾ Netzwerk                          1  │ Path         Netzwerk
    ○ # switch-core      manager@192.1…  │ Content      1 connection

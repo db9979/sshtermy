@@ -6,7 +6,7 @@
 ┃     Loaded: loaded (/lib/systemd/system/nginx.service; enabled)      │                                              │┃
 ┃     Active: active (running) since Mon 2026-11-02 08:15:00 UTC       │ › z. B. Installiere Docker und richte Nginx  │┃
 ┃deploy@web-01:~$                                                      │                                              │┃
-┃                                                                      │ MODUS  Tab wechseln                          │┃
+┃                                                                      │ MODUS   Tab wechseln                         │┃
 ┃                                                                      │ ● Schritt für Schritt                        │┃
 ┃                                                                      │ ○ Agent · Vorsichtig                         │┃
 ┃                                                                      │ ○ Agent · Normal                             │┃

@@ -159,7 +159,7 @@ func TestConfirmEnterHintAndYesNo(t *testing.T) {
 	if yes || a.modal == nil {
 		t.Fatal("⏎ darf nicht bestätigen")
 	}
-	if !strings.Contains(ansi.Strip(a.modalView()), "j = ja, n = nein") {
+	if !strings.Contains(ansi.Strip(a.modalView()), " j ja, n nein") {
 		t.Fatal("kein Hinweis nach ⏎")
 	}
 	a.modalKey(tea.KeyPressMsg{Code: tea.KeyEnter})

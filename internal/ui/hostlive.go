@@ -209,7 +209,7 @@ func (a *App) viewLive(b *strings.Builder, s *session, w int) {
 		if l.cancel != nil {
 			b.WriteString(st.Muted.Render(spinGlyph(time.Now())+" "+i18n.T("Live-Graphen starten …")) + "\n")
 		} else if l.hour && len(l.fine) >= 2 {
-			b.WriteString(st.Muted.Render(i18n.T("1 h: der erste Punkt kommt nach 24 s · t = 5 min")) + "\n")
+			b.WriteString(keyText(st.Muted, i18n.T("1 h: der erste Punkt kommt nach 24 s · t = 5 min")) + "\n")
 		}
 		return
 	}

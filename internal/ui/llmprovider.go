@@ -58,7 +58,7 @@ func (a *App) fallbackSummary(c domain.LLMConfig) string {
 		names = append(names, i18n.T(e.Provider.Label()))
 	}
 	if len(names) == 0 {
-		return a.s.Muted.Render(i18n.T("keine · ⏎ einrichten"))
+		return keyText(a.s.Muted, i18n.T("keine · ⏎ einrichten"))
 	}
 	return strings.Join(names, " → ")
 }
@@ -275,7 +275,7 @@ func (a *App) applyProviderDefaults() {
 			}
 		}
 		if p.NeedsKey() {
-			a.llm.status = a.s.Muted.Render(fmt.Sprintf(i18n.T("%s braucht einen API-Key. Strg+L lädt danach die Modelle."), i18n.T(p.Label())))
+			a.llm.status = keyText(a.s.Muted, fmt.Sprintf(i18n.T("%s braucht einen API-Key. Strg+L lädt danach die Modelle."), i18n.T(p.Label())))
 		}
 	}
 }

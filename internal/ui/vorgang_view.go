@@ -246,7 +246,7 @@ func (a *App) vgStepLine(i, w int, run bool) string {
 	kind := st.Warn.Render(i18n.T("ändert"))
 	switch {
 	case len(s.Danger) > 0:
-		kind = st.Danger.Render(i18n.T("Gefahr ⏎⏎"))
+		kind = keyText(st.Danger, i18n.T("Gefahr ⏎⏎"))
 	case s.ReadOnly:
 		kind = st.OK.Render(i18n.T("liest"))
 	}
@@ -264,7 +264,7 @@ func (a *App) vgStepLine(i, w int, run bool) string {
 	case s.state == vsTyped:
 		note = "  " + st.Warn.Render(i18n.F("wartet auf ⏎ in Fenster %d", s.Win))
 	case s.state == vsArmed:
-		note = "  " + st.Danger.Render(i18n.T("⏎ hier tippt vor"))
+		note = "  " + keyText(st.Danger, i18n.T("⏎ hier tippt vor"))
 	}
 	left := mark + sel + padRight(target, 24) + " "
 	room := max(10, w-lipgloss.Width(left)-lipgloss.Width(kind)-lipgloss.Width(extra)-lipgloss.Width(note)-6)
@@ -290,7 +290,7 @@ func (a *App) vgViewRun(add func(string), w int) {
 	if g.why != "" {
 		add(st.Warn.Render("■ " + g.why))
 	} else if g.curStep() == nil {
-		add(st.OK.Render("✓ " + i18n.T("Fahrplan fertig · r Rückblick · n neue Frage")))
+		add(keyText(st.OK, "✓ "+i18n.T("Fahrplan fertig · r Rückblick · n neue Frage")))
 	}
 	for i := range g.steps {
 		add(a.vgStepLine(i, w, true))
@@ -326,7 +326,7 @@ func (a *App) vgViewLanes(add func(string), w int) {
 		cols = append(cols, 0)
 	}
 	if len(cols) == 0 {
-		add(st.Muted.Render(i18n.T("Noch kein Plan · p plant den Vorgang")))
+		add(keyText(st.Muted, i18n.T("Noch kein Plan · p plant den Vorgang")))
 		return
 	}
 	first := max(9, ansi.StringWidth(i18n.T("Schritt"))+2)
@@ -406,9 +406,9 @@ func (a *App) vgViewLanes(add func(string), w int) {
 	add("")
 	if g.auto {
 		add(st.Warn.Render(i18n.T("Agent: Lesendes läuft in allen Fenstern allein (nach dem Schutz-Check). ")) +
-			st.Muted.Render(i18n.T("Jede Änderung wird nur vorgetippt, ⏎ im Zielfenster. Gefahr: ⏎ hier, dann ⏎ dort.")))
+			keyText(st.Muted, i18n.T("Jede Änderung wird nur vorgetippt, ⏎ im Zielfenster. Gefahr: ⏎ hier, dann ⏎ dort.")))
 	} else {
-		add(st.Muted.Render(i18n.T("Schritt für Schritt: jeder Befehl wird im Zielfenster vorgetippt, ⏎ dort. Tab: Agent liest allein.")))
+		add(keyText(st.Muted, i18n.T("Schritt für Schritt: jeder Befehl wird im Zielfenster vorgetippt, ⏎ dort. Tab: Agent liest allein.")))
 	}
 	add(st.Muted.Render(i18n.T("● grün liest · gelb ändert · rot Gefahr · → braucht einen Wert aus einem anderen Fenster")))
 }

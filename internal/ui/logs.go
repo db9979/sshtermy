@@ -466,7 +466,7 @@ func (a *App) viewLogs() string {
 			count = "  " + hostsText(len(rows)-countChildren(rows))
 		}
 		title := s.screenHead("", i18n.T("Sitzungsprotokolle"), "") + s.Muted.Render(count) +
-			"  " + a.keyZone("/", s.Muted.Render(i18n.T("/ suchen")))
+			"  " + a.keyZone("/", keyLead(s.Muted, "/", i18n.T("/ suchen")))
 		if lipgloss.Width(title)+lipgloss.Width(view)+3 <= leftW {
 			title += strings.Repeat(" ", leftW-lipgloss.Width(title)-lipgloss.Width(view)-2) + a.keyZone("Tab", s.Muted.Render(view))
 			view = ""
@@ -544,7 +544,7 @@ func (a *App) viewLogs() string {
 	case len(a.logs.all) == 0:
 		lb.WriteString("\n" + s.Muted.Render(i18n.T("  Noch keine Protokolle.\n  Jede SSH-Sitzung wird ab dem\n  ersten Befehl mitgeschrieben.")))
 	case len(rows) == 0:
-		lb.WriteString("\n" + s.Muted.Render(i18n.T("  Keine Treffer.\n  Andere Wörter probieren oder\n  Esc leert die Suche.")))
+		lb.WriteString("\n" + keyText(s.Muted, i18n.T("  Keine Treffer.\n  Andere Wörter probieren oder\n  Esc leert die Suche.")))
 	}
 	if m.unreadable > 0 {
 		lb.WriteString("\n" + s.Muted.Render(fmt.Sprintf(i18n.T("  %d Datei(en) nicht lesbar"), m.unreadable)))
@@ -791,7 +791,7 @@ func (a *App) logDetail(rb *strings.Builder, r logRow, w int, now time.Time) {
 			rb.WriteString(line + "\n")
 		}
 		if len(r.logs) > 1 {
-			rb.WriteString("\n " + s.Muted.Render(i18n.T("⏎ klappt die Sitzungen auf, dann einzeln ansehen oder exportieren.")) + "\n")
+			rb.WriteString("\n " + keyText(s.Muted, i18n.T("⏎ klappt die Sitzungen auf, dann einzeln ansehen oder exportieren.")) + "\n")
 		}
 		return
 	}

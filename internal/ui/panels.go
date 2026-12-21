@@ -1095,7 +1095,7 @@ func (a *App) viewGoal(b *strings.Builder, s *session, w int) {
 			b.WriteString("\n\n" + st.Muted.Render(i18n.T("RUNBOOKS")+"  ") + a.hintsIn(s, st.Muted, [2]string{"↑↓", i18n.T("wählen")}, [2]string{"⏎", i18n.T("starten")}) + "\n")
 			for i, rb := range rbs {
 				if i >= 8 {
-					b.WriteString(st.Muted.Render(fmt.Sprintf(i18n.T("  … %d weitere (Strg+Leertaste sucht)"), len(rbs)-8)) + "\n")
+					b.WriteString(keyText(st.Muted, fmt.Sprintf(i18n.T("  … %d weitere (Strg+Leertaste sucht)"), len(rbs)-8)) + "\n")
 					break
 				}
 				meta := plural(len(rb.Steps), i18n.T("Schritt"), i18n.T("Schritte"))
@@ -1190,7 +1190,7 @@ func (a *App) viewGoal(b *strings.Builder, s *session, w int) {
 			}) + "\n")
 		}
 		if len(g.cur.Options) > 0 {
-			b.WriteString(st.Muted.Render(i18n.T("Antwort anklicken, mit ↑↓ wählen oder frei schreiben")) + "\n\n")
+			b.WriteString(keyText(st.Muted, i18n.T("Antwort anklicken, mit ↑↓ wählen oder frei schreiben")) + "\n\n")
 		}
 		g.answer.SetWidth(w - 2)
 		b.WriteString(promptBlock(st.Accent.Render("› "), g.answer.View()))
@@ -1223,10 +1223,10 @@ func (a *App) viewGoal(b *strings.Builder, s *session, w int) {
 			b.WriteString(st.Warn.Render(i18n.T("↑ läuft mit erhöhten Rechten (sudo)")) + "\n")
 		}
 		if g.manualNew {
-			b.WriteString(st.Warn.Render(i18n.T("• Du hast inzwischen selbst etwas ausgeführt, r holt einen neuen Vorschlag")) + "\n")
+			b.WriteString(keyText(st.Warn, i18n.T("• Du hast inzwischen selbst etwas ausgeführt, r holt einen neuen Vorschlag")) + "\n")
 		}
 		if g.armed {
-			b.WriteString("\n" + st.Danger.Render(i18n.T("Nochmal ⏎ zum Ausführen. Esc/s zum Abbrechen.")) + "\n")
+			b.WriteString("\n" + keyText(st.Danger, i18n.T("Nochmal ⏎ zum Ausführen. Esc/s zum Abbrechen.")) + "\n")
 		}
 		if g.auto && g.paused {
 			a.viewAgentPauseKeys(b, s, w)
@@ -1302,7 +1302,7 @@ func (a *App) viewTunnels(b *strings.Builder, s *session, w int) {
 	b.WriteString(st.PanelTitle.Foreground(st.T.Accent).Render(titled(i18n.T("↔ Tunnel & Web-Services"))) + "\n\n")
 	list := a.st.Tunnels(s.conn.ID)
 	if len(list) == 0 {
-		b.WriteString(st.Muted.Render(i18n.T("Noch keine Tunnel für diese Verbindung.\nn = neuer Tunnel (z. B. -L 3000:localhost:3000)")))
+		b.WriteString(keyText(st.Muted, i18n.T("Noch keine Tunnel für diese Verbindung.\nn = neuer Tunnel (z. B. -L 3000:localhost:3000)")))
 		return
 	}
 	via := ""
@@ -1345,7 +1345,7 @@ func (a *App) viewTunnels(b *strings.Builder, s *session, w int) {
 		b.WriteString("  " + st.Muted.Render(trunc(t.Spec()+via, w-2)) + "\n")
 		if at != nil {
 			if u := at.URL(); u != "" {
-				b.WriteString("  " + a.z.Click(st.Accent.Underline(true).Render(u)+st.Muted.Render(i18n.T("  o öffnen")),
+				b.WriteString("  " + a.z.Click(st.Accent.Underline(true).Render(u)+keyText(st.Muted, i18n.T("  o öffnen")),
 					func(tea.Mouse, bool) tea.Cmd { _ = sshx.OpenBrowser(u); return nil }) + "\n")
 			} else {
 				b.WriteString("  " + st.Text.Render(i18n.T("lauscht auf ")+at.Addr) + "\n")
@@ -1358,7 +1358,7 @@ func (a *App) viewTunnels(b *strings.Builder, s *session, w int) {
 		}
 		b.WriteString("\n")
 	}
-	b.WriteString(st.Muted.Render(i18n.T("Klick auf an/aus schaltet um.\n◌ = startet mit der Verbindung (a).")))
+	b.WriteString(keyText(st.Muted, i18n.T("Klick auf an/aus schaltet um.\n◌ = startet mit der Verbindung (a).")))
 }
 
 func human(n int64) string {

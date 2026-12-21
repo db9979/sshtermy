@@ -1,5 +1,5 @@
  >_ sshTermy                                                                                             ● KI
- ▪ Tastenkürzel anpassen   ⏎/Doppelklick belegt neu · gilt auf allen Rechnern · l = alle macOS-Rechner
+ ▪ Tastenkürzel anpassen   ⏎ /Doppelklick belegt neu · gilt auf allen Rechnern · l alle macOS-Rechner
 
  ÜBERALL
 ▸Befehlspalette                                 Strg+Space / Strg+@

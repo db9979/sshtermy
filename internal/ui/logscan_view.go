@@ -108,7 +108,7 @@ func (a *App) viewLogScan() string {
 	}
 	b.WriteString(a.newsLine(w))
 	if n := a.lwatch.unread; n > 0 {
-		b.WriteString(st.Danger.Render(fmt.Sprintf(i18n.T("  ▲ Logwache: %d neue Meldungen (w)"), n)))
+		b.WriteString(keyText(st.Danger, fmt.Sprintf(i18n.T("  ▲ Logwache: %d neue Meldungen (w)"), n)))
 	}
 	b.WriteString("\n\n")
 	used += 2
@@ -116,7 +116,7 @@ func (a *App) viewLogScan() string {
 	if len(vis) == 0 {
 		b.WriteString(st.OK.Render(i18n.T("✓ Keine Auffälligkeiten im Zeitraum.")) + "\n")
 		if n := len(a.lsNoise()); n > 0 {
-			b.WriteString(st.Muted.Render(fmt.Sprintf(i18n.T("%s ausgeblendet (n zeigt sie)"), plural(n, i18n.T("Muster"), i18n.T("Muster")))) + "\n")
+			b.WriteString(keyText(st.Muted, fmt.Sprintf(i18n.T("%s ausgeblendet (n zeigt sie)"), plural(n, i18n.T("Muster"), i18n.T("Muster")))) + "\n")
 		}
 		return b.String()
 	}
@@ -357,7 +357,7 @@ func (a *App) newsLine(w int) string {
 	st := a.s
 	l := &a.lscan
 	if l.prev == nil {
-		return st.Muted.Render(trunc(i18n.T("Erste Prüfung dieses Hosts: ab dem nächsten Mal zeigt n, was neu ist."), w))
+		return keyText(st.Muted, trunc(i18n.T("Erste Prüfung dieses Hosts: ab dem nächsten Mal zeigt n, was neu ist."), w))
 	}
 	var nw, more int
 	for _, f := range a.lsVisible() {
@@ -384,7 +384,7 @@ func (a *App) newsLine(w int) string {
 	if len(parts) == 0 {
 		parts = append(parts, st.Muted.Render(i18n.T("nichts Neues")))
 	}
-	return st.Muted.Render(fmt.Sprintf(i18n.T("Seit dem letzten Blick (%s): "), localTime(l.prev.At))) + strings.Join(parts, st.Muted.Render(" · ")) + st.Muted.Render(i18n.T(" · n zeigt mehr"))
+	return st.Muted.Render(fmt.Sprintf(i18n.T("Seit dem letzten Blick (%s): "), localTime(l.prev.At))) + strings.Join(parts, st.Muted.Render(" · ")) + keyText(st.Muted, i18n.T(" · n zeigt mehr"))
 }
 
 // viewNews: Was ist neu? und ausgeblendetes Rauschen.
@@ -418,7 +418,7 @@ func (a *App) viewNews(b *strings.Builder, w int) {
 			b.WriteString(st.Muted.Render(i18n.T("  Nichts Neues: gleiche Muster wie beim letzten Mal.")) + "\n")
 		}
 	}
-	b.WriteString("\n" + st.Accent.Render(i18n.T("Ausgeblendet als Rauschen")) + st.Muted.Render(i18n.T("  (zählt weiter, steht nur nicht in der Liste · x in der Liste blendet aus, X für den ganzen Ordner)")) + "\n\n")
+	b.WriteString("\n" + st.Accent.Render(i18n.T("Ausgeblendet als Rauschen")) + keyText(st.Muted, i18n.T("  (zählt weiter, steht nur nicht in der Liste · x in der Liste blendet aus, X für den ganzen Ordner)")) + "\n\n")
 	noise := a.lsNoise()
 	if len(noise) == 0 {
 		b.WriteString(st.Muted.Render(i18n.T("  nichts ausgeblendet")) + "\n")

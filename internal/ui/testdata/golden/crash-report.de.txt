@@ -1,5 +1,5 @@
  >_ sshTermy                                                          ↕ Sync aus   ● KI qwen3-coder
- Verbindungen  6  / suchen  # Tags      │ ▾ Netzwerk
+ Verbindungen  6   / suchen   # Tags    │ ▾ Netzwerk
                                         │
  ▾ Netzwerk                          1  │ Pfad         Netzwerk
    ○ # switch-core      manager@192.1…  │ Inhalt       1 Verbindung

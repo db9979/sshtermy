@@ -1,5 +1,5 @@
  >_ sshTermy                                                          ↕ Sync aus   ● KI qwen3-coder
- Verbindungen  0  / suchen  # Tags      │
+ Verbindungen  0   / suchen   # Tags    │
                                         │ So liest du die Liste
                                         │   ◉  verbunden
   ≈  Noch keine Verbindungen            │   ●  erreichbar
@@ -16,7 +16,7 @@
                                         │   ▌  Produktiv (Ordner, Tag oder Alias mit „prod“)
                                         │   ▌  Test (test, dev, staging)
                                         │   ▌  Labor (lab, labor)
-                                        │   Eigene Farbe: Verbindung bearbeiten (e) → Farbe.
+                                        │   Eigene Farbe: Verbindung bearbeiten ( e ) → Farbe.
                                         │
                                         │
                                         │

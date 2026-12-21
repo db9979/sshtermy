@@ -110,7 +110,7 @@ func (a *App) viewTimeline(b *strings.Builder, s *session, w int) {
 			st.Muted.Render(fmt.Sprintf("%ds", int(now.Sub(g.waitSince).Seconds()))) + "\n")
 		b.WriteString(line(dim) + a.sweepBar(0, max(8, min(w-2, 40)), now, true) + "\n")
 	case g.manualPending:
-		b.WriteString(st.Warn.Render(i18n.T("◌ eingefügt, drück im Terminal ⏎")) + "\n")
+		b.WriteString(keyText(st.Warn, i18n.T("◌ eingefügt, drück im Terminal ⏎")) + "\n")
 	}
 	// geplante Schritte
 	if len(g.plan) > 0 && !g.done {

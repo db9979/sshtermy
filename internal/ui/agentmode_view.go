@@ -65,7 +65,7 @@ func (a *App) viewModeChoice(b *strings.Builder, s *session, w int) {
 	} else if s.netDevice() {
 		b.WriteString(st.Warn.Render(i18n.T("▲ Netzwerkgerät: Konfiguration fragt immer nach")) + "\n")
 	}
-	b.WriteString("\n" + wrap(st.Muted.Render(i18n.T("Erst zeigt der Agent seinen Plan, ⏎ startet ihn. Gefahrenbefehle fragen immer. ")+
+	b.WriteString("\n" + wrap(keyText(st.Muted, i18n.T("Erst zeigt der Agent seinen Plan, ⏎ startet ihn. Gefahrenbefehle fragen immer. ")+
 		i18n.T("Esc oder Tippen im Terminal hält ihn sofort an.")), w))
 }
 
@@ -88,7 +88,7 @@ func (a *App) viewAgentStatus(b *strings.Builder, s *session, w int) {
 	meta := fmt.Sprintf(i18n.T("Schritt %d/%d · %s · %s"), len(g.steps), g.maxSteps, agentDur(dur), levelName(g.level))
 	b.WriteString(st.AI.Bold(true).Render("◆ Agent ") + state + "\n" + st.Muted.Render(trunc(meta, w)) + "\n")
 	if g.paused && g.pauseWhy != "" && !g.done {
-		b.WriteString(wrap(st.Warn.Render("▲ "+g.pauseWhy), w) + "\n")
+		b.WriteString(wrap(keyText(st.Warn, "▲ "+g.pauseWhy), w) + "\n")
 	}
 	if g.paused && g.cur == nil && !g.done {
 		b.WriteString(a.hintsIn(s, st.Muted, [2]string{"⏎", i18n.T("weiter")}, [2]string{"?", i18n.T("anweisen")}, [2]string{"x", i18n.T("beenden")}) + "\n")
@@ -117,7 +117,7 @@ func (a *App) viewAgentFile(b *strings.Builder, s *session, w int) {
 	var pv []string
 	for i, l := range lines {
 		if i == agentPreviewRows {
-			pv = append(pv, st.Muted.Render(fmt.Sprintf(i18n.T("   … %d weitere Zeilen (v)"), len(lines)-agentPreviewRows)))
+			pv = append(pv, keyText(st.Muted, fmt.Sprintf(i18n.T("   … %d weitere Zeilen (v)"), len(lines)-agentPreviewRows)))
 			break
 		}
 		pv = append(pv, st.Muted.Render(fmt.Sprintf("%2d ", i+1))+st.Text.Render(trunc(l, max(4, w-8))))
@@ -130,7 +130,7 @@ func (a *App) viewAgentFile(b *strings.Builder, s *session, w int) {
 		b.WriteString(st.Warn.Render(i18n.T("↑ Skript nutzt sudo")) + "\n")
 	}
 	if g.armed {
-		b.WriteString("\n" + st.Danger.Render(i18n.T("Nochmal ⏎ zum Anlegen. s lässt es weg.")) + "\n")
+		b.WriteString("\n" + keyText(st.Danger, i18n.T("Nochmal ⏎ zum Anlegen. s lässt es weg.")) + "\n")
 	}
 	if g.paused {
 		a.viewAgentPauseKeys(b, s, w)

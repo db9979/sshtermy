@@ -465,7 +465,7 @@ func (a *App) viewScan() string {
 		if l := netscan.LocalSubnets(); len(l) > 1 {
 			o.WriteString(s.Muted.Render(i18n.T("Eigene Netze: ")+strings.Join(l, ", ")) + "\n")
 		}
-		o.WriteString("\n" + a.keyZone("Strg+S", s.Muted.Render(i18n.T("Strg+S oder ⏎ im letzten Feld startet den Scan"))))
+		o.WriteString("\n" + a.keyZone("Strg+S", keyText(s.Muted, i18n.T("Strg+S oder ⏎ im letzten Feld startet den Scan"))))
 		return a.formPlace(s.panelTitled("/", title, "", w, o.String()))
 	}
 
@@ -501,7 +501,7 @@ func (a *App) viewScan() string {
 			if len(sc.skipped) > 0 {
 				o.WriteString(s.Muted.Render(i18n.T("  Keine neuen SSH-Geräte: alle Funde sind schon gespeichert.")) + "\n")
 			} else {
-				o.WriteString(s.Muted.Render(i18n.T("  Keine SSH-Geräte gefunden. Subnetz oder Port prüfen (r).")) + "\n")
+				o.WriteString(keyText(s.Muted, i18n.T("  Keine SSH-Geräte gefunden. Subnetz oder Port prüfen (r).")) + "\n")
 			}
 		}
 	} else {

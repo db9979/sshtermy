@@ -142,7 +142,7 @@ func (a *App) vulnDetail(f vuln.Finding, w int) []string {
 	out := []string{st.Muted.Render(strings.Repeat("─", w))}
 	for i, c := range f.CVEs {
 		if i >= 3 {
-			out = append(out, st.Muted.Render(fmt.Sprintf(i18n.T("  … %d weitere Lücken (⏎ zeigt alle)"), len(f.CVEs)-3)))
+			out = append(out, keyText(st.Muted, fmt.Sprintf(i18n.T("  … %d weitere Lücken (⏎ zeigt alle)"), len(f.CVEs)-3)))
 			break
 		}
 		head := c.ID
@@ -163,7 +163,7 @@ func (a *App) vulnDetail(f vuln.Finding, w int) []string {
 	if f.Container != "" {
 		out = append(out, st.Muted.Render(trunc(i18n.T("Container: Image aktualisieren und neu starten, nicht im Container selbst."), w)))
 	} else if cmd := vuln.UpdateCommand(f); cmd != "" && f.Fixed != "" {
-		out = append(out, st.Muted.Render(i18n.T("u fügt ein: "))+st.AI.Render(trunc(cmd, w-14)))
+		out = append(out, keyText(st.Muted, i18n.T("u fügt ein: "))+st.AI.Render(trunc(cmd, w-14)))
 	}
 	return out
 }
@@ -197,7 +197,7 @@ func (a *App) viewVuln() string {
 	switch {
 	case v.busy:
 		b.WriteString(st.AI.Render(spinGlyph(time.Now())+" "+v.step) + "\n")
-		b.WriteString(lipgloss.NewStyle().Width(w).Render(st.Muted.Render(i18n.T("Du musst nicht warten: Esc und weiterarbeiten, die Prüfung läuft im Hintergrund weiter. Oben steht solange eine Marke, am Ende kommt eine Meldung."))) + "\n")
+		b.WriteString(lipgloss.NewStyle().Width(w).Render(keyText(st.Muted, i18n.T("Du musst nicht warten: Esc und weiterarbeiten, die Prüfung läuft im Hintergrund weiter. Oben steht solange eine Marke, am Ende kommt eine Meldung."))) + "\n")
 	case r != nil && r.Containers > 0:
 		b.WriteString(st.Muted.Render(trunc(fmt.Sprintf(i18n.T("Host und %d laufende Container geprüft (nur lesend) · in %s"), r.Containers, durText(r.Took)), w)) + "\n")
 	case r != nil:
@@ -220,9 +220,9 @@ func (a *App) viewVuln() string {
 	}
 	switch {
 	case v.hidden:
-		b.WriteString(st.Muted.Render(i18n.T("Ausgeblendet („betrifft uns nicht“) · x holt zurück · n zurück zur Liste")) + "\n")
+		b.WriteString(keyText(st.Muted, i18n.T("Ausgeblendet („betrifft uns nicht“) · x holt zurück · n zurück zur Liste")) + "\n")
 	case v.onlyFix:
-		b.WriteString(st.Muted.Render(i18n.T("Nur Pakete, für die es ein Update gibt · f zeigt alle")) + "\n")
+		b.WriteString(keyText(st.Muted, i18n.T("Nur Pakete, für die es ein Update gibt · f zeigt alle")) + "\n")
 	}
 	b.WriteString("\n")
 	vis := a.vulnVisible()
@@ -300,7 +300,7 @@ func (a *App) viewVulnRow(b *strings.Builder, s *session, w int) {
 	line := style.Render(vulnSumText(sum.c))
 	b.WriteString(label + lipgloss.NewStyle().Width(w-11).Render(line+st.Muted.Render(" · "+ago(sum.at))) + "\n")
 	if sum.fixes > 0 {
-		b.WriteString(strings.Repeat(" ", 11) + st.Muted.Render(trunc(fmt.Sprintf(i18n.T("%d Pakete mit Update · s zeigt sie"), sum.fixes), w-11)) + "\n")
+		b.WriteString(strings.Repeat(" ", 11) + keyText(st.Muted, trunc(fmt.Sprintf(i18n.T("%d Pakete mit Update · s zeigt sie"), sum.fixes), w-11)) + "\n")
 	}
 }
 

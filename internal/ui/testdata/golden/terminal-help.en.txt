@@ -26,7 +26,7 @@
 ┃│   Ctrl+T         choose layout (1…7)                                                                               │┃
 ┃│                                                                                                                    │┃
 ┃│   RED  Dangerous commands need ⏎ twice or Alt+1…4 twice. AI suggestions are only inserted, never run.              │┃
-┃│  Esc leads back to the terminal from every panel.                                                                  │┃
+┃│   Esc leads back to the terminal from every panel.                                                                 │┃
 ┃│                                                                                                                    │┃
 ┃│  ↓ more   ↑↓ select    ←/→ tab    ⏎ run    Esc close                                                               │┃
 ┃│                                                                                                                    │┃

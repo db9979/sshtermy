@@ -87,7 +87,7 @@ func (a *App) connectCard(s *session, w int) string {
 			txt = "…" + string(r[len(r)-max(0, n-1):])
 		}
 		lines = append(lines, "", on(st.T.Muted, false).Render(lbl)+on(st.T.Text, true).Render(txt+"▏"),
-			on(st.T.Muted, false).Render(trunc(i18n.T("kommt am Prompt an · Esc bricht ab"), inner)))
+			keyText(on(st.T.Muted, false), trunc(i18n.T("kommt am Prompt an · Esc bricht ab"), inner)))
 	}
 	for i, l := range lines {
 		lines[i] = l + on(st.T.Text, false).Render(strings.Repeat(" ", max(0, inner-lipgloss.Width(l))))

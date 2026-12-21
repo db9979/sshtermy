@@ -11,7 +11,7 @@
   │   ⇧F8                    top -bn1 | head -20                                                 │
   │                                                                                              │
   │ ──────────────────────────────────────────────────────────────────────────────────────────── │
-  │ Strg+R = Vorbelegung „Linux-Server“ wiederherstellen · Strg+S speichern                      │
+  │  Strg+R Vorbelegung „Linux-Server“ wiederherstellen · Strg+S speichern                       │
   │                                                                                              │
   │                                                                                              │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘

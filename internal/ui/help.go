@@ -822,7 +822,7 @@ func (m *modal) helpViewZ(s Styles, w, h int, mz *helpMouse) string {
 	selY := -1 // Zeile der Auswahl im fertigen Text
 	var body string
 	if len(blocks) == 0 {
-		body = s.Muted.Render(i18n.T("Keine Taste passt. Backspace löscht, Esc leert die Suche."))
+		body = keyText(s.Muted, i18n.T("Keine Taste passt. Backspace löscht, Esc leert die Suche."))
 	} else {
 		var cols []string
 		for _, idx := range splitColumns(heights, min(n, len(blocks))) {
@@ -851,13 +851,13 @@ func (m *modal) helpViewZ(s Styles, w, h int, mz *helpMouse) string {
 
 	note := ""
 	if tab == 0 && m.filter == "" { // nur im Reiter Terminal: dort gibt es die Panels
-		note = s.Muted.Render(i18n.T("Esc führt aus jedem Panel zurück ins Terminal."))
+		note = keyText(s.Muted, i18n.T("Esc führt aus jedem Panel zurück ins Terminal."))
 	}
 	// Warnung mit hängendem Einzug: umbrochene Zeilen beginnen unter dem
 	// Text, nicht unter dem roten Schild.
 	chip := s.ChipDanger.Render(i18n.T("ROT")) + " "
 	ind := lipgloss.Width(chip)
-	warnText := s.Text.Render(i18n.T("Gefährliche Befehle brauchen zweimal ⏎ bzw. zweimal Alt+1…4. ")) +
+	warnText := keyText(s.Text, i18n.T("Gefährliche Befehle brauchen zweimal ⏎ bzw. zweimal Alt+1…4. ")) +
 		s.AI.Render(i18n.T("KI-Vorschläge")) + s.Text.Render(i18n.T(" werden nur eingefügt, nie ausgeführt."))
 	warnLines := strings.Split(lipgloss.NewStyle().Width(max(10, cw-ind)).Render(warnText), "\n")
 	for i := range warnLines {

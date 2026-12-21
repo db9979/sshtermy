@@ -62,10 +62,10 @@ func (a *App) scrollPanelLines(s *session, lines []string, vis int, top bool, w 
 		return out
 	}
 	if start > 0 {
-		out[0] = a.s.Muted.Render(trunc(fmt.Sprintf(i18n.T("↑ %d weitere Zeilen · Bild↑ oder Mausrad"), start+1), w))
+		out[0] = keyText(a.s.Muted, trunc(fmt.Sprintf(i18n.T("↑ %d weitere Zeilen · Bild↑ oder Mausrad"), start+1), w))
 	}
 	if below := maxStart - start; below > 0 {
-		out[vis-1] = a.s.Muted.Render(trunc(fmt.Sprintf(i18n.T("↓ %d weitere Zeilen · Bild↓ oder Mausrad"), below+1), w))
+		out[vis-1] = keyText(a.s.Muted, trunc(fmt.Sprintf(i18n.T("↓ %d weitere Zeilen · Bild↓ oder Mausrad"), below+1), w))
 	}
 	return out
 }

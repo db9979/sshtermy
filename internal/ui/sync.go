@@ -283,7 +283,7 @@ func (a *App) syncStatus() string {
 	s := a.s
 	cfg := a.st.SyncConfig()
 	if !cfg.Enabled() {
-		return s.Muted.Render(i18n.T("nicht eingerichtet · y = Assistent"))
+		return keyText(s.Muted, i18n.T("nicht eingerichtet · y = Assistent"))
 	}
 	where := i18n.T("Ordner")
 	if cfg.Backend == domain.SyncWebDAV {
@@ -791,7 +791,7 @@ func (a *App) viewSync() string {
 	case w.busy != "":
 		b.WriteString(s.AI.Render("⠿ "+w.busy) + "\n")
 	case len(steps) == 0 && w.f.sel("mode") != modeOff:
-		b.WriteString(s.Muted.Render(i18n.T("startet automatisch, sobald die Angaben vollständig sind (oder Strg+T)")) + "\n")
+		b.WriteString(keyText(s.Muted, i18n.T("startet automatisch, sobald die Angaben vollständig sind (oder Strg+T)")) + "\n")
 	}
 	hintW := width - 10
 	for _, st := range steps {

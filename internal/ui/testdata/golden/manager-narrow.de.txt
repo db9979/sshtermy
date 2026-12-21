@@ -1,5 +1,5 @@
  >_ sshTermy                                                  ↕ Sync aus   ● KI
- Verbindungen  6  / suchen      │ ▾ Netzwerk
+ Verbindungen  6   / suchen     │ ▾ Netzwerk
                                 │
  ▾ Netzwerk                  1  │ Pfad         Netzwerk
    ○ # switch-core  manager@1…  │ Inhalt       1 Verbindung

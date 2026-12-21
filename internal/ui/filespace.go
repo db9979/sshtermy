@@ -157,7 +157,7 @@ func (a *App) dirSizes(s *session) tea.Cmd {
 			for _, b := range top[:min(3, len(top))] {
 				parts = append(parts, fmt.Sprintf("%s %s", b.name, humanBytes(b.n)))
 			}
-			f.last = a.s.OK.Render(fmt.Sprintf(i18n.T("Belegt: %s in %s · größte: %s · ⇧I sucht doppelte Dateien"), humanBytes(total), dir, strings.Join(parts, ", ")))
+			f.last = keyText(a.s.OK, fmt.Sprintf(i18n.T("Belegt: %s in %s · größte: %s · ⇧I sucht doppelte Dateien"), humanBytes(total), dir, strings.Join(parts, ", ")))
 			return a.filesPeek(s)
 		}, nil
 	})

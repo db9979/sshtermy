@@ -725,7 +725,7 @@ func (a *App) viewPeek(s *session, p *pane, side int, w, h int) string {
 	case pk.err != "":
 		body = []string{st.Danger.Render(trunc(" × "+pk.err, w))}
 	case pk.binary:
-		body = []string{st.Muted.Render(i18n.T(" Binärdatei · Doppelklick zeigt Hex, o öffnet mit dem Standardprogramm"))}
+		body = []string{keyText(st.Muted, i18n.T(" Binärdatei · Doppelklick zeigt Hex, o öffnet mit dem Standardprogramm"))}
 	case pk.kind == kindDir || pk.kind == kindArchive || pk.kind == kindImage:
 		for i, l := range pk.lines {
 			if i >= rows {
@@ -764,7 +764,7 @@ func (a *App) viewPeek(s *session, p *pane, side int, w, h int) string {
 				break
 			}
 			if i == rows-1 && len(pk.lines) > rows {
-				body = append(body, st.Muted.Render(i18n.T(" … Doppelklick oder ⏎ öffnet ganz")))
+				body = append(body, keyText(st.Muted, i18n.T(" … Doppelklick oder ⏎ öffnet ganz")))
 				break
 			}
 			r := []rune(l)
@@ -868,12 +868,12 @@ func (a *App) viewFileView(s *session, w, h int) string {
 		v.search.SetWidth(w - 12)
 		status = st.Accent.Render(i18n.T(" Suchen: ")) + themedInput(*v.search)
 	case v.query != "":
-		status = st.Muted.Render(fmt.Sprintf(i18n.T(" Suche „%s“ · n weiter, N zurück, Esc hebt auf"), v.query))
+		status = keyText(st.Muted, fmt.Sprintf(i18n.T(" Suche „%s“ · n weiter, N zurück, Esc hebt auf"), v.query))
 		if v.hit < 0 {
 			status = st.Warn.Render(fmt.Sprintf(i18n.T(" „%s“ nicht gefunden"), v.query))
 		}
 	case v.binary:
-		status = st.Muted.Render(i18n.T(" Binärdatei: die ersten 4 KB als Hex · o öffnet mit dem Standardprogramm"))
+		status = keyText(st.Muted, i18n.T(" Binärdatei: die ersten 4 KB als Hex · o öffnet mit dem Standardprogramm"))
 	default:
 		status = st.Muted.Render(i18n.T(" Rad blättert · Ziehen markiert und kopiert · Doppelklick auf ein Wort sucht es · Rechtsklick kopiert"))
 	}

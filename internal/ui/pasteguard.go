@@ -184,9 +184,9 @@ func (a *App) pasteView(m *modal) string {
 	b.WriteString("\n")
 	switch {
 	case pc.dangerous > 0 && pc.armed:
-		b.WriteString(st.Danger.Render(i18n.T("Wirklich? Nochmal ⏎ fügt ein, Esc bricht ab.")))
+		b.WriteString(keyText(st.Danger, i18n.T("Wirklich? Nochmal ⏎ fügt ein, Esc bricht ab.")))
 	case pc.dangerous > 0:
-		b.WriteString(st.Warn.Render(fmt.Sprintf(i18n.T("Die Gefahrenregeln treffen auf %s zu. ⏎ zweimal drücken zum Einfügen."), plural(pc.dangerous, i18n.T("Zeile"), i18n.T("Zeilen")))))
+		b.WriteString(keyText(st.Warn, fmt.Sprintf(i18n.T("Die Gefahrenregeln treffen auf %s zu. ⏎ zweimal drücken zum Einfügen."), plural(pc.dangerous, i18n.T("Zeile"), i18n.T("Zeilen")))))
 	default:
 		b.WriteString(st.Muted.Render(i18n.T("Prüfe den Text, bevor er in die Shell geht.")))
 	}

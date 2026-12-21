@@ -615,7 +615,7 @@ func (a *App) viewBcSetup() string {
 	// Hosts
 	picked := len(b.chosen())
 	o.WriteString(head(bcFocusHosts, "Hosts") + s.Text.Render(fmt.Sprintf(i18n.T("%d von %d gewählt"), picked, len(b.conns))) +
-		s.Muted.Render(i18n.T("   Leertaste wählen · g Ordner · a alle")) + "\n")
+		keyText(s.Muted, i18n.T("   Leertaste wählen · g Ordner · a alle")) + "\n")
 	steps := b.stepList()
 	stepsH := len(steps)
 	if b.src == 0 {
@@ -686,7 +686,7 @@ func (a *App) viewBcSetup() string {
 		b.cmd.SetWidth(w - 26)
 		o.WriteString(promptBlock(head(bcFocusCmd, i18n.T("Befehl")), b.cmd.View()) + "\n")
 		if b.editName != "" {
-			o.WriteString("  " + strings.Repeat(" ", 20) + s.Muted.Render(i18n.T("bearbeitet „")+trunc(b.editName, w-50)+i18n.T("“ · Strg+R speichert")) + "\n")
+			o.WriteString("  " + strings.Repeat(" ", 20) + keyText(s.Muted, i18n.T("bearbeitet „")+trunc(b.editName, w-50)+i18n.T("“ · Strg+R speichert")) + "\n")
 		}
 	} else {
 		rb := b.books[b.src-1]
@@ -751,7 +751,7 @@ func (a *App) viewBcConfirm() string {
 	if rl := a.reviewLines(hosts, w-6); len(rl) > 0 {
 		o.WriteString("\n" + s.AI.Bold(true).Render(i18n.T("KI-Prüfung gegen das Systemprofil")) + "\n" + strings.Join(rl, "\n") + "\n")
 	} else {
-		o.WriteString("\n" + s.Muted.Render(i18n.T("k = KI prüft, ob die Schritte zum Systemprofil jedes Hosts passen")) + "\n")
+		o.WriteString("\n" + keyText(s.Muted, i18n.T("k = KI prüft, ob die Schritte zum Systemprofil jedes Hosts passen")) + "\n")
 	}
 	elevated := false
 	for _, p := range per {
@@ -780,9 +780,9 @@ func (a *App) viewBcConfirm() string {
 		}
 		d.WriteString(s.Text.Render(fmt.Sprintf(i18n.T("Das betrifft %s gleichzeitig."), plural(len(hosts), "Host", "Hosts"))))
 		o.WriteString("\n" + s.DangerBox.Width(w-6).Render(d.String()) + "\n")
-		hint = a.keyZone("⏎", s.Danger.Render(i18n.T("⏎ zweimal drücken zum Ausführen"))) + back
+		hint = a.keyZone("⏎", keyText(s.Danger, i18n.T("⏎ zweimal drücken zum Ausführen"))) + back
 		if b.armed {
-			hint = a.keyZone("⏎", s.Danger.Render(i18n.T("nochmal ⏎ = wirklich ausführen"))) + back
+			hint = a.keyZone("⏎", keyText(s.Danger, i18n.T("nochmal ⏎ = wirklich ausführen"))) + back
 		}
 	}
 	o.WriteString("\n" + hint)

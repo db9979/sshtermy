@@ -432,15 +432,19 @@ func (a *App) hints(style lipgloss.Style, items ...[2]string) string {
 func (a *App) hintsIn(s *session, style lipgloss.Style, items ...[2]string) string {
 	var b strings.Builder
 	for i, it := range items {
-		if i > 0 {
-			b.WriteString(style.Render(" · "))
-		}
 		key, desc := i18n.T(it[0]), it[1]
-		text := desc
-		if key != "" {
-			text = key + " " + desc
+		if i > 0 {
+			if key != "" {
+				b.WriteString(style.Render(" ·")) // Polster des Knopfs ist das Leerzeichen
+			} else {
+				b.WriteString(style.Render(" · "))
+			}
 		}
-		r := style.Render(text)
+		// Taste als Knopf (wie in der Fußzeile), Tasten im Text ebenso.
+		r := keyText(style, desc)
+		if key != "" {
+			r = keyCapStyle.Render(key) + r
+		}
 		if _, ok := keyFromLabel(key); !ok || key == "" {
 			b.WriteString(r)
 			continue

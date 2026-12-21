@@ -248,7 +248,7 @@ func (a *App) viewTime(b *strings.Builder, w, h int) {
 	}
 	es := r.EntriesBetween(from, to)
 	head := fmt.Sprintf(i18n.T("Abschnitt %s–%s · %s"), from.Local().Format("02.01. 15:04"), to.Local().Format("15:04"), plural(len(es), i18n.T("Zeile"), i18n.T("Zeilen")))
-	b.WriteString("\n" + st.Accent.Render(head) + st.Muted.Render(i18n.T("  ←→ Abschnitt · ⏎ alle Zeilen · k KI: was passierte hier?")) + "\n")
+	b.WriteString("\n" + st.Accent.Render(head) + keyText(st.Muted, i18n.T("  ←→ Abschnitt · ⏎ alle Zeilen · k KI: was passierte hier?")) + "\n")
 	room := max(3, h-used-4)
 	var lines []string
 	for _, m := range r.Marks {
@@ -275,7 +275,7 @@ func (a *App) viewTime(b *strings.Builder, w, h int) {
 	}
 	if len(lines) > room {
 		more := len(lines) - room + 1
-		lines = append(lines[:room-1], st.Muted.Render(fmt.Sprintf(i18n.T("… %d weitere (⏎)"), more)))
+		lines = append(lines[:room-1], keyText(st.Muted, fmt.Sprintf(i18n.T("… %d weitere (⏎)"), more)))
 	}
 	b.WriteString(strings.Join(lines, "\n"))
 }

@@ -1,5 +1,5 @@
  >_ sshTermy                                                                                             ● AI
- ▪ Customize shortcuts   ⏎/double-click rebinds · applies on all computers · l = all macOS computers
+ ▪ Customize shortcuts   ⏎ /double-click rebinds · applies on all computers · l all macOS computers
 
  EVERYWHERE
 ▸Command palette                                Ctrl+Space / Ctrl+@

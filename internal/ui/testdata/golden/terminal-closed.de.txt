@@ -12,7 +12,7 @@
 ┃                                                                                                  ┃
 ┃                      × dial tcp 10.0.1.5:2222: connect: connection refused                       ┃
 ┃                                                                                                  ┃
-┃                         ⏎ neu verbinden · x Tab schließen · F10 Manager                          ┃
+┃                          ⏎ neu verbinden · x Tab schließen · F10 Manager                         ┃
 ┃                                                                                                  ┃
 ┃                                                                                                  ┃
 ┃                                                                                                  ┃

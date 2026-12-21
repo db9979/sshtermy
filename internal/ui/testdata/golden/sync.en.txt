@@ -21,7 +21,7 @@
   │                                                                                              │
   │                                                                                              │
   │ Live test                                                                                    │
-  │ starts automatically once the details are complete (or Ctrl+T)                               │
+  │ starts automatically once the details are complete (or Ctrl+T )                              │
   │                                                                                              │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
 

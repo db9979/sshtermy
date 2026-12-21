@@ -1,5 +1,5 @@
  >_ sshTermy                                                                                             ● AI
- ▪ Customize shortcuts   ◆ new keys apply to this computer only · l = all computers again
+ ▪ Customize shortcuts   ◆ new keys apply to this computer only · l all computers again
 
  EVERYWHERE
  Command palette                                Ctrl+Space / Ctrl+@

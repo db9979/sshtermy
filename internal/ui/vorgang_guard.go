@@ -183,7 +183,7 @@ func (a *App) vgGuardModal(s *session, cmd string, cs []vgCheck) {
 		}
 	}
 	lines = append(lines, "", st.Text.Bold(true).Render(i18n.T("Es wurde nichts eingefügt.")), "",
-		st.Muted.Render(i18n.T("Prüfe das Fenster selbst. Danach im Vorgang ⏎ für einen neuen Versuch.")))
+		keyText(st.Muted, i18n.T("Prüfe das Fenster selbst. Danach im Vorgang ⏎ für einen neuen Versuch.")))
 	m := textModal(title, lines)
 	m.styled = true
 	a.modal = m
