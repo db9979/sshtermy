@@ -96,8 +96,9 @@ const (
 
 // App ist das Wurzel-Modell.
 type App struct {
-	rpg        *rpgState // Deimelis offen oder geparkt (rpg.go)
-	rpgPending bool      // nach dem Entsperren Deimelis öffnen (-rpg)
+	rpg        *rpgState    // Deimelis offen oder geparkt (rpg.go)
+	rpgPending bool         // nach dem Entsperren Deimelis öffnen (-rpg)
+	rpgIn      *rpgIncoming // Spielstand von einem anderen Rechner (rpgsync.go)
 
 	gfxOver []gfx.Rect // Overlays dieses Bildes für das Fenster (wingfx.go)
 	gfxPop  gfx.Rect   // offenes Popup dieses Bildes (Bewegung im Fenster)

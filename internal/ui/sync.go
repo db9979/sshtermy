@@ -46,6 +46,7 @@ type syncDoneMsg struct {
 	rev    uint64
 	stats  syncx.Stats
 	arch   archiveStats
+	rpg    rpgSyncDone
 	err    error
 }
 
@@ -118,6 +119,7 @@ func (a *App) runSync() tea.Cmd {
 		book, _ = a.logBook() // gesperrt/Fehler: nur Sicherungen
 	}
 	st := a.st
+	playSync := cfg.SyncGame() && rpgAvailable()
 	a.sync.running, a.sync.again = true, false
 	a.sync.next = time.Now().Add(syncInterval)
 	return func() tea.Msg {
@@ -137,6 +139,11 @@ func (a *App) runSync() tea.Cmd {
 			actx, acancel := context.WithTimeout(context.Background(), 5*time.Minute)
 			defer acancel()
 			done.arch = runArchive(actx, b, k, st, book, m.Deleted, cfg.ArchiveDays)
+		}
+		if err == nil && playSync {
+			gctx, gcancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			defer gcancel()
+			done.rpg = runRPGSync(gctx, b, k, st.Dir)
 		}
 		return done
 	}
@@ -225,6 +232,7 @@ func (a *App) syncDone(m syncDoneMsg) tea.Cmd {
 		}
 		a.flash(i18n.T("Sync: ") + strings.Join(parts, ", "))
 	}
+	a.rpgSyncIn(m.rpg)
 	if n := archiveNote(m.arch); n != "" && a.wiz == nil {
 		a.flash(n)
 	}
@@ -377,6 +385,7 @@ func (a *App) openSync() tea.Cmd {
 		return off(f) || !f.flag("archive")
 	}
 	f.toggle("cmdstats", i18n.T("Befehlsverlauf"), cfg.ShareCmdStats(), i18n.T("Zählung der Befehle je Verbindung mitnehmen: Favoriten-Vorschläge (F9) kommen dann von allen Rechnern")).hidden = off
+	f.toggle("game", "Deimelis", cfg.SyncGame(), i18n.T("Spielstand und Hallen des Rollenspiels mitnehmen (verschlüsselt, nie im Team-Paket)")).hidden = func(f *form) bool { return off(f) || !rpgAvailable() }
 	f.toggle("auto", i18n.T("Automatisch"), cfg.Auto || !cfg.Enabled(), i18n.T("beim Start, nach Änderungen und alle 5 Minuten")).hidden = off
 	w.f = f
 	a.wiz, a.form, a.scr = w, f, scrSync
@@ -605,6 +614,10 @@ func (a *App) wizSave() tea.Cmd {
 	nc.Archive = f.flag("archive")
 	share := f.flag("cmdstats")
 	nc.CmdStats = &share
+	if rpgAvailable() {
+		play := f.flag("game")
+		nc.Game = &play
+	}
 	for _, d := range archiveDayOptions {
 		if archiveDaysLabel(d) == f.sel("archivedays") {
 			nc.ArchiveDays = d

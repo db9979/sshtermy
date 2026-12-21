@@ -31,5 +31,16 @@ func TestDumpShots(t *testing.T) {
 	g.S.UI.Screen = game.ScrTalents
 	_ = os.WriteFile(dir+"/talente.ans", []byte(Render(g, 132, 40, pal, Options{})), 0o644)
 	_ = os.WriteFile(dir+"/erschaffen.ans", []byte(RenderCreate(Create{Focus: CrClass, Name: "Ilsa Sturmfels", Base: [6]int{8, 14, 13, 15, 12, 10}, Mode: 1, Race: 2, Class: 3}, 132, 40, pal, Options{})), 0o644)
+	r := testReport(game.EndDeath, game.Normal)
+	g.S.Death, g.S.UI.Screen = &r, game.ScrDeath
+	_ = os.WriteFile(dir+"/tod.ans", []byte(Render(g, 132, 40, pal, Options{})), 0o644)
+	hs := Halls{List: []game.Report{testReport(game.EndDeath, game.Iron), testReport(game.EndRetire, game.Normal)}}
+	_ = os.WriteFile(dir+"/hallen.ans", []byte(RenderHalls(hs, 132, 40, pal, Options{})), 0o644)
+	data, _ := g.Marshal()
+	m, _ := game.Peek(data)
+	_ = os.WriteFile(dir+"/konflikt.ans", []byte(RenderConflict(Conflict{Local: m, Remote: m, Device: "laptop"}, 132, 40, pal, Options{})), 0o644)
+	g.S.UI.Screen, g.S.Death = "", nil
+	g.S.World.Graves = append(g.S.World.Graves, game.Grave{X: g.S.Pos.X + 1, Y: g.S.Pos.Y, Name: "Odo", Salt: 12})
+	_ = os.WriteFile(dir+"/grab.ans", []byte(Render(g, 132, 40, pal, Options{})), 0o644)
 	_ = os.WriteFile(dir+"/setup.ans", []byte(RenderSetup(Setup{Seed: "moos-rabe-137-mond", Size: "mittel", CanCancel: true}, 132, 40, pal, Options{})), 0o644)
 }

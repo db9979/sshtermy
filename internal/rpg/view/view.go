@@ -48,6 +48,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 	switch {
 	case g.S.UI.Help:
 		lines = append(lines, helpBox(w, h-1, st, o)...)
+	case g.S.UI.Screen == game.ScrDeath && g.S.Death != nil:
+		lines = append(lines, deathScreen(g, w, h-1, st, o)...)
 	case g.S.UI.Screen == game.ScrMap:
 		lines = append(lines, overview(g, w, h-1, p, st, o)...)
 	case g.S.UI.Screen == game.ScrSheet:
@@ -255,6 +257,14 @@ func mapRows(g *game.Game, iw, ih int, base rgb) []string {
 			}
 		}
 	}
+	// Gräber
+	for _, gr := range g.S.World.Graves {
+		c, r := gr.X-x0, gr.Y-y0
+		if c < 0 || r < 0 || c >= iw || r >= ih || !g.Seen(gr.X, gr.Y) {
+			continue
+		}
+		grid[r][c] = mcell{'†', graveFg, grid[r][c].bg, true}
+	}
 	hc, hr := g.S.Pos.X-x0, g.S.Pos.Y-y0
 	if hc >= 0 && hr >= 0 && hc < iw && hr < ih {
 		grid[hr][hc] = mcell{'@', heroFg, heroBg, true}
@@ -285,9 +295,15 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 		for _, d := range [8][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
 			if g.W.At(g.S.Pos.X+d[0], g.S.Pos.Y+d[1]).Biome == world.Mount {
 				out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("Gebirge daneben: Aufstieg %d %%"), dice.Chance(g.ClimbBonus(), game.ClimbDC, dice.Plain)))))
+				if g.S.Hero.HP <= game.ClimbMaxDamage {
+					out = append(out, st.danger.Render(t(i18n.T("Ein Sturz könnte tödlich sein"))))
+				}
 				break
 			}
 		}
+	}
+	if l := graveLine(g, w, st); l != "" {
+		out = append(out, l)
 	}
 	out = append(out, "",
 		st.text.Render(t(clock(g))),
@@ -303,7 +319,10 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	for _, k := range []world.PlaceKind{world.Village, world.Town, world.Ruin, world.Tower, world.Shrine} {
 		legend = append(legend, st.gold.Render(string(placeGlyph(k))+" ")+st.text.Render(t(KindName(k))))
 	}
-	legend = append(legend, "", st.muted.Render(t(i18n.T("m Übersicht · F1 Hilfe"))))
+	if len(g.S.World.Graves) > 0 {
+		legend = append(legend, st.muted.Render("† ")+st.text.Render(t(i18n.T("Grab"))))
+	}
+	legend = append(legend, "", st.muted.Render(t(i18n.T("m Übersicht · H Hallen · F1 Hilfe"))))
 	for _, l := range legend {
 		if len(out) < h {
 			out = append(out, l)
@@ -432,6 +451,27 @@ func entryText(e game.Entry) string {
 		return fmt.Sprintf(i18n.T("Aufstieg ins Gebirge geschafft (Wurf %s, Chance %s %%)."), e.Arg, e.Arg2)
 	case game.EvClimbBad:
 		return fmt.Sprintf(i18n.T("Abgerutscht (Wurf %s): %s Schaden und eine halbe Stunde verloren."), e.Arg, e.Arg2)
+	case game.EvClimbWarn:
+		return fmt.Sprintf(i18n.T("Nur noch %s Lebenspunkte: ein Sturz kann tödlich sein (Chance %s %%). Noch einmal in die Richtung, um es zu wagen."), e.Arg, e.Arg2)
+	case game.EvDeath:
+		return i18n.T("Du stirbst.")
+	case game.EvWake:
+		if e.Arg == "" {
+			return i18n.T("Du kommst wieder zu dir.")
+		}
+		return fmt.Sprintf(i18n.T("Du kommst in %s wieder zu dir."), e.Arg)
+	case game.EvGrave:
+		return fmt.Sprintf(i18n.T("Das Grab von %s. Es ist leer."), e.Arg)
+	case game.EvGraveSalt:
+		return fmt.Sprintf(i18n.T("Am Grab von %s: %s Salz an dich genommen."), e.Arg, e.Arg2)
+	case game.EvRetire:
+		return fmt.Sprintf(i18n.T("%s setzt sich zur Ruhe."), e.Arg)
+	case game.EvRetireNo:
+		return i18n.T("Zur Ruhe setzen geht nur in einem Dorf oder einer Stadt.")
+	case game.EvRewind:
+		return fmt.Sprintf(i18n.T("Zurückgespult zu Tag %s."), e.Arg)
+	case game.EvSynced:
+		return fmt.Sprintf(i18n.T("Spielstand von %s übernommen."), e.Arg)
 	}
 	return "…"
 }
@@ -459,6 +499,8 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"m", i18n.T("Übersicht der ganzen Welt")},
 		{"c", i18n.T("Heldenbogen, Attributpunkte ausgeben")},
 		{"t", i18n.T("Talente lernen")},
+		{"H", i18n.T("Hallen der Gefallenen: beendete Läufe")},
+		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},
 		{"[ ]", i18n.T("im Protokoll blättern")},
 		{"Strg+N", i18n.T("neue Welt")},
 		{"F1 / ?", i18n.T("diese Hilfe")},
@@ -475,6 +517,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		st.muted.Render(i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit.")),
 		st.muted.Render(i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie.")),
 		st.muted.Render(i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung.")),
+		st.muted.Render(i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz bleibt am Grab). Eisen beendet den Lauf.")),
 		st.muted.Render(i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz.")))
 	box := frame(lines, min(w-4, 110), i18n.T("Hilfe · Deimelis"), st, o)
 	return box[:min(len(box), h)]
