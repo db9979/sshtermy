@@ -16,6 +16,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/keytext"
+	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/dice"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/world"
@@ -396,6 +397,15 @@ func mapRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
 			}
 		}
 	}
+	// frische Gegnerspuren in Sichtweite
+	for r := range ih {
+		for c := range iw {
+			x, y := x0+c, y0+r
+			if g.W.In(x, y) && g.Visible(x, y) && g.Track(x, y) {
+				grid[r][c] = mcell{'"', trackFg, grid[r][c].bg, true}
+			}
+		}
+	}
 	// Gräber
 	for _, gr := range g.S.World.Graves {
 		c, r := gr.X-x0, gr.Y-y0
@@ -487,6 +497,9 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 			}
 		}
 	}
+	if l := trackLine(g); l != "" {
+		out = append(out, wr(st.danger, l)...)
+	}
 	if l := graveLine(g); l != "" {
 		out = append(out, wr(st.muted, l)...)
 	}
@@ -537,6 +550,7 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	for _, k := range []world.PlaceKind{world.Village, world.Town, world.Ruin, world.Tower, world.Shrine} {
 		legend = append(legend, placeColor(k).fg().Render(string(placeGlyph(k)))+" "+st.text.Render(t(KindName(k))))
 	}
+	legend = append(legend, trackFg.fg().Bold(true).Render(`"`)+" "+st.text.Render(t(i18n.T("Spuren: hier lauert etwas"))))
 	if len(g.S.World.Graves) > 0 {
 		legend = append(legend, graveFg.fg().Render("†")+" "+st.text.Render(t(i18n.T("Grab"))))
 	}
@@ -784,6 +798,8 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"Alt+R", i18n.T("Deimelis öffnen oder fortsetzen")},
 	}
 	notes := []string{
+		i18n.T("Maus: ein Klick auf die Karte läuft dorthin (jede Taste hält an), Knöpfe im Bild drücken ihre Taste. Im Kampf zielt ein Klick auf einen Gegner, ein zweiter schießt oder zaubert, daneben schlägt er zu."),
+		i18n.T("Spuren (\"): hier lauert etwas, im Kasten „Hier“ steht, wer. Auf Spuren kommt es dreimal so oft zum Kampf, und zwar mit ihm; wer sie meidet, kommt ruhiger durch. Sie sind jeden Tag frisch."),
 		i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit."),
 		i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie."),
 		i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung."),
@@ -947,4 +963,18 @@ func fit(lines []string, w, h int) string {
 		}
 	}
 	return strings.Join(out, "\n")
+}
+
+// trackLine: Spuren auf dem Feld oder daneben (Kasten „Hier“).
+func trackLine(g *game.Game) string {
+	if g.NeedsHero() {
+		return ""
+	}
+	for _, d := range [9][2]int{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
+		if id := g.TrackEnemy(g.S.Pos.X+d[0], g.S.Pos.Y+d[1]); id != "" {
+			e, _ := content.Get().Enemy(id)
+			return fmt.Sprintf(i18n.T(`" Spuren: %s`), e.Name.S())
+		}
+	}
+	return ""
 }

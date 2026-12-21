@@ -48,6 +48,8 @@ func init() {
 		"Stärke":               "Strength",
 		"Talente":              "Talents",
 		"Talente · %s":         "Talents · %s",
+		"1 Talentpunkt frei":   "1 talent point free",
+		"1 Attributpunkt frei": "1 attribute point free",
 		"%d Talentpunkte frei": "%d talent points free",
 		"Talentpunkte frei: %d · alle fünf Stufen kommt einer dazu": "Talent points free: %d · one more every five levels",
 		"Todesmodus": "Death mode",

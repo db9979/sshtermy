@@ -264,7 +264,7 @@ func (g *Game) maybeEncounter(b world.Biome) {
 		g.S.Calm--
 		return
 	}
-	if int(g.rng.Uint64()%1000) >= g.encounterChance(b) {
+	if int(g.rng.Uint64()%1000) >= g.trackChance(g.encounterChance(b)) {
 		return
 	}
 	g.startBattle(b)
@@ -313,6 +313,13 @@ func (g *Game) startBattle(b world.Biome) bool {
 		return true
 	}
 	e := cs[pick(g.rng, len(cs))]
+	if id := g.TrackEnemy(g.S.Pos.X, g.S.Pos.Y); id != "" {
+		for _, c := range cs {
+			if c.ID == id {
+				e = c // auf Spuren: der, der sie hinterließ
+			}
+		}
+	}
 	g.ambushNext = g.rollAmbush(bk)
 	n := 1
 	if e.Level < g.S.Hero.Level {
