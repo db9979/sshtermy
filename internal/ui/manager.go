@@ -448,7 +448,7 @@ func (a *App) viewManager() string {
 			if lipgloss.Width(title)+2+lipgloss.Width(h[1]) > leftW-1 {
 				break
 			}
-			title += "  " + a.keyZone(h[0], s.Muted.Render(h[1]))
+			title += "  " + a.keyZone(h[0], keyLead(s.Muted, h[0], h[1]))
 		}
 		lb.WriteString(title + "\n")
 	}
@@ -469,7 +469,7 @@ func (a *App) viewManager() string {
 				n++
 			}
 		}
-		info += s.Muted.Render(fmt.Sprintf(i18n.T("  %d Treffer · Esc zeigt alle"), n))
+		info += keyText(s.Muted, fmt.Sprintf(i18n.T("  %d Treffer · Esc zeigt alle"), n))
 	}
 	listH := max(1, h-2)
 	m.listH = listH
@@ -708,7 +708,7 @@ func (a *App) mgrConnDetails(c domain.Connection, rightW int, now time.Time) str
 	a.mgrSystem(&rb, c, b, rightW, now) // brief.go
 	a.mgrBrief(&rb, b, rightW)          // brief.go
 	tuns := a.st.Tunnels(c.ID)
-	a.mgrSection(&rb, "Tunnel", a.keyZone("t", s.Muted.Render(i18n.T("t = neuer Tunnel")))+s.Muted.Render(i18n.T(" · Klick = bearbeiten/löschen")))
+	a.mgrSection(&rb, "Tunnel", a.keyZone("t", keyText(s.Muted, i18n.T("t = neuer Tunnel")))+s.Muted.Render(i18n.T(" · Klick = bearbeiten/löschen")))
 	if len(tuns) == 0 {
 		rb.WriteString(s.Muted.Render(i18n.T("  noch keine · z. B. Weboberfläche oder Datenbank sicher auf diesen Rechner holen")) + "\n")
 	}
@@ -783,7 +783,7 @@ func (a *App) mgrLoad(rb *strings.Builder, c domain.Connection, w int, now time.
 		line(truncLeft(d.Mount, nameW), d.Pct(), diskL)
 	}
 	if hidden > 0 {
-		rb.WriteString(" " + label.Render("") + st.Muted.Render(fmt.Sprintf(i18n.T("+%d weitere Platten · F6"), hidden)) + "\n")
+		rb.WriteString(" " + label.Render("") + keyText(st.Muted, fmt.Sprintf(i18n.T("+%d weitere Platten · F6"), hidden)) + "\n")
 	}
 }
 

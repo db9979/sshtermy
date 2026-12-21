@@ -1,5 +1,5 @@
  >_ sshTermy                                                  ↕ sync off   ● AI
- connections  6  / search       │ ▾ Netzwerk
+ connections  6   / search      │ ▾ Netzwerk
                                 │
  ▾ Netzwerk                  1  │ Path         Netzwerk
    ○ # switch-core  manager@1…  │ Content      1 connection

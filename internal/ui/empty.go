@@ -22,7 +22,7 @@ func (a *App) emptyState(icon, title, text string, steps []emptyStep, w int) str
 	var b strings.Builder
 	b.WriteString("\n  " + s.Accent.Render(icon+"  "+title) + "\n")
 	if text != "" {
-		b.WriteString(lipgloss.NewStyle().Foreground(s.T.Muted).PaddingLeft(2).Width(max(16, w-2)).Render(text) + "\n")
+		b.WriteString(keyText(lipgloss.NewStyle().Foreground(s.T.Muted).PaddingLeft(2).Width(max(16, w-2)), text) + "\n")
 	}
 	if len(steps) > 0 {
 		b.WriteString("\n")
@@ -92,6 +92,6 @@ func (a *App) mgrLegend(w int) string {
 	item("▌", accentColor(t, "red"), i18n.T("Produktiv (Ordner, Tag oder Alias mit „prod“)"))
 	item("▌", accentColor(t, "green"), i18n.T("Test (test, dev, staging)"))
 	item("▌", accentColor(t, "blue"), i18n.T("Labor (lab, labor)"))
-	b.WriteString(lipgloss.NewStyle().Foreground(t.Muted).PaddingLeft(3).Width(max(16, w-3)).Render(i18n.T("Eigene Farbe: Verbindung bearbeiten (e) → Farbe.")) + "\n")
+	b.WriteString(keyText(lipgloss.NewStyle().Foreground(t.Muted).PaddingLeft(3).Width(max(16, w-3)), i18n.T("Eigene Farbe: Verbindung bearbeiten (e) → Farbe.")) + "\n")
 	return b.String()
 }

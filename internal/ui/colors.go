@@ -201,7 +201,7 @@ func (a *App) viewColors() string {
 	e := &a.colEd
 	t := CustomTheme(e.c)
 	var b strings.Builder
-	b.WriteString(s.Accent.Render(" "+ic("colors")+" "+i18n.T("Farben anpassen")) + s.Muted.Render(i18n.T("   Vorschau sofort, Strg+S speichert · geht mit dem Sync mit")) + "\n\n")
+	b.WriteString(s.Accent.Render(" "+ic("colors")+" "+i18n.T("Farben anpassen")) + keyText(s.Muted, i18n.T("   Vorschau sofort, Strg+S speichert · geht mit dem Sync mit")) + "\n\n")
 
 	// Vorlagen
 	pre := " "

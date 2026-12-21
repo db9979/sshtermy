@@ -190,7 +190,7 @@ func (a *App) goalDiffText(s *session, list []fileBackup, now []fileNow) (string
 		}
 		out = append(out, "")
 	}
-	out = append(out, st.Muted.Render(i18n.T("u im Panel holt alle Dateien zurück (so wie vor dem Ziel).")))
+	out = append(out, keyText(st.Muted, i18n.T("u im Panel holt alle Dateien zurück (so wie vor dem Ziel).")))
 	title := fmt.Sprintf(i18n.T("Änderungen auf %s · %s  "), s.conn.Alias, plural(changed, i18n.T("Datei"), i18n.T("Dateien"))) +
 		st.OK.Render(fmt.Sprintf("+%d", sumAdd)) + " " + st.Danger.Render(fmt.Sprintf("−%d", sumDel))
 	return title, out

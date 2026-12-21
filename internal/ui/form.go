@@ -439,7 +439,7 @@ func (f *form) view(s Styles, width int, z *clickzone.Map) string {
 	out("")
 	out(s.Muted.Render(strings.Repeat("─", max(10, width))))
 	for _, l := range hl[:2] {
-		out(s.Muted.Render(strings.TrimRight(l, " ")))
+		out(keyText(s.Muted, strings.TrimRight(l, " ")))
 	}
 	if f.err != "" {
 		out("")

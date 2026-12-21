@@ -373,7 +373,7 @@ func (a *App) quickModalView(m *modal) string {
 		}
 	}
 	if m.armed >= 0 {
-		lines = append(lines, "", st.Danger.Render(i18n.T("▲ gefährlich: nochmal ⏎ zum Ausführen")))
+		lines = append(lines, "", keyText(st.Danger, i18n.T("▲ gefährlich: nochmal ⏎ zum Ausführen")))
 	}
 	return st.dialog(dialog{icon: "►", title: i18n.T("Schnellbefehle"), sub: sub, body: strings.Join(lines, "\n"), keys: keys}, a.w)
 }

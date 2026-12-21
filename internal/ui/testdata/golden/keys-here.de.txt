@@ -1,5 +1,5 @@
  >_ sshTermy                                                                                             ● KI
- ▪ Tastenkürzel anpassen   ◆ neue Tasten gelten nur auf diesem Rechner · l = wieder alle Rechner
+ ▪ Tastenkürzel anpassen   ◆ neue Tasten gelten nur auf diesem Rechner · l wieder alle Rechner
 
  ÜBERALL
  Befehlspalette                                 Strg+Space / Strg+@

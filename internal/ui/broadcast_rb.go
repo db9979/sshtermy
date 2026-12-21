@@ -379,13 +379,13 @@ func (a *App) reviewLines(hosts []domain.Connection, w int) []string {
 		pad := strings.Repeat(" ", max(0, 19-lipgloss.Width(name)))
 		switch {
 		case hr == nil:
-			out = append(out, s.Muted.Render("○ ")+name+pad+s.Muted.Render(i18n.T("nicht geprüft (k)")))
+			out = append(out, s.Muted.Render("○ ")+name+pad+keyText(s.Muted, i18n.T("nicht geprüft (k)")))
 		case hr.busy:
 			out = append(out, s.AI.Render("◐ ")+name+pad+s.AI.Render(i18n.T("KI prüft …")))
 		case hr.err != "":
 			out = append(out, s.Danger.Render("! ")+name+pad+s.Danger.Render(trunc(hr.err, w-26)))
 		case !sameSteps(hr.steps, runbook.Fill(b.stepList(), b.vals, c)):
-			out = append(out, s.Muted.Render("○ ")+name+pad+s.Muted.Render(i18n.T("Schritte geändert, nochmal prüfen (k)")))
+			out = append(out, s.Muted.Render("○ ")+name+pad+keyText(s.Muted, i18n.T("Schritte geändert, nochmal prüfen (k)")))
 		case hr.r.Fits():
 			txt := i18n.T("passt zum Systemprofil")
 			if !hasProfile(c) {
@@ -429,7 +429,7 @@ func (a *App) reviewLines(hosts []domain.Connection, w int) []string {
 		if b.useAdapted {
 			state = i18n.T("an: angepasste Befehle laufen")
 		}
-		out = append(out, "", s.Text.Bold(true).Render(i18n.T("a = KI-Vorschläge "))+s.Text.Render(state))
+		out = append(out, "", keyText(s.Text.Bold(true), i18n.T("a = KI-Vorschläge "))+s.Text.Render(state))
 	}
 	return out
 }

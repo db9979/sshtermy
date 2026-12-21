@@ -125,7 +125,7 @@ func (a *App) viewDkPrune() string {
 		b.WriteString(st.Danger.Render("× " + p.err))
 		return b.String()
 	}
-	b.WriteString(st.Muted.Render(trunc(i18n.T("Nur Vorschau. ⏎ fügt einen Befehl ein, der genau diese Dinge entfernt; erst ⏎ im Terminal führt ihn aus."), w)) + "\n")
+	b.WriteString(keyText(st.Muted, trunc(i18n.T("Nur Vorschau. ⏎ fügt einen Befehl ein, der genau diese Dinge entfernt; erst ⏎ im Terminal führt ihn aus."), w)) + "\n")
 	for _, e := range p.plan.Errors {
 		b.WriteString(st.Warn.Render(trunc("▲ "+e, w)) + "\n")
 	}
@@ -176,7 +176,7 @@ func (a *App) viewDkPrune() string {
 	if rest := len(items) - (p.top + room); rest > 0 {
 		b.WriteString(st.Muted.Render(fmt.Sprintf(i18n.T("  … %d weitere (↓)"), rest)) + "\n")
 	}
-	b.WriteString("\n" + st.Muted.Render(i18n.T("⏎ fügt ein: ")) + st.AI.Render(trunc(cmd, w-14)))
+	b.WriteString("\n" + keyText(st.Muted, i18n.T("⏎ fügt ein: ")) + st.AI.Render(trunc(cmd, w-14)))
 	return b.String()
 }
 

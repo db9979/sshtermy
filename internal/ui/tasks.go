@@ -378,7 +378,7 @@ func (a *App) tasksView() string {
 	now := time.Now()
 	var b strings.Builder
 	if len(refs) == 0 {
-		b.WriteString(st.Muted.Render(i18n.T("Noch keine Aufgaben. n legt eine an, z. B. „Zertifikat erneuern bis 12.12.“.")) + "\n")
+		b.WriteString(keyText(st.Muted, i18n.T("Noch keine Aufgaben. n legt eine an, z. B. „Zertifikat erneuern bis 12.12.“.")) + "\n")
 	}
 	for i, r := range refs {
 		t := r.t

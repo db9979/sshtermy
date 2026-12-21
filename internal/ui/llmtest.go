@@ -87,7 +87,7 @@ func testTimeout(c domain.LLMConfig) time.Duration {
 func (a *App) llmTestCmd() tea.Cmd {
 	c, ok := a.focusedLLM()
 	if !ok {
-		a.llm.status = a.s.Warn.Render(i18n.T("▲ Erst einen Anbieter wählen (←/→)."))
+		a.llm.status = keyText(a.s.Warn, i18n.T("▲ Erst einen Anbieter wählen (←/→)."))
 		return nil
 	}
 	a.llm.busy, a.llm.status = i18n.T("teste ")+c.BaseURL+" …", ""
@@ -101,7 +101,7 @@ func (a *App) llmTestCmd() tea.Cmd {
 func (a *App) llmModelsCmd() tea.Cmd {
 	c, ok := a.focusedLLM()
 	if !ok {
-		a.llm.status = a.s.Warn.Render(i18n.T("▲ Erst einen Anbieter wählen (←/→)."))
+		a.llm.status = keyText(a.s.Warn, i18n.T("▲ Erst einen Anbieter wählen (←/→)."))
 		return nil
 	}
 	a.llm.modelsFor = a.modelKey()
@@ -149,7 +149,7 @@ func (a *App) llmMsg(msg tea.Msg) (tea.Cmd, bool) {
 			parts = append(parts, a.s.OK.Render(fmt.Sprintf(i18n.T("✓ Chat mit %s: %d ms, Antwort „%s“"), model, r.Latency.Milliseconds(), trunc(oneLineUI(r.Reply), 30))))
 		}
 		if r.ModelsErr == nil && model != "" && !contains(r.Models, model) {
-			parts = append(parts, a.s.Warn.Render("▲ „"+model+i18n.T("“ steht nicht in der Liste des Endpunkts · Strg+L wählen")))
+			parts = append(parts, keyText(a.s.Warn, "▲ „"+model+i18n.T("“ steht nicht in der Liste des Endpunkts · Strg+L wählen")))
 		}
 		a.llm.status = strings.Join(parts, "\n")
 		return nil, true
@@ -190,7 +190,7 @@ func (a *App) settingsKey(k tea.KeyPressMsg) (tea.Cmd, bool) {
 				fl := a.form.get(a.modelKey())
 				fl.in.SetValue(vis[p.sel])
 				fl.in.CursorEnd()
-				a.llm.status = a.s.OK.Render(i18n.T("Modell „") + vis[p.sel] + i18n.T("“ gewählt · Strg+T testen · Strg+S speichern"))
+				a.llm.status = keyText(a.s.OK, i18n.T("Modell „")+vis[p.sel]+i18n.T("“ gewählt · Strg+T testen · Strg+S speichern"))
 			}
 			a.llm.pick = nil
 		case "backspace":

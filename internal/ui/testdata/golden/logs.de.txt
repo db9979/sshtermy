@@ -1,5 +1,5 @@
  >_ sshTermy                                                                                   ● KI
- Sitzungsprotokolle  0  / suchen   Tab nach Host  │
+ Sitzungsprotokolle  0   / suchen  Tab nach Host  │
   Alle  Heute  7 Tage  Mit Fehlern                │
                                                   │
   Noch keine Protokolle.                          │

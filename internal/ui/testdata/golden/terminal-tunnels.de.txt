@@ -6,7 +6,7 @@
 ┃     Loaded: loaded (/lib/systemd/system/nginx.service; enabled)      │   -L 3000:localhost:3000                     │┃
 ┃     Active: active (running) since Mon 2026-11-02 08:15:00 UTC       │                                              │┃
 ┃deploy@web-01:~$                                                      │ Klick auf an/aus schaltet um.                │┃
-┃                                                                      │ ◌ = startet mit der Verbindung (a).          │┃
+┃                                                                      │ ◌ = startet mit der Verbindung ( a ).        │┃
 ┃                                                                      │                                              │┃
 ┃                                                                      │                                              │┃
 ┃                                                                      │                                              │┃

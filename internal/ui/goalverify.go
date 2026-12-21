@@ -151,7 +151,7 @@ func (a *App) viewVerify(b *strings.Builder, s *session, w int) {
 	vs := s.goal.verify
 	if vs == nil {
 		if !a.verifyOn() && s.goal.done {
-			b.WriteString("\n" + st.Muted.Render(i18n.T("Gegenprüfung aus · g prüft jetzt")) + "\n")
+			b.WriteString("\n" + keyText(st.Muted, i18n.T("Gegenprüfung aus · g prüft jetzt")) + "\n")
 		}
 		return
 	}

@@ -654,7 +654,7 @@ func (a *App) showTunnelDetail() {
 	}
 	if us := a.tunUndoFor(x.conn.ID, r.ID); len(us) > 0 {
 		u := us[len(us)-1]
-		lines = append(lines, "", st.Muted.Render(fmt.Sprintf(i18n.T("Abgeschaltet %s (%s) · u nimmt es zurück"), localTime(u.At), tunnels.StageText(u.Action.Stage))))
+		lines = append(lines, "", keyText(st.Muted, fmt.Sprintf(i18n.T("Abgeschaltet %s (%s) · u nimmt es zurück"), localTime(u.At), tunnels.StageText(u.Action.Stage))))
 	}
 	keys := i18n.T("o bestätigen · x abschalten · z KI-Einschätzung · ← Liste · c kopieren")
 	if r.Level == tunnels.Own {
@@ -1049,13 +1049,13 @@ func (a *App) briefTunnelLines(c domain.Connection, width int) []string {
 	st := a.s
 	rs, at, ok := a.tunStoredRated(c)
 	if !ok {
-		return []string{"", st.Text.Bold(true).Render(i18n.T("Tunnel")), st.Muted.Render(i18n.T("noch nicht gesucht · F6 › u (nur lesend)"))}
+		return []string{"", st.Text.Bold(true).Render(i18n.T("Tunnel")), keyText(st.Muted, i18n.T("noch nicht gesucht · F6 › u (nur lesend)"))}
 	}
 	out := []string{"", st.Text.Bold(true).Render(i18n.T("Tunnel")) + st.Muted.Render(" · "+tunCountText(rs)+" · "+ago(at))}
 	sort.SliceStable(rs, func(i, j int) bool { return rs[i].Level > rs[j].Level })
 	for i, r := range rs {
 		if i == 8 {
-			out = append(out, st.Muted.Render(fmt.Sprintf(i18n.T("  … %d weitere (F6 › u)"), len(rs)-8)))
+			out = append(out, keyText(st.Muted, fmt.Sprintf(i18n.T("  … %d weitere (F6 › u)"), len(rs)-8)))
 			break
 		}
 		out = append(out, "  "+tunMark(r.Level)+" "+trunc(tunTitle(r), width-30)+st.Muted.Render(" · "+tunnels.StartText(r.Start)))

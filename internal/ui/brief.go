@@ -598,7 +598,7 @@ func (a *App) showBrief() {
 		lines = append(lines, a.briefTunnelLines(v.hosts[0].conn, width)...)
 	}
 	if !v.single && !v.busy {
-		lines = append(lines, "", st.Muted.Render(i18n.T("h Steckbrief eines Hosts · e alle als Markdown/HTML/PDF · c kopieren")))
+		lines = append(lines, "", keyText(st.Muted, i18n.T("h Steckbrief eines Hosts · e alle als Markdown/HTML/PDF · c kopieren")))
 	} else if v.single {
 		hint := i18n.T("o offene Punkte bestätigen · z Zweck neu (KI) · r neu erfassen · e Markdown/HTML/PDF · c kopieren")
 		if _, linux := a.briefLinuxSingle(); linux {
@@ -988,9 +988,9 @@ func (a *App) mgrSystem(rb *strings.Builder, c domain.Connection, b *brief.Brief
 	hint := ""
 	switch {
 	case b != nil:
-		hint = st.Muted.Render(i18n.T("Steckbrief ")+localTime(b.At)+" · ") + a.keyZone("p", st.Muted.Render(i18n.T("p ansehen / neu")))
+		hint = st.Muted.Render(i18n.T("Steckbrief ")+localTime(b.At)+" · ") + a.keyZone("p", keyText(st.Muted, i18n.T("p ansehen / neu")))
 	case briefable(c):
-		hint = a.keyZone("p", st.Muted.Render(i18n.T("p = Steckbrief erstellen (nur lesend)")))
+		hint = a.keyZone("p", keyText(st.Muted, i18n.T("p = Steckbrief erstellen (nur lesend)")))
 	}
 	a.mgrSection(rb, "System", hint)
 	label := detailLabel(st, w)
@@ -1169,7 +1169,7 @@ func (a *App) mgrBrief(rb *strings.Builder, b *brief.Brief, w int) {
 		foot = append(foot, fmt.Sprintf(i18n.T("%d Änderungen seit %s"), len(lines), localTime(b.PrevAt)))
 	}
 	if len(foot) > 0 {
-		rb.WriteString("\n " + st.Muted.Render(ansi.Truncate(strings.Join(foot, " · "), w-2, "…")) + "\n")
+		rb.WriteString("\n " + keyText(st.Muted, ansi.Truncate(strings.Join(foot, " · "), w-2, "…")) + "\n")
 	}
 }
 

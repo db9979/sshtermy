@@ -144,7 +144,7 @@ func (a *App) aiUsageView(now time.Time) string {
 		b.WriteString(s.Muted.Render("  "+i18n.T("heute meist: ")+strings.Join(parts, " · ")) + "\n")
 	}
 	if a.st.LLM().PriceIn == 0 && a.st.LLM().PriceOut == 0 && m.n > 0 {
-		b.WriteString(s.Muted.Render("  "+i18n.T("Kosten: Preis je 1 Mio. Tokens in den KI-Einstellungen eintragen (s)")) + "\n")
+		b.WriteString(keyText(s.Muted, "  "+i18n.T("Kosten: Preis je 1 Mio. Tokens in den KI-Einstellungen eintragen (s)")) + "\n")
 	}
 	return b.String()
 }

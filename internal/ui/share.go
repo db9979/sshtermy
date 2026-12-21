@@ -639,7 +639,7 @@ func (a *App) showInvite(s *session, o *shareOut) {
 		"",
 		"      " + st.Chip.Background(st.T.Accent).Foreground(st.T.Bg).Bold(true).Render("  "+code+"  "),
 		"",
-		st.Muted.Render(i18n.T("Zuschauer: Strg+Leertaste › Code eintippen (oder Link einfügen).")),
+		keyText(st.Muted, i18n.T("Zuschauer: Strg+Leertaste › Code eintippen (oder Link einfügen).")),
 	}
 	if o.lan != nil {
 		lines = append(lines, st.Muted.Render(fmt.Sprintf(i18n.T("Im selben Netz findet sshTermy dich über den Code (%s)."), strings.TrimPrefix(o.lan.Base, "https://"))))
@@ -649,7 +649,7 @@ func (a *App) showInvite(s *session, o *shareOut) {
 	} else {
 		lines = append(lines, st.Muted.Render(fmt.Sprintf(i18n.T("Über den Vermittler „%s“: der Code reicht, wenn der Zuschauer ihn kennt, sonst den Link schicken."), o.via)))
 	}
-	inClip := st.Muted.Render(i18n.T(" (in der Zwischenablage, c kopiert erneut)"))
+	inClip := keyText(st.Muted, i18n.T(" (in der Zwischenablage, c kopiert erneut)"))
 	if web != "" {
 		lines = append(lines, "",
 			st.Text.Bold(true).Render(i18n.T("Ohne sshTermy: im Browser"))+inClip,

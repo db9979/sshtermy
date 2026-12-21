@@ -1,5 +1,5 @@
  >_ sshTermy                                                                                   ● AI
- Session logs  0  / search           Tab by host  │
+ Session logs  0   / search          Tab by host  │
   All  Today  7 days  With errors                 │
                                                   │
   No logs yet.                                    │

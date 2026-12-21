@@ -639,7 +639,7 @@ func (a *App) showVulnDetail(f vuln.Finding) {
 		lines = append(lines, st.Muted.Render(i18n.T("Container: ")+f.Container))
 	}
 	if cmd := vuln.UpdateCommand(f); cmd != "" && f.Fixed != "" {
-		lines = append(lines, "", st.Muted.Render(i18n.T("Update (u fügt ein): ")), "  "+st.AI.Render(cmd))
+		lines = append(lines, "", keyText(st.Muted, i18n.T("Update (u fügt ein): ")), "  "+st.AI.Render(cmd))
 	}
 	lines = append(lines, "")
 	for _, c := range f.CVEs {

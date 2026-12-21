@@ -484,7 +484,7 @@ func (a *App) viewFirmwareRow(b *strings.Builder, s *session, w int) {
 	}
 	rep := a.storedFirmware(s.conn.ID)
 	if rep == nil {
-		b.WriteString(label + st.Muted.Render(trunc(i18n.T("Firmware nicht geprüft · s fragt die NVD"), w-10)) + "\n")
+		b.WriteString(label + keyText(st.Muted, trunc(i18n.T("Firmware nicht geprüft · s fragt die NVD"), w-10)) + "\n")
 		return
 	}
 	c := rep.Counts()
@@ -501,7 +501,7 @@ func (a *App) viewFirmwareRow(b *strings.Builder, s *session, w int) {
 	}
 	b.WriteString(label + style.Render(trunc(txt, w-10)) + "\n")
 	if rep.MinFixed != "" {
-		b.WriteString(strings.Repeat(" ", 10) + st.Muted.Render(trunc(fmt.Sprintf(i18n.T("behoben ab %s · s zeigt mehr"), rep.MinFixed), w-10)) + "\n")
+		b.WriteString(strings.Repeat(" ", 10) + keyText(st.Muted, trunc(fmt.Sprintf(i18n.T("behoben ab %s · s zeigt mehr"), rep.MinFixed), w-10)) + "\n")
 	}
 }
 

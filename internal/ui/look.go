@@ -26,7 +26,8 @@ func fontHint() string {
 func (a *App) setStyles(t Theme) {
 	a.s = NewStyles(t)
 	a.s.zoneKey = a.keyZone
-	a.styleGen++ // gemerkte Terminalbilder (termView) sind veraltet
+	keyCapStyle = a.s.Key // Tasten im Fließtext (keytext.go)
+	a.styleGen++          // gemerkte Terminalbilder (termView) sind veraltet
 }
 
 // applyLook übernimmt Theme und Tasten aus den Einstellungen.
@@ -270,12 +271,12 @@ func (a *App) viewKeys() string {
 		}))
 	}
 	var b strings.Builder
-	scope := s.Muted.Render(i18n.T("   ⏎/Doppelklick belegt neu · gilt auf allen Rechnern · l = ") + scopeLabel(domain.ScopeOS))
+	scope := keyText(s.Muted, i18n.T("   ⏎/Doppelklick belegt neu · gilt auf allen Rechnern · l = ")+scopeLabel(domain.ScopeOS))
 	switch e.scope {
 	case domain.ScopeOS:
-		scope = s.AI.Render(i18n.T("   ◇ neue Tasten gelten für ")+scopeLabel(domain.ScopeOS)) + s.Muted.Render(i18n.T(" · l = nur dieser Rechner"))
+		scope = s.AI.Render(i18n.T("   ◇ neue Tasten gelten für ")+scopeLabel(domain.ScopeOS)) + keyText(s.Muted, i18n.T(" · l = nur dieser Rechner"))
 	case domain.ScopeHere:
-		scope = s.Warn.Render(i18n.T("   ◆ neue Tasten gelten nur auf diesem Rechner")) + s.Muted.Render(i18n.T(" · l = wieder alle Rechner"))
+		scope = s.Warn.Render(i18n.T("   ◆ neue Tasten gelten nur auf diesem Rechner")) + keyText(s.Muted, i18n.T(" · l = wieder alle Rechner"))
 	}
 	b.WriteString(s.screenHead(titleIconAs("▪", "keys"), i18n.T("Tastenkürzel anpassen"), "") + scope + "\n\n")
 	rows := max(5, a.h-2-2-4)
@@ -295,7 +296,7 @@ func (a *App) viewKeys() string {
 	if e.err != "" {
 		b.WriteString(" " + s.Danger.Render(e.err) + "\n")
 	}
-	b.WriteString(s.Muted.Render(i18n.T(" Alt+⏎ ist gesperrt: Windows Terminal schaltet damit auf Vollbild.\n ") + fontHint()))
+	b.WriteString(keyText(s.Muted, i18n.T(" Alt+⏎ ist gesperrt: Windows Terminal schaltet damit auf Vollbild.\n ")+fontHint()))
 	return b.String()
 }
 

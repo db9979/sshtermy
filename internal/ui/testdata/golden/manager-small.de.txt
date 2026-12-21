@@ -1,5 +1,5 @@
  >_ sshTermy                                  ↕ Sync aus   ● KI
- Verbindungen  6  / suchen  # Tags
+ Verbindungen  6   / suchen   # Tags
 
  ▾ Netzwerk                                                  1
    ○ # switch-core      manager@192.168.1.2

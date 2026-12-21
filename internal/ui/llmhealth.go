@@ -388,7 +388,7 @@ func (a *App) llmStatusView() string {
 			b.WriteString(fmt.Sprintf("  %d. ", i+1) + s.Text.Render(i18n.T(e.Provider.Label())+" · "+trunc(e.Model, 28)) + "  " + st + "\n")
 		}
 	} else if h.level == lhError {
-		b.WriteString("\n" + s.Muted.Render(i18n.T("Tipp: Mit r richtest du Ersatz-Anbieter ein (Ollama, OpenAI, Claude), die einspringen, wenn der Endpunkt ausfällt.")) + "\n")
+		b.WriteString("\n" + keyText(s.Muted, i18n.T("Tipp: Mit r richtest du Ersatz-Anbieter ein (Ollama, OpenAI, Claude), die einspringen, wenn der Endpunkt ausfällt.")) + "\n")
 	}
 	if h.level != lhOff && !a.lh.probing && !a.lh.next.IsZero() {
 		if d := time.Until(a.lh.next); d > 0 {

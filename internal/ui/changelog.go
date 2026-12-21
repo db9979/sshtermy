@@ -56,7 +56,7 @@ func (a *App) changelogModal(entries []changelog.Entry) *modal {
 		lines = []string{s.Muted.Render(i18n.T("Für diesen Build gibt es keinen Changelog."))}
 	}
 	// Nach einem Update (und im Changelog) dezent auf die Kaffee-Seite hinweisen.
-	lines = append(lines, "", s.Muted.Render(i18n.T("♥ Gefällt dir sshTermy? b öffnet "))+s.Accent.Render(version.Coffee))
+	lines = append(lines, "", keyText(s.Muted, i18n.T("♥ Gefällt dir sshTermy? b öffnet "))+s.Accent.Render(version.Coffee))
 	return &modal{kind: mChangelog, title: title, lines: lines}
 }
 

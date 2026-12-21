@@ -156,7 +156,7 @@ func (a *App) toastBox(t toastItem, w int, now time.Time) string {
 		col, text = st.T.Border, st.T.Muted // sanft ausblenden
 	}
 	inner := max(8, w-6)
-	body := lipgloss.NewStyle().Foreground(text).Background(st.T.Surface).Width(inner).Render(t.text)
+	body := keyText(lipgloss.NewStyle().Foreground(text).Background(st.T.Surface).Width(inner), t.text)
 	lines := strings.Split(body, "\n")
 	if len(lines) > 3 {
 		lines = lines[:3]

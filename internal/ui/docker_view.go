@@ -353,7 +353,7 @@ func (a *App) viewDkList() string {
 	case d.statErr != "":
 		b.WriteString(st.Warn.Render(trunc("▲ "+i18n.T("Live-Werte: ")+d.statErr, w)) + "\n")
 	default:
-		b.WriteString(st.Muted.Render(trunc(i18n.T("● läuft · ○ gestoppt · Farbe des Punkts = Health. Was etwas ändert, wird nur eingefügt: ⏎ im Terminal führt es aus."), w)) + "\n")
+		b.WriteString(keyText(st.Muted, trunc(i18n.T("● läuft · ○ gestoppt · Farbe des Punkts = Health. Was etwas ändert, wird nur eingefügt: ⏎ im Terminal führt es aus."), w)) + "\n")
 	}
 	if d.err != "" {
 		b.WriteString(lipgloss.NewStyle().Width(w).Render(st.Danger.Render("× "+d.err)) + "\n")

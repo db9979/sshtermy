@@ -831,7 +831,7 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 		srv := h.srv
 		if srv == nil {
 			if !h.busy {
-				b.WriteString(st.Muted.Render(i18n.T("Noch keine Daten. r = abfragen")) + "\n")
+				b.WriteString(keyText(st.Muted, i18n.T("Noch keine Daten. r = abfragen")) + "\n")
 			}
 			return
 		}
@@ -892,7 +892,7 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 			row(trunc(e.Label, 10), e.Value)
 		}
 		a.viewAlerts(b, s, w)
-		b.WriteString("\n" + st.Muted.Render(i18n.T("Stand ")+srv.At.Format("15:04:05")+i18n.T(" · r aktualisieren")) + "\n")
+		b.WriteString("\n" + keyText(st.Muted, i18n.T("Stand ")+srv.At.Format("15:04:05")+i18n.T(" · r aktualisieren")) + "\n")
 		b.WriteString(st.Muted.Render(wrap(a.monitorLine(false), w)) + "\n")
 		if srv.UpdateTool == "apt" {
 			b.WriteString(st.Muted.Render(wrap(i18n.T("Updates laut lokaler Paketliste (ohne apt update)."), w)) + "\n")
@@ -939,7 +939,7 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 		b.WriteString(st.Muted.Render(i18n.T("Stand ")+sw.At.Format("15:04:05")) + "\n")
 		b.WriteString(st.Muted.Render(wrap(a.monitorLine(true), w)) + "\n")
 	} else if !h.busy {
-		b.WriteString(st.Text.Render(wrap(i18n.T("⏎ fragt Firmware, Ports und VLANs ab. sshTermy tippt dafür show-Befehle sichtbar am Prompt (keine versteckte Sitzung, die den Switch trennen könnte)."), w)) + "\n")
+		b.WriteString(keyText(st.Text, wrap(i18n.T("⏎ fragt Firmware, Ports und VLANs ab. sshTermy tippt dafür show-Befehle sichtbar am Prompt (keine versteckte Sitzung, die den Switch trennen könnte)."), w)) + "\n")
 	}
 
 	b.WriteString("\n" + st.PanelTitle.Foreground(st.T.Accent).Render(titled(i18n.T("▣ Config-Sicherung"))) + "\n")
@@ -950,7 +950,7 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 		b.WriteString(st.Warn.Render(wrap(h.viol, w)) + "\n")
 	}
 	if len(h.backups) == 0 {
-		b.WriteString(st.Muted.Render(wrap(i18n.T("Noch keine Sicherung. b sichert „show running-config“ verschlüsselt auf diesem Rechner."), w)) + "\n")
+		b.WriteString(keyText(st.Muted, wrap(i18n.T("Noch keine Sicherung. b sichert „show running-config“ verschlüsselt auf diesem Rechner."), w)) + "\n")
 		return
 	}
 	for i, bk := range h.backups {

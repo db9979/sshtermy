@@ -1,5 +1,5 @@
  >_ sshTermy                                                                              ↕ sync off   ● AI qwen3-coder
- connections  6  / search  # Tags               │ web-01  ▲ PRODUCTION   Produktion / Web    ⏎ connect   e edit
+ connections  6   / search   # Tags             │ web-01  ▲ PRODUCTION   Produktion / Web    ⏎ connect   e edit
                                                 │
  ▾ Netzwerk                                  1  │ connection
    ○ # switch-core      manager@192.168.1.2     │ Goal                deploy@10.0.0.11:22
@@ -8,10 +8,10 @@
 ▌    ○   web-01         deploy@10.0.0.11        │ Tags                prod, nginx
 ▌    ○   web-02         deploy@10.0.0.12        │ Color               ▌ PRODUCTION
 ▌  ○   db-01            postgres@10.0.1.5       │
- ○   nas                admin@nas.local         │ System  p = create machine profile (read-only)
+ ○   nas                admin@nas.local         │ System   p create machine profile (read-only)
  ○   spark              dominik@spark.lan       │ Detected            detected on the first connect
                                                 │
-                                                │ Tunnel  t = new tunnel · click = edit/delete
+                                                │ Tunnel   t new tunnel · click = edit/delete
                                                 │  @ Grafana              -L 3000:localhost:3000
                                                 │
                                                 │

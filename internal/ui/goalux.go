@@ -181,7 +181,7 @@ func (a *App) viewInputWait(b *strings.Builder, s *session, w int) {
 		}))
 	}
 	b.WriteString(strings.Join(row, "   ") + "\n")
-	b.WriteString(st.Muted.Render(i18n.T("Oder Esc und selbst im Terminal antworten.")) + "\n")
+	b.WriteString(keyText(st.Muted, i18n.T("Oder Esc und selbst im Terminal antworten.")) + "\n")
 }
 
 // ---------------------------------------------------------------- 3 + 10 Wartet auf dich

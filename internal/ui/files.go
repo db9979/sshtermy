@@ -733,7 +733,7 @@ func (a *App) viewFiles(s *session, w, h int) string {
 		if len(f.cut.paths) > 1 {
 			what = fmt.Sprintf(i18n.T("%d Einträge"), len(f.cut.paths))
 		}
-		status = st.Warn.Render(fmt.Sprintf(i18n.T(" » %s ausgeschnitten · p fügt im Ordner der aktiven Seite ein · Esc vergisst"), what))
+		status = keyText(st.Warn, fmt.Sprintf(i18n.T(" » %s ausgeschnitten · p fügt im Ordner der aktiven Seite ein · Esc vergisst"), what))
 	case f.drag != nil && f.drag.moved:
 		if n, dir := f.dragTarget(); dir != "" {
 			status = st.Accent.Render(fmt.Sprintf(i18n.T(" Loslassen kopiert %d → %s"), n, dir))
@@ -743,7 +743,7 @@ func (a *App) viewFiles(s *session, w, h int) string {
 	case f.last != "":
 		status = " " + f.last
 	default:
-		status = st.Muted.Render(i18n.T(" Doppelklick öffnet/zeigt an · Rechtsklick: Menü · Ziehen kopiert auf die andere Seite · / findet · g Orte · Dateien aus Explorer/Finder ablegen lädt hoch"))
+		status = keyText(st.Muted, i18n.T(" Doppelklick öffnet/zeigt an · Rechtsklick: Menü · Ziehen kopiert auf die andere Seite · / findet · g Orte · Dateien aus Explorer/Finder ablegen lädt hoch"))
 	}
 	ph := h - 1 - lipgloss.Height(status)
 	sep := lipgloss.NewStyle().Foreground(st.T.Border).Render(strings.Repeat("│\n", ph-1) + "│")

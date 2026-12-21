@@ -47,7 +47,7 @@ func (a *App) palHint(it palItem, armed bool) string {
 	t := st.T
 	switch {
 	case it.danger != "" && armed:
-		return st.Danger.Render(i18n.T("nochmal ⏎"))
+		return keyText(st.Danger, i18n.T("nochmal ⏎"))
 	case it.danger != "":
 		return st.Danger.Render("▲ " + it.danger)
 	case it.state == palOn:

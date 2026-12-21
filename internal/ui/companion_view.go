@@ -45,7 +45,7 @@ func (a *App) companionLine(s *session) string {
 		e := c.remark
 		switch {
 		case e.kind == agent.EventDanger:
-			body = st.Warn.Render(i18n.T("vor ⏎: ")) + st.Text.Render(e.text)
+			body = keyText(st.Warn, i18n.T("vor ⏎: ")) + st.Text.Render(e.text)
 		case e.kind == compKindNote:
 			body = st.Muted.Render(e.text)
 		default:
@@ -268,7 +268,7 @@ func (a *App) viewCompanion(b *strings.Builder, s *session, w int) {
 	}
 	b.WriteString("\n")
 	if level == domain.CompanionOff {
-		b.WriteString(wrap(st.Muted.Render(fmt.Sprintf(i18n.T("Der Begleiter ist aus. %s oder s schaltet durch: Leise (nur bei Fehler, Gefahr, Wiederholung), Gesprächig (jeder Befehl), Coach (erkennt, was du vorhast, Rückblick beim Schließen)."),
+		b.WriteString(wrap(keyText(st.Muted, fmt.Sprintf(i18n.T("Der Begleiter ist aus. %s oder s schaltet durch: Leise (nur bei Fehler, Gefahr, Wiederholung), Gesprächig (jeder Befehl), Coach (erkennt, was du vorhast, Rückblick beim Schließen)."),
 			a.keys.label(actCompanion))), w) + "\n")
 	}
 	if len(c.feed) == 0 && level != domain.CompanionOff {
@@ -285,7 +285,7 @@ func (a *App) viewCompanion(b *strings.Builder, s *session, w int) {
 		case compKindIntent:
 			head += st.AI.Bold(true).Render(i18n.T("Absicht erkannt"))
 		case agent.EventDanger:
-			head += st.Warn.Render(i18n.T("vor ⏎ ")) + st.Accent.Render(trunc(e.cmd, w-14))
+			head += keyText(st.Warn, i18n.T("vor ⏎ ")) + st.Accent.Render(trunc(e.cmd, w-14))
 		case agent.EventFail:
 			head += st.Danger.Render("× ") + st.Accent.Render(trunc(e.cmd, w-10))
 		default:

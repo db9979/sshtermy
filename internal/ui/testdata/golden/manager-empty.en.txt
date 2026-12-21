@@ -1,5 +1,5 @@
  >_ sshTermy                                                          ↕ sync off   ● AI qwen3-coder
- connections  0  / search  # Tags       │
+ connections  0   / search   # Tags     │
                                         │ How to read the list
                                         │   ◉  connected
   ≈  No connections yet                 │   ●  reachable
@@ -16,7 +16,7 @@
                                         │   ▌  Production (folder, tag or alias with “prod”)
                                         │   ▌  Test (test, dev, staging)
                                         │   ▌  Lab (lab, labor)
-                                        │   Own color: edit the connection (e) → Color.
+                                        │   Own color: edit the connection ( e ) → Color.
                                         │
                                         │
                                         │

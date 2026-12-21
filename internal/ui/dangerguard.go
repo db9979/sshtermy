@@ -279,9 +279,9 @@ func (a *App) dangerView(m *modal) string {
 	case lvl > 0:
 		b.WriteString(st.Muted.Render(i18n.T("losgelassen · nichts passiert")) + "\n")
 	case m.body == "again":
-		b.WriteString(st.Warn.Render(fmt.Sprintf(i18n.T("Ein kurzes ⏎ reicht hier nicht: ⏎ gedrückt halten oder %s drücken."), yesKey())) + "\n")
+		b.WriteString(keyText(st.Warn, fmt.Sprintf(i18n.T("Ein kurzes ⏎ reicht hier nicht: ⏎ gedrückt halten oder %s drücken."), yesKey())) + "\n")
 	default:
-		b.WriteString(st.Muted.Render(fmt.Sprintf(i18n.T("⏎ gedrückt halten oder %s drücken zum Ausführen"), yesKey())) + "\n")
+		b.WriteString(keyText(st.Muted, fmt.Sprintf(i18n.T("⏎ gedrückt halten oder %s drücken zum Ausführen"), yesKey())) + "\n")
 	}
 	tone := st.T.Danger
 	if motionLevel() == 2 {

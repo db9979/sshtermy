@@ -448,7 +448,7 @@ func (m *modal) view(s Styles, w, h int) string {
 	case mSecret:
 		d.icon = "*"
 	}
-	body := ansi.Wrap(s.Text.Render(m.body), d.width, "")
+	body := ansi.Wrap(keyText(s.Text, m.body), d.width, "")
 	if m.kind == mAbout {
 		body = aboutView(s, d.width, m.body)
 	}
