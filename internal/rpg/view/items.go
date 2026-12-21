@@ -477,7 +477,7 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 			keys = i18n.T("↑↓ wählen · Enter benutzen (kostet den Zug) · Esc zurück zum Kampf")
 		}
 	}
-	foot = append(foot, st.muted.Render(ansi.Truncate(keys, iw, "…")))
+	foot = append(foot, st.keys(st.muted, ansi.Truncate(keys, iw, "…")))
 	return frame(steady(lines, foot, h-2), iw, fmt.Sprintf(i18n.T("Inventar · i · Salz %d"), hero.Salt), st, o)
 }
 
@@ -530,7 +530,7 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	default:
 		deal = fmt.Sprintf(i18n.T("Heute %d %% teurer: der Händler ist verstimmt"), -s.Deal)
 	}
-	lines := []string{st.gold.Render(fmt.Sprintf(i18n.T("Salz %d"), hero.Salt)) + st.muted.Render("  ·  "+deal), ""}
+	lines := []string{st.gold.Render(fmt.Sprintf(i18n.T("Salz %d"), hero.Salt)) + st.keys(st.muted, "  ·  "+deal), ""}
 	lines = append(lines, joinH(left, right, 3)...)
 	var sel *game.Item
 	if g.S.UI.Side == 0 && g.S.UI.Sel < len(s.Stock) {
@@ -562,7 +562,7 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	if len(extra) > 0 {
 		keys += " · " + strings.Join(extra, " · ")
 	}
-	foot := []string{"", st.muted.Render(t(keys+i18n.T(" · Esc zurück"), iw))}
+	foot := []string{"", st.keys(st.muted, t(keys+i18n.T(" · Esc zurück"), iw))}
 	return frame(steady(lines, foot, h-2), iw, fmt.Sprintf(i18n.T("Händler · %s"), KindName(pl.Kind)), st, o)
 }
 

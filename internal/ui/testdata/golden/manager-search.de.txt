@@ -1,6 +1,6 @@
  >_ sshTermy                                                                              ↕ Sync aus   ● KI qwen3-coder
  / web                                          │ ▾ Produktion
-  2 Treffer · Esc zeigt alle                    │
+  2 Treffer ·  Esc  zeigt alle                  │
  ▾ Produktion                                3  │ Pfad                Produktion
    ▾ Web                                     2  │ Inhalt              3 Verbindungen
 ▌    ○   web-01         deploy@10.0.0.11        │ Unterordner         1
@@ -11,7 +11,7 @@
                                                 │ ▌○ db-01              postgres@10.0.1.5       ○ über Jump-Host, nich…
                                                 │
                                                 │  Doppelklick verbindet · Rechtsklick öffnet das Menü · Zeilen links
-                                                │  lassen sich auf Ordner ziehen. p erstellt Steckbriefe aller
+                                                │  lassen sich auf Ordner ziehen.  p  erstellt Steckbriefe aller
                                                 │  Maschinen im Ordner (nur lesend).
                                                 │
                                                 │

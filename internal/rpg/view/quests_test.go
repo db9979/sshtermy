@@ -64,7 +64,7 @@ func TestQuestScreens(t *testing.T) {
 	}
 	// Gegend zeigt Fraktion, Auftrag und Hinweise
 	g.S.UI.Screen = ""
-	out = ansi.Strip(Render(g, 160, 50, pal, Options{}))
+	out = flat(ansi.Strip(Render(g, 160, 50, pal, Options{})))
 	for _, want := range []string{"q Aufträge", "! " + QuestName(g, q), "neutral"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("Gegend: %q fehlt\n%s", want, out)

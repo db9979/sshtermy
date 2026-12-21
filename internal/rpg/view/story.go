@@ -114,7 +114,7 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		if i == 0 {
 			pre = gold.Render("◎ ")
 		}
-		left = append(left, pre+st.text.Render(l))
+		left = append(left, pre+st.keys(st.text, l))
 	}
 	left = append(left, st.muted.Render(t(fmt.Sprintf(i18n.T("Siegel %s %d von %d · %d Herren in dieser Welt"), sealBar(g, o), g.Seals(), min(game.SealsNeeded, g.SealsTotal()), g.SealsTotal()))))
 	if sd, ok := content.Get().Side(g.S.World.Story.Side); ok {
@@ -166,7 +166,7 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	case act == "wahl":
 		keys = i18n.T("↑↓ wählen · Enter entscheiden (für immer) · Esc später")
 	}
-	foot := []string{"", st.muted.Render(ansi.Truncate(keys, iw, "…"))}
+	foot := []string{"", st.keys(st.muted, ansi.Truncate(keys, iw, "…"))}
 	return frame(steady(lines, foot, h-2), iw, i18n.T("Das verlorene Salz · g"), st, o)
 }
 

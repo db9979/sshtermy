@@ -76,7 +76,7 @@ func TestCraftScreen(t *testing.T) {
 			g.S.UI.Sel = i
 		}
 	}
-	out := ansi.Strip(Render(g, 132, 40, pal, Options{}))
+	out := flat(ansi.Strip(Render(g, 132, 40, pal, Options{})))
 	if !strings.Contains(out, "Sockel: ■ Rubin") || !strings.Contains(out, "x zerlegen") {
 		t.Errorf("Inventar ohne Sockel\n%s", out)
 	}

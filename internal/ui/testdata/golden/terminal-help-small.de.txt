@@ -4,7 +4,7 @@
 ┃│                                                                                                │┃
 ┃│   Terminal   KI   Manager   Logs   Überall    tippen filtert                                   │┃
 ┃│                                                                                                │┃
-┃│  ▸ Terminal  hier                               ▣ Host-Übersicht F6                            │┃
+┃│  ▸ Terminal  hier                               ▣ Host-Übersicht  F6                           │┃
 ┃│   F2            Ziel-Modus (Agent)               r / ⏎       abfragen                          │┃
 ┃│   F3            KI fragen                        b           Switch-Config sichern             │┃
 ┃│   F4            Tunnel                           c           Container (Docker, Podman, k8s)   │┃
@@ -14,13 +14,13 @@
 ┃│   F9            Schnellbefehle (Liste)           h / a       Härtungs-Check / Schlüssel-       │┃
 ┃│   F9 → a        häufigen Befehl übernehmen                   Inventar                          │┃
 ┃│   F10           zum Manager                      u           Tunnel: aufspüren, abschalten     │┃
-┃│   ⇧F1…F8        Schnellbefehl ausführen          i           Inventar & Änderungen (e = CSV)   │┃
+┃│   ⇧F1…F8        Schnellbefehl ausführen          i           Inventar & Änderungen ( e  CSV)   │┃
 ┃│   ⇧F10          Tab in eigenes Fenster           p           Steckbrief: was macht die         │┃
 ┃│                 (Sitzung bleibt offen)                       Maschine?                         │┃
 ┃│                                                                                                │┃
-┃│   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. zweimal Alt+1…4. KI-Vorschläge werden nur   │┃
-┃│        eingefügt, nie ausgeführt.                                                              │┃
-┃│   Esc führt aus jedem Panel zurück ins Terminal.                                               │┃
+┃│   ROT  Gefährliche Befehle brauchen zweimal  ⏎  bzw. zweimal Alt+1…4. KI-Vorschläge werden     │┃
+┃│        nur eingefügt, nie ausgeführt.                                                          │┃
+┃│   Esc  führt aus jedem Panel zurück ins Terminal.                                              │┃
 ┃│                                                                                                │┃
 ┃│  ↓ mehr   ↑↓ wählen    ←/→ Reiter    ⏎ ausführen    Esc schließen                              │┃
 ┃│                                                                                                │┃

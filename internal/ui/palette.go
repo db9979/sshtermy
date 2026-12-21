@@ -1628,7 +1628,7 @@ func (a *App) viewPaletteBox(minH int) string {
 				if k == 0 {
 					pre = "    › "
 				}
-				b.WriteString(st.Muted.Render(pre+strings.TrimRight(l, " ")) + "\n")
+				b.WriteString(keyText(st.Muted, pre+strings.TrimRight(l, " ")) + "\n")
 			}
 		}
 		rows++

@@ -68,7 +68,7 @@ func TestVulnScreen(t *testing.T) {
 		t.Fatal("Ergebnis nicht übernommen")
 	}
 	out := ansi.Strip(a.View().Content)
-	for _, want := range []string{"Sicherheitscheck · web01", "1 aktiv ausgenutzt", "openssh", "KEV", "sshd :22", "1:9.2p1-2+deb12u3", "web (nginx", "– kein Fix", "u fügt ein"} {
+	for _, want := range []string{"Sicherheitscheck · web01", "1 aktiv ausgenutzt", "openssh", "KEV", "sshd :22", "1:9.2p1-2+deb12u3", "web (nginx", "– kein Fix", "u  fügt ein"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("%q fehlt:\n%s", want, out)
 		}

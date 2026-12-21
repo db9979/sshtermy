@@ -201,7 +201,7 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	if r.Mode != game.Iron && r.End == game.EndDeath && !g.NeedsHero() {
 		keys += i18n.T(" · r zurückspulen")
 	}
-	lines = append(lines, "", st.muted.Render(t(keys)))
+	lines = append(lines, "", st.keys(st.muted, t(keys)))
 	title := i18n.T("Todesbericht")
 	switch r.End {
 	case game.EndRetire:
@@ -281,7 +281,7 @@ func RenderRewind(rw Rewind, w, h int, p Palette, o Options) string {
 		}
 		lines = append(lines, style.Render(t(fmt.Sprintf(i18n.T("%sTag %d, %02d:%02d · %s · Stufe %d"), mark, m.Day(), m.Minute/60%24, m.Minute%60, orDash(m.Place), m.Level))))
 	}
-	lines = append(lines, "", st.muted.Render(t(i18n.T("Enter zurückspulen · Esc zurück"))))
+	lines = append(lines, "", st.keys(st.muted, t(i18n.T("Enter zurückspulen · Esc zurück"))))
 	box := frame(lines, iw, i18n.T("Zurückspulen"), st, o)
 	return fit(center(box, iw, w, h), w, h)
 }
@@ -305,7 +305,7 @@ func RenderConflict(c Conflict, w, h int, p Palette, o Options) string {
 	lines = append(lines,
 		st.accent.Render(t(i18n.T("1  hier"))), st.text.Render(t("   "+desc(c.Local))), "",
 		st.accent.Render(t(fmt.Sprintf(i18n.T("2  von %s"), orDash(c.Device)))), st.text.Render(t("   "+desc(c.Remote))), "",
-		st.muted.Render(t(i18n.T("Esc: erst einmal hier weiterspielen, beim nächsten Abgleich wieder fragen"))))
+		st.keys(st.muted, t(i18n.T("Esc: erst einmal hier weiterspielen, beim nächsten Abgleich wieder fragen"))))
 	box := frame(lines, iw, i18n.T("Zwei Spielstände"), st, o)
 	return fit(center(box, iw, w, h), w, h)
 }

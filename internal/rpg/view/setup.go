@@ -46,7 +46,7 @@ func RenderSetup(s Setup, w, h int, p Palette, o Options) string {
 	lines := []string{
 		st.text.Render(i18n.T("Der Seed beschreibt die Welt. Gleicher Seed, gleiche Welt, auch auf Englisch.")),
 		"",
-		st.accent.Render(fmt.Sprintf("%-8s", i18n.T("Seed"))) + st.gold.Render(" "+s.Seed+"▏") + st.muted.Render(i18n.T("   Tab würfelt neu")),
+		st.accent.Render(fmt.Sprintf("%-8s", i18n.T("Seed"))) + st.gold.Render(" "+s.Seed+"▏") + st.muted.Render("   ") + st.key.Render("Tab") + st.muted.Render(i18n.T(" würfelt neu")),
 		"",
 		st.accent.Render(fmt.Sprintf("%-8s", i18n.T("Größe"))) + " " + strings.Join(sizes, "  "),
 		st.muted.Render(fmt.Sprintf("%-8s ", "") + fmt.Sprintf(i18n.T("%d × %d Felder, %s"), ww, wh, sizeHint(s.Size))),
@@ -64,7 +64,7 @@ func RenderSetup(s Setup, w, h int, p Palette, o Options) string {
 	if s.CanCancel {
 		keys += i18n.T(" · Esc zurück")
 	}
-	lines = append(lines, "", st.muted.Render(keys))
+	lines = append(lines, "", st.keys(st.muted, keys))
 	// feste Breite: Tippen am Seed oder eine Fehlermeldung verschiebt den
 	// Kasten nicht
 	iw := min(w-4, 84)

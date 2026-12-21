@@ -812,7 +812,7 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 		b.WriteString("\n")
 	}
 	if h.err != "" {
-		b.WriteString(st.Danger.Render(wrap(h.err, w)) + "\n\n")
+		b.WriteString(wrap(keyText(st.Danger, h.err), w) + "\n\n")
 	}
 	// Ausgehandelte SSH-Verfahren: alte (SHA-1, CBC …) gelb, ML-KEM = quantensicher
 	if c := s.client; c != nil && c.Algos.KeyExchange != "" {
@@ -893,9 +893,9 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 		}
 		a.viewAlerts(b, s, w)
 		b.WriteString("\n" + keyText(st.Muted, i18n.T("Stand ")+srv.At.Format("15:04:05")+i18n.T(" · r aktualisieren")) + "\n")
-		b.WriteString(st.Muted.Render(wrap(a.monitorLine(false), w)) + "\n")
+		b.WriteString(wrap(keyText(st.Muted, a.monitorLine(false)), w) + "\n")
 		if srv.UpdateTool == "apt" {
-			b.WriteString(st.Muted.Render(wrap(i18n.T("Updates laut lokaler Paketliste (ohne apt update)."), w)) + "\n")
+			b.WriteString(wrap(keyText(st.Muted, i18n.T("Updates laut lokaler Paketliste (ohne apt update).")), w) + "\n")
 		}
 		return
 	}
@@ -937,17 +937,17 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 		}
 		a.viewAlerts(b, s, w)
 		b.WriteString(st.Muted.Render(i18n.T("Stand ")+sw.At.Format("15:04:05")) + "\n")
-		b.WriteString(st.Muted.Render(wrap(a.monitorLine(true), w)) + "\n")
+		b.WriteString(wrap(keyText(st.Muted, a.monitorLine(true)), w) + "\n")
 	} else if !h.busy {
 		b.WriteString(keyText(st.Text, wrap(i18n.T("⏎ fragt Firmware, Ports und VLANs ab. sshTermy tippt dafür show-Befehle sichtbar am Prompt (keine versteckte Sitzung, die den Switch trennen könnte)."), w)) + "\n")
 	}
 
 	b.WriteString("\n" + st.PanelTitle.Foreground(st.T.Accent).Render(titled(i18n.T("▣ Config-Sicherung"))) + "\n")
 	if h.note != "" {
-		b.WriteString(st.OK.Render(wrap(h.note, w)) + "\n")
+		b.WriteString(wrap(keyText(st.OK, h.note), w) + "\n")
 	}
 	if h.viol != "" {
-		b.WriteString(st.Warn.Render(wrap(h.viol, w)) + "\n")
+		b.WriteString(wrap(keyText(st.Warn, h.viol), w) + "\n")
 	}
 	if len(h.backups) == 0 {
 		b.WriteString(keyText(st.Muted, wrap(i18n.T("Noch keine Sicherung. b sichert „show running-config“ verschlüsselt auf diesem Rechner."), w)) + "\n")
@@ -1062,7 +1062,7 @@ func pickDisks(disks []hostinfo.Disk, limit int) ([]hostinfo.Disk, int) {
 // viewAlerts: Warnzeilen über der Schwelle.
 func (a *App) viewAlerts(b *strings.Builder, s *session, w int) {
 	for _, al := range s.host.alerts {
-		b.WriteString(a.s.Warn.Render(wrap("▲ "+al.Text(), w)) + "\n")
+		b.WriteString(wrap(keyText(a.s.Warn, "▲ "+al.Text()), w) + "\n")
 	}
 }
 
@@ -1166,7 +1166,7 @@ func (m *modal) textKey(key string) (closeIt bool) {
 func hostHang(style lipgloss.Style, text string, w int) string {
 	lines := strings.Split(wrap(text, max(10, w-11)), "\n")
 	for i, l := range lines {
-		lines[i] = style.Render(strings.TrimRight(l, " "))
+		lines[i] = keyText(style, strings.TrimRight(l, " "))
 	}
 	return strings.Join(lines, "\n"+strings.Repeat(" ", 11))
 }

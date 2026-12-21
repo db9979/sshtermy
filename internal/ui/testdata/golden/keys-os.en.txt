@@ -1,10 +1,10 @@
  >_ sshTermy                                                                                             ● AI
- ▪ Customize shortcuts   ◇ new keys apply to all macOS computers · l this computer only
+ ▪ Customize shortcuts   ◇ new keys apply to all macOS computers ·  l  this computer only
 
  EVERYWHERE
  Command palette                                Ctrl+Space / Ctrl+@
  Help                                           F1
-▸Manager ↔ terminal                             F18  ◇ macOS default: F10 ▲ also “Quick command 6”
+▸Manager ↔ terminal                             F18  ◇ macOS default:  F10  ▲ also “Quick command 6”
  About & update                                 F12
  Explain key bar on/off                         Shift+F9 / F21
  Quit                                           Ctrl+Q
@@ -29,6 +29,6 @@
  ↓ more
 
  Warning: F18 is also “Quick command 6”
- Alt+⏎ is blocked: Windows Terminal uses it for full screen.
+  Alt+⏎  is blocked: Windows Terminal uses it for full screen.
  Font size: Ctrl + plus/minus in the terminal window (macOS: ⌘ + / −)
  ⏎ rebind  Del Default  l this computer only  r reset all  Esc back

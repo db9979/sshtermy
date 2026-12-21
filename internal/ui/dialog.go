@@ -137,7 +137,7 @@ func (s Styles) dialog(d dialog, w int) string {
 	}
 	titleR := bc.Bold(true).Render(title)
 	if d.sub != "" {
-		titleR += s.Muted.Render("  " + d.sub)
+		titleR += keyText(s.Muted, "  "+d.sub)
 	}
 	closeW := 0
 	if !d.noClose {
@@ -479,7 +479,7 @@ func (a *App) formPlace(box string) string {
 func (s Styles) screenHead(icon, title, sub string) string {
 	out := s.Accent.Bold(true).Render(" " + icon + title)
 	if sub != "" {
-		out += s.Muted.Render("  " + sub)
+		out += keyText(s.Muted, "  "+sub)
 	}
 	return out
 }

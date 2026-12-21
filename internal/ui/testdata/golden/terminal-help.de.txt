@@ -4,7 +4,7 @@
 ┃│                                                                                                                    │┃
 ┃│   Terminal   KI   Manager   Logs   Überall    tippen filtert                                                       │┃
 ┃│                                                                                                                    │┃
-┃│  ▸ Terminal  hier                                         ↔ Tunnel F4                                              │┃
+┃│  ▸ Terminal  hier                                         ↔ Tunnel  F4                                             │┃
 ┃│   F2             Ziel-Modus (Agent)                        ⏎ / Klick   starten / stoppen                           │┃
 ┃│   F3             KI fragen                                 a           mit Verbindung starten                      │┃
 ┃│   F4             Tunnel                                    o           im Browser öffnen                           │┃
@@ -12,7 +12,7 @@
 ┃│   F6             Host-Übersicht                            e           bearbeiten                                  │┃
 ┃│   F7 / F8        Tab wechseln                              d           löschen                                     │┃
 ┃│   F9             Schnellbefehle (Liste)                                                                            │┃
-┃│   F9 → a         häufigen Befehl übernehmen               ▣ Host-Übersicht F6                                      │┃
+┃│   F9 → a         häufigen Befehl übernehmen               ▣ Host-Übersicht  F6                                     │┃
 ┃│   F10            zum Manager                               r / ⏎       abfragen                                    │┃
 ┃│   ⇧F1…F8         Schnellbefehl ausführen                   b           Switch-Config sichern                       │┃
 ┃│   ⇧F10           Tab in eigenes Fenster (Sitzung bleibt    c           Container (Docker, Podman, k8s)             │┃
@@ -20,13 +20,13 @@
 ┃│   Tab / →        Ghost-Text übernehmen (zuerst aus dem     s           Sicherheitscheck · Switch: Firmware         │┃
 ┃│                  Verlauf)                                  h / a       Härtungs-Check / Schlüssel-Inventar         │┃
 ┃│   Alt+1…4        Folgebefehl einfügen                      u           Tunnel: aufspüren, abschalten               │┃
-┃│   Alt+0          Fehler: Warum? & Fix                      i           Inventar & Änderungen (e = CSV)             │┃
+┃│   Alt+0          Fehler: Warum? & Fix                      i           Inventar & Änderungen ( e  CSV)             │┃
 ┃│   Alt+K          KI-Begleiter:                             p           Steckbrief: was macht die Maschine?         │┃
 ┃│                  Aus/Leise/Gesprächig/Coach                w           Verlauf 24 h / 7 Tage                       │┃
 ┃│                                                                                                                    │┃
-┃│   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. zweimal Alt+1…4. KI-Vorschläge werden nur eingefügt, nie        │┃
+┃│   ROT  Gefährliche Befehle brauchen zweimal  ⏎  bzw. zweimal Alt+1…4. KI-Vorschläge werden nur eingefügt, nie      │┃
 ┃│        ausgeführt.                                                                                                 │┃
-┃│   Esc führt aus jedem Panel zurück ins Terminal.                                                                   │┃
+┃│   Esc  führt aus jedem Panel zurück ins Terminal.                                                                  │┃
 ┃│                                                                                                                    │┃
 ┃│  ↓ mehr   ↑↓ wählen    ←/→ Reiter    ⏎ ausführen    Esc schließen                                                  │┃
 ┃│                                                                                                                    │┃

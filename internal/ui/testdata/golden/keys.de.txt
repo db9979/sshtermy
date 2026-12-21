@@ -1,5 +1,5 @@
  >_ sshTermy                                                                                             ● KI
- ▪ Tastenkürzel anpassen   ⏎ /Doppelklick belegt neu · gilt auf allen Rechnern · l alle macOS-Rechner
+ ▪ Tastenkürzel anpassen    ⏎ /Doppelklick belegt neu · gilt auf allen Rechnern ·  l  alle macOS-Rechner
 
  ÜBERALL
 ▸Befehlspalette                                 Strg+Space / Strg+@
@@ -28,7 +28,7 @@
  Tab schließen                                  Alt+W
  ↓ mehr
 
- Alt+⏎ ist gesperrt: Windows Terminal schaltet damit auf Vollbild.
+  Alt+⏎  ist gesperrt: Windows Terminal schaltet damit auf Vollbild.
  Schriftgröße: Strg + Plus/Minus im Terminalfenster (macOS: ⌘ + / −)
 
  ⏎ neu belegen  Entf Standard  l alle macOS-Rechner  r alle zurücksetzen  Esc zurück

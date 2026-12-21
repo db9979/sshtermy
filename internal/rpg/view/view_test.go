@@ -3,6 +3,8 @@ package view
 import (
 	"context"
 	"fmt"
+	"github.com/db9979/sshtermy/internal/keytext"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -191,5 +193,52 @@ func TestPortraits(t *testing.T) {
 	g.S.UI.Screen = game.ScrRep
 	if !has(Render(g, 120, 40, pal, Options{})) {
 		t.Error("Ruf ohne Wappen")
+	}
+}
+
+// flat: Bildschirmtext ohne den Rand der Tasten-Knöpfe („ x  zerlegen“ →
+// „x zerlegen“, „( f )“ → „(f)“), damit Tests nach dem Wortlaut suchen.
+func flat(s string) string {
+	s = regexp.MustCompile(` {2,}`).ReplaceAllString(s, " ")
+	return strings.NewReplacer("( ", "(", " )", ")").Replace(s)
+}
+
+// TestKeysAsButtons: auf keiner Ansicht steht eine drückbare Taste als
+// bloßer Text (Dominik: „alle Tasten, die man drücken kann, hervorheben“).
+// Knöpfe erkennt der Test am Grund der Tastenfarbe.
+func TestKeysAsButtons(t *testing.T) {
+	r, g, b, _ := pal.Surface.RGBA()
+	chip := fmt.Sprintf("48;2;%d;%d;%d", r>>8, g>>8, b>>8)
+	sgr := regexp.MustCompile("\x1b\\[([0-9;]*)m|[^\x1b]+")
+	list := regexp.MustCompile(`(^|[│ ])(Tab|Enter|H|E|hjkl|yubn) [a-zäöü]`)
+	for _, sh := range shots(t) {
+		var sb strings.Builder
+		on := false
+		for _, m := range sgr.FindAllStringSubmatch(sh.out, -1) {
+			switch {
+			case strings.HasPrefix(m[0], "\x1b"):
+				if p := m[1]; p == "" || p == "0" || p == "49" {
+					on = false
+				} else if strings.Contains(p, "48;") {
+					on = strings.Contains(p, chip)
+				}
+			case on:
+				sb.WriteString(regexp.MustCompile(`[^\n]`).ReplaceAllString(m[0], "§"))
+			default:
+				sb.WriteString(m[0])
+			}
+		}
+		for n, l := range strings.Split(sb.String(), "\n") {
+			var bad []string
+			for _, sp := range keytext.Find(l) {
+				bad = append(bad, l[sp.From:sp.To])
+			}
+			if m := list.FindStringSubmatch(l); m != nil {
+				bad = append(bad, m[2])
+			}
+			if len(bad) > 0 {
+				t.Errorf("%s Zeile %d: Tasten %q ohne Knopf: %s", sh.name, n, bad, strings.TrimSpace(l))
+			}
+		}
 	}
 }

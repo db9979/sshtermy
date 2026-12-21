@@ -1,5 +1,5 @@
  >_ sshTermy                                                                                                       ● KI
- ◐ Farbschema wählen  26 Themes · Vorschau sofort, ⏎ übernimmt · geht mit dem Sync mit
+ ◐ Farbschema wählen  26 Themes · Vorschau sofort,  ⏎  übernimmt · geht mit dem Sync mit
 
  // dunkel                              Vorschau: Tiefsee
  Dunkel (Nacht)       ■■■■■ Aa  ✓      ┌────────────────────────────────────────────────────────────────┐

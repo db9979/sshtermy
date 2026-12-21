@@ -7,6 +7,7 @@ package view
 import (
 	"fmt"
 	"image/color"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/keytext"
 	"github.com/db9979/sshtermy/internal/rpg/dice"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/world"
@@ -85,7 +87,57 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 
 type sty struct {
 	text, muted, accent, gold, danger, ok, border, bar lipgloss.Style
-	base                                               rgb // Grund für Pixelbilder
+	base                                               rgb            // Grund für Pixelbilder
+	key                                                lipgloss.Style // Tasten im Text (keytext)
+}
+
+// keys: Text mit Tasten als Knöpfe (wie in sshTermy). Tastenzeilen
+// („↑↓ wählen · Tab Seite · H Hallen“) kennt die allgemeine Erkennung nur
+// zum Teil: dort ist jeder Abschnitt nach „ · “, der mit einer Taste
+// beginnt, ein Knopf, auch Tab, Enter, Großbuchstaben, hjkl und „d d“.
+func (st sty) keys(base lipgloss.Style, s string) string {
+	if !strings.Contains(s, " · ") {
+		return keytext.Render(base, st.key, s)
+	}
+	parts := strings.Split(s, " · ")
+	for i, p := range parts {
+		lead := len(p) - len(strings.TrimLeft(p, " "))
+		body := p[lead:]
+		k, rest := listKey(body)
+		if k == "" {
+			parts[i] = keytext.Render(base, st.key, p)
+			continue
+		}
+		parts[i] = base.Render(p[:lead]) + st.key.Render(k) + keytext.Render(base, st.key, rest)
+	}
+	return strings.Join(parts, base.Render(" · "))
+}
+
+// listKeyRe: Taste am Anfang eines Abschnitts einer Tastenzeile.
+var listKeyRe = regexp.MustCompile(`^(d d|F10 F10|hjkl yubn|hjkl|Tab|Enter|Esc|Leertaste|Strg\+\S+|Alt\+\S+|F\d{1,2}|↑↓|←→|[A-Za-z.\[\]])( |$)`)
+
+// listKey: Taste und Rest eines Abschnitts („Tab Seite“ → „Tab“, „ Seite“).
+func listKey(s string) (string, string) {
+	m := listKeyRe.FindStringSubmatch(s)
+	if m == nil {
+		return "", s
+	}
+	return m[1], s[len(m[1]):]
+}
+
+// keyCell: Tastenspalte der Hilfe, jede Taste ein Knopf („/“ bleibt Text),
+// auf width Zellen aufgefüllt.
+func (st sty) keyCell(keys string, width int) string {
+	var parts []string
+	for _, k := range strings.Fields(keys) {
+		if k == "/" {
+			parts = append(parts, st.muted.Render("/"))
+		} else {
+			parts = append(parts, st.key.Render(k))
+		}
+	}
+	c := strings.Join(parts, " ")
+	return c + strings.Repeat(" ", max(1, width-lipgloss.Width(c)))
 }
 
 func styles(p Palette) sty {
@@ -95,6 +147,7 @@ func styles(p Palette) sty {
 		gold: n.Foreground(p.Gold).Bold(true), danger: n.Foreground(p.Danger).Bold(true), ok: n.Foreground(p.OK),
 		border: n.Foreground(p.Border), bar: n.Background(p.Surface).Foreground(p.Text),
 		base: toRGB(p.Bg),
+		key:  n.Background(p.Surface).Foreground(p.Accent).Bold(true).Padding(0, 1),
 	}
 }
 
@@ -352,7 +405,7 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 			if i == 0 {
 				pre = gold.Render("◎ ")
 			}
-			out = append(out, pre+st.muted.Render(l))
+			out = append(out, pre+st.keys(st.muted, l))
 		}
 	}
 	if !g.NeedsHero() && c.Biome != world.Mount {
@@ -384,9 +437,9 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 		if g.Shunned(i) {
 			out = append(out, st.danger.Render(t(i18n.T("Hier bist du nicht willkommen"))))
 		} else {
-			out = append(out, st.gold.Render(t(i18n.T("e Händler · q Aufträge"))))
+			out = append(out, st.keys(st.gold, t(i18n.T("e Händler · q Aufträge"))))
 			if !g.RitualDone(i) {
-				out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("s Salz teilen (%d)"), g.RitualCost()))))
+				out = append(out, st.keys(st.gold, t(fmt.Sprintf(i18n.T("s Salz teilen (%d)"), g.RitualCost()))))
 			}
 		}
 	}
@@ -418,7 +471,7 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if len(g.S.Quests) > 0 {
 		legend = append(legend, st.gold.Render("! ")+st.text.Render(t(i18n.T("Ziel eines Auftrags"))))
 	}
-	legend = append(legend, "", st.muted.Render(t(i18n.T("i Inventar · q Aufträge · r Ruf · m Übersicht · F1 Hilfe"))))
+	legend = append(legend, "", st.keys(st.muted, t(i18n.T("i Inventar · q Aufträge · r Ruf · m Übersicht · F1 Hilfe"))))
 	for _, l := range legend {
 		if len(out) < h {
 			out = append(out, l)
@@ -607,7 +660,7 @@ func logLines(g *game.Game, w, h int, st sty) []string {
 	for i := from; i < end; i++ {
 		e := g.S.Log[i]
 		stamp := fmt.Sprintf("%3d %02d:%02d ", e.Minute/(24*60)+1, e.Minute/60%24, e.Minute%60)
-		out = append(out, st.muted.Render(stamp)+st.text.Render(ansi.Truncate(entryText(e), max(1, w-len(stamp)), "…")))
+		out = append(out, st.muted.Render(stamp)+st.keys(st.text, ansi.Truncate(entryText(e), max(1, w-len(stamp)), "…")))
 	}
 	for len(out) < h {
 		out = append(out, "")
@@ -666,12 +719,12 @@ func helpBox(w, h int, st sty, o Options) []string {
 	keyCol := func(width int) []string {
 		var out []string
 		for _, r := range rows {
-			for k, l := range wrap(r[1], max(4, width-11)) {
+			for k, l := range wrap(r[1], max(4, width-17)) {
 				key := ""
 				if k == 0 {
 					key = r[0]
 				}
-				out = append(out, st.accent.Render(fmt.Sprintf("%-10s ", key))+st.text.Render(l))
+				out = append(out, st.keyCell(key, 16)+st.keys(st.text, l))
 			}
 		}
 		return out
@@ -683,7 +736,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 				out = append(out, "")
 			}
 			for _, l := range wrap(n, width) {
-				out = append(out, st.muted.Render(l))
+				out = append(out, st.keys(st.muted, l))
 			}
 		}
 		return out
@@ -719,8 +772,8 @@ func corners(o Options) (tl, tr, bl, br, hz, vt string) {
 // frame: Rahmen mit Titel um Zeilen der Innenbreite iw (mit Innenabstand).
 func frame(lines []string, iw int, title string, st sty, o Options) []string {
 	tl, tr, bl, br, hz, vt := corners(o)
-	t := ansi.Truncate(" "+title+" ", max(0, iw-1), "…")
-	out := []string{st.border.Render(tl+hz) + st.accent.Render(t) + st.border.Render(strings.Repeat(hz, max(0, iw+1-lipgloss.Width(t)))+tr)}
+	t := ansi.Truncate(st.keys(st.accent, " "+title+" "), max(0, iw-1), "…")
+	out := []string{st.border.Render(tl+hz) + t + st.border.Render(strings.Repeat(hz, max(0, iw+1-lipgloss.Width(t)))+tr)}
 	for _, l := range lines {
 		l = ansi.Truncate(l, iw, "")
 		out = append(out, st.border.Render(vt+" ")+l+strings.Repeat(" ", max(0, iw-lipgloss.Width(l)))+st.border.Render(" "+vt))
@@ -731,8 +784,8 @@ func frame(lines []string, iw int, title string, st sty, o Options) []string {
 // tightFrame: Rahmen ohne Innenabstand (Karten bis an den Rand).
 func tightFrame(lines []string, iw int, title string, st sty, o Options) []string {
 	tl, tr, bl, br, hz, vt := corners(o)
-	t := ansi.Truncate(" "+title+" ", max(0, iw-2), "…")
-	out := []string{st.border.Render(tl+hz) + st.accent.Render(t) + st.border.Render(strings.Repeat(hz, max(0, iw-1-lipgloss.Width(t)))+tr)}
+	t := ansi.Truncate(st.keys(st.accent, " "+title+" "), max(0, iw-2), "…")
+	out := []string{st.border.Render(tl+hz) + t + st.border.Render(strings.Repeat(hz, max(0, iw-1-lipgloss.Width(t)))+tr)}
 	for _, l := range lines {
 		l = ansi.Truncate(l, iw, "")
 		out = append(out, st.border.Render(vt)+l+strings.Repeat(" ", max(0, iw-lipgloss.Width(l)))+st.border.Render(vt))

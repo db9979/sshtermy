@@ -8,7 +8,7 @@
 ▌    ○   web-01         deploy@10.0.0…  │  ○ switch-core     manager@192.…  ◌ checking …
 ▌    ○   web-02         deploy@10.0.0…  │
 ▌  ○   db-01            postgres@10.0…  │  Double-click connects · right-click opens the menu ·
- ○   nas    ┌─ ◆ Command palette  3 entries ─────────────────────────────────────── × ─┐ profiles
+ ○   nas    ┌─ ◆ Command palette  3 entries ─────────────────────────────────────── × ─┐es profiles
  ○   spark  │ $ tunnel                                                                 │
             │ ──────────────────────────────────────────────────────────────────────── │
             │ ── MATCHES ───────────────────────────────────────────────────────────── │

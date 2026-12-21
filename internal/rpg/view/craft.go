@@ -203,7 +203,7 @@ func craftScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			note = st.ok.Render(ansi.Truncate(s, iw, "…"))
 		}
 	}
-	foot := []string{"", note, st.muted.Render(ansi.Truncate(keys, iw, "…"))}
+	foot := []string{"", note, st.keys(st.muted, ansi.Truncate(keys, iw, "…"))}
 	return frame(steady(lines, foot, h-2), iw, fmt.Sprintf(i18n.T("Werkbank · w · %d von %d Rezepten"), len(g.KnownRecipes()), game.RecipeTotal()), st, o)
 }
 
@@ -319,7 +319,7 @@ func socketPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 		if why != "" {
 			sty = st.muted
 		}
-		right = append(right, sty.Render(t(fmt.Sprintf("%s %s · %s, %d %s", sv.key, s.Name.S(), matList(matsKey(s.In)), s.Salt, i18n.T("Salz")))))
+		right = append(right, st.keys(sty, t(fmt.Sprintf("%s %s · %s, %d %s", sv.key, s.Name.S(), matList(matsKey(s.In)), s.Salt, i18n.T("Salz")))))
 	}
 	return left, right
 }
@@ -338,7 +338,7 @@ func pouchPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left, 
 	if len(rows) == 0 {
 		var out []string
 		for _, l := range wrap(i18n.T("Der Beutel ist leer. Werkstoffe kommen aus zerlegten Gegenständen (x im Inventar), von besiegten Gegnern und beim Rasten im Grünen (Heilkraut)."), leftW) {
-			out = append(out, st.muted.Render(l))
+			out = append(out, st.keys(st.muted, l))
 		}
 		return out, nil
 	}

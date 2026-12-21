@@ -5,7 +5,7 @@
  PuTTY               nicht gefunden  HKCU\Software\SimonTatham\PuTTY\Sessions
  MobaXterm           nicht gefunden  /home/golden/Documents/MobaXterm/MobaXterm.ini
 
- Nichts gefunden. f Datei laden (PuTTY-.reg-Export, MobaXterm.ini, .mxtsessions, ssh_config,
+ Nichts gefunden.  f  Datei laden (PuTTY-.reg-Export, MobaXterm.ini, .mxtsessions, ssh_config,
  Ansible-Inventar oder CSV, auch NetBox-Export).
  PuTTY exportieren: reg export HKCU\Software\SimonTatham\PuTTY putty.reg
 

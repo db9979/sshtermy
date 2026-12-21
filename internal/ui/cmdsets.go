@@ -249,7 +249,7 @@ func (a *App) viewCmdSets() string {
 	b.WriteString(s.Muted.Render(" "+trunc(i18n.T("Eigene Sätze liegen in ")+a.cmdsetDir()+".", w-1)) + "\n")
 	b.WriteString(s.Muted.Render(wrapIndent(strings.TrimPrefix(i18n.T(". Sie können eingebaute Gefahrenregeln nur ergänzen, tippen nur Lesebefehle und erkennen ein Gerät erst, wenn kein eingebauter Satz passt."), ". "), w, " ")) + "\n\n")
 	if c.err != "" {
-		b.WriteString(" " + s.Danger.Render(wrap(c.err, w-2)) + "\n\n")
+		b.WriteString(" " + wrap(keyText(s.Danger, c.err), w-2) + "\n\n")
 	}
 	rows := cmdsetRows()
 	errs := cmdset.Errors()

@@ -227,7 +227,7 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 		case !g.HeroSight(game.Point{X: hu.X, Y: hu.Y}, game.Point{X: u.X, Y: u.Y}):
 			out = append(out, st.muted.Render(t(i18n.T("f: keine freie Sicht"))))
 		default:
-			out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("f %s: %d %% · W%d%s"), rangedName(c.Attack.Ranged), pct, c.Attack.Ranged.Die, costText(c.Attack.Ranged)))))
+			out = append(out, st.keys(st.text, t(fmt.Sprintf(i18n.T("f %s: %d %% · W%d%s"), rangedName(c.Attack.Ranged), pct, c.Attack.Ranged.Die, costText(c.Attack.Ranged)))))
 		}
 		if u.Frozen > 0 {
 			out = append(out, st.accent.Render(t(i18n.T("festgefroren"))))
@@ -265,8 +265,8 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 		keys = i18n.T("f Fernangriff · z Kniffe · Tab Ziel · . warten")
 	}
 	return out, []string{"",
-		st.muted.Render(t(i18n.T("hjkl gehen · auf Gegner: angreifen"))),
-		st.muted.Render(t(keys)),
+		st.keys(st.muted, t(i18n.T("hjkl gehen · auf Gegner: angreifen"))),
+		st.keys(st.muted, t(keys)),
 		st.muted.Render(t(i18n.T("über den Rand: fliehen")))}
 }
 
