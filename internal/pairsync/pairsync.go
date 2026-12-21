@@ -110,7 +110,7 @@ func Portable(c domain.SyncConfig, home string) domain.SyncConfig {
 		Backend: c.Backend, Folder: c.Folder, Preset: c.Preset, Address: c.Address, URL: c.URL,
 		User: c.User, Password: c.Password, Remote: c.Remote, CertPin: c.CertPin, Key: c.Key,
 		HostKeys: c.HostKeys, Auto: c.Auto, Archive: c.Archive, ArchiveDays: c.ArchiveDays,
-		ArchiveGoals: c.ArchiveGoals, ArchiveCasts: c.ArchiveCasts, CmdStats: c.CmdStats,
+		ArchiveGoals: c.ArchiveGoals, ArchiveCasts: c.ArchiveCasts, CmdStats: c.CmdStats, Game: c.Game,
 	}
 	if out.Folder != "" && home != "" {
 		out.Folder = domain.PortableKeyPath(out.Folder, home)

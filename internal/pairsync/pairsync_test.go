@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"path/filepath"
 	"strconv"
 	"testing"
 	"time"
@@ -101,9 +102,10 @@ func TestParseCode(t *testing.T) {
 }
 
 func TestPortable(t *testing.T) {
-	c := domain.SyncConfig{Backend: domain.SyncFolder, Folder: "/home/u/OneDrive/s", Key: "K", ProfileSig: "x",
+	home := t.TempDir()
+	c := domain.SyncConfig{Backend: domain.SyncFolder, Folder: filepath.Join(home, "OneDrive", "s"), Key: "K", ProfileSig: "x",
 		KeychainSeen: map[string]string{"a": "b"}, LastError: "e"}
-	p := Portable(c, "/home/u")
+	p := Portable(c, home)
 	if p.Folder != "~/OneDrive/s" || p.ProfileSig != "" || p.KeychainSeen != nil || p.LastError != "" || p.Key != "K" {
 		t.Fatalf("%+v", p)
 	}
