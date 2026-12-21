@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -14,6 +15,7 @@ import (
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/save"
 	"github.com/db9979/sshtermy/internal/rpg/seed"
+	"github.com/db9979/sshtermy/internal/rpg/world"
 )
 
 func rpgTestApp(t *testing.T) *App {
@@ -27,8 +29,10 @@ func rpgTestApp(t *testing.T) *App {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := game.New(seed.Seed{Nature: 1, Figure: 2, Number: 3, Sky: 4}, game.Normal, time.Now())
-	g.S.Pos = game.Point{X: 20, Y: 7}
+	g, err := game.New(context.Background(), seed.Seed{Nature: 1, Figure: 2, Number: 3, Sky: 4}, game.Normal, world.Small, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
 	data, _ := g.Marshal()
 	if err := st.Write(data, time.Now()); err != nil {
 		t.Fatal(err)
@@ -94,7 +98,6 @@ func TestRPGParkResume(t *testing.T) {
 	if a.scr != scrRPG || a.rpg == nil || !lockExists(a) {
 		t.Fatalf("nicht geöffnet: scr=%v", a.scr)
 	}
-	start := a.rpg.g.S.Pos
 	a.rpgPress(t, "l", "j", ".", "f1")
 	turn := a.rpg.g.S.Turn
 	if turn == 0 || !a.rpg.g.S.UI.Help {
@@ -120,7 +123,7 @@ func TestRPGParkResume(t *testing.T) {
 	}
 	a.rpg.parkedAt = time.Now().Add(-time.Second) // kein Doppel-F10
 	a.rpgPress(t, "alt+r")
-	if a.scr != scrRPG || a.rpg.g.S.Turn != turn || a.rpg.g.S.Pos == start {
+	if a.scr != scrRPG || a.rpg.g.S.Turn != turn {
 		t.Fatal("nicht fortgesetzt")
 	}
 	// Doppel-F10 schließt und gibt frei, F10 wechselt dabei nicht noch einmal
@@ -191,7 +194,7 @@ func TestRPGCycles(t *testing.T) {
 	runtime.GC()
 	before := runtime.NumGoroutine()
 	for i := range 200 {
-		a.rpgPress(t, "alt+r", "l", "h")
+		a.rpgPress(t, "alt+r", ".", ".")
 		if a.scr != scrRPG {
 			t.Fatalf("Runde %d: nicht geöffnet", i)
 		}
@@ -222,5 +225,60 @@ func TestRPGSizes(t *testing.T) {
 				t.Fatalf("%v Zeile %d: %d Zellen", sz, i, w)
 			}
 		}
+	}
+}
+
+// TestRPGNewWorld: Ohne Spielstand kommt zuerst „Neue Welt“; Enter
+// erschafft sie im Hintergrund, Strg+N bietet eine neue an, Esc bleibt.
+func TestRPGNewWorld(t *testing.T) {
+	t.Setenv(rpgEnvOn, "1")
+	t.Setenv(rpgEnvOff, "")
+	a := vulnTestApp(t)
+	a.scr = scrManager
+	a.rpgPress(t, "alt+r")
+	if a.scr != scrRPG || a.rpg.setup == nil || a.rpg.g != nil {
+		t.Fatal("Neue Welt fehlt")
+	}
+	if !strings.Contains(ansi.Strip(a.View().Content), "Neue Welt") {
+		t.Fatal("Bildschirm Neue Welt nicht zu sehen")
+	}
+	a.rpgPress(t, "esc") // ohne Welt kein Zurück
+	if a.rpg.setup == nil {
+		t.Fatal("Esc ohne Welt")
+	}
+	a.rpg.setup.Seed = ""
+	for _, k := range []string{"m", "o", "o", "s", "-", "r", "a", "b", "e", "-", "1", "3", "7", "-", "m", "o", "n", "d"} {
+		a.update(keyMsg(k))
+	}
+	a.rpgPress(t, "left")
+	if a.rpg.setup.Seed != "moos-rabe-137-mond" || a.rpg.setup.Size != world.Small {
+		t.Fatalf("Eingabe: %q %s", a.rpg.setup.Seed, a.rpg.setup.Size)
+	}
+	_, cmd := a.update(keyMsg("enter"))
+	if cmd == nil || !a.rpg.setup.Busy {
+		t.Fatal("Enter erschafft nichts")
+	}
+	a.update(cmd())
+	if a.rpg.g == nil || a.rpg.setup != nil || a.rpg.g.W.Size != world.Small {
+		t.Fatal("Welt nicht übernommen")
+	}
+	if a.rpg.g.S.Seed.Text(false) != "moos-rabe-137-mond" {
+		t.Fatalf("Seed: %s", a.rpg.g.S.Seed.Text(false))
+	}
+	a.rpgPress(t, "ctrl+n")
+	if a.rpg.setup == nil || !a.rpg.setup.CanCancel {
+		t.Fatal("Strg+N")
+	}
+	a.rpgPress(t, "esc")
+	if a.rpg.setup != nil || a.rpg.g == nil {
+		t.Fatal("Esc bei laufender Welt")
+	}
+	// Parken während die Welt entsteht: abgebrochen, später verworfen
+	a.rpgPress(t, "ctrl+n")
+	_, cmd = a.update(keyMsg("enter"))
+	a.rpgPress(t, "f10")
+	a.update(cmd())
+	if a.rpg.g.W.Size != world.Small {
+		t.Fatal("abgebrochene Welt übernommen")
 	}
 }

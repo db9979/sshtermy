@@ -3,9 +3,12 @@ package ui
 import (
 	"context"
 	"fmt"
+	"maps"
+	"net"
 	"os"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -36,7 +39,8 @@ type scanState struct {
 	f       *form
 	hosts   []netscan.Host
 	picked  map[string]bool
-	known   map[string]string // ip:port → Alias einer vorhandenen Verbindung
+	known   map[string]string // ip:port (bzw. name:port) → Alias einer vorhandenen Verbindung
+	skipped []string          // Funde, die schon als Verbindung gespeichert sind (Alias)
 	cur     int
 	done    int
 	total   int
@@ -56,6 +60,10 @@ type scanProgMsg struct {
 	seq, done, total int
 }
 type scanDoneMsg struct{ seq int }
+type scanSkipMsg struct {
+	seq   int
+	alias string
+}
 
 func hostKey(ip string, port int) string { return fmt.Sprintf("%s:%d", ip, port) }
 
@@ -120,18 +128,30 @@ func (a *App) scanStart() tea.Cmd {
 	sc.cancel, sc.running, sc.started, sc.elapsed = cancel, true, time.Now(), 0
 	sc.hosts, sc.picked, sc.cur, sc.done, sc.total = nil, map[string]bool{}, 0, 0, len(addrs)
 	sc.spec = f.str("subnet")
+	sc.skipped = nil
 	sc.known = map[string]string{}
+	var named []domain.Connection // Verbindungen mit Hostnamen statt IP
 	for _, c := range a.st.Connections() {
-		p := c.Port
-		if p == 0 {
-			p = 22
+		if c.Protocol == domain.ProtoSerial || c.Protocol == domain.ProtoLocal || c.Host == "" {
+			continue
 		}
-		sc.known[hostKey(c.Host, p)] = c.Alias
+		sc.known[hostKey(strings.ToLower(c.Host), scanPort(c))] = c.Alias
+		if !looksLikeIP(c.Host) && c.JumpHostID == "" {
+			named = append(named, c)
+		}
 	}
+	known := maps.Clone(sc.known)
 	sc.phase = scRun
 	ev := a.events
 	go func() {
 		defer safe.Recover("ui/scan.go")
+		// Hostnamen vorhandener Verbindungen auflösen, damit ein Fund per IP
+		// auch dann als vorhanden gilt, wenn die Verbindung einen Namen trägt.
+		for k, v := range resolveKnown(ctx, named) {
+			if _, ok := known[k]; !ok {
+				known[k] = v
+			}
+		}
 		last := time.Time{}
 		netscan.Scan(ctx, addrs, netscan.Options{Port: port},
 			func(d, n int) {
@@ -144,7 +164,13 @@ func (a *App) scanStart() tea.Cmd {
 					}
 				}
 			},
-			func(h netscan.Host) { ev <- scanFoundMsg{seq, h} })
+			func(h netscan.Host) {
+				if alias, ok := scanKnown(known, h); ok {
+					ev <- scanSkipMsg{seq, alias}
+					return
+				}
+				ev <- scanFoundMsg{seq, h}
+			})
 		ev <- scanDoneMsg{seq}
 	}()
 	return nil
@@ -155,14 +181,17 @@ func (a *App) scanMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch m := msg.(type) {
 	case scanFoundMsg:
 		if sc != nil && m.seq == sc.seq {
+			if _, known := scanKnown(sc.known, m.h); known {
+				return nil, true
+			}
 			sc.hosts = append(sc.hosts, m.h)
 			sortHosts(sc.hosts)
-			k := hostKey(m.h.IP, m.h.Port)
-			_, known := sc.known[k]
-			if !known && m.h.Name != "" {
-				_, known = sc.known[hostKey(m.h.Name, m.h.Port)]
-			}
-			sc.picked[k] = !known
+			sc.picked[hostKey(m.h.IP, m.h.Port)] = true
+		}
+		return nil, true
+	case scanSkipMsg:
+		if sc != nil && m.seq == sc.seq {
+			sc.skipped = append(sc.skipped, m.alias)
 		}
 		return nil, true
 	case scanProgMsg:
@@ -174,11 +203,77 @@ func (a *App) scanMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if sc != nil && m.seq == sc.seq {
 			sc.running, sc.done = false, sc.total
 			sc.elapsed = time.Since(sc.started)
-			a.flash(fmt.Sprintf(i18n.T("Scan fertig: %s gefunden"), plural(len(sc.hosts), i18n.T("SSH-Gerät"), i18n.T("SSH-Geräte"))))
+			msg := fmt.Sprintf(i18n.T("Scan fertig: %s gefunden"), plural(len(sc.hosts), i18n.T("neues SSH-Gerät"), i18n.T("neue SSH-Geräte")))
+			if n := len(sc.skipped); n > 0 {
+				msg += fmt.Sprintf(i18n.T(", %d schon gespeichert"), n)
+			}
+			a.flash(msg)
 		}
 		return nil, true
 	}
 	return nil, false
+}
+
+func scanPort(c domain.Connection) int {
+	if c.Port > 0 {
+		return c.Port
+	}
+	if c.Protocol == domain.ProtoTelnet {
+		return 23
+	}
+	return 22
+}
+
+// scanKnown: Ist der Fund schon als Verbindung gespeichert? Verglichen werden
+// IP, voller Reverse-DNS-Name und Kurzname, jeweils mit Port.
+func scanKnown(known map[string]string, h netscan.Host) (string, bool) {
+	keys := []string{hostKey(h.IP, h.Port)}
+	if n := strings.ToLower(strings.TrimSuffix(h.Name, ".")); n != "" {
+		keys = append(keys, hostKey(n, h.Port))
+		if i := strings.Index(n, "."); i > 0 && !looksLikeIP(n) {
+			keys = append(keys, hostKey(n[:i], h.Port))
+		}
+	}
+	for _, k := range keys {
+		if alias, ok := known[k]; ok {
+			return alias, true
+		}
+	}
+	return "", false
+}
+
+// resolveKnown löst die Hostnamen vorhandener Verbindungen parallel auf
+// (höchstens 2 s) und liefert ip:port → Alias.
+func resolveKnown(ctx context.Context, conns []domain.Connection) map[string]string {
+	out := map[string]string{}
+	if len(conns) == 0 {
+		return out
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 16)
+	for _, c := range conns {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			defer safe.Recover("ui/scan.go resolve")
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			ips, err := net.DefaultResolver.LookupHost(ctx, c.Host)
+			if err != nil {
+				return
+			}
+			mu.Lock()
+			for _, ip := range ips {
+				out[hostKey(ip, scanPort(c))] = c.Alias
+			}
+			mu.Unlock()
+		}()
+	}
+	wg.Wait()
+	return out
 }
 
 func sortHosts(h []netscan.Host) {
@@ -246,6 +341,7 @@ func (a *App) scanCreate() tea.Cmd {
 		}
 		sc.known[k] = c.Alias
 		sc.picked[k] = false
+		sc.skipped = append(sc.skipped, c.Alias)
 		n++
 		if h.Network {
 			nets++
@@ -364,7 +460,7 @@ func (a *App) viewScan() string {
 		sc.f.title = ""
 		o.WriteString(sc.f.view(s, w-4, &a.z))
 		sc.f.title = title
-		o.WriteString("\n" + s.Muted.Render(i18n.T("Gesucht wird nur nach offenem SSH-Port und der SSH-Kennung (ohne Anmeldung).\n")+
+		o.WriteString("\n" + s.Muted.Render(i18n.T("Gesucht wird nur nach offenem SSH-Port und der SSH-Kennung (ohne Anmeldung).\nSchon gespeicherte Verbindungen werden übersprungen.\n")+
 			i18n.T("Switches und Router (Aruba, Cisco, MikroTik …) werden am Banner erkannt.")) + "\n")
 		if l := netscan.LocalSubnets(); len(l) > 1 {
 			o.WriteString(s.Muted.Render(i18n.T("Eigene Netze: ")+strings.Join(l, ", ")) + "\n")
@@ -384,6 +480,9 @@ func (a *App) viewScan() string {
 	fill := int(frac * float64(barW))
 	bar := s.OK.Render(strings.Repeat("█", fill)) + s.Muted.Render(strings.Repeat("░", barW-fill))
 	status := fmt.Sprintf(" %d/%d · %s", sc.done, sc.total, plural(len(sc.hosts), i18n.T("Fund"), i18n.T("Funde")))
+	if n := len(sc.skipped); n > 0 {
+		status += fmt.Sprintf(i18n.T(" · %d schon gespeichert"), n)
+	}
 	if !sc.running {
 		status += " · " + bcDur(sc.elapsed)
 	}
@@ -399,7 +498,11 @@ func (a *App) viewScan() string {
 		if sc.running {
 			o.WriteString(s.Muted.Render(i18n.T("  suche …")) + "\n")
 		} else {
-			o.WriteString(s.Muted.Render(i18n.T("  Keine SSH-Geräte gefunden. Subnetz oder Port prüfen (r).")) + "\n")
+			if len(sc.skipped) > 0 {
+				o.WriteString(s.Muted.Render(i18n.T("  Keine neuen SSH-Geräte: alle Funde sind schon gespeichert.")) + "\n")
+			} else {
+				o.WriteString(s.Muted.Render(i18n.T("  Keine SSH-Geräte gefunden. Subnetz oder Port prüfen (r).")) + "\n")
+			}
 		}
 	} else {
 		o.WriteString(s.Muted.Render(fmt.Sprintf(i18n.T("  %d gewählt · Ordner „%s“ · Benutzer %s"), picked, orDefault(domain.NormPath(sc.f.str("group")), i18n.T("oberste Ebene")), sc.f.str("user"))) + "\n")
@@ -422,7 +525,7 @@ func (a *App) viewScan() string {
 		}
 		extra := ""
 		if alias, ok := sc.known[k]; ok {
-			extra = s.Muted.Render(i18n.T(" · schon gespeichert: ") + alias)
+			extra = s.Muted.Render(i18n.T(" · angelegt: ") + alias)
 		}
 		line := fmt.Sprintf("  %s %-15s %-22s %s  %s%s", box, h.IP, trunc(h.Name, 22), kind, s.Muted.Render(trunc(h.Label(), 30)), extra)
 		if i == sc.cur {

@@ -9,9 +9,11 @@ package ui
 // Deimelis. SSHTERMY_NO_RPG schaltet es immer ab.
 
 import (
+	"context"
 	"errors"
 	"math/rand/v2"
 	"os"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -22,6 +24,7 @@ import (
 	"github.com/db9979/sshtermy/internal/rpg/save"
 	"github.com/db9979/sshtermy/internal/rpg/seed"
 	"github.com/db9979/sshtermy/internal/rpg/view"
+	"github.com/db9979/sshtermy/internal/rpg/world"
 )
 
 // rpgReleased: Deimelis ist für alle sichtbar (ab Meilenstein 5).
@@ -57,7 +60,10 @@ func rpgAvailable() bool {
 // Sperre; beim Fortsetzen wird der Stand neu von der Platte gelesen, damit
 // ein anderes Fenster dazwischen weiterspielen konnte.
 type rpgState struct {
-	g        *game.Game
+	g        *game.Game  // nil, solange noch keine Welt existiert
+	setup    *view.Setup // Bildschirm „Neue Welt“ offen
+	genStop  context.CancelFunc
+	genSeq   int
 	st       *save.Store
 	w        *save.Writer // nil, solange geparkt
 	back     screen       // Ansicht vor dem Öffnen
@@ -125,13 +131,16 @@ func (a *App) openRPG(force bool) tea.Cmd {
 		a.flashErr(rpgErrText(err))
 		return nil
 	}
-	g, err := rpgLoad(r.st, now)
+	g, err := rpgLoad(r.st)
 	if err != nil {
 		r.st.Unlock()
 		a.flashErr(rpgErrText(err))
 		return nil
 	}
 	r.g = g
+	if g == nil {
+		r.setup = newSetup(false) // noch keine Welt: zuerst „Neue Welt“
+	}
 	r.w = save.NewWriter(r.st, time.Now)
 	r.back = a.scr
 	r.active, r.lastAct, r.touched = true, now, now
@@ -141,11 +150,11 @@ func (a *App) openRPG(force bool) tea.Cmd {
 	return nil
 }
 
-// rpgLoad: Spielstand lesen oder eine neue Welt beginnen.
-func rpgLoad(st *save.Store, now time.Time) (*game.Game, error) {
+// rpgLoad: Spielstand lesen (nil, nil: noch keiner).
+func rpgLoad(st *save.Store) (*game.Game, error) {
 	data, tampered, err := st.Load()
 	if errors.Is(err, save.ErrNoSave) {
-		return game.New(seed.Random(rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))), game.Normal, now), nil
+		return nil, nil
 	}
 	if err != nil {
 		return nil, err
@@ -155,7 +164,7 @@ func rpgLoad(st *save.Store, now time.Time) (*game.Game, error) {
 
 func (a *App) rpgSubmit() {
 	r := a.rpg
-	if r == nil || r.w == nil {
+	if r == nil || r.w == nil || r.g == nil {
 		return
 	}
 	if data, err := r.g.Marshal(); err == nil {
@@ -171,6 +180,13 @@ func (a *App) parkRPG() {
 		return
 	}
 	now := time.Now()
+	if r.genStop != nil {
+		r.genStop() // Welt entsteht gerade: abbrechen
+		r.genStop = nil
+		if r.setup != nil {
+			r.setup.Busy = false
+		}
+	}
 	a.rpgPlay(now)
 	a.rpgSubmit()
 	err := r.w.Close()
@@ -190,7 +206,7 @@ func (a *App) parkRPG() {
 func (a *App) rpgPlay(now time.Time) {
 	r := a.rpg
 	d := min(now.Sub(r.lastAct), time.Minute)
-	if d > 0 {
+	if d > 0 && r.g != nil {
 		r.g.AddPlay(d)
 	}
 	r.lastAct = now
@@ -271,6 +287,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		return nil
 	}
 	key := k.String()
+	if r.setup != nil && !a.keys.is(actManager, key) {
+		return a.rpgSetupKey(k)
+	}
 	switch {
 	case a.keys.is(actManager, key):
 		a.leaveRPG()
@@ -291,6 +310,10 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		}
 		return nil
 	}
+	if key == "ctrl+n" {
+		r.setup = newSetup(true)
+		return nil
+	}
 	if r.g.Key(key) {
 		a.rpgPlay(time.Now())
 		a.rpgSubmit() // Journal nach jedem Zug, in jedem Modus
@@ -303,11 +326,21 @@ func (a *App) viewRPG() string {
 	t := a.s.T
 	p := view.Palette{Bg: t.Bg, Surface: t.Surface, Text: t.Text, Muted: t.Muted, Accent: t.Accent,
 		Gold: t.Warn, Danger: t.Danger, OK: t.OK, Border: t.Border}
-	return view.Render(a.rpg.g, a.w, max(1, a.h-2), p, view.Options{Square: framesSetting != framesRund, English: i18n.English()})
+	o := view.Options{Square: framesSetting != framesRund, English: i18n.English()}
+	if s := a.rpg.setup; s != nil {
+		return view.RenderSetup(*s, a.w, max(1, a.h-2), p, o)
+	}
+	return view.Render(a.rpg.g, a.w, max(1, a.h-2), p, o)
 }
 
 func (a *App) rpgKeys() [][2]string {
-	return [][2]string{{a.keys.label(actManager), i18n.T("parken")}, {"F1", i18n.T("Hilfe")}, {"hjkl", i18n.T("gehen")}, {".", i18n.T("warten")}}
+	if a.rpg != nil && a.rpg.setup != nil {
+		return [][2]string{{"⏎", i18n.T("erschaffen")}, {"←/→", i18n.T("Größe")}, {"Tab", i18n.T("neuer Seed")}, {a.keys.label(actManager), i18n.T("parken")}}
+	}
+	if a.rpg != nil && a.rpg.g != nil && a.rpg.g.S.UI.Map {
+		return [][2]string{{"m/Esc", i18n.T("zurück")}, {"F1", i18n.T("Hilfe")}, {a.keys.label(actManager), i18n.T("parken")}}
+	}
+	return [][2]string{{a.keys.label(actManager), i18n.T("parken")}, {"F1", i18n.T("Hilfe")}, {"hjkl", i18n.T("gehen")}, {"m", i18n.T("Übersicht")}, {".", i18n.T("rasten")}}
 }
 
 // rpgChip: Marke „Deimelis“ in der Kopfzeile, wie ein eigener Tab. Aktiv
@@ -327,3 +360,109 @@ func (a *App) rpgChip() string {
 
 // rpgChipWidth: Platz der Marke (für die Tab-Leiste).
 func (a *App) rpgChipWidth() int { return lipgloss.Width(a.rpgChip()) }
+
+// ---------------------------------------------------------------- Neue Welt
+
+func randomSeedText() string {
+	return seed.Random(rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))).Text(i18n.English())
+}
+
+func newSetup(canCancel bool) *view.Setup {
+	return &view.Setup{Seed: randomSeedText(), Size: world.Medium, CanCancel: canCancel}
+}
+
+// rpgWorldMsg: Welt fertig erschaffen (oder abgebrochen).
+type rpgWorldMsg struct {
+	seq int
+	g   *game.Game
+	err error
+}
+
+func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
+	r := a.rpg
+	s := r.setup
+	if s.Busy {
+		if k.String() == "esc" && r.genStop != nil {
+			r.genStop()
+		}
+		return nil
+	}
+	sizeIdx := 0
+	for i, z := range world.Sizes {
+		if z == s.Size {
+			sizeIdx = i
+		}
+	}
+	switch key := k.String(); key {
+	case "esc":
+		if s.CanCancel && r.g != nil {
+			r.setup = nil
+		}
+	case "left":
+		s.Size = world.Sizes[max(0, sizeIdx-1)]
+	case "right":
+		s.Size = world.Sizes[min(len(world.Sizes)-1, sizeIdx+1)]
+	case "tab":
+		s.Seed, s.Err = randomSeedText(), ""
+	case "backspace":
+		if rs := []rune(s.Seed); len(rs) > 0 {
+			s.Seed, s.Err = string(rs[:len(rs)-1]), ""
+		}
+	case "ctrl+u":
+		s.Seed, s.Err = "", ""
+	case "enter":
+		sd, err := seed.Parse(s.Seed)
+		if err != nil {
+			s.Err = i18n.T("Seed in der Form wort-wort-zahl-wort, z. B. ") + randomSeedText()
+			return nil
+		}
+		ctx, stop := context.WithCancel(context.Background())
+		r.genStop = stop
+		r.genSeq++
+		seq, size, mode := r.genSeq, s.Size, game.Normal
+		s.Busy, s.Err = true, ""
+		return func() tea.Msg {
+			g, err := game.New(ctx, sd, mode, size, time.Now())
+			return rpgWorldMsg{seq: seq, g: g, err: err}
+		}
+	default:
+		if t := strings.ToLower(k.Text); t != "" && len([]rune(s.Seed)) < 48 {
+			for _, c := range t {
+				if c == ' ' || c == '-' || c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || strings.ContainsRune("äöüß", c) {
+					s.Seed += string(c)
+				}
+			}
+			s.Err = ""
+		}
+	}
+	return nil
+}
+
+// rpgMsg: Nachrichten des Spiels, egal welche Ansicht gerade offen ist.
+func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
+	m, ok := msg.(rpgWorldMsg)
+	if !ok {
+		return nil, false
+	}
+	r := a.rpg
+	if r == nil || m.seq != r.genSeq || r.setup == nil {
+		return nil, true // geschlossen oder überholt
+	}
+	if r.genStop != nil {
+		r.genStop()
+		r.genStop = nil
+	}
+	r.setup.Busy = false
+	switch {
+	case errors.Is(m.err, context.Canceled):
+		return nil, true
+	case m.err != nil:
+		r.setup.Err = rpgErrText(m.err)
+		return nil, true
+	}
+	r.g = m.g
+	r.setup = nil
+	r.lastAct = time.Now()
+	a.rpgSubmit()
+	return nil, true
+}

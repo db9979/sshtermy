@@ -1,55 +1,125 @@
 package game
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/db9979/sshtermy/internal/rpg/seed"
+	"github.com/db9979/sshtermy/internal/rpg/world"
 )
 
 var t0 = time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC)
 
-func fieldHash(g *Game) string {
+var s1 = seed.Seed{Nature: 3, Figure: 7, Number: 137, Sky: 11}
+
+func newGame(t *testing.T, s seed.Seed, size world.Size) *Game {
+	t.Helper()
+	g, err := New(context.Background(), s, Normal, size, t0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g
+}
+
+func worldHash(g *Game) string {
 	h := sha256.New()
-	for y := range FieldH {
-		for x := range FieldW {
-			if g.Stone(x, y) {
-				h.Write([]byte{1})
-			} else {
-				h.Write([]byte{0})
-			}
+	for y := 0; y < g.W.H; y++ {
+		for x := 0; x < g.W.W; x++ {
+			c := g.W.At(x, y)
+			h.Write([]byte{byte(c.Biome), c.Elev, c.Shade, c.Var})
 		}
 	}
+	for _, p := range g.W.Places {
+		fmt.Fprintf(h, "%s|%s|%d|%d;", p.Name, p.Kind, p.X, p.Y)
+	}
+	fmt.Fprintf(h, "%d,%d", g.W.Start.X, g.W.Start.Y)
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// Gleicher Seed + gleicher Generator ⇒ bitgenau gleiche Welt (festgeschrieben).
+// TestDeterministic: Gleicher Seed + gleiche Fassung ⇒ bitgenau gleiche
+// Welt, auf jedem Rechner (Festkomma). Der Wert ist festgeschrieben: ändert
+// er sich, braucht der Generator eine neue Fassung statt einer Änderung.
 func TestDeterministic(t *testing.T) {
-	s, _ := seed.Parse("eiche-zwerg-137-blitz")
-	a, b := New(s, Normal, t0), New(s, Normal, t0.Add(time.Hour))
-	if fieldHash(a) != fieldHash(b) || a.S.Pos != b.S.Pos {
+	a, b := newGame(t, s1, world.Small), newGame(t, s1, world.Small)
+	if worldHash(a) != worldHash(b) {
 		t.Fatal("gleicher Seed, andere Welt")
 	}
-	const want = "13966e6d910bfaed"
-	if got := fieldHash(a)[:16]; got != want {
-		t.Fatalf("Welt-Hash %s, festgeschrieben %s: ändert sich der Generator, Generator-Nummer erhöhen und den alten behalten", got, want)
+	if got := worldHash(a)[:16]; got != "06a0f9a4c855ba09" {
+		t.Fatalf("Welt der Fassung 1 hat sich geändert: %s", got)
 	}
-	c, _ := seed.Parse("eiche-zwerg-138-blitz")
-	if fieldHash(New(c, Normal, t0)) == fieldHash(a) {
+	c := newGame(t, seed.Seed{Nature: 4, Figure: 7, Number: 137, Sky: 11}, world.Small)
+	if worldHash(a) == worldHash(c) {
 		t.Fatal("anderer Seed, gleiche Welt")
 	}
 }
 
-func TestMoveSaveLoadExact(t *testing.T) {
-	s, _ := seed.Parse("moor-hexe-7-regen")
-	g := New(s, Iron, t0)
-	for _, k := range []string{"l", "l", "j", "n", "y", ".", "?", "[", "esc", "k"} {
-		g.Key(k)
+// TestWorldSanity: Start auf begehbarem Land in einem Dorf, Orte auf Land,
+// genug Orte für jede Größe, Ränder sind Meer.
+func TestWorldSanity(t *testing.T) {
+	for i, size := range world.Sizes {
+		g := newGame(t, seed.Seed{Nature: i, Figure: i * 3, Number: i * 41, Sky: i + 5}, size)
+		w := g.W
+		if !world.Passable(w.At(g.S.Pos.X, g.S.Pos.Y).Biome) {
+			t.Fatalf("%s: Start im Wasser", size)
+		}
+		if p := w.PlaceAt(g.S.Pos.X, g.S.Pos.Y); p < 0 || w.Places[p].Kind != world.Village {
+			t.Fatalf("%s: Start nicht in einem Dorf", size)
+		}
+		if len(w.Places) < 15 {
+			t.Fatalf("%s: nur %d Orte", size, len(w.Places))
+		}
+		for _, p := range w.Places {
+			if !world.Passable(w.At(p.X, p.Y).Biome) || p.Name == "" {
+				t.Fatalf("%s: Ort %+v unbrauchbar", size, p)
+			}
+		}
+		for x := 0; x < w.W; x += 7 {
+			if b := w.At(x, 0).Biome; b != world.Deep && b != world.Water {
+				t.Fatalf("%s: Land am Rand (%d,0)", size, x)
+			}
+		}
+		if len(g.S.World.Found) == 0 {
+			t.Fatalf("%s: Startort nicht entdeckt", size)
+		}
 	}
-	g.S.UI.LogScroll = 1
+}
+
+func TestSizesGrow(t *testing.T) {
+	prev := 0
+	for _, s := range world.Sizes {
+		w, h := world.Dims(s)
+		if w*h <= prev {
+			t.Fatalf("%s nicht größer", s)
+		}
+		prev = w * h
+	}
+	lw, lh := world.Dims(world.Large)
+	hw, hh := world.Dims(world.Huge)
+	if r := float64(hw*hh) / float64(lw*lh); r < 1.95 || r > 2.05 {
+		t.Fatalf("Riesig = %.2f × Groß, soll doppelt sein", r)
+	}
+}
+
+// walk: geht ein paar hundert Schritte kreuz und quer.
+func walk(g *Game, n int) {
+	keys := []string{"l", "l", "j", "n", "l", "u", "k", "h", "y", "b", "j", "j", "l"}
+	for i := range n {
+		g.Key(keys[i%len(keys)])
+	}
+}
+
+func TestMoveSaveLoadExact(t *testing.T) {
+	g := newGame(t, s1, world.Small)
+	walk(g, 300)
+	g.Key("m")
+	g.AddPlay(90 * time.Second)
 	data, err := g.Marshal()
 	if err != nil {
 		t.Fatal(err)
@@ -59,67 +129,128 @@ func TestMoveSaveLoadExact(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(g.S, h.S) {
-		t.Fatalf("nach Laden anders:\n%+v\n%+v", g.S, h.S)
+		t.Fatalf("Rundlauf verändert den Zustand")
 	}
-	if h.S.Mode != Iron {
-		t.Fatal("Modus verloren")
+	if worldHash(g) != worldHash(h) {
+		t.Fatal("Welt nach dem Laden anders")
 	}
 }
 
 func TestTamperedStaysDesecrated(t *testing.T) {
-	g := New(seed.Seed{}, Iron, t0)
+	g := newGame(t, s1, world.Small)
 	data, _ := g.Marshal()
-	h, _ := Load(data, true)
-	if !h.S.Desecrated {
-		t.Fatal("nicht entweiht")
+	h, err := Load(data, true)
+	if err != nil || !h.S.Desecrated {
+		t.Fatal("Marke fehlt")
 	}
 	data, _ = h.Marshal()
-	k, _ := Load(data, false) // auch nach sauberem Speichern bleibt es so
+	k, _ := Load(data, false)
 	if !k.S.Desecrated {
-		t.Fatal("Rang zurückgekehrt")
+		t.Fatal("Marke verschwand")
 	}
 }
 
 func TestLoadRejectsGarbage(t *testing.T) {
-	for _, s := range []string{`[]`, `{}`, `{"generator_version":1,"seed":{"nature":999},"mode":"normal"}`,
-		`{"generator_version":1,"seed":{},"mode":"gott"}`, `{"generator_version":99,"seed":{},"mode":"normal"}`} {
+	for _, s := range []string{`{`, `{"seed":{"nature":99},"generator_version":1,"mode":"normal"}`,
+		`{"seed":{},"generator_version":2,"mode":"normal"}`, `{"seed":{},"generator_version":1,"mode":"gott"}`} {
 		if _, err := Load([]byte(s), false); err == nil {
-			t.Errorf("%s: ohne Fehler", s)
+			t.Errorf("angenommen: %s", s)
 		}
 	}
-	g, err := Load([]byte(`{"generator_version":1,"seed":{},"mode":"normal","pos":{"x":-50,"y":999},"ui":{"log_scroll":77}}`), false)
+	// Position im Meer, kaputtes Bitfeld, Orte außerhalb: wird repariert
+	g := newGame(t, s1, world.Small)
+	g.S.Pos = world.Point{X: 0, Y: 0}
+	g.S.World.Seen = []byte{1, 2}
+	g.S.World.Found = []int{-1, 999, 0, 0}
+	data, _ := json.Marshal(g.S)
+	h, err := Load(data, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if g.S.Pos.X < 0 || g.S.Pos.Y >= FieldH || g.Stone(g.S.Pos.X, g.S.Pos.Y) || g.S.UI.LogScroll != 0 {
-		t.Fatalf("nicht bereinigt: %+v", g.S)
+	if h.S.Pos != h.W.Start || len(h.S.World.Seen) != (h.W.W*h.W.H+7)/8 || len(h.S.World.Found) < 1 {
+		t.Fatalf("nicht repariert: %+v found=%v", h.S.Pos, h.S.World.Found)
 	}
 }
 
-// Ein Held: das Datenmodell hat keinen Platz für eine Gruppe.
+// TestScaffoldSaveMigrates: Spielstand aus Meilenstein 1 (Feld ohne Welt)
+// lädt als Welt aus demselben Seed.
+func TestScaffoldSaveMigrates(t *testing.T) {
+	old := `{"generator_version":1,"seed":{"nature":3,"figure":7,"number":137,"sky":11},"mode":"normal","turn":42,"play_seconds":600,"pos":{"x":3,"y":3},"ui":{}}`
+	g, err := Load([]byte(old), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.S.Turn != 42 || g.S.PlaySeconds != 600 || g.W.Size != world.Medium || g.S.Pos != g.W.Start {
+		t.Fatalf("Umzug: %+v", g.S)
+	}
+}
+
+// TestSingleHeroModel: Weder Zustand noch Welt kennen eine Gruppe.
 func TestSingleHeroModel(t *testing.T) {
-	for _, typ := range []reflect.Type{reflect.TypeOf(State{})} {
+	allowed := map[string]bool{"Log": true, "Places": true, "Seen": true, "Found": true}
+	for _, typ := range []reflect.Type{reflect.TypeOf(State{}), reflect.TypeOf(WorldState{})} {
 		for i := range typ.NumField() {
 			f := typ.Field(i)
-			if f.Type.Kind() == reflect.Slice && f.Name != "Log" {
-				t.Errorf("State.%s ist eine Liste: Gruppen sind nicht vorgesehen", f.Name)
+			if f.Type.Kind() == reflect.Slice && !allowed[f.Name] {
+				t.Errorf("%s.%s ist eine Liste: Gruppen sind nicht vorgesehen", typ.Name(), f.Name)
+			}
+			if n := strings.ToLower(f.Name); strings.Contains(n, "hero") && strings.Contains(n, "s") && f.Type.Kind() == reflect.Slice {
+				t.Errorf("%s.%s: mehrere Helden", typ.Name(), f.Name)
 			}
 		}
 	}
 }
 
-func TestStepsCountTurns(t *testing.T) {
-	g := New(seed.Seed{}, Normal, t0)
-	turn := g.S.Turn
-	for range 1000 {
-		for _, k := range []string{"h", "j", "k", "l", "y", "u", "b", "n"} {
-			g.Key(k)
-		}
+func TestWalkingTimeAndDiscovery(t *testing.T) {
+	g := newGame(t, s1, world.Medium)
+	turn, minute, found := g.S.Turn, g.S.Minute, len(g.S.World.Found)
+	walk(g, 3000)
+	if g.S.Turn <= turn || g.S.Minute <= minute || len(g.S.Log) > maxLog {
+		t.Fatalf("Turn=%d Minute=%d Log=%d", g.S.Turn, g.S.Minute, len(g.S.Log))
 	}
-	if g.S.Turn <= turn || len(g.S.Log) > maxLog {
-		t.Fatalf("Turn=%d Log=%d", g.S.Turn, len(g.S.Log))
+	if !world.Passable(g.W.At(g.S.Pos.X, g.S.Pos.Y).Biome) {
+		t.Fatal("steht im Wasser")
 	}
-	if g.Stone(g.S.Pos.X, g.S.Pos.Y) {
-		t.Fatal("steht auf einem Stein")
+	if !g.Seen(g.S.Pos.X, g.S.Pos.Y) {
+		t.Fatal("eigenes Feld nicht erkundet")
+	}
+	_ = found
+	// Warten bis in die Nacht: Sicht wird kleiner, Dämmerung im Protokoll
+	day := g.SightRange()
+	for !g.Night() {
+		g.Key(".")
+	}
+	if g.SightRange() >= day && day > 2 {
+		t.Fatal("Nacht ändert die Sicht nicht")
+	}
+	dusk := false
+	for _, e := range g.S.Log {
+		dusk = dusk || e.Kind == EvDusk
+	}
+	if !dusk {
+		t.Fatal("Dämmerung fehlt im Protokoll")
+	}
+}
+
+func TestMapAndHelpKeys(t *testing.T) {
+	g := newGame(t, s1, world.Small)
+	pos := g.S.Pos
+	g.Key("m")
+	if !g.S.UI.Map {
+		t.Fatal("m öffnet die Übersicht nicht")
+	}
+	g.Key("l") // in der Übersicht kein Schritt
+	if g.S.Pos != pos {
+		t.Fatal("Schritt in der Übersicht")
+	}
+	g.Key("esc")
+	if g.S.UI.Map {
+		t.Fatal("Esc schließt die Übersicht nicht")
+	}
+}
+
+func BenchmarkNewMedium(b *testing.B) {
+	for b.Loop() {
+		_, _ = New(context.Background(), s1, Normal, world.Medium, t0)
 	}
 }

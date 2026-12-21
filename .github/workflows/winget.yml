@@ -32,5 +32,10 @@ jobs:
           WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
         run: |
           if (-not $env:WINGET_TOKEN) { throw "Secret WINGET_TOKEN fehlt (siehe Kommentar oben in winget.yml)" }
-          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          # feste Version mit Prüfsumme statt „latest“: neue Version nur bewusst hier eintragen
+          $v = "v1.28.1.0"
+          $sha = "63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413"
+          Invoke-WebRequest "https://github.com/microsoft/winget-create/releases/download/$v/wingetcreate.exe" -OutFile wingetcreate.exe
+          $got = (Get-FileHash wingetcreate.exe -Algorithm SHA256).Hash
+          if ($got -ne $sha) { throw "wingetcreate.exe: Prüfsumme $got passt nicht zu $sha" }
           .\wingetcreate.exe submit --token $env:WINGET_TOKEN $env:DIR

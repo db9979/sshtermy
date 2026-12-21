@@ -1,5 +1,7 @@
 # Wöchentlich: neue Versionen der Go-Bibliotheken und GitHub Actions als PR.
-# third_party/vt ist eine eigene Kopie und bleibt außen vor.
+# third_party/vt und third_party/ansi sind eigene Kopien und bleiben außen vor.
+# Alle Go-Bibliotheken liegen in vendor/: Dependabot erkennt das und
+# aktualisiert vendor/ im selben PR mit (die CI prüft, dass es passt).
 version: 2
 updates:
   - package-ecosystem: gomod
