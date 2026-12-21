@@ -22,7 +22,7 @@ import (
 var (
 	available atomic.Bool  // eigenes Fenster läuft
 	off       atomic.Bool  // Einstellung „Grafik im Fenster“ aus
-	proseOff  atomic.Bool  // Einstellung „Menüschrift Inter“ aus
+	proseWant atomic.Bool  // Einstellung „Menüschrift Inter“ an (Standard aus: eine Schrift)
 	proseNo   atomic.Bool  // SSHTERMY_NO_PROSE: ganz aus, gleich was eingestellt ist
 	motion    atomic.Int32 // Bewegung: 0 aus, 1 dezent, 2 voll (Einstellung)
 	motionNo  atomic.Bool  // SSHTERMY_NO_MOTION
@@ -55,13 +55,13 @@ func SetOff(v bool) {
 // SetProseOff: Menüs, Leisten und Texte der Oberfläche in Festbreitenschrift
 // statt Inter (Einstellung).
 func SetProseOff(v bool) {
-	if proseOff.Swap(v) != v {
+	if proseWant.Swap(!v) != !v {
 		gen.Add(1)
 	}
 }
 
 // ProseOn: Texte der Oberfläche in Inter (Proportionalschrift).
-func ProseOn() bool { return On() && !proseOff.Load() && !proseNo.Load() }
+func ProseOn() bool { return On() && proseWant.Load() && !proseNo.Load() }
 
 // SetMotion meldet die Stufe aus Einstellungen › Bewegung (0 … 2).
 func SetMotion(level int) { motion.Store(int32(level)) }

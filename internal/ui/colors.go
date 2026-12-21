@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"github.com/db9979/sshtermy/internal/gfx"
 	"image/color"
 	"math"
 	"runtime"
@@ -283,7 +284,7 @@ func ansiTrunc(s string, w int) string {
 // kann ein Programm darin nicht erfahren; darum zeigt der Nerd-Font-Stil erst
 // eine Probezeile, und nur wer dort Symbole statt Kästchen sieht, schaltet um.
 func (a *App) chooseIcons(id string) tea.Cmd {
-	if id != iconNerd || iconSet == iconNerd {
+	if id != iconNerd || iconSet == iconNerd || gfx.Available() {
 		a.setIcons(id)
 		a.flash(i18n.T("Symbole: ") + i18n.T(iconStyleLabel(id)))
 		return nil

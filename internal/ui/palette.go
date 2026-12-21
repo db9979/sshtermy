@@ -1039,7 +1039,7 @@ func (a *App) palMenuItems() []palItem {
 	}
 	iconIdx := -1
 	for i, st := range iconStyles {
-		if iconSet == st.id {
+		if iconChoice == st.id {
 			iconIdx = i
 		}
 	}
@@ -1056,7 +1056,7 @@ func (a *App) palMenuItems() []palItem {
 			keys: "highlight farbregeln einfärben fehler ip mac syslog regeln", run: func() tea.Cmd { return a.openHighlightForm() }},
 		look(hide(palToggle(ic("split"), i18n.T("Farbiger Rahmen um jeden Tab"), a.tabFramesOn(), "rahmen farbe farbig tab umranden frame border color", func() tea.Cmd { return a.toggleTabFrames() }))),
 		look(hide(palToggle(ic("colors"), i18n.T("Farbregeln: Ausgabe einfärben"), a.highlightOn(), "highlight farbregeln einfärben", func() tea.Cmd { return a.toggleHighlight() }))),
-		palCycle(pgSetLook, ic("icons"), i18n.T("Symbole"), i18n.T(iconStyleLabel(iconSet)), "icons symbole nerd font unicode minimal tags",
+		palCycle(pgSetLook, ic("icons"), i18n.T("Symbole"), i18n.T(iconStyleLabel(iconChoice)), "icons symbole nerd font unicode minimal tags",
 			func(dir int) tea.Cmd { return a.chooseIcons(iconStyles[cycleIndex(iconIdx, len(iconStyles), dir)].id) }).at(iconIdx, len(iconStyles)),
 		palCycle(pgSetLook, ic("theme"), i18n.T("Fensterstil"), framesLabel(framesSetting), "fensterstil rahmen ecken rund eckig schatten dialog flach",
 			func(dir int) tea.Cmd { return a.cycleFrames(dir) }).at(indexOf(framesValues, set.Frames), len(framesValues)),
@@ -1086,7 +1086,7 @@ func (a *App) palMenuItems() []palItem {
 	for _, st := range iconStyles {
 		st := st
 		hint := i18n.T(st.sample)
-		if iconSet == st.id {
+		if iconChoice == st.id {
 			hint = "✓ " + i18n.T("aktiv")
 		}
 		items = append(items, palItem{group: pgSetLook, menu: "settings", icon: ic("icons"), label: i18n.T("Symbole: ") + i18n.T(st.label), hint: hint,

@@ -41,7 +41,8 @@ func (a *App) applyLook() {
 	motionSetting = set.Motion
 	setFrames(set.Frames)
 	gfx.SetOff(set.NoWindowGfx) // echte Grafik im eigenen Fenster (wingfx.go)
-	gfx.SetProseOff(set.NoWindowProse)
+	gfx.SetProseOff(!set.WindowProse)
+	iconWide = gfx.On() // Symbole mit freier Zelle dahinter (icons.go)
 	sig, _ := json.Marshal([]any{set.Theme, set.Keys, set.KeysHere, set.Colors, set.Icons, set.NerdFont, set.Frames})
 	if string(sig) == a.lookSig {
 		return
@@ -49,11 +50,12 @@ func (a *App) applyLook() {
 	first := a.lookSig == ""
 	a.lookSig = string(sig)
 	t := themeOf(set)
-	if iconSet != set.IconsNow() && set.Icons == iconNerd && set.NerdFont == "nein" && !first {
+	if iconChoice != set.IconsNow() && set.Icons == iconNerd && set.NerdFont == "nein" && !first {
 		// Nerd-Font-Symbole kamen per Sync von einem anderen Rechner.
 		a.flash(i18n.T("Nerd-Font-Symbole sind auf einem anderen Rechner an; hier erst nach der Probe (Einstellungen › Symbole)"))
 	}
-	iconSet = set.IconsNow()
+	iconChoice = set.IconsNow()
+	iconSet = effectiveIcons(iconChoice, gfx.Available())
 	activeTheme = t
 	themeGen++
 	a.setStyles(t)

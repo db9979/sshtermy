@@ -11,10 +11,13 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/db9979/sshtermy/internal/gfx"
 )
 
-// gradientsOn: Verläufe zeichnen?
-func gradientsOn() bool { return shadowsOn() }
+// gradientsOn: Verläufe zeichnen? Im eigenen Fenster mit Grafik nicht:
+// dort sind Leisten ruhige, einfarbige Flächen (ein Stil für alles).
+func gradientsOn() bool { return shadowsOn() && !gfx.On() }
 
 // tintRun: Text mit dem Stil st, Hintergrund je Spalte aus bgAt (x zählt
 // ab x0, damit mehrere Stücke einer Leiste einen Verlauf teilen). Gleiche
@@ -74,6 +77,12 @@ func easeInOut(t float64) float64 {
 // logoChip: „>_ sshTermy“ als Schild, Hintergrund von Akzent nach KI.
 func (a *App) logoChip(text string) string {
 	t := a.s.T
+	if gfx.On() {
+		// Fenster: kleines Zeichen „>_“ als Schild, Name daneben auf der Leiste.
+		if mark, name, ok := strings.Cut(text, " "); ok {
+			return a.s.Logo.Render(" "+mark+" ") + a.s.Header.Foreground(t.Text).Bold(true).Render(" "+name+" ")
+		}
+	}
 	if !gradientsOn() {
 		return a.s.Logo.Render(text)
 	}

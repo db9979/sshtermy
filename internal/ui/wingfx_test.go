@@ -15,7 +15,7 @@ func TestWinGfxHints(t *testing.T) {
 	before := g.screen()
 	gfx.Enable()
 	gfx.SetOff(false)
-	t.Cleanup(func() { gfx.SetOff(false); gfx.SetProseOff(false); gfx.Disable() })
+	t.Cleanup(func() { gfx.SetOff(false); gfx.SetProseOff(true); gfx.Disable() })
 
 	lines := brailleGraph([]float64{0.2, 0.5, 0.9, 0.4}, 4, 2)
 	graphBlock([]float64{0.2, 0.5, 0.9, 0.4}, 4, 2, g.a.s.T.Accent, g.a.s.T.AI)
@@ -23,7 +23,13 @@ func TestWinGfxHints(t *testing.T) {
 	if c == nil || len(c.Vals) != 4 || c.Slots != 4 { // junge Kurve füllt die Breite
 		t.Fatalf("Kurve nicht gemeldet: %+v", c)
 	}
-	if after := g.screen(); after != before {
+	// Nur Kopf- und Fußzeile ändern sich im Fenster (ruhige Leiste, Tasten
+	// wie „F1 Hilfe“); alles dazwischen bleibt Zeichen für Zeichen.
+	body := func(s string) string {
+		l := strings.Split(strings.TrimRight(s, "\n"), "\n")
+		return strings.Join(l[1:len(l)-1], "\n")
+	}
+	if after := g.screen(); body(after) != body(before) {
 		t.Fatal("Manager sieht mit Grafik anders aus")
 	}
 	g.keys("ctrl+space")
@@ -40,11 +46,11 @@ func TestWinGfxHints(t *testing.T) {
 	if l := gfx.CurrentLayout(); len(l.Over) == 0 {
 		t.Fatal("Palette nicht als Overlay gemeldet")
 	}
-	if !gfx.ProseOn() {
-		t.Fatal("Inter sollte an sein")
+	if gfx.ProseOn() {
+		t.Fatal("Inter sollte aus sein: eine Schrift für alles")
 	}
 	_ = g.a.toggleWinProse()
-	if gfx.ProseOn() || g.a.winProseOn() {
+	if !gfx.ProseOn() || !g.a.winProseOn() {
 		t.Fatal("Inter-Schalter wirkt nicht")
 	}
 	_ = g.a.toggleWinProse()

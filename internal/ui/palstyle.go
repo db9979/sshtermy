@@ -99,7 +99,7 @@ var palHelpText = map[string]string{
 	"Farbschema wählen …":                                     "26 Farbschemas, hell und dunkel, mit Vorschau. ⏎ öffnet die Auswahl.",
 	"Farben anpassen (eigene Farben)":                         "Eigenes Farbschema: jede Farbe einzeln, mit Kontrastprüfung.",
 	"Farbregeln für die Ausgabe …":                            "Färbt Fehler, Warnungen, IPs und MACs in der Terminalausgabe ein.",
-	"Symbole":                                                 "Text-Tags laufen überall, Nerd Font braucht eine passende Schrift.",
+	"Symbole":                                                 "Automatisch: im eigenen Fenster echte Symbole, im Terminal Text-Tags. Nerd Font im Terminal braucht eine passende Schrift.",
 	"Fensterstil":                                             "Ecken der Dialoge (rund oder eckig) und ob sie einen Schatten werfen.",
 	"Bewegung":                                                "Übergänge, Einblenden und Startanimation. Aus = alles ruhig.",
 	"Barrierearm: keine Animationen, Formen statt nur Farben": "Keine Bewegung, Zustände zusätzlich als Form (▲ ● ○) statt nur als Farbe.",

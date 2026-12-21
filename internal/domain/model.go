@@ -596,8 +596,9 @@ type Settings struct {
 
 	// Colors: eigene Farben (Theme "eigene"), wird mit dem Sync übertragen.
 	Colors *CustomColors `json:"colors,omitempty"`
-	// Icons: Symbolstil der Menüs. "" = Text-Tags wie [+] (läuft mit jeder
-	// Schrift), "uni", "min", "nerd" = Nerd-Font-Symbole. Wird mit dem Sync
+	// Icons: Symbolstil der Menüs. "" = automatisch (eigenes Fenster:
+	// Nerd-Font-Symbole aus der eingebauten Schrift, Terminal: Text-Tags),
+	// "tag" = immer Text-Tags wie [+], "uni", "min", "nerd" = Nerd-Font-Symbole. Wird mit dem Sync
 	// übertragen; "nerd" greift aber nur, wo NerdFont nicht "nein" ist.
 	Icons string `json:"icons,omitempty"`
 	// NerdFont: hat das Terminal dieses Rechners eine Nerd Font? "" = nicht
@@ -640,9 +641,10 @@ type Settings struct {
 	// NoWindowGfx: im eigenen Fenster keine echte Grafik (runde Rahmen,
 	// glatte Kurven), nur Zeichen wie im Terminal (ui/wingfx.go). Nur lokal.
 	NoWindowGfx bool `json:"no_window_gfx,omitempty"`
-	// NoWindowProse: im eigenen Fenster Menüs und Leisten in Festbreitenschrift
-	// statt Inter (ui/wingfx.go). Nur lokal.
-	NoWindowProse bool `json:"no_window_prose,omitempty"`
+	// WindowProse: im eigenen Fenster Menüs und Leisten in Inter statt in
+	// Festbreitenschrift (ui/wingfx.go). Standard ist eine Schrift für alles;
+	// Inter neben Cascadia wirkte uneinheitlich. Nur lokal.
+	WindowProse bool `json:"window_prose,omitempty"`
 	// KeepTabOnExit: nach exit/logout den Tab stehen lassen statt ihn zu
 	// schließen (ui/tabexit.go).
 	KeepTabOnExit bool `json:"keep_tab_on_exit,omitempty"`
@@ -776,7 +778,7 @@ func (s Settings) SyncedPart() Settings {
 	s.Push = PushConfig{}                                                                   // Handy-Meldungen: je Rechner (sonst melden alle Rechner doppelt)
 	s.KeepTabOnExit = false                                                                 // Tab nach exit offen lassen: je Rechner
 	s.NoWindowGfx = false                                                                   // echte Grafik im eigenen Fenster: je Rechner
-	s.NoWindowProse = false                                                                 // Menüschrift Inter im eigenen Fenster: je Rechner
+	s.WindowProse = false                                                                   // Menüschrift Inter im eigenen Fenster: je Rechner
 	return s
 }
 
