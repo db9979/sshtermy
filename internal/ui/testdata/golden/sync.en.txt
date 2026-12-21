@@ -10,6 +10,7 @@
   │   Host keys              ● on                                                                │
   │   Archive                ○ off                                                               │
   │   Command history        ● on                                                                │
+  │   Deimelis               ● on                                                                │
   │   Automatic              ● on                                                                │
   │                                                                                              │
   │ ──────────────────────────────────────────────────────────────────────────────────────────── │
@@ -20,7 +21,6 @@
   │ starts automatically once the details are complete (or Ctrl+T)                               │
   │                                                                                              │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
-
 
 
 

@@ -119,6 +119,7 @@ var palDefaults = map[string]string{
 	"Maus: klicken, markieren, scrollen":                      "an",
 	"Auto-Reconnect: nach Abbruch neu verbinden":              "an",
 	"Tab bei exit schließen":                                  "an",
+	"Deimelis (Rollenspiel) anzeigen":                         "an",
 	"Online-Punkt: Erreichbarkeit der Hosts prüfen":           "sichtbare",
 	"Meldung, wenn lange Befehle fertig sind":                 "+ Desktop",
 	"Tastenzeile: Tasten erklären":                            "aus",

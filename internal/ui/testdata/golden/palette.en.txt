@@ -1,5 +1,5 @@
  >_ sshTermy                                                          ↕ sync off   ● AI qwen3-coder
- connections┌─ ◆ Command palette  22 entries ────────────────────────────────────── × ─┐
+ connections┌─ ◆ Command palette  23 entries ────────────────────────────────────── × ─┐
             │ $ Goal, question, command, tunnel, connection or user@host:port …        │
  ▾ Netzwerk │ ──────────────────────────────────────────────────────────────────────── │
    ○ # switc│ ── HERE · NETZWERK ───────────────────────────────────────────────────── │

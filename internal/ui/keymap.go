@@ -66,6 +66,7 @@ const (
 	actTabList      action = "tab_list"
 	actSearchAll    action = "search_all"
 	actLocal        action = "local_shell"
+	actRPG          action = "rpg"
 	actZoom         action = "zoom"
 	actGrowLeft     action = "pane_left"
 	actGrowRight    action = "pane_right"
@@ -113,6 +114,7 @@ var actionDefs = []actionDef{
 	{actCheat, "Tastenzeile erklären an/aus", "Überall", []string{"shift+f9", "f21"}},
 	{actQuit, "Beenden", "Überall", []string{"ctrl+q"}},
 	{actLocal, "Lokale Shell öffnen", "Überall", []string{"alt+l"}},
+	{actRPG, "Deimelis (Rollenspiel) öffnen / fortsetzen", "Überall", []string{"alt+r"}},
 	{actGoal, "Ziel-Modus (Agent)", "Terminal", []string{"f2"}},
 	{actAsk, "KI fragen", "Terminal", []string{"f3"}},
 	{actCompanion, "KI-Begleiter ‹Stufe›", "Terminal", []string{"alt+k"}},

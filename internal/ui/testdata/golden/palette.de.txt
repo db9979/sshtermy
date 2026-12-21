@@ -1,5 +1,5 @@
  >_ sshTermy                                                          ↕ Sync aus   ● KI qwen3-coder
- Verbindunge┌─ ◆ Befehlspalette  22 Einträge ────────────────────────────────────── × ─┐
+ Verbindunge┌─ ◆ Befehlspalette  23 Einträge ────────────────────────────────────── × ─┐
             │ $ Ziel, Frage, Befehl, Tunnel, Verbindung oder user@host:port …          │
  ▾ Netzwerk │ ──────────────────────────────────────────────────────────────────────── │
    ○ # switc│ ── HIER · NETZWERK ───────────────────────────────────────────────────── │

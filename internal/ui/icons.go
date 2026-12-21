@@ -78,6 +78,7 @@ var iconDefs = map[string]iconDef{
 	"import":    {"[e]", "\uf090", "↓"},     // sign-in
 	"backup":    {"[b]", "\uf0c7", "▣"},     // floppy
 	"errors":    {"[!]", "\uf071", "▲"},     // warning
+	"game":      {"[d]", "\uf11b", "♠"},     // gamepad (Deimelis)
 	"split":     {"[|]", "\uf0db", "▦"},     // columns
 	"detach":    {"[^]", "\uf2d2", "↑"},     // window-restore
 	"tabs":      {"[T]", "\uf2d0", "□"},     // window-maximize

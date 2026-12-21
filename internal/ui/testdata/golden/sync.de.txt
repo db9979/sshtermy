@@ -10,6 +10,7 @@
   │   Host-Keys              ● an                                                                │
   │   Archiv                 ○ aus                                                               │
   │   Befehlsverlauf         ● an                                                                │
+  │   Deimelis               ● an                                                                │
   │   Automatisch            ● an                                                                │
   │                                                                                              │
   │ ──────────────────────────────────────────────────────────────────────────────────────────── │
@@ -20,7 +21,6 @@
   │ startet automatisch, sobald die Angaben vollständig sind (oder Strg+T)                       │
   │                                                                                              │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
-
 
 
 
