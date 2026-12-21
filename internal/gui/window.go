@@ -263,6 +263,9 @@ type window struct {
 	prevPop         gfx.Rect
 	prevPopID       uint64
 	wheelAt         time.Time
+
+	ticks       int  // Aufrufe von Update seit dem Start
+	pendingFull bool // Vollbild beim Start noch offen (geometry.go)
 }
 
 type glyphKey struct {
@@ -363,6 +366,9 @@ func (w *window) Update() error {
 			w.onClose()
 		}
 	}
+	w.ticks++
+	w.pendingFullscreen()
+	w.logStart()
 	if w.script != nil {
 		w.script.step(w)
 	}
