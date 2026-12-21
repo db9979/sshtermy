@@ -24,6 +24,7 @@ func rpgTestApp(t *testing.T) *App {
 	t.Setenv(rpgEnvOff, "")
 	a := vulnTestApp(t)
 	a.scr = scrManager
+	t.Cleanup(func() { a.parkRPG() }) // Schreiber schließen, bevor der Testordner verschwindet
 	// feste Welt, damit Züge sicher zählen (Seed ohne Steine um den Start)
 	st, err := save.Open(a.st.Dir)
 	if err != nil {
@@ -78,6 +79,7 @@ func lockExists(a *App) bool {
 func TestRPGHidden(t *testing.T) {
 	a := vulnTestApp(t)
 	a.scr = scrManager
+	t.Cleanup(func() { a.parkRPG() }) // Schreiber schließen, bevor der Testordner verschwindet
 	t.Setenv(rpgEnvOn, "")
 	a.rpgPress(t, "alt+r")
 	if a.scr == scrRPG || a.rpg != nil {
@@ -239,6 +241,7 @@ func TestRPGNewWorld(t *testing.T) {
 	t.Setenv(rpgEnvOff, "")
 	a := vulnTestApp(t)
 	a.scr = scrManager
+	t.Cleanup(func() { a.parkRPG() }) // Schreiber schließen, bevor der Testordner verschwindet
 	a.rpgPress(t, "alt+r")
 	if a.scr != scrRPG || a.rpg.setup == nil || a.rpg.g != nil {
 		t.Fatal("Neue Welt fehlt")
@@ -315,6 +318,7 @@ func TestRPGOldWorldGetsHero(t *testing.T) {
 	t.Setenv(rpgEnvOff, "")
 	a := vulnTestApp(t)
 	a.scr = scrManager
+	t.Cleanup(func() { a.parkRPG() }) // Schreiber schließen, bevor der Testordner verschwindet
 	st, _ := save.Open(a.st.Dir)
 	g, _ := game.New(context.Background(), seed.Seed{Nature: 5}, game.Normal, world.Small, time.Now())
 	data, _ := g.Marshal()
