@@ -17,6 +17,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/brief"
+	"github.com/db9979/sshtermy/internal/broadcast"
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/psremote"
@@ -82,8 +83,15 @@ type briefAIMsg struct {
 }
 
 // briefRunHost: Steckbrief ohne Rückfragen (Manager, Ordner; in Tests austauschbar).
+// Wird auf dem UI-Goroutine aufgerufen: alles, was Sitzungen und App-Zustand
+// liest (Switch-Übersicht offener Tabs, Dialer), wird hier eingesammelt; die
+// gelieferte Funktion läuft danach nebenläufig und fasst a.sessions nicht an.
 var briefRunHost = func(a *App) func(ctx context.Context, c domain.Connection) (*brief.Brief, error) {
-	return a.briefQuiet
+	live := a.switchLiveAll()
+	dial := a.quietDialer()
+	return func(ctx context.Context, c domain.Connection) (*brief.Brief, error) {
+		return a.briefQuiet(ctx, c, dial, live[c.ID])
+	}
 }
 
 // briefable: Verbindungen, für die es einen Steckbrief gibt.
@@ -101,10 +109,12 @@ func connWindows(c domain.Connection) bool {
 
 // briefQuiet: verbinden, Skript ausführen, auswerten – ohne Rückfragen.
 // Switches werden nicht verbunden (gespeicherte Übersicht und Sicherung).
-func (a *App) briefQuiet(ctx context.Context, c domain.Connection) (*brief.Brief, error) {
+// live: Übersicht aus einem offenen Switch-Tab (vorher auf dem UI-Goroutine
+// eingesammelt), nil = keine.
+func (a *App) briefQuiet(ctx context.Context, c domain.Connection, dial broadcast.Dialer, live *brief.SwitchInput) (*brief.Brief, error) {
 	switch {
 	case isNetConn(c):
-		return a.briefSwitch(c, nil)
+		return a.briefSwitch(c, live)
 	case c.Protocol == domain.ProtoWinRM:
 		pw, err := winrmPassword(c, func(label string) (string, error) {
 			return "", fmt.Errorf(i18n.T("braucht eine Eingabe (%s), ohne offene Sitzung fragt der Steckbrief nicht"), label)
@@ -122,7 +132,7 @@ func (a *App) briefQuiet(ctx context.Context, c domain.Connection) (*brief.Brief
 	case c.Protocol != domain.ProtoSSH:
 		return nil, errors.New(i18n.T("Steckbrief geht über SSH, WinRM und bei Switches"))
 	}
-	ex, err := a.quietDialer()(ctx, c)
+	ex, err := dial(ctx, c)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +150,7 @@ func (a *App) briefQuiet(ctx context.Context, c domain.Connection) (*brief.Brief
 		return brief.ParseWindows(out, time.Now()), nil
 	}
 	if ex.NetDevice() {
-		return a.briefSwitch(c, nil)
+		return a.briefSwitch(c, live)
 	}
 	if r, ok := ex.(stdinRunner); ok {
 		out, err := briefLinux(rctx, r, c)
@@ -156,26 +166,44 @@ func (a *App) briefQuiet(ctx context.Context, c domain.Connection) (*brief.Brief
 	return brief.ParseLinux(string(res.Output), time.Now()), nil
 }
 
+// switchLive: was ein offener Switch-Tab über das Gerät weiß (nil = nichts).
+// Nur auf dem UI-Goroutine aufrufen (liest s.host.sw).
+func switchLive(s *session) *brief.SwitchInput {
+	if s == nil || s.host.sw == nil {
+		return nil
+	}
+	sw := s.host.sw
+	in := &brief.SwitchInput{Model: sw.Model, Firmware: sw.Firmware, Uptime: sw.Uptime, Name: sw.Name, PortsUp: sw.PortsUp, PortsDown: sw.PortsDown}
+	for _, v := range sw.VLANs {
+		in.VLANs = append(in.VLANs, strings.TrimSpace(fmt.Sprintf("%d %s", v.ID, v.Name)))
+	}
+	return in
+}
+
+// switchLiveAll: Übersichten aller offenen Switch-Tabs je Verbindungs-ID.
+// Nur auf dem UI-Goroutine aufrufen.
+func (a *App) switchLiveAll() map[string]*brief.SwitchInput {
+	m := map[string]*brief.SwitchInput{}
+	for _, x := range a.sessions {
+		if in := switchLive(x); in != nil {
+			m[x.conn.ID] = in
+		}
+	}
+	return m
+}
+
 // briefSwitch: Steckbrief eines Netzwerkgeräts aus dem, was sshTermy weiß.
-func (a *App) briefSwitch(c domain.Connection, s *session) (*brief.Brief, error) {
+// live kommt aus switchLive (nil = kein offener Tab); läuft auch nebenläufig,
+// liest also nur den Store, keine Sitzungen.
+func (a *App) briefSwitch(c domain.Connection, live *brief.SwitchInput) (*brief.Brief, error) {
 	in := brief.SwitchInput{CPUPct: -1, MemPct: -1}
 	if c.Profile != nil {
 		in.Model, in.Firmware, in.OS = c.Profile.Model, c.Profile.Version, c.Profile.OS
 	}
-	if s == nil {
-		for _, x := range a.sessions {
-			if x.conn.ID == c.ID {
-				s = x
-			}
-		}
-	}
-	if s != nil && s.host.sw != nil {
-		sw := s.host.sw
-		in.Model, in.Firmware = orDefault(sw.Model, in.Model), orDefault(sw.Firmware, in.Firmware)
-		in.Uptime, in.Name, in.PortsUp, in.PortsDown = sw.Uptime, sw.Name, sw.PortsUp, sw.PortsDown
-		for _, v := range sw.VLANs {
-			in.VLANs = append(in.VLANs, strings.TrimSpace(fmt.Sprintf("%d %s", v.ID, v.Name)))
-		}
+	if live != nil {
+		in.Model, in.Firmware = orDefault(live.Model, in.Model), orDefault(live.Firmware, in.Firmware)
+		in.Uptime, in.Name, in.PortsUp, in.PortsDown = live.Uptime, live.Name, live.PortsUp, live.PortsDown
+		in.VLANs = append([]string(nil), live.VLANs...)
 	}
 	if bs := a.st.Backups(c.ID); len(bs) > 0 {
 		if txt, err := a.st.LoadBackup(c.ID, bs[0].ID); err == nil {
@@ -197,7 +225,7 @@ func (a *App) openBrief(s *session) tea.Cmd {
 	var run func(ctx context.Context) (*brief.Brief, error)
 	switch {
 	case s.netDevice():
-		b, err := a.briefSwitch(c, s)
+		b, err := a.briefSwitch(c, switchLive(s))
 		v := a.briefStart(c.Alias, true, []domain.Connection{c})
 		a.showBrief() // sonst zeigt F6 p im Switch-Tab nichts
 		return a.briefMsgs1(briefMsg{seq: v.seq, b: b, err: err})
@@ -272,6 +300,15 @@ func (a *App) runBriefConns(title string, single bool, conns []domain.Connection
 		return nil
 	}
 	v := a.briefStart(title, single, conns)
+	if single {
+		// gespeicherten zuerst zeigen, bis der frische da ist
+		for i := range v.hosts {
+			if rec := a.briefRecord(v.hosts[i].conn.ID); rec != nil {
+				b := rec.Brief
+				v.hosts[i].b, v.hosts[i].ai = &b, rec.AI
+			}
+		}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	v.cancel = cancel
 	seq, ev, run := v.seq, a.events, briefRunHost(a)
@@ -424,9 +461,10 @@ func (a *App) briefMsgs1(m briefMsg) tea.Cmd {
 			b.User = x.conn.Username
 		}
 		if prev := a.briefRecord(x.conn.ID); prev != nil {
-			b.Changes, b.PrevAt = brief.Diff(&prev.Brief, b), prev.Brief.At
-			if len(b.Changes) == 0 && len(prev.Brief.Changes) > 0 && b.At.Sub(prev.Brief.At) < 24*time.Hour {
-				b.Changes, b.PrevAt = prev.Brief.Changes, prev.Brief.PrevAt // kurz danach noch einmal: alte Liste behalten
+			b.Delta, b.Changes, b.PrevAt = brief.Diff(&prev.Brief, b), nil, prev.Brief.At
+			if len(b.Delta) == 0 && prev.Brief.HasChanges() && b.At.Sub(prev.Brief.At) < 24*time.Hour {
+				// kurz danach noch einmal: alte Liste behalten (auch im alten Format)
+				b.Delta, b.Changes, b.PrevAt = prev.Brief.Delta, prev.Brief.Changes, prev.Brief.PrevAt
 			}
 			x.ai = prev.AI
 			brief.MergeHistory(&prev.Brief, b, b.At)
@@ -845,6 +883,20 @@ func factLabel(k string) string {
 	return k
 }
 
+// exportTitle: Titel als Teil eines Dateinamens: nur sichere Zeichen und
+// höchstens 80 Zeichen (Ordnerpfade können lang sein; Windows und manche
+// Dateisysteme scheitern sonst an der Pfadlänge).
+func exportTitle(title string) string {
+	n := strings.Trim(unsafeName.ReplaceAllString(title, "_"), "_.")
+	if len(n) > 80 {
+		n = strings.TrimRight(n[:80], "_.-")
+	}
+	if n == "" {
+		n = "x"
+	}
+	return n
+}
+
 // exportBrief: Markdown, HTML und PDF in den Export-Ordner.
 func (a *App) exportBrief() {
 	title, docs := a.briefDocs(time.Now())
@@ -852,7 +904,7 @@ func (a *App) exportBrief() {
 		a.flash(i18n.T("Noch kein Steckbrief zum Speichern"))
 		return
 	}
-	base := filepath.Join(exportDir(), "sshtermy-"+i18n.T("steckbrief")+"-"+unsafeName.ReplaceAllString(title, "_")+"-"+time.Now().Format("2006-01-02-1504"))
+	base := filepath.Join(exportDir(), "sshtermy-"+i18n.T("steckbrief")+"-"+exportTitle(title)+"-"+time.Now().Format("2006-01-02-1504"))
 	var md strings.Builder
 	for _, d := range docs {
 		md.WriteString(d.Markdown())
@@ -1105,8 +1157,8 @@ func (a *App) mgrBrief(rb *strings.Builder, b *brief.Brief, w int) {
 	if n := len(b.Open); n > 0 {
 		foot = append(foot, plural(n, i18n.T("offener Punkt"), i18n.T("offene Punkte"))+i18n.T(" zu bestätigen (p, dann o)"))
 	}
-	if len(b.Changes) > 0 {
-		foot = append(foot, fmt.Sprintf(i18n.T("%d Änderungen seit %s"), len(b.Changes), localTime(b.PrevAt)))
+	if lines := b.ChangeLines(); len(lines) > 0 {
+		foot = append(foot, fmt.Sprintf(i18n.T("%d Änderungen seit %s"), len(lines), localTime(b.PrevAt)))
 	}
 	if len(foot) > 0 {
 		rb.WriteString("\n " + st.Muted.Render(ansi.Truncate(strings.Join(foot, " · "), w-2, "…")) + "\n")

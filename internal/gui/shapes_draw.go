@@ -63,13 +63,20 @@ func (w *window) borderBg(sh *shapes, cells []uv.Cell, cw, ch, x, y int, dFg, dB
 // Chips standen helle Streifen über dem Rahmen.
 func edgeOutside(sh *shapes, f frameShape, edge int, cells []uv.Cell, cw, ch int, dFg, dBg color.RGBA) color.RGBA {
 	count := map[color.RGBA]int{}
+	var order []color.RGBA // Reihenfolge des ersten Auftretens (für Gleichstand)
+	bump := func(c color.RGBA) {
+		if count[c] == 0 {
+			order = append(order, c)
+		}
+		count[c]++
+	}
 	add := func(x, y int) {
 		if x < 0 || y < 0 || x >= cw || y >= ch || sh.flag[y*cw+x]&skipBorder != 0 {
-			count[dBg]++ // Fensterrand oder gleich noch ein Rahmen
+			bump(dBg) // Fensterrand oder gleich noch ein Rahmen
 			return
 		}
 		_, b, _ := cellColors(&cells[y*cw+x].Style, dFg, dBg)
-		count[b]++
+		bump(b)
 	}
 	switch edge {
 	case 0, 1:
@@ -89,10 +96,12 @@ func edgeOutside(sh *shapes, f frameShape, edge int, cells []uv.Cell, cw, ch int
 			add(x, y)
 		}
 	}
-	best, n := dBg, -1
-	for c, k := range count {
-		if k > n || (k == n && c == dBg) {
-			best, n = c, k
+	// Gleichstand: Standardgrund gewinnt, sonst die zuerst gesehene Farbe
+	// (nicht die Reihenfolge der Map, sonst flackert der Rand zwischen Bildern).
+	best, n := dBg, count[dBg]
+	for _, c := range order {
+		if count[c] > n {
+			best, n = c, count[c]
 		}
 	}
 	return best

@@ -63,6 +63,10 @@ type Brief struct {
 	Running    []string    `json:"running,omitempty"` // laufende Dienste (systemd/Windows)
 	Failed     []string    `json:"failed,omitempty"`
 	Procs      []string    `json:"procs,omitempty"` // Prozessnamen (nur zum Erkennen)
+	// ProcAgents: aus Procs erkannte Verwaltungs-Agenten (Rohnamen wie
+	// „ninjarmm-agent“). Procs wird nicht gespeichert; ohne diese Liste
+	// verschwänden die Agenten beim gespeicherten Steckbrief aus „Verwaltung“.
+	ProcAgents []string `json:"proc_agents,omitempty"`
 	OptDirs    []string    `json:"opt_dirs,omitempty"`
 	Listen     []string    `json:"listen,omitempty"` // „tcp *:80 nginx“
 	Containers []Container `json:"containers,omitempty"`
@@ -123,7 +127,8 @@ type Brief struct {
 	Manage   []string  `json:"manage,omitempty"`
 	Risks    []Risk    `json:"risks,omitempty"`
 	Open     []Open    `json:"open,omitempty"`
-	Changes  []string  `json:"changes,omitempty"` // seit PrevAt
+	Delta    []Change  `json:"delta,omitempty"`   // seit PrevAt, ohne Sprache (Text: ChangeLines)
+	Changes  []string  `json:"changes,omitempty"` // alt: fertige Sätze (nur noch gelesen)
 	PrevAt   time.Time `json:"prev_at,omitempty"`
 
 	// Excerpts: Anfänge gelesener Skripte und Konfigurationen, nur für die
@@ -286,6 +291,11 @@ func (b *Brief) RiskCount() (high, warn int) {
 // Store: was gespeichert wird (letzter Steckbrief, ohne Auszüge).
 func (b Brief) Store() Brief {
 	b.Excerpts = nil
+	for _, p := range b.Procs {
+		if k, ok := lookup(p); ok && k.Manage {
+			b.ProcAgents = addUniq(b.ProcAgents, p)
+		}
+	}
 	b.Procs = nil
 	b.Names = nil
 	return b
