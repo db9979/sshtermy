@@ -286,3 +286,27 @@ func TestLegendFolds(t *testing.T) {
 		t.Fatal("o klappt zu")
 	}
 }
+
+// TestTour: der erste Held einer Welt bekommt den Rundgang; die Karten
+// gehen weiter, sobald man tut, was sie zeigen, Esc beendet ihn.
+func TestTour(t *testing.T) {
+	g := newGame(t, s1, world.Small)
+	if g.S.UI.Tour != 1 {
+		t.Fatalf("Rundgang startet nicht: %d", g.S.UI.Tour)
+	}
+	for _, k := range []string{"l", "h", "l", "h"} {
+		g.Key(k)
+	}
+	if g.S.UI.Tour != 2 {
+		t.Fatalf("nach drei Schritten Karte %d", g.S.UI.Tour)
+	}
+	g.Key("g")
+	if g.S.UI.Tour != 3 {
+		t.Fatalf("nach der Geschichte Karte %d", g.S.UI.Tour)
+	}
+	g.Key("esc")
+	g.Key("esc")
+	if g.S.UI.Tour != 0 {
+		t.Fatal("Esc beendet den Rundgang nicht")
+	}
+}

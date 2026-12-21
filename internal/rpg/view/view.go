@@ -149,6 +149,28 @@ func (st sty) keys(base lipgloss.Style, s string) string {
 var listKeyRe = regexp.MustCompile(`^(d d|F10 F10|hjkl yubn|hjkl|Tab|Enter|Esc|Leertaste|Strg\+\S+|Alt\+\S+|F\d{1,2}|↑↓|←→|[A-Za-z.\[\]])( |$)`)
 
 // listKey: Taste und Rest eines Abschnitts („Tab Seite“ → „Tab“, „ Seite“).
+// wrapKeys: Text umbrechen und Tasten als Knöpfe zeigen; gemessen wird
+// mit Knöpfen (die sind breiter als ihr Buchstabe).
+func (st sty) wrapKeys(base lipgloss.Style, s string, w int) []string {
+	var out []string
+	line := ""
+	for _, word := range strings.Fields(s) {
+		next := word
+		if line != "" {
+			next = line + " " + word
+		}
+		if line != "" && lipgloss.Width(st.keys(base, next)) > w {
+			out = append(out, st.keys(base, line))
+			next = word
+		}
+		line = next
+	}
+	if line != "" {
+		out = append(out, st.keys(base, line))
+	}
+	return out
+}
+
 // keyRows: Tastenliste „a x · b y“ auf Zeilen der Breite w verteilen,
 // ohne einen Eintrag zu zerschneiden.
 func (st sty) keyRows(base lipgloss.Style, s string, w int) []string {
@@ -333,7 +355,20 @@ func region(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	if i, d := g.W.Nearest(g.S.Pos.X, g.S.Pos.Y); i >= 0 && g.Found(i) && d < 40 {
 		title += " · " + g.W.Places[i].Name
 	}
-	box := tightFrame(mapRows(g, iw, ih, toRGB(p.Bg), o), iw, title, st, o)
+	rows, gr := mapRowsRaw(g, iw, ih, toRGB(p.Bg))
+	from := ih
+	if card := tourLines(g, min(iw, 88), st, o); len(card) > 0 && len(card) < ih/2-1 { // der Held (Mitte) bleibt frei
+		// Rundgang: Karte unten links über der Landschaft
+		from = ih - len(card)
+		cw := ansi.StringWidth(card[0])
+		for k, l := range card {
+			rows[from+k] = l + ansi.Cut(rows[from+k], cw, iw)
+		}
+	}
+	for r := range from {
+		rows[r] = o.cell(rows[r], gr, r)
+	}
+	box := tightFrame(rows, iw, title, st, o)
 	if side > 0 {
 		// beide Kästen mit fester Höhe: „Hier“ reicht immer bis zum
 		// Kartenrand, der Held hat Platz für alle Zeilen, die kommen können
@@ -416,6 +451,12 @@ func zoomed(wg [][]mcell, cw, ch, iw, ih int, base rgb) [][]mcell {
 }
 
 func mapRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
+	rows, gr := mapRowsRaw(g, iw, ih, base)
+	return o.cells(rows, gr)
+}
+
+// mapRowsRaw: Kartenzeilen ohne Mausmarken, dazu der Ausschnitt.
+func mapRowsRaw(g *game.Game, iw, ih int, base rgb) ([]string, Grid) {
 	cw, ch := mapZoom(g.S.UI.Zoom)
 	vw, vh := max(1, iw/cw), max(1, ih/ch)
 	x0, y0 := view0(g.S.Pos.X, vw, g.W.W), view0(g.S.Pos.Y, vh, g.W.H)
@@ -509,7 +550,7 @@ func mapRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
 		}
 		out[r] = w.String()
 	}
-	return o.cells(out, Grid{Plane: "welt", X0: x0, Y0: y0, CW: cw, CH: ch})
+	return out, Grid{Plane: "welt", X0: x0, Y0: y0, CW: cw, CH: ch}
 }
 
 func hereLines(g *game.Game, w, h int, st sty) []string {

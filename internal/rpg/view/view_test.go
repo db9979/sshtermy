@@ -291,3 +291,18 @@ func TestFxShown(t *testing.T) {
 		}
 	}
 }
+
+// TestTourCard: der Rundgang steht unten auf der Karte und verdeckt den
+// Helden nicht; ohne Rundgang ist er weg.
+func TestTourCard(t *testing.T) {
+	g := testGame()
+	g.S.UI.Tour = 1
+	out := ansi.Strip(Render(g, 132, 40, Palette{}, Options{}))
+	if !strings.Contains(out, "Erste Schritte 1/4") || !strings.Contains(out, "@") {
+		t.Fatal("Rundgang oder Held fehlt")
+	}
+	g.S.UI.Tour = 0
+	if strings.Contains(ansi.Strip(Render(g, 132, 40, Palette{}, Options{})), "Erste Schritte") {
+		t.Fatal("Rundgang bleibt stehen")
+	}
+}

@@ -151,6 +151,7 @@ type UIState struct {
 	Pick      int    `json:"pick,omitempty"`    // Werkbank: gewählter Stein
 	Legend    int    `json:"legend,omitempty"`  // Zeichenerklärung: 0 von selbst, 1 an, 2 aus
 	Zoom      int    `json:"zoom,omitempty"`    // Karte: 0 klein, 1 mittel, 2 groß (+ und -)
+	Tour      int    `json:"tour,omitempty"`    // Rundgang „Erste Schritte“: Karte 1…TourCards, 0 aus
 }
 
 // ZoomMax: größte Zoomstufe der Karte.
@@ -428,6 +429,9 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	g.look()                  // Sicht des Volkes
 	g.S.World.Story.Told = "" // jeder neue Held hört, wo die Geschichte steht
 	g.storyCheck()
+	if g.S.Turn == 0 {
+		g.S.UI.Tour = 1 // erster Held dieser Welt: Rundgang
+	}
 	return true
 }
 
@@ -527,6 +531,12 @@ var dirs = map[string]Point{
 // Key verarbeitet eine Taste (bubbletea-Tastenname). changed: Zustand
 // geändert, also speichern.
 func (g *Game) Key(k string) (changed bool) {
+	defer func() {
+		if before := g.S.UI.Tour; before > 0 {
+			g.tourCheck(k)
+			changed = changed || g.S.UI.Tour != before
+		}
+	}()
 	if g.S.UI.Help {
 		switch k {
 		case "esc", "f1", "?", "q":
@@ -623,6 +633,11 @@ func (g *Game) Key(k string) (changed bool) {
 	case "-":
 		if g.S.UI.Zoom > 0 {
 			g.S.UI.Zoom--
+			return true
+		}
+	case "esc":
+		if g.S.UI.Tour > 0 {
+			g.S.UI.Tour = 0 // Rundgang beenden
 			return true
 		}
 	case "o":
