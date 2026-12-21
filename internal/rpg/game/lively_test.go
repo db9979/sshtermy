@@ -191,7 +191,31 @@ func TestAmbush(t *testing.T) {
 		return n
 	}
 	day, night, forest := count("wiese", false), count("wiese", true), count("wald", false)
+	g.S.Hero.Level = 1
+	if count("wald", true) != 0 {
+		t.Fatal("Hinterhalt für Anfänger")
+	}
 	if day < 250 || day > 600 || night <= day || forest <= day {
 		t.Fatalf("Hinterhalte je 2000: Tag %d, Nacht %d, Wald %d", day, night, forest)
+	}
+}
+
+// TestGrit: ein einzelner Treffer tötet nie aus mehr als halbem Leben, aus
+// der Hälfte oder weniger aber schon.
+func TestGrit(t *testing.T) {
+	g := classGame(t, "magier", 2)
+	w, _ := content.Get().Enemy("wolf")
+	if !g.battleWith("wiese", w, 1) {
+		t.Fatal("kein Kampf")
+	}
+	h := &g.S.Hero
+	h.HP = h.MaxHP()
+	g.hurtHero(999, "wolf", "")
+	if g.S.Death != nil || h.HP != 1 || g.S.Log[len(g.S.Log)-1].Kind != EvGrit {
+		t.Fatalf("Held tot oder nicht auf 1: %d", h.HP)
+	}
+	g.hurtHero(999, "wolf", "")
+	if g.S.Death == nil {
+		t.Fatal("aus 1 Lebenspunkt überlebt")
 	}
 }

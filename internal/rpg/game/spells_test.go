@@ -446,7 +446,7 @@ func botStep(g *Game, to Point) {
 // (Dominik: „immer auf Balancing achten“). Mana und Leben werden zwischen
 // den Kämpfen nur halb aufgefüllt, damit Kosten zählen.
 func TestClassBalance(t *testing.T) {
-	if testing.Short() {
+	if testing.Short() || raceBuild {
 		t.Skip()
 	}
 	type res struct {
@@ -517,7 +517,7 @@ func TestClassBalance(t *testing.T) {
 // ohne Kratzer, ihnen geht aber das Mana aus; Nahkämpfer halten mit Kniffen
 // wie „Verschnaufen“ durch. Keine Klasse darf hier weit abfallen.
 func TestClassStamina(t *testing.T) {
-	if testing.Short() {
+	if testing.Short() || raceBuild {
 		t.Skip()
 	}
 	const runs, most = 8, 12

@@ -290,6 +290,21 @@ func TestSprites(t *testing.T) {
 			t.Errorf("Gegner %s ohne Bild", e.ID)
 		}
 	}
+	need := []string{"x/grab", "x/titel"}
+	for _, r := range c.Races {
+		need = append(need, "v/"+r.ID)
+	}
+	for _, k := range c.Classes {
+		need = append(need, "k/"+k.ID)
+	}
+	for _, f := range c.Quests.Factions {
+		need = append(need, "f/"+f.ID)
+	}
+	for _, id := range need {
+		if _, ok := c.Sprite(id); !ok {
+			t.Errorf("Bild %s fehlt", id)
+		}
+	}
 	for id, sp := range c.Sprites {
 		if len(sp.Px) != SpriteH {
 			t.Errorf("%s: %d Zeilen", id, len(sp.Px))

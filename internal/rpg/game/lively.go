@@ -264,9 +264,15 @@ func WeatherHit(w string) int { return weatherHit(w) }
 // den Zauberklassen den Vorsprung der ersten Stufen.
 const AmbushShift = 6
 
+// AmbushLevel: ab dieser Stufe gibt es Hinterhalte.
+const AmbushLevel = 3
+
 // rollAmbush: Hinterhalt in Gelände bk? Promille: 200 Grundwert, mehr bei
 // Nacht, Nebel und dichtem Bewuchs (eigener Zufall).
 func (g *Game) rollAmbush(bk string) bool {
+	if g.S.Hero.Level < AmbushLevel {
+		return false // Anfänger bekommen erst Luft
+	}
 	p := 200
 	if g.Night() {
 		p += 100

@@ -648,7 +648,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit."),
 		i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie."),
 		i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung."),
-		i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Wasser trägt nur Schwimmer, Kälte friert es zu Eis, das alle trägt, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt."),
+		i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Wasser trägt nur Schwimmer, Kälte friert es zu Eis, das alle trägt, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt. Ein einzelner Treffer tötet nie aus mehr als halbem Leben."),
 		i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst."),
 		i18n.T("Fraktionen: jede Siedlung gehört einer. Aufträge und geteiltes Salz bringen Ruf, erschlagene Mitglieder kosten ihn. Guter Ruf senkt die Preise, ab feindselig bleiben Laden und Herberge zu."),
 		i18n.T("Das verlorene Salz: jeder besiegte Herr gibt ein Siegel. Vier öffnen den Turm des Salzlosen Königs. Vorher entscheidest du, wem die Siegel gehören, und damit, wie die Geschichte endet. Das Hauptziel steht mit ◎ auf der Karte."),

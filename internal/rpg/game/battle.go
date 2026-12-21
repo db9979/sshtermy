@@ -219,6 +219,7 @@ func (u Unit) pos() Point { return Point{X: u.X, Y: u.Y} }
 const (
 	EvEncounter = "encounter" // Arg: Gegner, Arg2: Anzahl
 	EvAmbush    = "ambush"    // Arg: Gegner
+	EvGrit      = "grit"      // ein Treffer hätte aus mehr als halbem Leben getötet
 	EvHit       = "hit"       // Arg: Ziel, Arg2: Schaden; Wurf in roll
 	EvMiss      = "miss"      // Arg: Ziel, Arg2: "Wurf/RK"
 	EvHurt      = "hurt"      // Arg: Gegner, Arg2: Schaden
@@ -919,11 +920,19 @@ func (g *Game) hurtHero(dmg int, by, el string) {
 	if by != "" {
 		g.wearArmor()
 	}
+	healthy := h.HP*2 > h.MaxHP()
 	h.HP -= dmg
 	if by != "" {
 		g.log(EvHurt, by, strconv.Itoa(dmg))
 	} else {
 		g.log(EvBurn, "", strconv.Itoa(dmg))
+	}
+	if h.HP <= 0 && healthy && g.S.Battle != nil {
+		// kein Tod aus mehr als halbem Leben mit einem einzigen Treffer
+		// (Testspieler: ein Glückstreffer soll nicht aus heiterem Himmel
+		// töten); mehrere Treffer in einer Runde können es weiter
+		h.HP = 1
+		g.log(EvGrit, by, "")
 	}
 	if h.HP <= 0 && g.S.Battle != nil {
 		nem := false

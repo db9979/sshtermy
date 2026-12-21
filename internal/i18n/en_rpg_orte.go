@@ -39,7 +39,8 @@ func init() {
 		"hjkl gehen · auf eine Person zugehen oder Enter: ansprechen · ≡ Anschlag · Esc oder Rand: hinaus": "hjkl walk · walk into a person or Enter: talk · ≡ notice board · Esc or edge: leave",
 		"in Dorf oder Stadt: hineingehen, Leute ansprechen (Gerüchte, Dienste, der König)":                 "in a village or town: go inside, talk to people (rumours, services, the king)",
 		"sagen": "say",
-		"↑↓ wählen · Enter sagen · Esc Gespräch beenden": "↑↓ choose · Enter say · Esc end talk",
+		"↑↓ wählen · Enter sagen · Esc Gespräch beenden":      "↑↓ choose · Enter say · Esc end talk",
+		"Mit letzter Kraft bleibst du stehen: 1 Lebenspunkt.": "With your last strength you stay on your feet: 1 hit point.",
 	} {
 		en[de] = e
 	}

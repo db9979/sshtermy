@@ -479,7 +479,7 @@
    "bonus": 0
   },
   "range": 1,
-  "speed": 3,
+  "speed": 2,
   "biomes": [
    "wiese",
    "heide",
@@ -500,8 +500,8 @@
    "en": "Slinger Kobold"
   },
   "glyph": "y",
-  "level": 1,
-  "hp": 5,
+  "level": 2,
+  "hp": 6,
   "ac": 12,
   "hit": 2,
   "dmg": {
@@ -518,8 +518,8 @@
    "sand"
   ],
   "behavior": "ranged",
-  "xp": 25,
-  "salt": 2
+  "xp": 60,
+  "salt": 4
  },
  {
   "id": "sumpfnatter",
@@ -533,8 +533,8 @@
   "ac": 13,
   "hit": 3,
   "dmg": {
-   "die": 4,
-   "n": 2,
+   "die": 6,
+   "n": 1,
    "bonus": 0
   },
   "range": 1,

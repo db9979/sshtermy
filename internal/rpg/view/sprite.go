@@ -1,6 +1,8 @@
 package view
 
 import (
+	"strings"
+
 	"github.com/db9979/sshtermy/internal/rpg/content"
 )
 
@@ -49,4 +51,23 @@ func spriteLines(id string, base rgb) []string {
 		out = append(out, cw.String())
 	}
 	return out
+}
+
+// centered: Zeilen um pad Leerzeichen eingerückt (Bild mittig im Kasten).
+func centered(lines []string, iw int) []string {
+	pad := strings.Repeat(" ", max(0, (iw-SpriteCols)/2))
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		out[i] = pad + l
+	}
+	return out
+}
+
+// spritePair: zwei Bilder nebeneinander (nil, wenn eins fehlt).
+func spritePair(a, b string, base rgb) []string {
+	pa, pb := spriteLines(a, base), spriteLines(b, base)
+	if pa == nil || pb == nil {
+		return nil
+	}
+	return joinH(pa, pb, 2)
 }

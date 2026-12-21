@@ -103,6 +103,9 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 	iw := min(w-4, 100)
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	lines := []string{st.gold.Render(t(hero.Name)) + st.muted.Render(t("  "+heroTitle(hero))), ""}
+	if pic := spritePair("v/"+hero.Race, "k/"+hero.Class, st.base); pic != nil && h >= 30 && iw >= 2*SpriteCols+2 {
+		lines = append(append(lines, pic...), "")
+	}
 	for i := range 6 {
 		mark := "  "
 		if g.S.UI.Sel == i {

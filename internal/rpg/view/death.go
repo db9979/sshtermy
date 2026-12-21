@@ -171,6 +171,9 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	iw := max(10, min(w-4, 76))
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	lines := reportLines(*r, iw, st, h >= 30)
+	if pic := spriteLines("x/grab", st.base); pic != nil && r.End == game.EndDeath && h >= 34 {
+		lines = append(append(centered(pic, iw), ""), lines...)
+	}
 	lines = append(lines, "")
 	switch {
 	case r.End == game.EndRetire:
