@@ -216,6 +216,9 @@ func (a *App) termHeader(s *session) string {
 		goal = a.z.Click(st.Badge.Foreground(st.T.Warn).Render(label),
 			func(tea.Mouse, bool) tea.Cmd { s.scroll, s.sel = 0, nil; return nil }) + " " + goal
 	}
+	if vc := a.vulnChip(); vc != "" { // Sicherheitscheck im Hintergrund (vuln_view.go)
+		goal = strings.TrimSpace(vc + " " + goal)
+	}
 	hb := a.hostBadge(s)
 	extra := a.headerFields() // Uhrzeit, eigener Befehl (headerfields.go)
 	if s.copy != nil {
