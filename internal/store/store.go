@@ -20,6 +20,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/syncx"
 	"github.com/db9979/sshtermy/internal/vault"
 )
 
@@ -227,12 +228,44 @@ func (s *Store) save() error {
 
 func (s *Store) persist() error {
 	s.changed()
+	if s.V == nil {
+		return vault.ErrLocked
+	}
+	// Sperre über Programme hinweg: zwischen Nachsehen und Schreiben darf
+	// kein anderes sshTermy speichern.
+	unlock := vault.FileLock(s.V.LockPath())
+	defer unlock()
+	s.mergeDisk()
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	if s.data == nil {
 		return vault.ErrLocked
 	}
 	return s.V.Save(s.data)
+}
+
+// mergeDisk: Hat ein anderes sshTermy seit unserem Fresh gespeichert (beide
+// gleichzeitig geändert), wird dessen Stand wie beim Sync pro Eintrag
+// eingearbeitet, statt ihn mit unserem zu überschreiben. Aufrufer hält die
+// Dateisperre.
+func (s *Store) mergeDisk() {
+	if !s.V.ChangedOnDisk() {
+		return
+	}
+	d := domain.NewData()
+	if err := s.V.Load(d); err != nil {
+		return // unlesbar: eigener Stand gilt (wie Fresh)
+	}
+	s.mu.Lock()
+	if s.data == nil {
+		s.mu.Unlock()
+		return
+	}
+	syncx.Merge(syncx.FromData(d, nil), syncx.FromData(s.data, nil), time.Now().UTC()).ApplyTo(s.data)
+	s.mu.Unlock()
+	if s.OnReload != nil {
+		s.OnReload()
+	}
 }
 
 // tombstone merkt eine gelöschte ID für den Sync (Aufrufer hält s.mu).

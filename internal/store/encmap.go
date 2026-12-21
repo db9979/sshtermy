@@ -17,20 +17,42 @@ type encMap struct {
 	mu     sync.Mutex
 	loaded bool
 	m      map[string]json.RawMessage
+	seen   fileStamp // Stand der Datei beim letzten Lesen/Schreiben
+}
+
+// fileStamp: woran wir sehen, dass ein anderes sshTermy die Datei ersetzt hat.
+type fileStamp struct {
+	mod  int64
+	size int64
+}
+
+func stampFile(p string) fileStamp {
+	fi, err := os.Stat(p)
+	if err != nil {
+		return fileStamp{}
+	}
+	return fileStamp{fi.ModTime().UnixNano(), fi.Size()}
+}
+
+// stale: Datei wurde seit unserem Laden von einem anderen sshTermy geändert.
+func (e *encMap) stale(p string) bool {
+	return e.loaded && stampFile(p) != e.seen
 }
 
 // encLoad lädt die Datei einmal. Nur „gibt es nicht“ zählt als leer; ein
 // Lese- oder Entschlüsselungsfehler lässt sie ungeladen, damit encSet sie
 // nicht mit einem einzigen Eintrag überschreibt.
 func (s *Store) encLoad(e *encMap, file, aad string) error {
-	if e.loaded {
+	p := filepath.Join(s.Dir, file)
+	if e.loaded && !e.stale(p) {
 		return nil
 	}
 	if s.V == nil || !s.V.Unlocked() {
 		return vault.ErrLocked
 	}
 	m := map[string]json.RawMessage{}
-	blob, err := os.ReadFile(filepath.Join(s.Dir, file))
+	st := stampFile(p)
+	blob, err := os.ReadFile(p)
 	switch {
 	case errors.Is(err, os.ErrNotExist):
 	case err != nil:
@@ -47,7 +69,7 @@ func (s *Store) encLoad(e *encMap, file, aad string) error {
 			m = map[string]json.RawMessage{}
 		}
 	}
-	e.m, e.loaded = m, true
+	e.m, e.loaded, e.seen = m, true, st
 	return nil
 }
 
@@ -63,6 +85,11 @@ func (s *Store) encGet(e *encMap, file, aad, key string) json.RawMessage {
 func (s *Store) encSet(e *encMap, file, aad, key string, v json.RawMessage) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	// Sperre + neu laden, falls ein anderes sshTermy geschrieben hat: sonst
+	// löscht unser Schreiben dessen Einträge.
+	p := filepath.Join(s.Dir, file)
+	unlock := vault.FileLock(p + ".lock")
+	defer unlock()
 	if err := s.encLoad(e, file, aad); err != nil {
 		return err
 	}
@@ -79,11 +106,11 @@ func (s *Store) encSet(e *encMap, file, aad, key string, v json.RawMessage) erro
 	if err != nil {
 		return err
 	}
-	p := filepath.Join(s.Dir, file)
-	if err := os.WriteFile(p+".tmp", blob, 0o600); err != nil {
+	if err := vault.WriteDurable(p, blob); err != nil {
 		return err
 	}
-	return os.Rename(p+".tmp", p)
+	e.seen = stampFile(p)
+	return nil
 }
 
 const (
