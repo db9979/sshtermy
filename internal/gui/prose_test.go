@@ -2,6 +2,8 @@ package gui
 
 import (
 	"testing"
+
+	uv "github.com/charmbracelet/ultraviolet"
 )
 
 func TestLooksLikeCode(t *testing.T) {
@@ -79,5 +81,28 @@ func TestUsableProseNumbersAndMounts(t *testing.T) {
 		if usableProse(s) {
 			t.Errorf("%q sollte Festbreite bleiben", s)
 		}
+	}
+}
+
+// Eingabezeilen: Die Schreibmarke steht hinter dem Text (nicht in ihm);
+// trotzdem bleibt die ganze Zeile Zelle für Zelle.
+func TestProseKeepsCursorRow(t *testing.T) {
+	r := proseRun{y: 3, x0: 2, x1: 30}
+	if !onCursorRow(r, 3, true) {
+		t.Fatal("Zeile mit Schreibmarke hinter dem Text wurde Inter")
+	}
+	if onCursorRow(r, 4, true) || onCursorRow(r, 3, false) {
+		t.Fatal("andere Zeilen dürfen Inter sein")
+	}
+}
+
+func TestProseKeepsVirtualCursorRow(t *testing.T) {
+	row := make([]uv.Cell, 8)
+	if hasVirtualCursor(row) {
+		t.Fatal("leere Zeile")
+	}
+	row[5].Style.Attrs |= uv.AttrReverse // Marke von bubbles textinput
+	if !hasVirtualCursor(row) {
+		t.Fatal("gezeichnete Schreibmarke nicht erkannt")
 	}
 }
