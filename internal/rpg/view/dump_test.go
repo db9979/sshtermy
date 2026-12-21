@@ -68,5 +68,16 @@ func TestDumpShots(t *testing.T) {
 	}
 	lg.Key("e")
 	_ = os.WriteFile(dir+"/haendler.ans", []byte(Render(lg, 132, 40, pal, Options{})), 0o644)
+	lg.S.UI.Screen = ""
+	lg.Key("q")
+	lg.Key("enter")
+	_ = os.WriteFile(dir+"/anschlag.ans", []byte(Render(lg, 132, 40, pal, Options{})), 0o644)
+	lg.S.UI.Side, lg.S.UI.Sel = 0, 0
+	_ = os.WriteFile(dir+"/auftraege.ans", []byte(Render(lg, 132, 40, pal, Options{})), 0o644)
+	lg.S.UI.Screen = game.ScrRep
+	lg.S.World.Rep = map[string]int{"salzgilde": 34, "grauer_orden": 11, "freie_klingen": -27, "rabenkult": -64, "haintreue": 55}
+	_ = os.WriteFile(dir+"/ruf.ans", []byte(Render(lg, 132, 40, pal, Options{})), 0o644)
+	lg.S.UI.Screen = ""
+	_ = os.WriteFile(dir+"/siedlung.ans", []byte(Render(lg, 132, 40, pal, Options{})), 0o644)
 	_ = os.WriteFile(dir+"/setup.ans", []byte(RenderSetup(Setup{Seed: "moos-rabe-137-mond", Size: "mittel", CanCancel: true}, 132, 40, pal, Options{})), 0o644)
 }

@@ -208,3 +208,75 @@ func TestAdjective(t *testing.T) {
 		}
 	}
 }
+
+// TestFactionsAndQuests: jede Fraktion und jeder Auftrag vollständig,
+// jeder Gegner gehört zu einer Fraktion, Bezüge stimmen.
+func TestFactionsAndQuests(t *testing.T) {
+	c := Get()
+	q := c.Quests
+	ids := map[string]bool{}
+	settled := 0
+	for _, f := range q.Factions {
+		both(t, "Fraktion "+f.ID, f.Name)
+		both(t, "Fraktion "+f.ID, f.Desc)
+		if ids[f.ID] {
+			t.Errorf("Fraktion %q doppelt", f.ID)
+		}
+		ids[f.ID] = true
+		if f.Settled {
+			settled++
+		}
+	}
+	if len(q.Factions) != 8 || settled < 5 {
+		t.Errorf("%d Fraktionen, %d mit Dörfern", len(q.Factions), settled)
+	}
+	for _, f := range q.Factions {
+		for _, o := range append(append([]string{}, f.Allies...), f.Foes...) {
+			if !ids[o] || o == f.ID {
+				t.Errorf("%s: Bezug %q", f.ID, o)
+			}
+		}
+	}
+	for _, e := range c.Enemies {
+		if !ids[c.EnemyFaction(e.ID)] {
+			t.Errorf("Gegner %s ohne Fraktion", e.ID)
+		}
+	}
+	for _, k := range []string{"bounty", "hunt", "courier", "explore", "offering", "fetch"} {
+		tp, ok := q.Templates[k]
+		if !ok {
+			t.Errorf("Auftragsart %s fehlt", k)
+			continue
+		}
+		both(t, "Auftragsart "+k, tp.Name)
+		both(t, "Auftragsart "+k, tp.Text)
+	}
+	seen := map[string]bool{}
+	for _, s := range q.Stories {
+		both(t, "Auftrag "+s.ID, s.Name)
+		both(t, "Auftrag "+s.ID, s.Intro)
+		both(t, "Auftrag "+s.ID, s.Done)
+		f, ok := c.Faction(s.Giver)
+		if seen[s.ID] || !ok || !f.Settled {
+			t.Errorf("Auftrag %s: Geber %q", s.ID, s.Giver)
+		}
+		seen[s.ID] = true
+		if _, ok := q.Templates[s.Tpl]; !ok {
+			t.Errorf("Auftrag %s: Art %q", s.ID, s.Tpl)
+		}
+		switch s.Tpl {
+		case "bounty":
+			if !ids[s.Faction] || s.N <= 0 {
+				t.Errorf("Auftrag %s: Kopfgeld ohne Ziel", s.ID)
+			}
+		case "hunt":
+			if _, ok := c.Enemy(s.Target); !ok || s.N <= 0 {
+				t.Errorf("Auftrag %s: Jagd ohne Ziel", s.ID)
+			}
+		case "offering":
+			if s.N <= 0 {
+				t.Errorf("Auftrag %s: Opfer ohne Salz", s.ID)
+			}
+		}
+	}
+}
