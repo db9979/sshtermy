@@ -273,7 +273,7 @@ func (a *App) viewKeys() string {
 	if e.here {
 		scope = s.Warn.Render(i18n.T("   ◆ neue Tasten gelten nur auf diesem Rechner")) + s.Muted.Render(i18n.T(" · l = wieder alle Rechner"))
 	}
-	b.WriteString(s.Accent.Render(i18n.T(" ▪ Tastenkürzel anpassen")) + scope + "\n\n")
+	b.WriteString(s.screenHead(titleIconAs("▪", "keys"), i18n.T("Tastenkürzel anpassen"), "") + scope + "\n\n")
 	rows := max(5, a.h-2-2-4)
 	start := 0
 	if selLine >= rows {

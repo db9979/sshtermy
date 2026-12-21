@@ -1373,11 +1373,20 @@ func (a *App) viewForm() string {
 	if a.scr == scrSettings {
 		a.form.maxH = 0 // darunter steht noch der KI-Status
 	}
+	// Titel oben im Rahmen statt als erste Zeile (panelTitled)
+	title := a.form.title
+	a.form.title = ""
 	body := a.form.view(a.s, w-4, &a.z)
+	a.form.title = title
 	if a.scr == scrSettings {
 		body += a.viewLLMExtra(w - 4)
 	}
-	return lipgloss.Place(a.w, a.h-2, lipgloss.Center, lipgloss.Center, a.s.Panel.Width(w).Render(body))
+	return a.formPlace(a.s.panelTitled(formIcons[a.scr], title, "", w, body))
+}
+
+// formIcons: Zeichen vor dem Formulartitel (titleGlyphs, icons.go).
+var formIcons = map[screen]string{
+	scrConnForm: "≡", scrSettings: "◈", scrQuickForm: "►", scrTunnelForm: "↔", scrBroadcast: "»",
 }
 
 var _ = store.Dir

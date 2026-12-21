@@ -593,7 +593,6 @@ func (a *App) viewBcSetup() string {
 	b, s := a.bc, a.s
 	w := min(110, a.w-4)
 	var o strings.Builder
-	o.WriteString(s.Accent.Render(i18n.T("» Broadcast")) + s.Muted.Render(i18n.T("  ein Befehl oder Runbook parallel auf mehreren Hosts")) + "\n\n")
 
 	head := func(focus int, title string) string {
 		m := "  "
@@ -704,7 +703,8 @@ func (a *App) viewBcSetup() string {
 	if b.err != "" {
 		o.WriteString("\n" + s.Danger.Render("× "+b.err) + "\n")
 	}
-	return lipgloss.Place(a.w, a.h-2, lipgloss.Center, lipgloss.Center, s.Panel.Width(w).Render(o.String()))
+	return a.formPlace(s.panelTitled("»", strings.TrimPrefix(i18n.T("» Broadcast"), "» "),
+		strings.TrimSpace(i18n.T("  ein Befehl oder Runbook parallel auf mehreren Hosts")), w, o.String()))
 }
 
 func (a *App) viewBcConfirm() string {

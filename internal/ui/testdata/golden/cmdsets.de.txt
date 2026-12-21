@@ -1,5 +1,5 @@
  >_ sshTermy                                                                                             ● KI
- ▤ Befehlssätze · was sshTermy je Hersteller tippt, liest und der KI sagt
+ ▤ Befehlssätze  was sshTermy je Hersteller tippt, liest und der KI sagt
 
  Eigene Sätze liegen in ~/.config/sshtermy/befehlssaetze.
  Sie können eingebaute Gefahrenregeln nur ergänzen, tippen nur Lesebefehle und erkennen ein Gerät erst, wenn

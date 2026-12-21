@@ -217,7 +217,7 @@ func (a *App) viewImport() string {
 	m := &a.imp
 	w := min(110, a.w-2)
 	var b strings.Builder
-	b.WriteString(s.Accent.Render(i18n.T(" ↓ Verbindungen importieren")) + "\n\n")
+	b.WriteString(s.screenHead(titleIconAs("↓", "import"), i18n.T("Verbindungen importieren"), "") + "\n\n")
 	for _, r := range m.results {
 		state := s.OK.Render(plural(len(r.Entries), i18n.T("Verbindung"), i18n.T("Verbindungen")))
 		switch {

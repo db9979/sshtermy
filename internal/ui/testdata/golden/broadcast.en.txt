@@ -1,12 +1,6 @@
  >_ sshTermy                                                                                                       ● AI
 
-
-
-
-
-     ┌────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-     │ » Broadcast  one command or runbook in parallel on several hosts                                           │
-     │                                                                                                            │
+     ┌─ » Broadcast  one command or runbook in parallel on several hosts ─────────────────────────────────────────┐
      │   Hosts               1 of 6 selected   Space selects · g folder · a all                                   │
      │     GENERAL                                                                                                │
      │     [ ] nas                  admin@nas.local                                                               │
@@ -24,6 +18,12 @@
      │                       Tip: {{name}} is asked before the run, {{host}} filled in per host                   │
      │                                                                                                            │
      └────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+
+
 
 
 

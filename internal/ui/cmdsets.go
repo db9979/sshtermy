@@ -244,7 +244,7 @@ func (a *App) viewCmdSets() string {
 	c := &a.cmds
 	w := min(120, a.w-2)
 	var b strings.Builder
-	b.WriteString(s.Accent.Render(i18n.T(" ▤ Befehlssätze")) + s.Muted.Render(i18n.T(" · was sshTermy je Hersteller tippt, liest und der KI sagt")) + "\n\n")
+	b.WriteString(s.screenHead(titleIconAs("▤", "command"), i18n.T("Befehlssätze"), i18n.T("was sshTermy je Hersteller tippt, liest und der KI sagt")) + "\n\n")
 	b.WriteString(s.Muted.Render(" "+trunc(i18n.T("Eigene Sätze liegen in ")+a.cmdsetDir()+".", w-1)) + "\n")
 	b.WriteString(s.Muted.Render(wrapIndent(strings.TrimPrefix(i18n.T(". Sie können eingebaute Gefahrenregeln nur ergänzen, tippen nur Lesebefehle und erkennen ein Gerät erst, wenn kein eingebauter Satz passt."), ". "), w, " ")) + "\n\n")
 	if c.err != "" {

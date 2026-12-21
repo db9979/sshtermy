@@ -137,8 +137,8 @@ func (a *App) viewThemes() string {
 		cur = CustomName
 	}
 	var b strings.Builder
-	b.WriteString(s.Accent.Render(" "+ic("theme")+" "+i18n.T("Farbschema wählen")) +
-		s.Muted.Render(fmt.Sprintf(i18n.T("   %d Themes · Vorschau sofort, ⏎ übernimmt · geht mit dem Sync mit"), len(Themes))) + "\n\n")
+	b.WriteString(s.screenHead(titleIconAs("◐", "theme"), i18n.T("Farbschema wählen"),
+		fmt.Sprintf(i18n.T("%d Themes · Vorschau sofort, ⏎ übernimmt · geht mit dem Sync mit"), len(Themes))) + "\n\n")
 
 	// Liste links
 	const listW = 35
