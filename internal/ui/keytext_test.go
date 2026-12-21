@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -45,6 +46,8 @@ func TestKeyTextFinds(t *testing.T) {
 		"↓ 5.1 MB/s · Bilder/s":              "",
 		"[x] switch-core · [c] Farben":       "",
 		"In den Einstellungen (e) eintragen": "e",
+		"in /var/folders/gn/T/Test.de":       "",
+		"Strg+G/F/T in vim":                  "Strg+G F T",
 		"⇧F10 holt den Tab":                  "⇧F10",
 	} {
 		if got := keysOf(in); got != want {
@@ -71,6 +74,9 @@ func TestKeyTextWidth(t *testing.T) {
 // Akzentfarbe oder Knopf-Grund). Geprüft werden die Golden-Ansichten ohne
 // Überlagerung (abgedunkelter Hintergrund) und ohne Server-Ausgabe.
 func TestKeysShownAsButtons(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("wie TestGolden: Pfade und Tastennamen je System verschieden")
+	}
 	skipCase := map[string]bool{"palette": true, "palette-filter": true, "help-manager": true, "tour": true,
 		"terminal-split": true, "terminal-split-main": true, "terminal-split-zoom": true, "terminal-layout": true}
 	allowed := []string{
