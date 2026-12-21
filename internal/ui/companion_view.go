@@ -261,7 +261,7 @@ func (a *App) viewCompanion(b *strings.Builder, s *session, w int) {
 	st := a.s
 	c := &s.comp
 	level := a.compLevel()
-	b.WriteString(st.PanelTitle.Render("◆ "+i18n.T("Begleiter")) + st.Muted.Render(" · "+s.conn.Alias) + "  " +
+	b.WriteString(st.PanelTitle.Render(titleIcon("◆")+i18n.T("Begleiter")) + st.Muted.Render(" · "+s.conn.Alias) + "  " +
 		st.Badge.Render(" "+companionLevelLabel(level)+" ") + "\n")
 	if c.pausedWhy != "" && level != domain.CompanionOff {
 		b.WriteString(st.Muted.Render(c.pausedWhy) + "\n")

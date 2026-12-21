@@ -790,7 +790,7 @@ func (a *App) hostBadge(s *session) string {
 func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 	st := a.s
 	h := &s.host
-	b.WriteString(st.PanelTitle.Foreground(st.T.Accent).Render(i18n.T("▤ Host-Übersicht")) + "\n\n")
+	b.WriteString(st.PanelTitle.Foreground(st.T.Accent).Render(titled(i18n.T("▤ Host-Übersicht"))) + "\n\n")
 	row := func(k, v string) {
 		b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", k)) + st.Text.Render(trunc(v, w-11)) + "\n")
 	}
@@ -933,7 +933,7 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 		b.WriteString(st.Text.Render(wrap(i18n.T("⏎ fragt Firmware, Ports und VLANs ab. sshTermy tippt dafür show-Befehle sichtbar am Prompt (keine versteckte Sitzung, die den Switch trennen könnte)."), w)) + "\n")
 	}
 
-	b.WriteString("\n" + st.PanelTitle.Foreground(st.T.Accent).Render(i18n.T("▣ Config-Sicherung")) + "\n")
+	b.WriteString("\n" + st.PanelTitle.Foreground(st.T.Accent).Render(titled(i18n.T("▣ Config-Sicherung"))) + "\n")
 	if h.note != "" {
 		b.WriteString(st.OK.Render(wrap(h.note, w)) + "\n")
 	}

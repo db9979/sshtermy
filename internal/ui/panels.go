@@ -1070,11 +1070,11 @@ func (a *App) viewGoal(b *strings.Builder, s *session, w int) {
 	st := a.s
 	g := &s.goal
 	if g.planFirst && (!g.active || g.planning || g.fp != nil) && !g.done {
-		b.WriteString(st.PanelTitle.Foreground(st.T.AI).Render(i18n.T("◇ Plan-Modus")) + st.Muted.Render(i18n.T("  erst planen, dann ausführen")) + "\n\n")
+		b.WriteString(st.PanelTitle.Foreground(st.T.AI).Render(titled(i18n.T("◇ Plan-Modus"))) + st.Muted.Render(i18n.T("  erst planen, dann ausführen")) + "\n\n")
 	} else if g.auto {
-		b.WriteString(st.PanelTitle.Foreground(st.T.AI).Render(i18n.T("◆ Agent-Modus")) + st.Muted.Render(i18n.T("  arbeitet selbstständig")) + "\n\n")
+		b.WriteString(st.PanelTitle.Foreground(st.T.AI).Render(titled(i18n.T("◆ Agent-Modus"))) + st.Muted.Render(i18n.T("  arbeitet selbstständig")) + "\n\n")
 	} else {
-		b.WriteString(st.PanelTitle.Render(i18n.T("◎ Ziel-Modus")) + st.Muted.Render(i18n.T("  KI-Agent")) + "\n\n")
+		b.WriteString(st.PanelTitle.Render(titled(i18n.T("◎ Ziel-Modus"))) + st.Muted.Render(i18n.T("  KI-Agent")) + "\n\n")
 	}
 	if !g.active && !g.done {
 		b.WriteString(st.Text.Render(i18n.T("Was willst du auf ")+s.conn.Alias+i18n.T(" erreichen?")) + "\n\n")
@@ -1227,7 +1227,7 @@ func (a *App) viewGoal(b *strings.Builder, s *session, w int) {
 func (a *App) viewAsk(b *strings.Builder, s *session, w int) {
 	st := a.s
 	q := &s.ask
-	b.WriteString(st.PanelTitle.Render(i18n.T("◆ KI fragen")) + st.Muted.Render(i18n.T("  mit Terminal-Kontext")) + "\n\n")
+	b.WriteString(st.PanelTitle.Render(titled(i18n.T("◆ KI fragen"))) + st.Muted.Render(i18n.T("  mit Terminal-Kontext")) + "\n\n")
 	q.input.SetWidth(w - 2)
 	input := func() {
 		label := i18n.T("Neue Frage")
@@ -1289,7 +1289,7 @@ func (a *App) viewAsk(b *strings.Builder, s *session, w int) {
 
 func (a *App) viewTunnels(b *strings.Builder, s *session, w int) {
 	st := a.s
-	b.WriteString(st.PanelTitle.Foreground(st.T.Accent).Render(i18n.T("↔ Tunnel & Web-Services")) + "\n\n")
+	b.WriteString(st.PanelTitle.Foreground(st.T.Accent).Render(titled(i18n.T("↔ Tunnel & Web-Services"))) + "\n\n")
 	list := a.st.Tunnels(s.conn.ID)
 	if len(list) == 0 {
 		b.WriteString(st.Muted.Render(i18n.T("Noch keine Tunnel für diese Verbindung.\nn = neuer Tunnel (z. B. -L 3000:localhost:3000)")))

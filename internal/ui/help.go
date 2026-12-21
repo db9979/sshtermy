@@ -48,6 +48,15 @@ type helpSection struct {
 	rows  [][2]string
 }
 
+// glyph: Zeichen vor dem Abschnittstitel (Fenster: Symbol, icons.go).
+// „Überall“ trägt ◆ als Merkzeichen, im Fenster passt die Tastatur besser.
+func (s helpSection) glyph() string {
+	if s.title == "Überall" {
+		return titleIconAs(s.icon, "keys")
+	}
+	return titleIcon(s.icon)
+}
+
 var helpSections = []helpSection{
 	{hcNone, "◆", "Überall", "", false, [][2]string{
 		{"Strg+Space", "Befehlspalette"},
@@ -488,7 +497,7 @@ func (s Styles) helpSection(sec helpSection, ctx helpCtx) []string {
 	if sec.ai {
 		head = lipgloss.NewStyle().Foreground(s.T.AI).Bold(true)
 	}
-	title := head.Render(sec.icon + " " + i18n.T(sec.title))
+	title := head.Render(sec.glyph() + i18n.T(sec.title))
 	if sec.key != "" {
 		title += " " + s.Muted.Render(relabelDefault(sec.key, sec.ctx))
 	}
@@ -629,7 +638,7 @@ func (s Styles) helpBlock(sec helpSection, ctx helpCtx, cw int, filter string, h
 	if sec.ai {
 		head = lipgloss.NewStyle().Foreground(s.T.AI).Bold(true)
 	}
-	title := head.Render(sec.icon + " " + i18n.T(sec.title))
+	title := head.Render(sec.glyph() + i18n.T(sec.title))
 	if sec.key != "" {
 		title += " " + s.Muted.Render(relabelDefault(sec.key, sec.ctx))
 	}
