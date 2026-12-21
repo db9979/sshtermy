@@ -1,0 +1,218 @@
+package game
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/db9979/sshtermy/internal/rpg/world"
+)
+
+// fight: Kampf auf einer Wiese bzw. im Gelände des Helden.
+func fight(t *testing.T, g *Game) *Battle {
+	t.Helper()
+	if !g.startBattle(world.Plain) {
+		t.Fatal("kein Kampf")
+	}
+	if g.S.Battle == nil { // Gegner hat schon gewonnen? (sehr unwahrscheinlich)
+		t.Fatal("Kampf sofort vorbei")
+	}
+	return g.S.Battle
+}
+
+// botTurn: einfacher Spieler: Fernkampf, wenn möglich, sonst hin und zuschlagen.
+func botTurn(g *Game) {
+	b := g.S.Battle
+	g.retarget()
+	tg := b.Units[b.Target]
+	hero := b.Units[0].pos()
+	if Dist(hero, tg.pos()) > 1 && Dist(hero, tg.pos()) <= g.RangedReach() && g.HeroSight(hero, tg.pos()) && g.S.Hero.MP >= g.S.Hero.class().Attack.Ranged.Cost {
+		g.Key("f")
+		return
+	}
+	next, ok := b.stepToward(b.Units[0], tg.pos(), false)
+	if Dist(hero, tg.pos()) <= 1 {
+		next, ok = tg.pos(), true
+	}
+	if !ok {
+		g.Key(".")
+		return
+	}
+	for k, d := range dirs {
+		if len(k) == 1 && d == (Point{X: next.X - hero.X, Y: next.Y - hero.Y}) {
+			g.Key(k)
+			return
+		}
+	}
+	g.Key(".")
+}
+
+// TestBattlesEnd: hunderte Kämpfe enden (Sieg, Flucht oder Tod), nie Endlosschleife,
+// und gleicher Seed ergibt den gleichen Verlauf.
+func TestBattlesEnd(t *testing.T) {
+	outcome := func() []int {
+		var res []int
+		g := newGame(t, s1, world.Small)
+		g.S.Mode = Lenient
+		for range 150 {
+			b := fight(t, g)
+			if len(b.Order) != len(b.Units) || b.Units[0].X != 1 {
+				t.Fatal("Aufstellung falsch")
+			}
+			turns := 0
+			for g.S.Battle != nil {
+				botTurn(g)
+				if turns++; turns > 400 {
+					t.Fatal("Kampf endet nicht")
+				}
+			}
+			if g.S.Death != nil {
+				res = append(res, -1)
+				g.Key("enter")
+			} else {
+				res = append(res, turns)
+			}
+			g.S.Hero.Restore()
+		}
+		return res
+	}
+	a, b := outcome(), outcome()
+	if !slices.Equal(a, b) {
+		t.Fatal("gleicher Seed, anderer Kampfverlauf")
+	}
+	wins := 0
+	for _, r := range a {
+		if r >= 0 {
+			wins++
+		}
+	}
+	if wins < len(a)/2 {
+		t.Fatalf("nur %d von %d Kämpfen gewonnen: zu schwer für Stufe %d", wins, len(a), 1)
+	}
+}
+
+func TestFleeAndSaveMidBattle(t *testing.T) {
+	g := newGame(t, s1, world.Small)
+	fight(t, g)
+	data, _ := g.Marshal()
+	g2, err := Load(data, false)
+	if err != nil || g2.S.Battle == nil || !slices.Equal(g2.S.Battle.Cells, g.S.Battle.Cells) {
+		t.Fatal("Kampf nach dem Laden weg", err)
+	}
+	// nach links aus dem Feld: Flucht
+	for range 5 {
+		if g.S.Battle == nil {
+			break
+		}
+		g.Key("h")
+	}
+	if g.S.Battle != nil && g.S.Death == nil {
+		t.Fatal("Flucht nicht möglich")
+	}
+	if g.S.Death == nil && g.S.Calm != calmAfter {
+		t.Fatal("nach der Flucht keine Ruhe")
+	}
+}
+
+// arenaWith: leeres Feld mit einem Gegner neben dem Helden.
+func arenaWith(t *testing.T, g *Game, enemy string, ex, ey int) *Battle {
+	t.Helper()
+	b := &Battle{Biome: "wiese", Cells: make([]Terrain, ArenaW*ArenaH), Timer: make([]uint8, ArenaW*ArenaH), Round: 1, Target: 1}
+	for i := range b.Cells {
+		b.Cells[i] = TFloor
+	}
+	b.Units = []Unit{{X: 1, Y: 4}, {Enemy: enemy, N: 1, X: ex, Y: ey, HP: 99}}
+	b.Order = []int{0, 1}
+	g.S.Battle = b
+	return b
+}
+
+func TestTerrainInteraction(t *testing.T) {
+	g := newGame(t, s1, world.Small)
+	// Feuer: Gras brennt, breitet sich aus und brennt ab
+	b := arenaWith(t, g, "wolf", 10, 4)
+	for x := 5; x < 9; x++ {
+		b.set(x, 2, TGrass, 0)
+	}
+	g.element("fire", Point{X: 5, Y: 2}, true)
+	if b.At(5, 2) != TFire {
+		t.Fatal("Gras brennt nicht")
+	}
+	for range 30 {
+		g.tickTerrain()
+	}
+	if b.At(5, 2) != TAsh || b.At(8, 2) == TGrass && b.At(7, 2) == TGrass && b.At(6, 2) == TGrass {
+		t.Fatalf("Feuer: %v %v", b.At(5, 2), b.At(6, 2))
+	}
+	// Kälte: Wasser gefriert, der Gegner darin auch
+	b = arenaWith(t, g, "wolf", 6, 4)
+	b.set(6, 4, TWater, 0)
+	b.set(7, 4, TWater, 0)
+	g.element("cold", Point{X: 6, Y: 4}, true)
+	if b.At(6, 4) != TIce || b.At(7, 4) != TIce || b.Units[1].Frozen == 0 {
+		t.Fatal("Kälte friert nicht")
+	}
+	// Blitz: springt durchs Wasser auch auf den Helden
+	b = arenaWith(t, g, "wolf", 6, 4)
+	for x := 1; x <= 6; x++ {
+		b.set(x, 4, TWater, 0)
+	}
+	hp := g.S.Hero.HP
+	g.element("lightning", Point{X: 6, Y: 4}, true)
+	if g.S.Hero.HP >= hp && g.S.Death == nil {
+		t.Fatal("Blitz springt nicht durchs Wasser")
+	}
+	// Bäume: Deckung und keine Sicht
+	g = newGame(t, s1, world.Small)
+	b = arenaWith(t, g, "armbruster", 8, 4)
+	b.set(4, 4, TTree, 0)
+	if b.Sight(Point{X: 1, Y: 4}, Point{X: 8, Y: 4}) {
+		t.Fatal("Baum versperrt die Sicht nicht")
+	}
+	b.set(1, 4, TTree, 0)
+	if g.HeroAC(true) != g.S.Hero.AC()+2 || g.HeroAC(false) != g.S.Hero.AC() {
+		t.Fatal("Baum deckt nicht gegen Fernangriffe")
+	}
+}
+
+func TestTelegraphDodge(t *testing.T) {
+	g := newGame(t, s1, world.Small)
+	b := arenaWith(t, g, "steinoger", 3, 4)
+	b.Units[1].Wind = true
+	b.Units[1].Area = shapeArea("cone", 2, Point{X: 3, Y: 4}, Point{X: 1, Y: 4})
+	if !slices.Contains(b.Units[1].Area, Point{X: 1, Y: 4}) {
+		t.Fatalf("Held steht nicht in der Ansage: %v", b.Units[1].Area)
+	}
+	hp := g.S.Hero.HP
+	g.Key("h") // aus dem Kegel heraus
+	if g.S.Hero.HP < hp-11 {
+		t.Fatal("Ansage trifft trotz Ausweichen")
+	}
+	last := ""
+	for _, e := range g.S.Log {
+		if e.Kind == EvSmash {
+			last = e.Arg2
+		}
+	}
+	if last != "0" {
+		t.Fatalf("Ansage hätte ins Leere gehen sollen: %q", last)
+	}
+}
+
+func TestEncountersHappen(t *testing.T) {
+	g := newGame(t, s1, world.Small)
+	g.S.Calm = 0
+	n := 0
+	keys := []string{"l", "l", "j", "n", "l", "u", "k", "h", "y", "b", "j", "j", "l"}
+	for i := range 3000 {
+		if g.S.Battle != nil {
+			n++
+			g.S.Battle = nil
+			g.S.Calm = 0
+		}
+		g.Key(keys[i%len(keys)])
+		g.S.Hero.Restore()
+	}
+	if n == 0 {
+		t.Fatal("keine Begegnung in 3000 Schritten")
+	}
+}

@@ -89,3 +89,36 @@ func TestContentComplete(t *testing.T) {
 		}
 	}
 }
+
+// TestEnemies: Gegner vollständig, jedes begehbare Gelände hat welche.
+func TestEnemies(t *testing.T) {
+	c := Get()
+	if len(c.Enemies) < 12 {
+		t.Fatalf("%d Gegner", len(c.Enemies))
+	}
+	ids := map[string]bool{}
+	biomes := map[string]bool{}
+	for _, e := range c.Enemies {
+		if ids[e.ID] || e.Name.De == "" || e.Name.En == "" || len([]rune(e.Glyph)) != 1 || e.HP <= 0 || e.Dmg.Die <= 0 || e.Dmg.N <= 0 || e.Speed <= 0 || e.Range <= 0 || e.Level <= 0 {
+			t.Errorf("Gegner %q unvollständig", e.ID)
+		}
+		ids[e.ID] = true
+		for _, b := range e.Biomes {
+			biomes[b] = true
+		}
+		if tg := e.Telegraph; tg != nil && (tg.Name.De == "" || tg.Name.En == "" || tg.Len <= 0) {
+			t.Errorf("Ansage von %q unvollständig", e.ID)
+		}
+	}
+	for _, b := range []string{"sand", "wiese", "heide", "wald", "moor", "huegel", "fels"} {
+		if !biomes[b] {
+			t.Errorf("keine Gegner in %s", b)
+		}
+	}
+	for _, cl := range c.Classes {
+		a := cl.Attack
+		if a.Melee.Die <= 0 || a.Ranged.Die <= 0 || a.Ranged.Range <= 0 {
+			t.Errorf("Klasse %s ohne Angriff", cl.ID)
+		}
+	}
+}

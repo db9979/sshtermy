@@ -19,7 +19,21 @@
   "trees": [
    "waffenmeister",
    "bollwerk"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 8,
+    "attr": "str"
+   },
+   "ranged": {
+    "kind": "throw",
+    "die": 4,
+    "attr": "str",
+    "range": 4,
+    "element": "",
+    "cost": 0
+   }
+  }
  },
  {
   "id": "waldlaeufer",
@@ -41,7 +55,21 @@
   "trees": [
    "schuetze",
    "wildnis"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 6,
+    "attr": "dex"
+   },
+   "ranged": {
+    "kind": "bow",
+    "die": 8,
+    "attr": "dex",
+    "range": 7,
+    "element": "",
+    "cost": 0
+   }
+  }
  },
  {
   "id": "schurke",
@@ -63,7 +91,21 @@
   "trees": [
    "meuchler",
    "gauner"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 6,
+    "attr": "dex"
+   },
+   "ranged": {
+    "kind": "throw",
+    "die": 4,
+    "attr": "dex",
+    "range": 5,
+    "element": "",
+    "cost": 0
+   }
+  }
  },
  {
   "id": "magier",
@@ -84,7 +126,21 @@
   "trees": [
    "elementar",
    "arkan"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 4,
+    "attr": "str"
+   },
+   "ranged": {
+    "kind": "spell",
+    "die": 10,
+    "attr": "int",
+    "range": 6,
+    "element": "fire",
+    "cost": 2
+   }
+  }
  },
  {
   "id": "priester",
@@ -105,7 +161,21 @@
   "trees": [
    "licht",
    "busse"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 6,
+    "attr": "str"
+   },
+   "ranged": {
+    "kind": "spell",
+    "die": 8,
+    "attr": "wis",
+    "range": 5,
+    "element": "radiant",
+    "cost": 2
+   }
+  }
  },
  {
   "id": "druide",
@@ -127,7 +197,21 @@
   "trees": [
    "gestalt",
    "wetter"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 6,
+    "attr": "str"
+   },
+   "ranged": {
+    "kind": "spell",
+    "die": 8,
+    "attr": "wis",
+    "range": 6,
+    "element": "lightning",
+    "cost": 2
+   }
+  }
  },
  {
   "id": "barde",
@@ -148,7 +232,21 @@
   "trees": [
    "lied",
    "kunde"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 6,
+    "attr": "dex"
+   },
+   "ranged": {
+    "kind": "spell",
+    "die": 6,
+    "attr": "cha",
+    "range": 6,
+    "element": "sonic",
+    "cost": 1
+   }
+  }
  },
  {
   "id": "eidritter",
@@ -170,7 +268,21 @@
   "trees": [
    "schwur",
    "schild"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 8,
+    "attr": "str"
+   },
+   "ranged": {
+    "kind": "spell",
+    "die": 6,
+    "attr": "cha",
+    "range": 4,
+    "element": "radiant",
+    "cost": 2
+   }
+  }
  },
  {
   "id": "faustmoench",
@@ -192,7 +304,21 @@
   "trees": [
    "faust",
    "stille"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 6,
+    "attr": "dex"
+   },
+   "ranged": {
+    "kind": "throw",
+    "die": 4,
+    "attr": "dex",
+    "range": 5,
+    "element": "",
+    "cost": 0
+   }
+  }
  },
  {
   "id": "paktierer",
@@ -214,7 +340,21 @@
   "trees": [
    "pakt",
    "finsternis"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 4,
+    "attr": "str"
+   },
+   "ranged": {
+    "kind": "spell",
+    "die": 10,
+    "attr": "cha",
+    "range": 6,
+    "element": "cold",
+    "cost": 2
+   }
+  }
  },
  {
   "id": "wildmagier",
@@ -235,7 +375,21 @@
   "trees": [
    "chaos",
    "blut"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 4,
+    "attr": "str"
+   },
+   "ranged": {
+    "kind": "spell",
+    "die": 10,
+    "attr": "cha",
+    "range": 6,
+    "element": "wild",
+    "cost": 2
+   }
+  }
  },
  {
   "id": "berserker",
@@ -257,7 +411,21 @@
   "trees": [
    "wut",
    "fels"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 12,
+    "attr": "str"
+   },
+   "ranged": {
+    "kind": "throw",
+    "die": 4,
+    "attr": "str",
+    "range": 4,
+    "element": "",
+    "cost": 0
+   }
+  }
  },
  {
   "id": "runenschmied",
@@ -279,7 +447,21 @@
   "trees": [
    "rune",
    "esse"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 8,
+    "attr": "str"
+   },
+   "ranged": {
+    "kind": "spell",
+    "die": 6,
+    "attr": "int",
+    "range": 4,
+    "element": "fire",
+    "cost": 2
+   }
+  }
  },
  {
   "id": "klingensturm",
@@ -301,6 +483,20 @@
   "trees": [
    "sturm",
    "tanz"
-  ]
+  ],
+  "attack": {
+   "melee": {
+    "die": 6,
+    "attr": "dex"
+   },
+   "ranged": {
+    "kind": "throw",
+    "die": 6,
+    "attr": "dex",
+    "range": 5,
+    "element": "",
+    "cost": 0
+   }
+  }
  }
 ]

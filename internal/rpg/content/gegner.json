@@ -1,0 +1,465 @@
+[
+ {
+  "id": "ratte",
+  "name": {
+   "de": "Riesenratte",
+   "en": "Giant Rat"
+  },
+  "glyph": "r",
+  "level": 1,
+  "hp": 5,
+  "ac": 11,
+  "hit": 2,
+  "dmg": {
+   "die": 4,
+   "n": 1,
+   "bonus": 0
+  },
+  "range": 1,
+  "speed": 2,
+  "biomes": [
+   "wiese",
+   "heide",
+   "wald",
+   "moor",
+   "sand",
+   "huegel"
+  ],
+  "behavior": "melee",
+  "vuln": [
+   "fire"
+  ],
+  "xp": 25,
+  "salt": 2
+ },
+ {
+  "id": "wolf",
+  "name": {
+   "de": "Grauwolf",
+   "en": "Grey Wolf"
+  },
+  "glyph": "w",
+  "level": 2,
+  "hp": 11,
+  "ac": 12,
+  "hit": 3,
+  "dmg": {
+   "die": 6,
+   "n": 1,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 2,
+  "biomes": [
+   "wald",
+   "heide",
+   "huegel",
+   "wiese"
+  ],
+  "behavior": "melee",
+  "vuln": [
+   "fire"
+  ],
+  "xp": 60,
+  "salt": 4
+ },
+ {
+  "id": "irrlicht",
+  "name": {
+   "de": "Irrlicht",
+   "en": "Will-o'-Wisp"
+  },
+  "glyph": "i",
+  "level": 2,
+  "hp": 8,
+  "ac": 14,
+  "hit": 4,
+  "dmg": {
+   "die": 6,
+   "n": 1,
+   "bonus": 0
+  },
+  "range": 4,
+  "speed": 1,
+  "biomes": [
+   "moor"
+  ],
+  "behavior": "ranged",
+  "night": true,
+  "element": "lightning",
+  "resist": [
+   "lightning"
+  ],
+  "vuln": [
+   "cold"
+  ],
+  "swim": true,
+  "xp": 60,
+  "salt": 4
+ },
+ {
+  "id": "wegelagerer",
+  "name": {
+   "de": "Wegelagerer",
+   "en": "Highwayman"
+  },
+  "glyph": "b",
+  "level": 2,
+  "hp": 12,
+  "ac": 12,
+  "hit": 3,
+  "dmg": {
+   "die": 6,
+   "n": 1,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "wiese",
+   "heide",
+   "wald",
+   "huegel",
+   "sand"
+  ],
+  "behavior": "melee",
+  "xp": 60,
+  "salt": 4
+ },
+ {
+  "id": "armbruster",
+  "name": {
+   "de": "Armbrustschütze",
+   "en": "Crossbowman"
+  },
+  "glyph": "a",
+  "level": 3,
+  "hp": 10,
+  "ac": 12,
+  "hit": 4,
+  "dmg": {
+   "die": 8,
+   "n": 1,
+   "bonus": 0
+  },
+  "range": 6,
+  "speed": 1,
+  "biomes": [
+   "wiese",
+   "heide",
+   "huegel"
+  ],
+  "behavior": "ranged",
+  "xp": 105,
+  "salt": 6
+ },
+ {
+  "id": "moorschlinger",
+  "name": {
+   "de": "Moorschlinger",
+   "en": "Bog Strangler"
+  },
+  "glyph": "m",
+  "level": 3,
+  "hp": 18,
+  "ac": 11,
+  "hit": 4,
+  "dmg": {
+   "die": 6,
+   "n": 1,
+   "bonus": 2
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "moor"
+  ],
+  "behavior": "melee",
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "fire"
+  ],
+  "swim": true,
+  "xp": 105,
+  "salt": 6
+ },
+ {
+  "id": "keiler",
+  "name": {
+   "de": "Wildkeiler",
+   "en": "Wild Boar"
+  },
+  "glyph": "k",
+  "level": 3,
+  "hp": 20,
+  "ac": 12,
+  "hit": 4,
+  "dmg": {
+   "die": 8,
+   "n": 1,
+   "bonus": 2
+  },
+  "range": 1,
+  "speed": 2,
+  "biomes": [
+   "wald",
+   "heide"
+  ],
+  "behavior": "melee",
+  "telegraph": {
+   "name": {
+    "de": "Ansturm",
+    "en": "Charge"
+   },
+   "die": 8,
+   "n": 2,
+   "shape": "line",
+   "len": 3
+  },
+  "xp": 105,
+  "salt": 6
+ },
+ {
+  "id": "skelett",
+  "name": {
+   "de": "Skelett",
+   "en": "Skeleton"
+  },
+  "glyph": "s",
+  "level": 3,
+  "hp": 14,
+  "ac": 13,
+  "hit": 4,
+  "dmg": {
+   "die": 6,
+   "n": 1,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "heide",
+   "huegel",
+   "sand",
+   "fels"
+  ],
+  "behavior": "melee",
+  "night": true,
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "radiant"
+  ],
+  "xp": 105,
+  "salt": 6
+ },
+ {
+  "id": "kuestenkrebs",
+  "name": {
+   "de": "Küstenkrebs",
+   "en": "Shore Crab"
+  },
+  "glyph": "c",
+  "level": 2,
+  "hp": 14,
+  "ac": 15,
+  "hit": 3,
+  "dmg": {
+   "die": 6,
+   "n": 1,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "sand"
+  ],
+  "behavior": "melee",
+  "vuln": [
+   "lightning"
+  ],
+  "swim": true,
+  "xp": 60,
+  "salt": 4
+ },
+ {
+  "id": "harpyie",
+  "name": {
+   "de": "Harpyie",
+   "en": "Harpy"
+  },
+  "glyph": "h",
+  "level": 4,
+  "hp": 16,
+  "ac": 13,
+  "hit": 5,
+  "dmg": {
+   "die": 6,
+   "n": 2,
+   "bonus": 0
+  },
+  "range": 3,
+  "speed": 2,
+  "biomes": [
+   "fels",
+   "huegel"
+  ],
+  "behavior": "ranged",
+  "element": "sonic",
+  "xp": 160,
+  "salt": 8
+ },
+ {
+  "id": "feuerschrat",
+  "name": {
+   "de": "Feuerschrat",
+   "en": "Fire Imp"
+  },
+  "glyph": "f",
+  "level": 4,
+  "hp": 14,
+  "ac": 13,
+  "hit": 5,
+  "dmg": {
+   "die": 6,
+   "n": 1,
+   "bonus": 2
+  },
+  "range": 4,
+  "speed": 1,
+  "biomes": [
+   "sand",
+   "heide",
+   "fels"
+  ],
+  "behavior": "ranged",
+  "element": "fire",
+  "resist": [
+   "fire"
+  ],
+  "vuln": [
+   "cold"
+  ],
+  "xp": 160,
+  "salt": 8
+ },
+ {
+  "id": "steinoger",
+  "name": {
+   "de": "Steinoger",
+   "en": "Stone Ogre"
+  },
+  "glyph": "O",
+  "level": 5,
+  "hp": 38,
+  "ac": 12,
+  "hit": 6,
+  "dmg": {
+   "die": 10,
+   "n": 1,
+   "bonus": 3
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "fels",
+   "huegel"
+  ],
+  "behavior": "melee",
+  "vuln": [
+   "lightning"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Felsenhieb",
+    "en": "Boulder Smash"
+   },
+   "die": 8,
+   "n": 3,
+   "shape": "cone",
+   "len": 2
+  },
+  "xp": 225,
+  "salt": 10
+ },
+ {
+  "id": "nachtmahr",
+  "name": {
+   "de": "Nachtmahr",
+   "en": "Nightmare"
+  },
+  "glyph": "n",
+  "level": 5,
+  "hp": 26,
+  "ac": 14,
+  "hit": 6,
+  "dmg": {
+   "die": 8,
+   "n": 2,
+   "bonus": 0
+  },
+  "range": 1,
+  "speed": 2,
+  "biomes": [
+   "heide",
+   "wald",
+   "wiese",
+   "moor"
+  ],
+  "behavior": "melee",
+  "night": true,
+  "element": "cold",
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "radiant",
+   "fire"
+  ],
+  "xp": 225,
+  "salt": 10
+ },
+ {
+  "id": "waldtroll",
+  "name": {
+   "de": "Waldtroll",
+   "en": "Forest Troll"
+  },
+  "glyph": "T",
+  "level": 6,
+  "hp": 48,
+  "ac": 13,
+  "hit": 7,
+  "dmg": {
+   "die": 8,
+   "n": 2,
+   "bonus": 2
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "wald",
+   "moor"
+  ],
+  "behavior": "melee",
+  "vuln": [
+   "fire"
+  ],
+  "swim": true,
+  "telegraph": {
+   "name": {
+    "de": "Rundumschlag",
+    "en": "Sweep"
+   },
+   "die": 6,
+   "n": 3,
+   "shape": "ring",
+   "len": 1
+  },
+  "xp": 300,
+  "salt": 12
+ }
+]

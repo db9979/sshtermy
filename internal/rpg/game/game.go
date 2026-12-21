@@ -127,6 +127,8 @@ type State struct {
 	Death       *Report    `json:"death,omitempty"`     // Bericht, der gerade gezeigt wird
 	HallPending []Report   `json:"hall_pending,omitempty"`
 	Snap        bool       `json:"snap,omitempty"` // Rückblick-Stand fällig
+	Battle      *Battle    `json:"battle,omitempty"`
+	Calm        int        `json:"calm,omitempty"` // Schritte ohne Begegnung
 	UI          UIState    `json:"ui"`
 	// Desecrated: Datei wurde einmal von außen verändert. Bleibt für immer.
 	Desecrated bool `json:"desecrated,omitempty"`
@@ -137,6 +139,8 @@ type Game struct {
 	S   State
 	W   *world.World
 	rng *rand.PCG
+
+	lastRoll, lastAC int // letzter Treffer am Helden (für den Todesbericht)
 }
 
 // ErrState: gespeicherter Zustand ist unbrauchbar.
@@ -252,6 +256,12 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	default:
 		g.S.UI.Screen = ""
 	}
+	if b := g.S.Battle; b != nil && !b.valid() {
+		g.S.Battle = nil
+	}
+	if g.NeedsHero() {
+		g.S.Battle = nil
+	}
 	g.S.Desecrated = g.S.Desecrated || tampered
 	if len(g.S.Log) > maxLog {
 		g.S.Log = g.S.Log[len(g.S.Log)-maxLog:]
@@ -286,7 +296,7 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	}
 	g.S.Hero, g.S.Mode = h, mode
 	g.S.Hero.Run = g.runID()
-	g.S.Death, g.S.Snap = nil, true
+	g.S.Death, g.S.Snap, g.S.Battle, g.S.Calm = nil, true, nil, 2*calmAfter
 	if g.S.UI.Screen == ScrDeath {
 		g.S.UI.Screen = ""
 	}
@@ -408,6 +418,9 @@ func (g *Game) Key(k string) (changed bool) {
 	if g.NeedsHero() {
 		return false
 	}
+	if g.S.Battle != nil {
+		return g.battleKey(k)
+	}
 	confirm := g.S.UI.Confirm
 	g.S.UI.Confirm = ""
 	if d, ok := dirs[k]; ok {
@@ -513,6 +526,10 @@ func (g *Game) step(d Point, confirmed bool) bool {
 	g.pass(g.StepCost(c.Biome))
 	g.look()
 	g.takeGrave()
+	if g.W.PlaceAt(n.X, n.Y) < 0 {
+		g.maybeEncounter(c.Biome)
+		return true
+	}
 	if i := g.W.PlaceAt(n.X, n.Y); i >= 0 {
 		pl := g.W.Places[i]
 		g.log(EvArrive, pl.Name, string(pl.Kind))
@@ -529,6 +546,7 @@ func (g *Game) step(d Point, confirmed bool) bool {
 			g.S.Hero.Restore() // Herberge: ausgeruht weiter
 			g.S.Home = n
 			g.S.Snap = true
+			g.S.Calm = calmAfter
 		}
 	}
 	return true

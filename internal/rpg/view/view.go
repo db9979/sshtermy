@@ -50,6 +50,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, helpBox(w, h-1, st, o)...)
 	case g.S.UI.Screen == game.ScrDeath && g.S.Death != nil:
 		lines = append(lines, deathScreen(g, w, h-1, st, o)...)
+	case g.S.Battle != nil && g.S.UI.Screen == "":
+		lines = append(lines, battle(g, w, h-1, st, o)...)
 	case g.S.UI.Screen == game.ScrMap:
 		lines = append(lines, overview(g, w, h-1, p, st, o)...)
 	case g.S.UI.Screen == game.ScrSheet:
@@ -473,6 +475,9 @@ func entryText(e game.Entry) string {
 	case game.EvSynced:
 		return fmt.Sprintf(i18n.T("Spielstand von %s übernommen."), e.Arg)
 	}
+	if s := battleEntry(e); s != "" {
+		return s
+	}
 	return "…"
 }
 
@@ -500,6 +505,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"c", i18n.T("Heldenbogen, Attributpunkte ausgeben")},
 		{"t", i18n.T("Talente lernen")},
 		{"H", i18n.T("Hallen der Gefallenen: beendete Läufe")},
+		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},
 		{"[ ]", i18n.T("im Protokoll blättern")},
 		{"Strg+N", i18n.T("neue Welt")},
@@ -517,6 +523,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		st.muted.Render(i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit.")),
 		st.muted.Render(i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie.")),
 		st.muted.Render(i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung.")),
+		st.muted.Render(i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Kälte friert Wasser, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt.")),
 		st.muted.Render(i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz bleibt am Grab). Eisen beendet den Lauf.")),
 		st.muted.Render(i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz.")))
 	box := frame(lines, min(w-4, 110), i18n.T("Hilfe · Deimelis"), st, o)

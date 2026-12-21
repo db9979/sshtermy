@@ -190,3 +190,26 @@ func TestRPGSyncTwoDevices(t *testing.T) {
 		t.Fatalf("Hallen auf B: %+v", h)
 	}
 }
+
+// TestRPGBattlePark: mitten im Kampf parken und genau dort weitermachen.
+func TestRPGBattlePark(t *testing.T) {
+	a := rpgTestApp(t)
+	a.rpgPress(t, "alt+r")
+	if !a.rpg.g.Fight() {
+		t.Fatal("kein Kampf")
+	}
+	a.rpgSubmit()
+	if k := a.rpgKeys(); k[1][0] != "f" {
+		t.Fatalf("Kampftasten fehlen: %v", k)
+	}
+	a.rpgPress(t, "f10")
+	a.rpgPress(t, "alt+r")
+	if a.rpg.g.S.Battle == nil {
+		t.Fatal("Kampf nach dem Fortsetzen weg")
+	}
+	turn := a.rpg.g.S.Turn
+	a.rpgPress(t, ".")
+	if a.rpg.g.S.Turn != turn+1 && a.rpg.g.S.Battle != nil {
+		t.Fatal("Warten im Kampf zählt keinen Zug")
+	}
+}
