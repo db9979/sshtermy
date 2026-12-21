@@ -923,7 +923,7 @@ func (m *modal) helpViewZ(s Styles, w, h int, mz *helpMouse) string {
 		}})
 	}
 	return s.dialog(dialog{icon: "?", title: i18n.T("Tastenkürzel"), sub: version.Short(),
-		body: tabRow + "\n\n" + bodyText + foot, info: info, keys: keys, width: cw, maxW: 160}, w)
+		body: tabRow + "\n\n" + bodyText + foot, info: info, keys: keys, width: cw, maxW: 160, minH: m.helpMinH}, w)
 }
 
 // helpTabSet: Reiter schon gewählt? (helpTab zählt ab 1, 0 = noch nicht)

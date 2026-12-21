@@ -1406,6 +1406,29 @@ func (a *App) palAtEnd() bool {
 }
 
 func (a *App) viewPalette() string {
+	p := a.pal
+	tabbed := a.palTabbed()
+	sub := p.menu
+	if tabbed {
+		sub += "\x00tabs"
+	}
+	minH := a.steadyMinH(sub) // steady.go: Fenster springt nicht
+	if minH == 0 && tabbed {
+		// Höhe des höchsten Reiters vorab, damit schon der erste Wechsel ruhig ist
+		saveTab, saveSel, saveArmed := p.tab, p.sel, p.armed
+		for _, g := range palTabGroups {
+			p.tab, p.sel = g, 0
+			minH = max(minH, lipgloss.Height(a.viewPaletteBox(0)))
+		}
+		p.tab, p.sel, p.armed = saveTab, saveSel, saveArmed
+	}
+	box := a.viewPaletteBox(minH)
+	a.steadyNote(lipgloss.Height(box))
+	return box
+}
+
+// viewPaletteBox zeichnet die Palette, mindestens minH Zeilen hoch.
+func (a *App) viewPaletteBox(minH int) string {
 	st := a.s
 	p := a.pal
 	w := min(76, a.w-6)
@@ -1609,7 +1632,7 @@ func (a *App) viewPalette() string {
 		maxW = width + 6
 	}
 	box := st.dialog(dialog{icon: "◆", iconAs: "search", title: title, sub: sub, tone: st.T.AI,
-		body: body, keys: keys, width: width, maxW: maxW, compact: true}, a.w)
+		body: body, keys: keys, width: width, maxW: maxW, compact: true, minH: minH}, a.w)
 	return a.z.Mark(box, clickzone.Action{Block: true, Wheel: func(up bool) tea.Cmd {
 		if up {
 			p.sel = max(0, p.sel-1)
