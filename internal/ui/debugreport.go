@@ -54,11 +54,11 @@ func (a *App) debugHeader() {
 func (a *App) toggleDebug() tea.Cmd {
 	on := !a.debugOn()
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.Debug = on }); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	if err := debuglog.Start(a.st.Dir, on || a.debugForced); err != nil {
-		a.flashErr(i18n.T("Debug-Protokoll: ") + err.Error())
+		a.flashErr(i18n.T("Debug-Protokoll: ") + humanErr(err))
 		return nil
 	}
 	if on {
@@ -79,13 +79,13 @@ func (a *App) exportDebug() tea.Cmd {
 		return nil
 	}
 	if err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	head := fmt.Sprintf("%s · %s/%s · %s\n\n", version.Long(), runtime.GOOS, runtime.GOARCH, time.Now().Format(time.RFC3339))
 	p := filepath.Join(exportDir(), "sshtermy-debug-"+time.Now().Format("2006-01-02-1504")+".txt")
 	if err := os.WriteFile(p, []byte(crash.Clean(head+raw, a.st.Sensitive())), 0o600); err != nil {
-		a.flashErr(i18n.T("Speichern fehlgeschlagen: ") + err.Error())
+		a.flashErr(i18n.T("Speichern fehlgeschlagen: ") + humanErr(err))
 		return nil
 	}
 	a.flashOK(i18n.T("Bereinigtes Debug-Protokoll gespeichert: ") + p)
@@ -94,7 +94,7 @@ func (a *App) exportDebug() tea.Cmd {
 
 func (a *App) clearDebug() tea.Cmd {
 	if err := debuglog.Clear(); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	a.flash(i18n.T("Debug-Protokoll geleert"))

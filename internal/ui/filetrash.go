@@ -212,7 +212,7 @@ func (a *App) openTrash(s *session, side int) tea.Cmd {
 	}
 	dir := trashLocation(p.fs).files
 	if err := p.fs.Mkdir(dir); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	f.side = side
@@ -237,7 +237,7 @@ func (a *App) emptyTrash(s *session, side int) tea.Cmd {
 	a.modal = confirmModal(i18n.T("Papierkorb leeren?"), fmt.Sprintf(i18n.T("%d Einträge in %s endgültig löschen?"), len(es), loc.files), func() tea.Cmd {
 		for _, e := range es {
 			if err := p.fs.RemoveAll(p.fs.Join(loc.files, e.Name)); err != nil {
-				a.flashErr(err.Error())
+				a.flashErr(humanErr(err))
 				break
 			}
 			if loc.info != "" {

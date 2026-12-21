@@ -146,7 +146,7 @@ func (a *App) startRelayPair() (tea.Cmd, error) {
 		return relayMsg{func(a *App) tea.Cmd {
 			a.modal = nil
 			if err != nil {
-				a.flashErr(i18n.T("Koppeln fehlgeschlagen: ") + err.Error())
+				a.flashErr(i18n.T("Koppeln fehlgeschlagen: ") + humanErr(err))
 				return nil
 			}
 			kind := pr.Kind
@@ -156,7 +156,7 @@ func (a *App) startRelayPair() (tea.Cmd, error) {
 			r, err := a.st.UpsertRelay(domain.Relay{Name: orDefault(pr.Name, cl.Base), Kind: kind, Base: cl.Base, FP: pl.FP,
 				Key: domain.Secret(pr.Key), Device: device, Admin: pr.Admin})
 			if err != nil {
-				a.flashErr(err.Error())
+				a.flashErr(humanErr(err))
 				return nil
 			}
 			a.flash(i18n.T("Gekoppelt mit Vermittler „") + r.Name + i18n.T("“"))
@@ -423,7 +423,7 @@ func (a *App) openRelayManage() tea.Cmd {
 					i18n.T("„")+r.Name+i18n.T("“ wird auf diesem Rechner vergessen. Verbindungen darüber bleiben gespeichert, gehen aber erst nach neuem Koppeln wieder. Beim Vermittler selbst bleibt der Eintrag, bis du ihn dort entfernst."),
 					func() tea.Cmd {
 						if err := a.st.DeleteRelay(r.ID); err != nil {
-							a.flashErr(err.Error())
+							a.flashErr(humanErr(err))
 						} else {
 							a.flash(i18n.T("Vermittler entfernt: ") + r.Name)
 						}
@@ -499,7 +499,7 @@ func (a *App) unlockRelay(r domain.Relay) tea.Cmd {
 				case errors.As(err, &se) && se.Code == 404:
 					a.flash(i18n.T("Dieser Vermittler braucht kein Entsperren"))
 				case err != nil:
-					a.flashErr(i18n.T("Entsperren: ") + err.Error())
+					a.flashErr(i18n.T("Entsperren: ") + humanErr(err))
 				default:
 					a.flash(i18n.T("Entsperrt bis ") + until.Local().Format("15:04"))
 				}

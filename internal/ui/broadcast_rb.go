@@ -269,7 +269,7 @@ func (a *App) bcDeleteBook() tea.Cmd {
 	id, name := rb.ID, rb.Name
 	tr, err := a.st.DeleteRunbookTrash(id)
 	if err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	b.books = a.st.Runbooks("")
@@ -312,7 +312,7 @@ func (a *App) bcReview() tea.Cmd {
 	b := a.bc
 	ag, err := a.agentClientFor(b.chosen()...)
 	if err != nil {
-		a.flashErr(i18n.T("KI-Prüfung: ") + err.Error())
+		a.flashErr(i18n.T("KI-Prüfung: ") + humanErr(err))
 		return nil
 	}
 	if b.review == nil {

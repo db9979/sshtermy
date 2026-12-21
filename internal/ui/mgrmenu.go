@@ -71,7 +71,7 @@ func (a *App) mgrBlankMenu(x, y int) tea.Cmd {
 	fold := func(collapse bool) func() tea.Cmd {
 		return func() tea.Cmd {
 			if err := a.st.SetCollapsed(collapse); err != nil {
-				a.flashErr(err.Error())
+				a.flashErr(humanErr(err))
 			}
 			return nil
 		}

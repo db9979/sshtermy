@@ -513,7 +513,7 @@ func (a *App) openWithSystemNow(s *session, side, i int) tea.Cmd {
 	full := p.fs.Join(p.path, p.entries[i].Name)
 	if _, local := p.fs.(sshx.LocalFS); local {
 		if err := sshx.OpenBrowser(full); err != nil {
-			a.flashErr(i18n.T("Ließ sich nicht öffnen: ") + err.Error())
+			a.flashErr(i18n.T("Ließ sich nicht öffnen: ") + humanErr(err))
 		} else {
 			a.flash(i18n.T("Öffne mit dem Standardprogramm: ") + p.entries[i].Name)
 		}
@@ -529,7 +529,7 @@ func (a *App) openWithSystemNow(s *session, side, i int) tea.Cmd {
 	}
 	dir, err := os.MkdirTemp("", "sshtermy-open-")
 	if err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	a.openTmp = append(a.openTmp, dir)
@@ -538,7 +538,7 @@ func (a *App) openWithSystemNow(s *session, side, i int) tea.Cmd {
 	if f.xfer != nil && cmd != nil {
 		f.xfer.then = func() {
 			if err := sshx.OpenBrowser(local); err != nil {
-				a.flashErr(i18n.T("Ließ sich nicht öffnen: ") + err.Error())
+				a.flashErr(i18n.T("Ließ sich nicht öffnen: ") + humanErr(err))
 			}
 		}
 	}
@@ -596,7 +596,7 @@ func (a *App) fileViewMsgs(msg tea.Msg) (tea.Cmd, bool) {
 		switch {
 		case m.err != nil:
 			v.follow = false
-			a.flashErr(i18n.T("Mitlesen beendet: ") + m.err.Error())
+			a.flashErr(i18n.T("Mitlesen beendet: ") + humanErr(m.err))
 			return nil, true
 		case m.reset:
 			v.seq++
@@ -684,7 +684,7 @@ func (a *App) filesPeek(s *session) tea.Cmd {
 func (a *App) togglePeek(s *session) tea.Cmd {
 	on := !a.peekOn()
 	if err := a.st.UpdateSettings(func(st *domain.Settings) { st.FilesNoPeek = !on }); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	if on {
@@ -1367,7 +1367,7 @@ func (a *App) openPathWithSystem(s *session, side int, full string) tea.Cmd {
 	}
 	if _, local := p.fs.(sshx.LocalFS); local {
 		if err := sshx.OpenBrowser(full); err != nil {
-			a.flashErr(i18n.T("Ließ sich nicht öffnen: ") + err.Error())
+			a.flashErr(i18n.T("Ließ sich nicht öffnen: ") + humanErr(err))
 		}
 	}
 	return nil

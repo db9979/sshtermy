@@ -138,7 +138,7 @@ func (a *App) goalDiffDone(m goalDiffMsg) {
 		return
 	}
 	if m.err != nil {
-		a.flashErr(i18n.T("Vergleichen: ") + m.err.Error())
+		a.flashErr(i18n.T("Vergleichen: ") + humanErr(m.err))
 		return
 	}
 	title, lines := a.goalDiffText(s, m.list, m.now)

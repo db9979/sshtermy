@@ -25,7 +25,7 @@ func (a *App) closeTabOnExit() bool { return a.st == nil || !a.st.Settings().Kee
 func (a *App) toggleCloseTabOnExit() tea.Cmd {
 	on := !a.closeTabOnExit()
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.KeepTabOnExit = !on }); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	if on {

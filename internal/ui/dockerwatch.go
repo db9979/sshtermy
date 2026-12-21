@@ -60,7 +60,7 @@ func (a *App) ctrWatchOn() bool { return a.st == nil || !a.st.Settings().NoConta
 func (a *App) toggleCtrWatch() tea.Cmd {
 	on := !a.ctrWatchOn()
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.NoContainerWatch = !on }); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	if on {

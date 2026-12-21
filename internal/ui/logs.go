@@ -298,7 +298,7 @@ func (a *App) confirmDeleteLogs(logs []*sessionlog.Log) {
 		if b, err := a.logBook(); err == nil {
 			for _, l := range logs {
 				if err := b.Delete(l.ID); err != nil {
-					a.flashErr(err.Error())
+					a.flashErr(humanErr(err))
 					break
 				} else if a.st.SyncConfig().Archive {
 					_ = a.st.ForgetArchived(syncx.ArchiveTombstone(syncx.KindLog, l.ID))
@@ -313,7 +313,7 @@ func (a *App) confirmDeleteLogs(logs []*sessionlog.Log) {
 func (a *App) toggleSessionLog() tea.Cmd {
 	on := !a.logsEnabled()
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.NoSessionLog = !on }); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	if on {
@@ -335,7 +335,7 @@ func (a *App) toggleSessionLog() tea.Cmd {
 func (a *App) summarizeLogs(list []*sessionlog.Log, id, title, key string) tea.Cmd {
 	ag, err := a.agentClientFor(a.logConns(list)...)
 	if err != nil {
-		a.flashErr("KI: " + err.Error())
+		a.flashErr(i18n.T("KI: ") + humanErr(err))
 		return nil
 	}
 	var b strings.Builder
@@ -371,7 +371,7 @@ func (a *App) logsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 	a.logs.busy = ""
 	if m.err != nil {
-		a.flashErr(i18n.T("Zusammenfassung: ") + m.err.Error())
+		a.flashErr(i18n.T("Zusammenfassung: ") + humanErr(m.err))
 		return nil, true
 	}
 	if m.id == "" {
@@ -391,7 +391,7 @@ func (a *App) logsMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if l, err := b.Load(m.id); err == nil {
 			l.Summary = m.text
 			if err := b.Save(l); err != nil {
-				a.flashErr(err.Error())
+				a.flashErr(humanErr(err))
 			}
 		}
 	}
