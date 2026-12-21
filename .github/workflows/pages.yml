@@ -36,7 +36,7 @@ jobs:
         run: |
           mkdir -p _site
           cp -r site/. _site/
-          mkdir -p _site/bilder && cp docs/bilder/*.png _site/bilder/
+          mkdir -p _site/bilder/en && cp docs/bilder/*.png _site/bilder/ && cp docs/bilder/en/*.png _site/bilder/en/
 
       - name: apt-Quelle aus dem neuesten Release
         env:

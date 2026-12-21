@@ -1,16 +1,15 @@
  >_ sshTermy                                                          ↕ sync off   ● AI qwen3-coder
- connections┌─ ◆ Command palette  23 entries ────────────────────────────────────── × ─┐
+ connections┌─ ◆ Command palette  22 entries ────────────────────────────────────── × ─┐
             │ $ Goal, question, command, tunnel, connection or user@host:port …        │
  ▾ Netzwerk │ ──────────────────────────────────────────────────────────────────────── │
    ○ # switc│ ── HERE · NETZWERK ───────────────────────────────────────────────────── │
  ▾ Produktio│ ▶   New connection here …                                              n │
-   ▾ Web    │ [=] New folder here …                                                  o │
-▌    ○   web│ [=] Open all as grid                                                   g │
-▌    ○   web│ [=] Tasks …                                                            u │
+   ▾ Web    │ [d] New folder here …                                                  o │
+▌    ○   web│ [g] Open all as grid                                                   g │
+▌    ○   web│ [a] Tasks …                                                            u │
 ▌  ○   db-01│ ── FREQUENT ──────────────────────────────────────────────────────────── │ menu ·
- ○   nas    │ [+] New connection                                                     n │ profiles
- ○   spark  │ [$] Local shell in a new tab                                       Alt+L │
-            │ [*] Broadcast: command on several hosts                                m │
+ ○   nas    │ [$] Local shell in a new tab                                       Alt+L │ profiles
+ ○   spark  │ [*] Broadcast: command on several hosts                                m │
             │ [/] Network scan: find SSH devices                                     f │
             │ [#] Search session logs                                                l │
             │ ── CONNECTIONS ───────────────────────────────────────────────────────── │
@@ -24,6 +23,7 @@
             │ [/] Search & logs ›  scrollback, all tabs, log glance, session logs    4 │
             │ [T] Tabs & view ›  new, split, zoom, workspaces                        3 │
             │ [*] Several hosts & network ›  broadcast, scan, schedules, switches   18 │
+            │ [&] Team & sharing ›  live sharing, team folders                       4 │
             │                                                                          │
             │  ↑↓ select    ⏎ run    Esc close                                         │
             └──────────────────────────────────────────────────────────────────────────┘

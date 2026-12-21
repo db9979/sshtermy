@@ -465,7 +465,7 @@ func (a *App) viewLogs() string {
 		if m.byHost {
 			count = "  " + hostsText(len(rows)-countChildren(rows))
 		}
-		title := s.PanelTitle.Foreground(s.T.Accent).Render(i18n.T(" Sitzungsprotokolle")) + s.Muted.Render(count) +
+		title := s.screenHead("", i18n.T("Sitzungsprotokolle"), "") + s.Muted.Render(count) +
 			"  " + a.keyZone("/", s.Muted.Render(i18n.T("/ suchen")))
 		if lipgloss.Width(title)+lipgloss.Width(view)+3 <= leftW {
 			title += strings.Repeat(" ", leftW-lipgloss.Width(title)-lipgloss.Width(view)-2) + a.keyZone("Tab", s.Muted.Render(view))

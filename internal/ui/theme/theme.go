@@ -53,9 +53,9 @@ var Hell = Theme{
 	Border:   lipgloss.Color("#a4aac4"),
 	Text:     lipgloss.Color("#1f2335"),
 	Muted:    lipgloss.Color("#5a607e"),
-	Accent:   lipgloss.Color("#2e59c9"),
+	Accent:   lipgloss.Color("#2b54bd"),
 	AI:       lipgloss.Color("#7a3cc4"),
-	OK:       lipgloss.Color("#3a7a12"),
+	OK:       lipgloss.Color("#31680f"),
 	Warn:     lipgloss.Color("#8f5a00"),
 	Danger:   lipgloss.Color("#c4122f"),
 }

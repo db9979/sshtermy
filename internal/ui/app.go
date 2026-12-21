@@ -1290,11 +1290,13 @@ func (a *App) sortedFooter(keys [][2]string) [][2]string {
 	return shown
 }
 
-// fitFooter passt die Tastenzeile an schmale Fenster an. Eine Taste ohne
-// Beschriftung sagt niemandem etwas, deshalb fallen zuerst ganze Tasten von
-// hinten weg (die wichtigsten stehen vorn), solange noch einige mit Text
-// übrig bleiben. Erst danach verlieren die restlichen ihre Beschreibung.
-// „F1 Hilfe“ und die Erklär-Taste bleiben bis zuletzt sichtbar, dort steht alles.
+// fitFooter passt die Tastenzeile an schmale Fenster an. Jede Taste hat
+// eine Wichtigkeit (footerPrio): Esc und F1 bleiben immer, Speichern, Manager,
+// Palette und ⏎ möglichst lange; Selbstverständliches (←/→ wählen, Beenden)
+// fällt zuerst weg, die übrigen von hinten (die Aufrufer liefern die
+// wichtigsten vorn). Danach werden lange Beschreibungen gekürzt,
+// bevor weitere Tasten wegfallen. Eine Taste ohne Beschriftung sagt niemandem
+// etwas, deshalb verlieren Tasten ihre Beschreibung erst ganz zum Schluss.
 func (a *App) fitFooter(keys [][2]string) [][2]string { return a.fitFooterAs(keys, false) }
 
 // isMainBar: Hauptleiste (Manager, Terminal) erkennt man an der Palette-Taste.
@@ -1357,69 +1359,117 @@ func fkeyChipWidth(key, desc string) int {
 	return len([]rune(key)) - strings.Count(key, "F") + len([]rune(desc)) + 1
 }
 
+// Wichtigkeit einer Taste in der Fußzeile (fitFooterAs).
+const (
+	prioLow  = iota // fällt zuerst weg
+	prioNorm        // von hinten nach vorn
+	prioHigh        // erst, wenn sonst nichts mehr geht
+	prioKeep        // nie (Esc, Hilfe)
+)
+
+// footerPrio: Esc und Hilfe bleiben immer (sonst gibt es im schmalen Fenster
+// keinen Mausweg zurück bzw. keinen Weg zur Übersicht).
+func (a *App) footerPrio(k [2]string) int {
+	key := k[0]
+	norm := func(s string) string { return strings.ReplaceAll(i18n.Keys(s), "Shift+", "⇧") }
+	switch key {
+	case "Esc", norm(a.keys.label(actHelp)):
+		return prioKeep
+	case norm(a.keys.label(actManager)), norm(a.keys.label(actPalette)), "⏎":
+		return prioHigh
+	case norm(a.keys.label(actQuit)), "←/→", "↑/↓", "↑↓":
+		return prioLow
+	}
+	if k[1] == i18n.T("speichern") || strings.HasSuffix(key, "+S") {
+		return prioHigh
+	}
+	return prioNorm
+}
+
+// shortDesc kürzt eine lange Beschreibung auf ihr erstes Wort:
+// „Vorschlag übernehmen“ wird „Vorschlag“. Kurze Wörter („Tab schließen“)
+// allein sagten zu wenig, dann bleibt die Beschreibung, wie sie ist.
+func shortDesc(d string) string {
+	if lipgloss.Width(d) <= 10 {
+		return d
+	}
+	if f, _, ok := strings.Cut(d, " "); ok && len([]rune(f)) >= 4 {
+		return f
+	}
+	return d
+}
+
 func (a *App) fitFooterAs(keys [][2]string, fbar bool) [][2]string {
 	out := make([][2]string, len(keys))
-	help, explain := a.keys.label(actHelp), strings.ReplaceAll(a.keys.label(actCheat), "Shift+", "⇧")
+	prio := make([]int, len(keys))
 	for i, k := range keys {
 		out[i] = [2]string{strings.ReplaceAll(k[0], "Shift+", "⇧"), k[1]} // kürzer: ⇧F9
+		prio[i] = a.footerPrio(out[i])
 	}
-	// Esc (zurück/schließen) bleibt wie die Hilfe: sonst gibt es bei
-	// schmalem Fenster keinen Mausweg zurück.
-	keep := func(k [2]string) bool { return k[0] == help || k[0] == explain || k[0] == "Esc" }
 	// Breiten einmal messen und die Summe mitführen: lipgloss.Width über
 	// gerenderte Stile ist teuer, und die Schleifen unten fragten früher
 	// bei jedem Schritt die ganze Zeile neu ab (pro Bild Hunderte Mal).
 	kw, dw := make([]int, len(out)), make([]int, len(out))
+	descW := func(i int) int {
+		if out[i][1] == "" {
+			return 0
+		}
+		if fbar && isFKeyLabel(out[i][0]) {
+			return len([]rune(out[i][1]))
+		}
+		return lipgloss.Width(a.s.KeyDesc.Render(out[i][1]))
+	}
 	total := 0
 	for i, k := range out {
 		if fbar && isFKeyLabel(k[0]) {
 			kw[i] = fkeyChipWidth(k[0], "")
-			dw[i] = len([]rune(k[1]))
-			total += kw[i] + dw[i]
-			continue
+		} else {
+			kw[i] = lipgloss.Width(a.s.Key.Render(k[0]))
 		}
-		kw[i] = lipgloss.Width(a.s.Key.Render(k[0]))
-		if k[1] != "" {
-			dw[i] = lipgloss.Width(a.s.KeyDesc.Render(k[1]))
-		}
+		dw[i] = descW(i)
 		total += kw[i] + dw[i]
 	}
 	drop := func(i int) {
 		total -= kw[i] + dw[i]
 		out = append(out[:i], out[i+1:]...)
+		prio = append(prio[:i], prio[i+1:]...)
 		kw = append(kw[:i], kw[i+1:]...)
 		dw = append(dw[:i], dw[i+1:]...)
 	}
-	noDesc := func(i int) {
+	setDesc := func(i int, d string) {
 		total -= dw[i]
-		dw[i] = 0
-		out[i][1] = ""
+		out[i][1] = d
+		dw[i] = descW(i)
+		total += dw[i]
+	}
+	// each: von hinten über alle Tasten bis höchstens Wichtigkeit p, die
+	// unwichtigsten zuerst; hört auf, sobald die Zeile passt.
+	each := func(p int, f func(i int)) {
+		for q := prioLow; q <= p; q++ {
+			for i := len(out) - 1; i >= 0 && total > a.w; i-- {
+				if i < len(out) && prio[i] == q {
+					f(i)
+				}
+			}
+		}
 	}
 	const minKeys = 4 // so viele beschriftete Tasten bleiben mindestens
-	// 1. ganze Tasten von hinten weglassen, Beschriftungen bleiben
-	for i := len(out) - 1; i >= 0 && total > a.w && len(out) > minKeys; i-- {
-		if !keep(out[i]) {
+	// 1. Unwichtiges weglassen
+	each(prioLow, drop)
+	// 2. lange Beschreibungen kürzen
+	each(prioKeep, func(i int) { setDesc(i, shortDesc(out[i][1])) })
+	// 3. weitere Tasten von hinten weglassen, solange genug übrig bleiben
+	each(prioHigh, func(i int) {
+		if len(out) > minKeys {
 			drop(i)
 		}
-	}
-	// 2. Beschreibungen von hinten weglassen (nicht die der Hilfe)
-	for i := len(out) - 1; i >= 0 && total > a.w; i-- {
-		if out[i][0] != help {
-			noDesc(i)
-		}
-	}
-	// 3. weitere Tasten von hinten weglassen, nie Hilfe und Esc
-	for i := len(out) - 1; i >= 0 && total > a.w; i-- {
-		if out[i][0] != help && out[i][0] != "Esc" {
-			drop(i)
-		}
-	}
-	// 4. zur Not auch „Hilfe“ nur als Taste
-	for i := range out {
-		if total > a.w && out[i][0] == help {
-			noDesc(i)
-		}
-	}
+	})
+	// 4. Beschreibungen weglassen (die der Hilfe zuletzt)
+	each(prioHigh, func(i int) { setDesc(i, "") })
+	// 5. weitere Tasten weglassen, nie Hilfe und Esc
+	each(prioHigh, drop)
+	// 6. zur Not auch „Hilfe“ und Esc nur als Taste
+	each(prioKeep, func(i int) { setDesc(i, "") })
 	return out
 }
 

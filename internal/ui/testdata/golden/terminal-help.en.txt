@@ -1,36 +1,36 @@
  >_ sshTermy  ▶ ● 1 web-01 ×   +                       ▲ PRODUCTION  deploy@10.0.0.11:22  ↔ 0 tunnels   ● ◆ qwen3-coder
+┃Linux web-01 6.8.0-45-generic #45-Ubuntu SMP x86_64                                                                   ┃
 ┃┌─ ? Keyboard shortcuts  sshTermy vdev ────────────────────────────────────────────────────────────────────────── × ─┐┃
 ┃│                                                                                                                    │┃
 ┃│   Terminal   AI   Manager   Logs   Everywhere    type to filter                                                    │┃
 ┃│                                                                                                                    │┃
 ┃│  ▸ Terminal  here                                         ▣ Host overview F6                                       │┃
-┃│   F2          Goal mode (agent)                            r / ⏎       query                                       │┃
-┃│   F3          Ask AI                                       b           back up switch config                       │┃
-┃│   F4          Tunnel                                       c           Containers (Docker, Podman, k8s)            │┃
-┃│   F5          Files (SFTP)                                 l           Log view                                    │┃
-┃│   F6          Host overview                                s           security check · switch: firmware           │┃
-┃│   F7 / F8     switch tab                                   h / a       hardening check / key inventory             │┃
-┃│   F9          Quick commands (list)                        i           Inventory & changes (e = CSV)               │┃
-┃│   F9 → a      adopt a frequent command                     p           Machine profile: what does it do?           │┃
-┃│   F10         to manager                                   w           History 24 h / 7 days                       │┃
-┃│   ⇧F1…F8      run quick command                            ↑ ↓         choose backup                               │┃
-┃│   ⇧F10        Tab to own window (session stays open)       d           diff to previous                            │┃
-┃│   Tab / →     accept ghost text (history first)            v           view backup                                 │┃
-┃│   Alt+1…4     insert follow-up command                     g           Warning limits                              │┃
-┃│   Alt+0       Error: Why? & Fix                            n           Network helpers: TLS, ports, subnet, cron   │┃
-┃│   Alt+K       AI companion: off/quiet/chatty/coach         t           graphs: 5 min / 1 h                         │┃
-┃│   Alt+J       Companion sidebar                            z           graphs large                                │┃
-┃│   Alt+V       Task across several windows (AI sees all)    x           cancel query                                │┃
-┃│   Ctrl+T      choose layout (1…7)                                                                                  │┃
-┃│   Ctrl+arrow  switch pane (split)                         ▣ Containers F6 c                                        │┃
-┃│   Alt+⇧arrow  move divider (mouse: drag)                   ⏎           shell · on a project: logs                  │┃
-┃│   Alt+Z       Zoom pane / back                             l / L       logs here (all marked) / in the terminal    │┃
-┃│   Drag title  swap panes                                   ␣           mark                                        │┃
+┃│   F2             Goal mode (agent)                         r / ⏎       query                                       │┃
+┃│   F3             Ask AI                                    b           back up switch config                       │┃
+┃│   F4             Tunnel                                    c           Containers (Docker, Podman, k8s)            │┃
+┃│   F5             Files (SFTP)                              l           Log view                                    │┃
+┃│   F6             Host overview                             s           security check · switch: firmware           │┃
+┃│   F7 / F8        switch tab                                h / a       hardening check / key inventory             │┃
+┃│   F9             Quick commands (list)                     i           Inventory & changes (e = CSV)               │┃
+┃│   F9 → a         adopt a frequent command                  p           Machine profile: what does it do?           │┃
+┃│   F10            to manager                                w           History 24 h / 7 days                       │┃
+┃│   ⇧F1…F8         run quick command                         ↑ ↓         choose backup                               │┃
+┃│   ⇧F10           Tab to own window (session stays open)    d           diff to previous                            │┃
+┃│   Tab / →        accept ghost text (history first)         v           view backup                                 │┃
+┃│   Alt+1…4        insert follow-up command                  g           Warning limits                              │┃
+┃│   Alt+0          Error: Why? & Fix                         n           Network helpers: TLS, ports, subnet, cron   │┃
+┃│   Alt+K          AI companion: off/quiet/chatty/coach      t           graphs: 5 min / 1 h                         │┃
+┃│   Alt+J          Companion sidebar                         z           graphs large                                │┃
+┃│   Alt+V          Task across several windows (AI sees      x           cancel query                                │┃
+┃│                  all)                                                                                              │┃
+┃│   Ctrl+T         choose layout (1…7)                      ▣ Containers F6 c                                        │┃
 ┃│                                                                                                                    │┃
 ┃│   RED  Dangerous commands need ⏎ twice or Alt+1…4 twice. AI suggestions are only inserted, never run.              │┃
 ┃│  Esc leads back to the terminal from every panel.                                                                  │┃
 ┃│                                                                                                                    │┃
-┃│  ▾ more   ↑↓ select    ←/→ tab    ⏎ run    Esc close                                                               │┃
-┗│                                                                                                                    │┛
- └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┃│  ↓ more   ↑↓ select    ←/→ tab    ⏎ run    Esc close                                                               │┃
+┃│                                                                                                                    │┃
+┃└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
  Ctrl+Space Commands 1Help 2Goal 3AI 4Tunnel 5Files 6Host 9Quick 10Manager  ⇧F9 explain  Ctrl+F Search  Ctrl+T Split

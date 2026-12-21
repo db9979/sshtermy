@@ -680,7 +680,7 @@ func tableLines(st Styles, rows [][]string, width int) []string {
 			widths[0] = max(widths[0], min(16, ansi.StringWidth(r[0])+2))
 		}
 		if cols > 1 {
-			widths[1] = width - widths[0] - 1
+			widths[1] = width - widths[0] - 2 // führendes Leerzeichen + Trenner
 		}
 	} else {
 		// Dienst/Zweck/Port: grob 38/30/32 %
@@ -693,6 +693,8 @@ func tableLines(st Styles, rows [][]string, width int) []string {
 			widths[i] = max(10, (width-2*cols)*p/100)
 		}
 	}
+	// Label hat eine feste Breite (Formulare); hier richtet pad die Spalte aus
+	lab := st.Label.UnsetWidth()
 	var out []string
 	for ri, r := range rows {
 		if ri == 0 && kv {
@@ -720,9 +722,9 @@ func tableLines(st Styles, rows [][]string, width int) []string {
 				pad := strings.Repeat(" ", max(0, widths[i]-ansi.StringWidth(t)))
 				switch {
 				case head:
-					line.WriteString(st.Label.Render(t) + pad)
+					line.WriteString(lab.Render(t) + pad)
 				case kv && i == 0:
-					line.WriteString(st.Label.Render(t) + pad)
+					line.WriteString(lab.Render(t) + pad)
 				case i == 0 && li == 0:
 					line.WriteString(st.Text.Bold(true).Render(t) + pad)
 				case i == 0:

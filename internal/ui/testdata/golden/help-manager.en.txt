@@ -4,33 +4,33 @@
  │   Terminal   AI   Manager   Logs   Everywhere    type to filter                                                    │
  │                                                                                                                    │
  │  ≡ Connection manager F10  here                           » Broadcast m                                            │
- │   F9          Edit quick commands                          Space / g / a  host / folder / all                      │
-▌│   F10         back to the terminal                         Tab         hosts · source · cmd                        │
-▌│   ⏎           connect                                      ⇧⏎          next step                                   │
-▌│   n           new connection                               Ctrl+S      check, then ⏎                               │
- │   e           edit                                         ← / →       select host column                          │
- │   d           delete                                       ↑ ↓ PgUp/Dn  scroll output                              │
- │   Space       mark (then e, v, d for all)                  z / c       enlarge / copy                              │
- │   Right-click  menu for a connection or folder             r / e / x   again / change / stop                       │
- │   *           mark all visible                             {{name}}    variable, asked first                       │
- │   Ctrl+Z      undo delete (10 s)                           {{host}}    filled in per host                          │
- │   Ctrl+T      in the form: test connection                 Ctrl+R      save as runbook                             │
- │   /           search (also #tag)                           e / Ctrl+D  edit / delete                               │
- │   o           new folder (A / B nests)                     k / a       AI check / apply                            │
- │   r           Edit folder                                  p           trial run on/off                            │
- │   v           move to folder                                                                                       │
- │   Shift+↑     move up (↓ down)                            / Network scan f                                         │
- │   ← / →       collapse/expand folder                       Ctrl+S      start scan                                  │
- │   - / +       collapse/expand all                          Space / a   select hit / all                            │
- │   #           filter by tag                                ⏎           create as connections                       │
- │   t           add tunnel                                   x           stop scan                                   │
- │   p           Machine profile (folder: all machines)       r           scan again                                  │
- │   c           Generate / copy SSH key                                                                              │
- │   m           Broadcast to hosts                                                                                   │
+ │   F9           Edit quick commands                         Space / g / a  host / folder / all                      │
+▌│   F10          back to the terminal                        Tab            hosts · source · cmd                     │
+▌│   ⏎            connect                                     ⇧⏎             next step                                │
+▌│   n            new connection                              Ctrl+S         check, then ⏎                            │
+ │   e            edit                                        ← / →          select host column                       │
+ │   d            delete                                      ↑ ↓ PgUp/Dn    scroll output                            │
+ │   Space        mark (then e, v, d for all)                 z / c          enlarge / copy                           │
+ │   Right-click  menu for a connection or folder             r / e / x      again / change / stop                    │
+ │   *            mark all visible                            {{name}}       variable, asked first                    │
+ │   Ctrl+Z       undo delete (10 s)                          {{host}}       filled in per host                       │
+ │   Ctrl+T       in the form: test connection                Ctrl+R         save as runbook                          │
+ │   /            search (also #tag)                          e / Ctrl+D     edit / delete                            │
+ │   o            new folder (A / B nests)                    k / a          AI check / apply                         │
+ │   r            Edit folder                                 p              trial run on/off                         │
+ │   v            move to folder                                                                                      │
+ │   Shift+↑      move up (↓ down)                           / Network scan f                                         │
+ │   ← / →        collapse/expand folder                      Ctrl+S      start scan                                  │
+ │   - / +        collapse/expand all                         Space / a   select hit / all                            │
+ │   #            filter by tag                               ⏎           create as connections                       │
+ │   t            add tunnel                                  x           stop scan                                   │
+ │   p            Machine profile (folder: all machines)      r           scan again                                  │
+ │   c            Generate / copy SSH key                                                                             │
+ │   m            Broadcast to hosts                                                                                  │
  │                                                                                                                    │
  │   RED  Dangerous commands need ⏎ twice or Alt+1…4 twice. AI suggestions are only inserted, never run.              │
  │                                                                                                                    │
- │  ▾ more   ↑↓ select    ←/→ tab    ⏎ run    Esc close                                                               │
+ │  ↓ more   ↑↓ select    ←/→ tab    ⏎ run    Esc close                                                               │
  │                                                                                                                    │
  └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
  Ctrl+Space Commands F1Help  ⏎ collapse  n new here  e edit  d delete  v move  / search  Ctrl+Q quit

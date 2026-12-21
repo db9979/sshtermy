@@ -36,6 +36,7 @@
   <a href="#netz">Switches, Router, Firewalls</a>
   <a href="#mehrere">Mehrere Hosts</a>
   <a href="#dateien">Dateien und Tunnel</a>
+  <a href="#fenster">Eigenes Fenster und Mac-App</a>
   <a href="#sicherheit">Sicherheit</a>
   <a href="#datenschutz">KI-Datenschutz</a>
   <a href="#sync">Sync und Team</a>
@@ -96,6 +97,11 @@
     <li><b>Kopfzeile</b>: Palette „Kopfzeile: Uhrzeit zeigen“ und „Kopfzeile: eigener Befehl …“. Die erste Zeile der Ausgabe steht rechts, etwa <code>git -C ~/repo branch --show-current</code>; alle 30 s, mit <code>@60</code> am Ende alle 60 s.</li>
     <li><kbd>F9</kbd> und <kbd>⇧F1</kbd>…<kbd>⇧F8</kbd>: Schnellbefehle, passend zum Gerät vorbelegt (Linux, Windows, Aruba, Cisco, Juniper, MikroTik, FortiGate …).</li>
     <li><kbd>F6</kbd> Host-Übersicht: CPU, RAM, Platte, Updates bei Servern, bei Linux Live-Graphen (<kbd>t</kbd> 5 min / 1 h, <kbd>z</kbd> groß); Firmware, Ports und VLANs bei Netzwerkgeräten; <kbd>c</kbd> Container; <kbd>s</kbd> Sicherheitscheck: installierte Pakete gegen die OSV-Datenbank (Bewertung, Reparatur vorhanden, aktiv ausgenutzt, von laufendem Dienst genutzt); an Switches und Firewalls Firmware-Hinweise aus der NVD. Palette <em>Patch-Runde</em>: Updates gestaffelt über einen Ordner, erst ein Host, dann <kbd>w</kbd> für den Rest. <kbd>h</kbd> Härtungs-Check (nur lesend), <kbd>a</kbd> Schlüssel-Inventar der <code>authorized_keys</code>, <kbd>i</kbd> Inventar &amp; Änderungen seit dem letzten Mal (<kbd>e</kbd> CSV). <kbd>p</kbd> Steckbrief: was die Maschine macht, Dienste, Abhängigkeiten, Risiken und offene Punkte, nur lesend; <kbd>o</kbd> bestätigt offene Punkte, <kbd>e</kbd> speichert Markdown/HTML/PDF, <kbd>s</kbd> erfasst mit sudo (Passwort nur im Speicher), <kbd>t</kbd> startet die KI-Tiefenanalyse (lesende Befehle, danach der Datenfluss); der Steckbrief zeigt auch Abhängigkeiten aus Konfigdateien, wer die Maschine nutzt, Software-Versionen mit Support-Ende, Daten und Sicherung, Container und Hardware; <kbd>p</kbd> auf einem Ordner im Manager erfasst alle Maschinen, rechts im Manager steht der letzte Steckbrief. Kurven für CPU, RAM und Platten über 24 Stunden (<kbd>w</kbd> 7 Tage) mit „Platte voll in ~N Tagen“.</li>
+    <li><b>Zurückblättern:</b> Mausrad oder <kbd>⇧Bild↑</kbd>/<kbd>⇧Bild↓</kbd>, <kbd>⇧Pos1</kbd>/<kbd>⇧Ende</kbd>, <kbd>Esc</kbd> zurück nach unten. Solange du zurückgeblättert hast, zeigt eine Leiste am rechten Rand, wo du stehst und wo Befehle liegen (• ok, × Fehler); ein Klick springt hin, die Kopfzeile zählt die neuen Zeilen. Markierst du mit der Maus über den Rand hinaus, blättert das Terminal weiter und die Markierung wächst mit.</li>
+    <li><b><code>exit</code> schließt den Tab:</b> ein sauberes <code>exit</code> oder <code>logout</code> schließt den Tab sofort (der letzte führt in den Manager); bricht die Verbindung ab, bleibt er offen. Palette „Tab bei exit schließen“ schaltet das ab.</li>
+    <li><b>Container-Zentrale</b> (<kbd>F6</kbd> → <kbd>c</kbd> oder Palette „docker“): Docker- und Podman-Container und Kubernetes-Pods mit Live-Werten (CPU, RAM, Netz, Platte, <kbd>s</kbd> sortiert), Compose-Projekte als eine Zeile mit Healthcheck. <kbd>l</kbd> verfolgt die Logs aller markierten Container in einem Strom (<kbd>/</kbd> filtert), <kbd>d</kbd> Details mit verdeckten Geheimnissen, <kbd>e</kbd> bearbeitet die Compose-Datei (geprüft, mit Diff), <kbd>X</kbd> Aufräumen mit Vorschau, <kbd>E</kbd> Ereignisse, <kbd>M</kbd> Proxy-Karte (welche Domain bei welchem Container landet). Neustart, Start/Stopp und Update werden nur am Prompt eingefügt.</li>
+    <li><b>Netz-Helfer</b> (<kbd>F6</kbd> → <kbd>n</kbd>): TLS-Zertifikat einer Weboberfläche prüfen (Ablauf, Kette; für einen ganzen Ordner über die Palette), Port-Check, Subnetzrechner (auch IPv6) und Cron-Vorschau mit den nächsten zehn Läufen.</li>
+    <li><b>Farbschema je Verbindung oder Ordner</b> (Palette „Farbschema für diese Verbindung“ oder Rechtsklick auf den Tab): solange dieser Tab vorn ist, zeigt das Fenster das Schema, z. B. Produktion immer rot.</li>
     <li>Reißt die Leitung ab (WLAN, VPN, Ruhezustand), verbindet sshTermy von selbst neu, startet Tunnel und hängt tmux/screen wieder an. Nach dem Aufwachen oder einem Netzwechsel werden alle Leitungen sofort geprüft.</li>
   </ul>
 </section>
@@ -112,6 +118,10 @@
     <li><b>Hausregeln und schnelles Modell</b> (Einstellungen › KI): Regeln wie „Debian 12, nie reboot vorschlagen“ gehen bei jeder KI-Aufgabe mit, Ordner können eigene ergänzen; ein kleineres Modell übernimmt Ghost-Text und Folgebefehle. Der KI-Status zeigt Tokens und Kosten für heute, 7 und 30 Tage.</li>
     <li><b>Ersatz-Anbieter:</b> fällt der erste aus, springt der nächste ein (Einstellungen › KI).</li>
     <li><b>Lernen pro Gerät:</b> korrigierst du einen KI-Befehl, merkt sich sshTermy das für dieses Gerät.</li>
+    <li><b>KI-Befehle geprüft:</b> bevor ein Befehl aus einer Karte eingefügt wird, fragt sshTermy unsichtbar beim Host nach, ob es das Programm gibt und ob jede Option in dessen man-Seite oder <code>--help</code> steht („✓ geprüft“). Passt etwas nicht, schreibt die KI den Befehl neu.</li>
+    <li><b>Satz → Befehl</b> (<kbd>Strg</kbd>+<kbd>G</kbd>): am Prompt in eigenen Worten tippen, was du willst („zeig die 10 größten Dateien unter /var/log“); die Zeile wird zum geprüften Befehl, ausgeführt wird nichts.</li>
+    <li><b>Erklären ohne KI</b> (<kbd>Alt</kbd>+<kbd>H</kbd>): erklärt die getippte Zeile oder den letzten Befehl Teil für Teil aus der man-Seite des Hosts, offline.</li>
+    <li><b>Kleine Offline-KI oder gar keine:</b> ohne KI sind die KI-Funktionen ausgeblendet, Prüfen und Erklären gehen trotzdem. Einstellungen › KI › „Kleine Offline-KI herunterladen“ (etwa 1 GB, llama.cpp, jede Datei per SHA-256 geprüft) springt ein, wenn sonst keine KI antwortet; Ziel-, Agent- und Plan-Modus bleiben dann ausgeblendet.</li>
   </ul>
 </section>
 
@@ -166,6 +176,17 @@
   </ul>
 </section>
 
+<section id="fenster">
+  <h2>Eigenes Fenster und Mac-App</h2>
+  <p>Doppelklick auf <code>sshtermy.exe</code>, <code>sshTermy.app</code> auf dem Mac oder <code>sshtermy -window</code> öffnet sshTermy in einem eigenen Fenster, ohne Terminal. Im Terminal gestartet bleibt es im Terminal (<code>-tui</code> erzwingt das).</p>
+  <ul>
+    <li><b>Echte Grafik:</b> runde Rahmen mit weichem Schatten, Balken als Pillen, Tasten und Auswahl als Chips, die Live-Kurven der Host-Übersicht und der Container als glatte Fläche. Ausgabe vom Server bleibt Zeichen für Zeichen, wie sie ist. Abschalten: Einstellungen › „Fenster: echte Grafik“.</li>
+    <li><b>Eine Schrift:</b> Cascadia Mono mit Nerd-Font-Symbolen und Emoji ist eingebaut; die Menüschrift Inter gibt es als Schalter. <kbd>Strg</kbd> + / − / 0 oder <kbd>Strg</kbd>+Mausrad ändern die Größe.</li>
+    <li><b>Bewegung:</b> Popups gleiten herein, das Mausrad schiebt pixelweise, ein Farbschema-Wechsel blendet über (Palette „Bewegung“).</li>
+    <li><b>Mac-App:</b> Universal-App mit eigener Menüleiste (Ablage, Bearbeiten, Darstellung, KI, Fenster, Hilfe) und den gewohnten Kürzeln (⌘N, ⌘W, ⌘,, ⌘Q). Installieren mit <code>brew install --cask sshtermy</code> oder <code>sshtermy_macos_app.zip</code>; Updates tauschen die ganze App und starten sie über macOS neu.</li>
+  </ul>
+</section>
+
 <section id="sicherheit">
   <h2>Sicherheit</h2>
   <ul>
@@ -173,6 +194,7 @@
     <li><b>Gefahren-Check:</b> auf jeder Verbindung müssen riskante Befehle zweimal bestätigt werden, auch beim Einfügen. ⏎ gedrückt halten, bis der Balken voll ist, oder <kbd>j</kbd>. Abschalten nur einzeln (Formular › „Schutz“).</li>
     <li><b>Syslog-Empfang:</b> nimmt nur Meldungen von Geräten an, die als Verbindung gespeichert sind; fremde Absender werden verworfen und einmal gemeldet. Wer alle zulassen will: Einstellungen › „Syslog auch von unbekannten Absendern annehmen“.</li>
     <li><b>Sperre:</b> sofort oder nach Leerlauf; Sitzungen laufen dahinter weiter.</li>
+    <li><b>Vertraute Host-Keys</b> (Palette „Host-Keys“): alle gespeicherten Server-Schlüssel mit Verbindung, Typ und Fingerprint; <kbd>Entf</kbd> löscht einen nach Rückfrage, z. B. nach einer Neuinstallation.</li>
     <li><b>Audit-Protokoll</b> (Einstellungen › Sicherheit): wer hat wann auf welchem Host was getan. Jede Zeile ist verkettet und signiert; „Audit-Protokoll prüfen und speichern“ meldet geänderte, gelöschte oder umsortierte Zeilen. Befehle mit führendem Leerzeichen erscheinen nur als „(privat)“.</li>
     <li><b>Updates</b> sind mit Ed25519 signiert; ein Update ohne gültige Signatur wird abgelehnt. Ein selbst gebautes sshTermy ohne Schlüssel sagt das im Über-Dialog (<kbd>F12</kbd>) und fragt vor jedem Update. Vor dem Austausch wird die neue Programmdatei einmal gestartet und muss die angekündigte Version nennen. Startet sie danach zweimal nicht sauber, stellt sshTermy die alte Version von selbst wieder her und bietet die fehlerhafte nicht erneut an.</li>
     <li><b>Zwei sshTermy gleichzeitig</b> (zweites Fenster, zweiter Start): Jedes bemerkt, wenn das andere gespeichert hat, und lädt Verbindungen und Einstellungen neu, statt sie zu überschreiben. Schlägt das Speichern fehl, erscheint eine Meldung.</li>

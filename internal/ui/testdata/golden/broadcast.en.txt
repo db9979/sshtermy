@@ -1,12 +1,6 @@
  >_ sshTermy                                                                                                       ● AI
 
-
-
-
-
-     ┌────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-     │ » Broadcast  one command or runbook in parallel on several hosts                                           │
-     │                                                                                                            │
+     ┌─ » Broadcast  one command or runbook in parallel on several hosts ─────────────────────────────────────────┐
      │   Hosts               1 of 6 selected   Space selects · g folder · a all                                   │
      │     GENERAL                                                                                                │
      │     [ ] nas                  admin@nas.local                                                               │
@@ -19,11 +13,17 @@
      │     [ ] web-01               deploy@10.0.0.11                                                              │
      │     [ ] web-02               deploy@10.0.0.12                                                              │
      │                                                                                                            │
-     │   Source               own command                                                                         │
+     │   Source              own command                                                                          │
      │ ▌ Command             Command, e.g. uptime · ⇧⏎ = next step                                                │
      │                       Tip: {{name}} is asked before the run, {{host}} filled in per host                   │
      │                                                                                                            │
      └────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+
+
 
 
 

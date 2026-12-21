@@ -1,13 +1,9 @@
  >_ sshTermy                                                                                   ● AI
 
-
-
-  ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
-  │ ↕ Sync between computers                                                                     │
+  ┌─ ↕ Sync between computers ───────────────────────────────────────────────────────────────────┐
   │ Connections, tunnels, runbooks, AI and all settings are stored as an end-to-end encrypted    │
-  │ file at the                                                                                  │
-  │ chosen location. The location never sees plain text; DPAPI and master password stay per      │
-  │ computer.                                                                                    │
+  │ file at the chosen location. The location never sees plain text; DPAPI and master password   │
+  │ stay per computer.                                                                           │
   │ ▌ Location               Folder (cloud)  NAS / WebDAV  off                                   │
   │   Folder                 ~/OneDrive/sshtermy                                                 │
   │   Sync password                                                                              │
@@ -34,6 +30,10 @@
   │ ⠿ checking connection …                                                                      │
   │                                                                                              │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
 
 
 

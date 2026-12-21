@@ -1,10 +1,6 @@
  >_ sshTermy                                                                                             ● AI
 
-
-
-
-     ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
-     │ AI copilot: Spark/vLLM, Ollama, OpenAI, Claude or any OpenAI-compatible server                   │
+     ┌─ ◈ AI copilot: Spark/vLLM, Ollama, OpenAI, Claude or any OpenAI-compatible server ───────────────┐
      │ ▌ Provider               Spark / compatible  Ollama  OpenAI  Claude                              │
      │   Base URL               http://spark.lan:8000/v1                                                │
      │   API key                                                                                        │
@@ -28,6 +24,10 @@
      │                                                                                                  │
      │                                                                                                  │
      └──────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
 
 
 

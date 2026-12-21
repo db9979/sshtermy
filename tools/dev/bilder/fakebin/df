@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+# df-Attrappe: aufgeräumte Platten statt der Einhängepunkte des Test-Containers.
+import sys
+FS = [("/dev/nvme0n1p2", "ext4", 3844640816, 1245012400, 2404230016, "/"),
+      ("/dev/nvme0n1p1", "vfat", 523248, 6220, 517028, "/boot/efi"),
+      ("/dev/sda1", "xfs", 7811939328, 5468357530, 2343581798, "/srv/data")]
+a = " ".join(sys.argv[1:])
+want = [x for x in sys.argv[1:] if not x.startswith("-")]
+rows = [f for f in FS if not want or f[5] in want]
+T = "T" in a
+def h(k):
+    for u in "KMGTP":
+        if k < 1024: return f"{k:.0f}{u}" if k >= 10 else f"{k:.1f}{u}"
+        k /= 1024
+if "h" in a.replace("-P", "").replace("k", "") and "-h" in a or a.startswith("-h"):
+    print("Filesystem      " + ("Type " if T else "") + " Size  Used Avail Use% Mounted on")
+    for d, t, s, u, f, m in rows:
+        print(f"{d:<15} " + (f"{t:<5}" if T else "") + f"{h(s):>5} {h(u):>5} {h(f):>5} {round(u*100/(u+f)):>3}% {m}")
+else:
+    print("Filesystem     " + ("Type " if T else "") + "1024-blocks       Used  Available Capacity Mounted on")
+    for d, t, s, u, f, m in rows:
+        print(f"{d:<14} " + (f"{t:<5}" if T else "") + f"{s:>11} {u:>10} {f:>10} {round(u*100/(u+f)):>7}% {m}")

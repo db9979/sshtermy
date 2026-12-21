@@ -1,12 +1,6 @@
  >_ sshTermy                                                                                                       ● KI
 
-
-
-
-
-     ┌────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-     │ » Broadcast  ein Befehl oder Runbook parallel auf mehreren Hosts                                           │
-     │                                                                                                            │
+     ┌─ » Broadcast  ein Befehl oder Runbook parallel auf mehreren Hosts ─────────────────────────────────────────┐
      │   Hosts               1 von 6 gewählt   Leertaste wählen · g Ordner · a alle                               │
      │     ALLGEMEIN                                                                                              │
      │     [ ] nas                  admin@nas.local                                                               │
@@ -19,7 +13,7 @@
      │     [ ] web-01               deploy@10.0.0.11                                                              │
      │     [ ] web-02               deploy@10.0.0.12                                                              │
      │                                                                                                            │
-     │   Quelle               eigener Befehl                                                                      │
+     │   Quelle              eigener Befehl                                                                       │
      │ ▌ Befehl              Befehl, z. B. uptime · ⇧⏎ = weiterer Schritt                                         │
      │                       Tipp: {{name}} wird vor dem Start abgefragt, {{host}} pro Host eingesetzt            │
      │                                                                                                            │
@@ -29,4 +23,10 @@
 
 
 
- Tab Hosts/Quelle/Befehl  Space Host wählen  g Ordner  a alle  Strg+R als Runbook  Esc abbrechen  F1 Hilfe
+
+
+
+
+
+
+ Tab Hosts/Quelle/Befehl  Space Host  g Ordner  a alle  Strg+R als Runbook  Strg+S weiter  Esc abbrechen  F1 Hilfe

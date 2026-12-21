@@ -233,6 +233,9 @@ type menuItem struct {
 	// sep: Trennlinie über dem Eintrag (beginnt eine neue Gruppe). Die
 	// Linie zählt nicht mit: Nummern und Pfeiltasten gehen über Einträge.
 	sep bool
+	// icon: Name eines Symbols (ic) für die Palette unter „Hier“; leer =
+	// Symbol des Bereichs.
+	icon string
 }
 
 func (a *App) openURL(u string) tea.Cmd {

@@ -9,7 +9,7 @@
 
 Like sshTermy? You can buy me a coffee with the button above, in the About dialog (F12 → `b`) or after every update (the page then opens once in your browser by itself).
 
-![Goal mode](docs/bilder/03-ziel-modus.png)
+![Goal mode](docs/bilder/en/03-ziel-modus.png)
 
 sshTermy is a lean terminal application (TUI, a single file, ~9 MB, no installer, no cgo) with:
 
@@ -537,34 +537,38 @@ Alternatively, Windows OpenSSH works over plain SSH (PowerShell as `DefaultShell
 
 ## Screens
 
-The screenshots show the German interface; the English one looks the same.
-
 | Unlock | Connection manager |
 |---|---|
-| ![](docs/bilder/01-entsperren.png) | ![](docs/bilder/02-manager.png) |
+| ![](docs/bilder/en/01-entsperren.png) | ![](docs/bilder/en/02-manager.png) |
 | **Ghost text** | **Dangerous command** |
-| ![](docs/bilder/07-ghost.png) | ![](docs/bilder/04-gefahr.png) |
+| ![](docs/bilder/en/07-ghost.png) | ![](docs/bilder/en/04-gefahr.png) |
 | **Ask AI** | **Tunnels & web services** |
-| ![](docs/bilder/05-frage.png) | ![](docs/bilder/06-tunnel.png) |
+| ![](docs/bilder/en/05-frage.png) | ![](docs/bilder/en/06-tunnel.png) |
 
 **Command palette (Ctrl+Space):** one field for everything; text becomes a goal or a question. Without text it stays short: **Frequent** on top (in the terminal goal mode, host overview, search, split, new tab), then the recently used connections with their online dot (● reachable, ● red not, ◉ connected; checked while the palette is open) and one folder per area: **Quick commands & tunnels ›, AI › (goal, agent, ask AI, task, companion), This session › (host, files, containers, recording), Search & logs › (scrollback, all tabs, error lines, log glance, session logs, folder scan, log watch), Tabs & view › (tabs, split ‹ value ›, zoom, workspaces), Several hosts & network ›, Team & sharing ›, Connections & data › (new, SSH key, import, export, full backup)** (the number of entries on the right). Keys that only work in the manager are not shown in the terminal. ⏎ or → opens a folder, Esc or ← goes back. Typing shows matches from all folders directly. Each area has its color, the selection is a colored bar with ▶, switches show “● on”/“○ off” as a pill, choices show their position (‹ full › ●○○). In wide windows a detail column on the right explains the selected entry, with a preview (color scheme, icons, window style) or the contents of a folder; in narrow ones a sentence sits below it. Settings have tabs (General, Look, Security, Setup), Tab switches. The footer shows the keys for the selected entry (← → change, ⏎ on/off, → open).
 Toggles live in the **[:] Settings ›** submenu in four groups: General, Appearance, Security, Setup (each toggle shows "on"/"off" and the palette stays open while you flip them). Shortcuts, tour, news, update and “Offer updates” are under **[?] Help & info ›**, the debug log and performance overlay there under **Troubleshooting ›**. Entries with several values show them as ‹ value ›: ⏎, → or a click moves to the next one, ← back. AI, Logs & audit (session log, log watch, syslog, audit), Network devices (command sets, config rules) and relay have their own subfolders. Motion “off” also turns off the start animation. Typing still finds items inside the submenus directly, even single values like “Matrix”; Esc or ← goes back.
 
-![Command palette](docs/bilder/09-palette.png)
+![Command palette](docs/bilder/en/09-palette.png)
 
-| Files (SFTP, F5) | Runbooks in goal mode |
+| Files (SFTP, F5) | Goal reached, checked a second time |
 |---|---|
-| ![](docs/bilder/12-dateien.png) | ![](docs/bilder/11-runbooks.png) |
-| **Test the AI endpoint, choose a model** | **Agent mode: works on its own, writes scripts** |
-| ![](docs/bilder/10-ki-test.png) | ![](docs/bilder/16-agent.png) |
+| ![](docs/bilder/en/12-dateien.png) | ![](docs/bilder/en/11-ziel-fertig.png) |
+| **Test the AI endpoint, choose a model** | **Agent mode: works on its own** |
+| ![](docs/bilder/en/10-ki-test.png) | ![](docs/bilder/en/16-agent.png) |
 | **Split view: large + two** | **Tab list (Alt+T)** |
-| ![](docs/bilder/17-geteilt.png) | ![](docs/bilder/18-tabs.png) |
-| **Session logs by day** | |
-| ![](docs/bilder/19-protokolle.png) | |
+| ![](docs/bilder/en/17-geteilt.png) | ![](docs/bilder/en/18-tabs.png) |
+| **Companion (Alt+K, sidebar Alt+J)** | **Sentence → command (Ctrl+G), explain (Alt+H)** |
+| ![](docs/bilder/en/20-begleiter.png) | ![](docs/bilder/en/21-satz-erklaeren.png) |
 | **Host overview server (F6)** | **Switch: overview and config backup** |
-| ![](docs/bilder/15-host-server.png) | ![](docs/bilder/14-host-switch.png) |
+| ![](docs/bilder/en/15-host-server.png) | ![](docs/bilder/en/14-host-switch.png) |
+| **Container hub (F6 c)** | **Machine profile (F6 p)** |
+| ![](docs/bilder/en/22-container.png) | ![](docs/bilder/en/23-steckbrief.png) |
+| **Session logs by day** | **Help (F1)** |
+| ![](docs/bilder/en/19-protokolle.png) | ![](docs/bilder/en/24-hilfe.png) |
+| **Own window: host overview with real graphics** | **Own window: command palette** |
+| ![](docs/bilder/en/25-fenster-host.png) | ![](docs/bilder/en/26-fenster-palette.png) |
 
-The images are real captures of the app (against a test SSH server and a test LLM from `tools/dev`).
+The images are real captures of the app (against a test SSH server, a test switch and a test LLM; script and setup in `tools/dev/bilder`).
 
 ---
 
@@ -930,7 +934,7 @@ Press **y** in the manager. The wizard only asks for what is needed and checks e
 (name, port, certificate, login, folder, write permission, existing sync file). If something fails, the line
 below says what to do, e.g. where to enable WebDAV in DSM or QTS.
 
-![Sync wizard](docs/bilder/13-sync.png)
+![Sync wizard](docs/bilder/en/13-sync.png)
 
 | Location | What you enter | Notes |
 |---|---|---|

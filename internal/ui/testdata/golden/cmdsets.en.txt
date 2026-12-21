@@ -1,9 +1,9 @@
  >_ sshTermy                                                                                             ● AI
- ▤ Command sets · what sshTermy types, reads and tells the AI for each vendor
+ ▤ Command sets  what sshTermy types, reads and tells the AI for each vendor
 
  Own sets live in ~/.config/sshtermy/befehlssaetze.
  They can only add to built-in danger rules, only type read commands and only detect a device when no built-
-in set matches.
+ in set matches.
 
  ▸ Linux/Unix shell                   posix            built in         active
    macOS                              macos            built in         active
@@ -26,7 +26,7 @@ in set matches.
    Cisco WLC (AireOS)                 cisco-wlc        built in         active
    Cisco ASA                          cisco-asa        built in         active
    Cisco NX-OS (Nexus)                cisco-nxos       built in         active
-   Cisco IOS / IOS-XE                 cisco-ios        built in         active
+   ↓ more
 
 
 

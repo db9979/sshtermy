@@ -1,16 +1,15 @@
  >_ sshTermy                                                          ↕ Sync aus   ● KI qwen3-coder
- Verbindunge┌─ ◆ Befehlspalette  23 Einträge ────────────────────────────────────── × ─┐
+ Verbindunge┌─ ◆ Befehlspalette  22 Einträge ────────────────────────────────────── × ─┐
             │ $ Ziel, Frage, Befehl, Tunnel, Verbindung oder user@host:port …          │
  ▾ Netzwerk │ ──────────────────────────────────────────────────────────────────────── │
    ○ # switc│ ── HIER · NETZWERK ───────────────────────────────────────────────────── │
  ▾ Produktio│ ▶   Neue Verbindung hier …                                             n │
-   ▾ Web    │ [=] Neuer Ordner hier …                                                o │
-▌    ○   web│ [=] Alle als Raster öffnen                                             g │ft …
-▌    ○   web│ [=] Aufgaben …                                                         u │
+   ▾ Web    │ [d] Neuer Ordner hier …                                                o │
+▌    ○   web│ [g] Alle als Raster öffnen                                             g │ft …
+▌    ○   web│ [a] Aufgaben …                                                         u │
 ▌  ○   db-01│ ── HÄUFIG ────────────────────────────────────────────────────────────── │s Menü ·
- ○   nas    │ [+] Neue Verbindung                                                    n │ erstellt
- ○   spark  │ [$] Lokale Shell in neuem Tab                                      Alt+L │send).
-            │ [*] Broadcast: Befehl auf mehreren Hosts                               m │
+ ○   nas    │ [$] Lokale Shell in neuem Tab                                      Alt+L │ erstellt
+ ○   spark  │ [*] Broadcast: Befehl auf mehreren Hosts                               m │send).
             │ [/] Netzwerk-Scan: SSH-Geräte finden                                   f │
             │ [#] Sitzungsprotokolle durchsuchen                                     l │
             │ ── VERBINDUNGEN ──────────────────────────────────────────────────────── │
@@ -24,6 +23,7 @@
             │ [/] Suchen & Logs ›  Verlauf, alle Tabs, Log-Blick, Protokolle         4 │
             │ [T] Tabs & Ansicht ›  neu, teilen, Zoom, Arbeitsplätze                 3 │
             │ [*] Mehrere Hosts & Netzwerk ›  Broadcast, Scan, Zeitpläne, Switch…   18 │
+            │ [&] Team & Teilen ›  live teilen, Team-Ordner                          4 │
             │                                                                          │
             │  ↑↓ wählen    ⏎ ausführen    Esc schließen                               │
             └──────────────────────────────────────────────────────────────────────────┘
