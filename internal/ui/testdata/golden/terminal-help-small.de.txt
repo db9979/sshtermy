@@ -18,8 +18,8 @@
 ┃│   ⇧F10          Tab in eigenes Fenster                       Maschine?                         │┃
 ┃│                 (Sitzung bleibt offen)           w           Verlauf 24 h / 7 Tage             │┃
 ┃│                                                                                                │┃
-┃│   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. Alt+N. KI-Vorschläge werden nur eingefügt,  │┃
-┃│        nie ausgeführt.                                                                         │┃
+┃│   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. zweimal Alt+1…4. KI-Vorschläge werden nur   │┃
+┃│        eingefügt, nie ausgeführt.                                                              │┃
 ┃│  Esc führt aus jedem Panel zurück ins Terminal.                                                │┃
 ┃│                                                                                                │┃
 ┃│  ↓ mehr   ↑↓ wählen    ←/→ Reiter    ⏎ ausführen    Esc schließen                              │┃

@@ -1235,19 +1235,35 @@ func (a *App) footer(keys [][2]string) string {
 	}
 	shown := a.sortedFooter(keys)
 	fbar := a.isMainBar(keys)
-	var b strings.Builder
-	for _, k := range shown {
-		if fbar && isFKeyLabel(k[0]) && !gfx.On() {
-			b.WriteString(a.fkeyChip(k[0], k[1]))
-			continue
+	render := func(full bool) string {
+		var b strings.Builder
+		for _, k := range shown {
+			if fbar && isFKeyLabel(k[0]) && !gfx.On() {
+				b.WriteString(a.fkeyChip(k[0], k[1], full))
+				continue
+			}
+			if k[1] == "" {
+				b.WriteString(a.keyZone(k[0], a.s.Key.Render(k[0])))
+			} else {
+				b.WriteString(a.keyChip(k[0], k[1]))
+			}
 		}
-		if k[1] == "" {
-			b.WriteString(a.keyZone(k[0], a.s.Key.Render(k[0])))
-		} else {
-			b.WriteString(a.keyChip(k[0], k[1]))
+		return b.String()
+	}
+	out := render(false)
+	// Ist Platz, stehen die F-Tasten mit „F“ da („F1Hilfe“), wie ⇧F9
+	// daneben; nur wenn es eng wird, kurz als Ziffer.
+	if fbar && !gfx.On() {
+		extra := 0
+		for _, k := range shown {
+			if isFKeyLabel(k[0]) {
+				extra += strings.Count(k[0], "F")
+			}
+		}
+		if extra > 0 && lipgloss.Width(out)+extra <= a.w {
+			out = render(true)
 		}
 	}
-	out := b.String()
 	if w := lipgloss.Width(out); w < a.w {
 		out += a.s.Footer.Render(strings.Repeat(" ", a.w-w))
 	}
@@ -1316,7 +1332,8 @@ func isFKeyLabel(k string) bool {
 // fkeyChip: F-Taste als Leiste wie in klassischen Werkzeugen: die Ziffer auf
 // Akzentfarbe, dahinter das Wort. „F2 Ziel“ wird „2Ziel“ und braucht so drei
 // Zeichen weniger; damit passen alle F-Tasten auch in 80 Spalten.
-func (a *App) fkeyChip(key, desc string) string {
+// full behält das „F“ (wenn die Zeile Platz hat).
+func (a *App) fkeyChip(key, desc string, full bool) string {
 	t := a.s.T
 	num := lipgloss.NewStyle().Background(t.Accent).Foreground(t.Bg).Bold(true)
 	parts := strings.Split(key, "/")
@@ -1325,7 +1342,11 @@ func (a *App) fkeyChip(key, desc string) string {
 		if i > 0 {
 			b.WriteString(num.Render("/"))
 		}
-		b.WriteString(a.keyZone(p, num.Render(strings.TrimPrefix(p, "F"))))
+		shown := strings.TrimPrefix(p, "F")
+		if full {
+			shown = p
+		}
+		b.WriteString(a.keyZone(p, num.Render(shown)))
 	}
 	lbl := lipgloss.NewStyle().Background(t.Surface2).Foreground(t.Text)
 	if desc == "" {

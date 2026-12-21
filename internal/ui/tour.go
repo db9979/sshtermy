@@ -133,7 +133,7 @@ func (a *App) cheatTips() [][2]string {
 		if len(a.st.Connections()) == 0 {
 			return [][2]string{{"n", i18n.T("lege deine erste Verbindung an")}, {"s", i18n.T("KI-Endpunkt einrichten")}, {"Strg+Space", i18n.T("findet alles")}}
 		}
-		return [][2]string{{"⏎", i18n.T("verbindet")}, {"/", i18n.T("sucht (auch #tag)")}, {"o", i18n.T("neuer Ordner")}, {"⇧↑↓", i18n.T("sortiert")}, {"q", i18n.T("Schnellbefehle")}, {"Strg+Space", i18n.T("findet alles")}}
+		return [][2]string{{"⏎", i18n.T("verbindet")}, {"/", i18n.T("sucht (auch #tag)")}, {"o", i18n.T("neuer Ordner")}, {"⇧↑↓", i18n.T("sortiert")}, {a.keys.label(actQuickEdit), i18n.T("Schnellbefehle")}, {"Strg+Space", i18n.T("findet alles")}}
 	case scrTerminal:
 	default:
 		return nil

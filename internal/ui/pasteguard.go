@@ -99,7 +99,8 @@ func (a *App) guardedPaste(s *session, text string) tea.Cmd {
 	return nil
 }
 
-func (a *App) pasteKey(key string) tea.Cmd {
+func (a *App) pasteKey(k tea.KeyPressMsg) tea.Cmd {
+	key := k.String()
 	pc := a.modal.paste
 	s := a.byID(pc.sid)
 	do := func(text string) tea.Cmd {
@@ -114,14 +115,16 @@ func (a *App) pasteKey(key string) tea.Cmd {
 		}
 		return nil
 	}
-	switch key {
-	case "enter", "j", "y":
+	// ⏎ fügt ein wie j (Einfügen ist hier die Hauptsache); j/n über yesNo,
+	// damit Feststelltaste und Windows-Konsole wie überall gehen.
+	switch yn := yesNo(k); {
+	case key == "enter" || yn == 1:
 		return do(pc.text)
-	case "o":
+	case key == "o":
 		if pc.multi {
 			return do(strings.TrimRight(pc.text, "\r\n"))
 		}
-	case "esc", "n", "q":
+	case key == "q" || yn == -1:
 		a.modal = nil
 	}
 	return nil

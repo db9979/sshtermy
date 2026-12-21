@@ -308,8 +308,15 @@ func (a *App) bcToConfirm() tea.Cmd {
 
 func (a *App) bcConfirmKey(k tea.KeyPressMsg) tea.Cmd {
 	b := a.bc
-	switch k.String() {
-	case "enter", "j", "y":
+	key := k.String()
+	switch yesNo(k) { // Feststelltaste, Windows-Konsole: wie überall
+	case 1:
+		key = "enter" // j startet wie ⏎ (rot: zweimal)
+	case -1:
+		key = "esc"
+	}
+	switch key {
+	case "enter":
 		hosts := b.chosen()
 		per := b.perHost(hosts)
 		if len(allDangers(per)) > 0 && !b.armed {

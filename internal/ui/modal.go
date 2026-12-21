@@ -91,6 +91,7 @@ type modal struct {
 
 	guardUntil time.Time // von selbst aufgegangen: bis dahin keine Tasten (modalguard.go)
 	twice      bool      // Bestätigen: Gefahr, j zweimal
+	enterHint  bool      // ⏎ gedrückt: Hinweis „j = ja, n = nein“ steht schon da
 	yesArmed   bool      // erstes j bei twice gedrückt
 }
 
@@ -297,6 +298,13 @@ func (a *App) modalKey(k tea.KeyPressMsg) tea.Cmd {
 			if m.onCancel != nil {
 				return m.onCancel()
 			}
+		default:
+			// ⏎ bestätigt hier absichtlich nicht (oft löscht/schließt „ja“
+			// etwas); statt still nichts zu tun, sagen, welche Taste gilt.
+			if key == "enter" && !m.enterHint {
+				m.enterHint = true
+				m.body += "\n\n" + i18n.T("j = ja, n = nein")
+			}
 		}
 	case mAbout:
 		switch key {
@@ -337,7 +345,7 @@ func (a *App) modalKey(k tea.KeyPressMsg) tea.Cmd {
 	case mInput:
 		return a.inputKey(k)
 	case mPaste:
-		return a.pasteKey(key)
+		return a.pasteKey(k)
 	case mDanger:
 		return a.dangerKey(k)
 	case mMenu:

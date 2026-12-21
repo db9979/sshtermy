@@ -19,4 +19,4 @@
 
 
 
- Strg+Space Befehle 1Hilfe  ⏎ zuklappen  n neu hier
+ Strg+Space Befehle F1Hilfe  ⏎ zuklappen  n neu hier

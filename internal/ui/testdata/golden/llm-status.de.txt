@@ -27,4 +27,4 @@
                                         │
                                         │
                                         │
- Strg+Space Befehle 1Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben
+ Strg+Space Befehle F1Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben

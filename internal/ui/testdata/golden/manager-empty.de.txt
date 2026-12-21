@@ -27,4 +27,4 @@
                                         │
                                         │
                                         │
- Strg+Space Befehle 1Hilfe  n neue Verbindung  i importieren  f Netz scannen  Strg+Q beenden
+ Strg+Space Befehle F1Hilfe  n neue Verbindung  i importieren  f Netz scannen  Strg+Q beenden

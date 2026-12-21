@@ -271,3 +271,39 @@ func (a *App) explainModal(s *session, line, question string) *modal {
 	m.styled, m.copy = true, strings.Join(plain, "\n")
 	return m
 }
+
+// remoteWants: Strg+Buchstabe gehört im Vollbild (nano, vim, less, emacs,
+// htop …) dem Programm auf dem Server: Strg+G ist dort Hilfe bzw. Abbruch,
+// Strg+F blättert, Strg+T sucht. sshTermy schnappt sich die Taste dann nicht.
+// Auf Alt-Tasten umgelegte Kürzel greifen weiter überall.
+func (a *App) remoteWants(s *session, key string) bool {
+	if s == nil || s.term == nil || s.state != stConnected || s.panelFocus || s.filesFocus() {
+		return false
+	}
+	return ctrlLetter(key) && s.term.AltScreen()
+}
+
+// ctrlLetter: „ctrl+g“ usw., also eine Taste, die Shell (readline) und
+// Programme selbst benutzen.
+func ctrlLetter(key string) bool {
+	return len(key) == 6 && strings.HasPrefix(key, "ctrl+") && key[5] >= 'a' && key[5] <= 'z'
+}
+
+// wishTakes: nimmt Strg+G im Terminal den Satz am Prompt? Nur wenn dort
+// etwas getippt ist; sonst geht die Taste an die Shell (Strg+G bricht in
+// bash/zsh z. B. die Rückwärtssuche Strg+R ab). Am leeren Prompt kommt
+// zusätzlich der Hinweis, wie es geht.
+func (a *App) wishTakes(s *session) bool {
+	if s.term == nil || s.state != stConnected {
+		return true // startWish sagt nichts, die Taste ist harmlos
+	}
+	typed, ok := s.term.TypedInput()
+	if !ok {
+		return false
+	}
+	if strings.TrimSpace(typed) == "" {
+		a.flash(fmt.Sprintf(i18n.T("Tippe am Prompt in eigenen Worten, was du willst, dann %s"), a.keys.label(actWish)))
+		return false
+	}
+	return true
+}

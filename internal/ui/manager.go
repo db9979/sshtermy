@@ -1010,6 +1010,7 @@ func (a *App) openSettings() tea.Cmd {
 	f.text("rules", i18n.T("Hausregeln"), c.Rules, i18n.T("gelten für jede KI-Aufgabe, z. B. „Debian 12, nie reboot vorschlagen“; Ordner: e im Manager"))
 	f.pick("fallbacks", i18n.T("Ersatz-Anbieter"), "", func(string) string { return a.fallbackSummary(a.st.LLM()) },
 		func() tea.Cmd { return a.settingsToFallbacks() }, i18n.T("⏎ öffnet: springen ein, wenn der Endpunkt nicht antwortet"))
+	a.returnToTerminal = a.scr == scrTerminal // aus der Palette im Terminal: Esc/Speichern führt dorthin zurück
 	a.form, a.scr = f, scrSettings
 	a.llm = llmUI{}
 	a.llm.rememberProviders(f)
@@ -1040,6 +1041,7 @@ func orDefault(s, d string) string {
 }
 
 func (a *App) updateForm(msg tea.Msg) tea.Cmd {
+	a.form.remember()
 	if k, ok := msg.(tea.KeyPressMsg); ok && a.scr == scrSettings {
 		if cmd, done := a.settingsKey(k); done {
 			return cmd
@@ -1055,16 +1057,18 @@ func (a *App) updateForm(msg tea.Msg) tea.Cmd {
 		a.confirmDeleteTunnel(a.formTunnel)
 		return nil
 	}
-	if k, ok := msg.(tea.KeyPressMsg); ok && k.String() == "esc" && a.scr == scrCmdSetForm {
-		a.form, a.scr = nil, scrCmdSets
-		return nil
-	}
 	if k, ok := msg.(tea.KeyPressMsg); ok && k.String() == "esc" {
-		a.form = nil
-		a.scr = scrManager
-		if a.returnToTerminal {
-			a.scr, a.returnToTerminal = scrTerminal, false
+		if a.form.dirty() { // erst fragen, sonst ist die Eingabe weg
+			f, scr := a.form, a.scr
+			a.modal = confirmModal(i18n.T("Änderungen verwerfen?"), i18n.T("Im Formular wurde etwas geändert. Ohne Speichern schließen?"), func() tea.Cmd {
+				if a.form == f && a.scr == scr {
+					a.closeForm()
+				}
+				return nil
+			})
+			return nil
 		}
+		a.closeForm()
 		return nil
 	}
 	submit, cmd := a.form.update(msg)
@@ -1134,6 +1138,19 @@ func (a *App) updateForm(msg tea.Msg) tea.Cmd {
 		a.flash(i18n.T("Gespeichert (verschlüsselt)"))
 	}
 	return next
+}
+
+// closeForm: Formular ohne Speichern schließen (Esc).
+func (a *App) closeForm() {
+	if a.scr == scrCmdSetForm {
+		a.form, a.scr = nil, scrCmdSets
+		return
+	}
+	a.form = nil
+	a.scr = scrManager
+	if a.returnToTerminal {
+		a.scr, a.returnToTerminal = scrTerminal, false
+	}
 }
 
 func (a *App) saveConn() error {

@@ -296,7 +296,7 @@ func (a *App) updateTerminal(msg tea.Msg) tea.Cmd {
 		if a.keys.is(actDetach, key) && s.state == stConnected {
 			return a.toggleDetach(s)
 		}
-		if a.keys.is(actSplit, key) {
+		if a.keys.is(actSplit, key) && !a.remoteWants(s, key) {
 			return a.openLayout()
 		}
 		switch a.keys.which(key, actZoom, actGrowLeft, actGrowRight, actGrowUp, actGrowDown) {
@@ -352,7 +352,7 @@ func (a *App) updateTerminal(msg tea.Msg) tea.Cmd {
 		if s.panelFocus {
 			return a.panelMsg(s, msg)
 		}
-		if a.keys.is(actSearch, key) {
+		if a.keys.is(actSearch, key) && !a.remoteWants(s, key) {
 			return a.openSearch(s)
 		}
 		if a.keys.is(actClearScreen, key) {
@@ -367,7 +367,9 @@ func (a *App) updateTerminal(msg tea.Msg) tea.Cmd {
 		}
 		switch a.keys.which(key, actWish, actExplain) { // wish.go
 		case actWish:
-			return a.startWish(s)
+			if !a.remoteWants(s, key) && (!ctrlLetter(key) || a.wishTakes(s)) {
+				return a.startWish(s)
+			}
 		case actExplain:
 			return a.startExplain(s)
 		}

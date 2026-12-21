@@ -197,6 +197,12 @@ func (a *App) updateDkPrune(msg tea.Msg) tea.Cmd {
 		return nil
 	}
 	key := k.String()
+	switch yesNo(k) { // j/y wie ⏎ (fügt nur ein), n wie Esc
+	case 1:
+		key = "enter"
+	case -1:
+		key = "esc"
+	}
 	switch key {
 	case "esc", "q":
 		d.prune, d.mode = nil, dmList
@@ -215,7 +221,7 @@ func (a *App) updateDkPrune(msg tea.Msg) tea.Cmd {
 		p.top += 10
 	case "pgup":
 		p.top = max(0, p.top-10)
-	case "enter", "j", "y":
+	case "enter":
 		if p.busy {
 			return nil
 		}

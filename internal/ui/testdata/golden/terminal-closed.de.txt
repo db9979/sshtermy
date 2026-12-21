@@ -27,4 +27,4 @@
 ┃                                                                                                  ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
- Strg+Space Befehle 1Hilfe 10Manager  ⇧F9 erklären  ⏎ neu verbinden  x Tab schließen
+ Strg+Space Befehle F1Hilfe F10Manager  ⇧F9 erklären  ⏎ neu verbinden  x Tab schließen

@@ -90,7 +90,7 @@ var helpSections = []helpSection{
 		{"t", "Tunnel anlegen"},
 		{"p", "Steckbrief (Ordner: alle Maschinen)"},
 		{"c", "SSH-Schlüssel erzeugen / übertragen"},
-		{"q", "Schnellbefehle"},
+		{"F9", "Schnellbefehle bearbeiten"},
 		{"m", "Broadcast an mehrere Hosts"},
 		{"f", "Netzwerk-Scan"},
 		{"z", "Zeitpläne"},
@@ -134,6 +134,8 @@ var helpSections = []helpSection{
 		{"⇧Pos1 / ⇧Ende", "Anfang / Ende des Verlaufs"},
 		{"Leiste rechts (Klick)", "beim Zurückblättern: Stelle / Befehl anspringen"},
 		{"Strg+F", "im Verlauf suchen"},
+		{"Strg+G", "getippter Satz wird zum Befehl"},
+		{"Strg+G/F/T in vim, nano, less", "gehen ans Programm (Vollbild)"},
 		{"Alt+C", "per Tastatur markieren: v / V, y kopiert"},
 		{"Alt+Y", "Zwischenablage-Verlauf: wieder einfügen"},
 		{"Alt+A", "Aufgaben dieser Verbindung"},
@@ -846,12 +848,15 @@ func (m *modal) helpViewZ(s Styles, w, h int, mz *helpMouse) string {
 		cw = min(avail, 72)
 	}
 
-	note := s.Muted.Render(i18n.T("Esc führt aus jedem Panel zurück ins Terminal."))
+	note := ""
+	if tab == 0 && m.filter == "" { // nur im Reiter Terminal: dort gibt es die Panels
+		note = s.Muted.Render(i18n.T("Esc führt aus jedem Panel zurück ins Terminal."))
+	}
 	// Warnung mit hängendem Einzug: umbrochene Zeilen beginnen unter dem
 	// Text, nicht unter dem roten Schild.
 	chip := s.ChipDanger.Render(i18n.T("ROT")) + " "
 	ind := lipgloss.Width(chip)
-	warnText := s.Text.Render(i18n.T("Gefährliche Befehle brauchen zweimal ⏎ bzw. Alt+N. ")) +
+	warnText := s.Text.Render(i18n.T("Gefährliche Befehle brauchen zweimal ⏎ bzw. zweimal Alt+1…4. ")) +
 		s.AI.Render(i18n.T("KI-Vorschläge")) + s.Text.Render(i18n.T(" werden nur eingefügt, nie ausgeführt."))
 	warnLines := strings.Split(lipgloss.NewStyle().Width(max(10, cw-ind)).Render(warnText), "\n")
 	for i := range warnLines {
@@ -862,13 +867,20 @@ func (m *modal) helpViewZ(s Styles, w, h int, mz *helpMouse) string {
 		}
 	}
 	warn := lipgloss.NewStyle().Width(cw).Render(strings.Join(warnLines, "\n"))
-	note = lipgloss.NewStyle().Width(cw).Render(note)
+	if note != "" {
+		note = lipgloss.NewStyle().Width(cw).Render(note)
+	}
 
 	// Höhe begrenzen: Fensterrand (2), Rahmen und Abstand (4), Reiterzeile
 	// mit Leerzeile (2), Warnung und Hinweis mit Leerzeile davor, Tasten.
 	bodyLines := strings.Split(body, "\n")
-	foot := "\n\n" + warn + "\n" + note
-	maxBody := max(3, h-2-4-2-(1+lipgloss.Height(warn)+lipgloss.Height(note))-2)
+	foot := "\n\n" + warn
+	footH := 1 + lipgloss.Height(warn)
+	if note != "" {
+		foot += "\n" + note
+		footH += lipgloss.Height(note)
+	}
+	maxBody := max(3, h-2-4-2-footH-2)
 	if maxBody < 10 {
 		bodyLines = append(bodyLines, strings.Split(foot[1:], "\n")...)
 		foot, maxBody = "", max(3, h-2-4-2-2)
