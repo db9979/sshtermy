@@ -26,6 +26,11 @@ func testGame() *game.Game {
 	if err != nil {
 		panic(err)
 	}
+	h, err := game.NewHero("Ilsa Sturmfels", "elf", "magier", "klosterschueler", [6]int{8, 14, 13, 15, 12, 10}, false)
+	if err != nil {
+		panic(err)
+	}
+	g.SetHero(h, game.Iron)
 	for _, k := range []string{"l", "l", "j", ".", "h", "k", "k"} {
 		g.Key(k)
 	}
@@ -37,10 +42,10 @@ func TestRenderSizes(t *testing.T) {
 	for _, sz := range [][2]int{{80, 22}, {80, 24}, {120, 40}, {200, 60}, {44, 12}, {19, 5}} {
 		for _, help := range []bool{false, true} {
 			for _, o := range []Options{{}, {Plain: true}, {Square: true, English: true}} {
-				for _, mapOn := range []bool{false, true} {
+				for _, scr := range []string{"", game.ScrMap, game.ScrSheet, game.ScrTalents} {
 					g := testGame()
 					g.S.UI.Help = help
-					g.S.UI.Map = mapOn
+					g.S.UI.Screen = scr
 					out := Render(g, sz[0], sz[1], pal, o)
 					lines := strings.Split(out, "\n")
 					if len(lines) != sz[1] {
@@ -99,7 +104,7 @@ func TestRenderSmallField(t *testing.T) {
 // TestOverviewShowsHeroAndStart: Übersicht zeigt Held und Startort.
 func TestOverviewShowsHeroAndStart(t *testing.T) {
 	g := testGame()
-	g.S.UI.Map = true
+	g.S.UI.Screen = game.ScrMap
 	for _, sz := range [][2]int{{80, 24}, {200, 60}} {
 		out := ansi.Strip(Render(g, sz[0], sz[1], pal, Options{}))
 		if !strings.Contains(out, "@") || !strings.Contains(out, "Übersicht") {
@@ -129,5 +134,38 @@ func BenchmarkRegion200x60(b *testing.B) {
 	g := testGame()
 	for b.Loop() {
 		_ = Render(g, 200, 60, pal, Options{})
+	}
+}
+
+func TestCreateFits(t *testing.T) {
+	for _, sz := range [][2]int{{80, 24}, {120, 40}, {200, 60}} {
+		for f := range CrCount {
+			c := Create{Focus: f, Name: "Ilsa", Base: [6]int{15, 14, 13, 12, 10, 8}, Mode: 2, IronWarned: f%2 == 0, Hybrids: f%3 == 0}
+			out := RenderCreate(c, sz[0], sz[1], pal, Options{})
+			lines := strings.Split(out, "\n")
+			if len(lines) != sz[1] {
+				t.Fatalf("%v: %d Zeilen", sz, len(lines))
+			}
+			for _, l := range lines {
+				if ansi.StringWidth(l) > sz[0] {
+					t.Fatalf("%v Feld %d: zu breit (%d)", sz, f, ansi.StringWidth(l))
+				}
+			}
+			if sz[0] >= 120 && !strings.Contains(ansi.Strip(out), "Held erschaffen") {
+				t.Fatal("Titel fehlt")
+			}
+		}
+	}
+}
+
+func TestSheetAndTalentsShowHero(t *testing.T) {
+	g := testGame()
+	g.S.UI.Screen = game.ScrSheet
+	if out := ansi.Strip(Render(g, 120, 40, pal, Options{})); !strings.Contains(out, "Ilsa Sturmfels") || !strings.Contains(out, "Intelligenz") {
+		t.Fatal("Heldenbogen unvollständig")
+	}
+	g.S.UI.Screen = game.ScrTalents
+	if out := ansi.Strip(Render(g, 120, 40, pal, Options{})); !strings.Contains(out, "Elementar") || !strings.Contains(out, "Funkenflug") {
+		t.Fatal("Talente unvollständig")
 	}
 }

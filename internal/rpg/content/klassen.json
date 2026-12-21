@@ -1,0 +1,306 @@
+[
+ {
+  "id": "krieger",
+  "name": {
+   "de": "Krieger",
+   "en": "Warrior"
+  },
+  "desc": {
+   "de": "Waffen, Rüstung, Standhaftigkeit. Einfach zu spielen, schwer zu töten.",
+   "en": "Weapons, armour, steadfastness. Easy to play, hard to kill."
+  },
+  "hd": 10,
+  "res": "au",
+  "primary": [
+   "str",
+   "con"
+  ],
+  "hybrid": false,
+  "trees": [
+   "waffenmeister",
+   "bollwerk"
+  ]
+ },
+ {
+  "id": "waldlaeufer",
+  "name": {
+   "de": "Waldläufer",
+   "en": "Ranger"
+  },
+  "desc": {
+   "de": "Bogen, Fährten, Wildnis. Sieht die Gefahr, bevor sie dich sieht.",
+   "en": "Bow, tracks, wilderness. Sees danger before it sees you."
+  },
+  "hd": 10,
+  "res": "au",
+  "primary": [
+   "dex",
+   "wis"
+  ],
+  "hybrid": false,
+  "trees": [
+   "schuetze",
+   "wildnis"
+  ]
+ },
+ {
+  "id": "schurke",
+  "name": {
+   "de": "Schurke",
+   "en": "Rogue"
+  },
+  "desc": {
+   "de": "Schleichen, Schlösser, Stiche in den Rücken. Lebt von der ersten Runde.",
+   "en": "Stealth, locks, knives in the back. Lives off the first round."
+  },
+  "hd": 8,
+  "res": "au",
+  "primary": [
+   "dex",
+   "cha"
+  ],
+  "hybrid": false,
+  "trees": [
+   "meuchler",
+   "gauner"
+  ]
+ },
+ {
+  "id": "magier",
+  "name": {
+   "de": "Magier",
+   "en": "Mage"
+  },
+  "desc": {
+   "de": "Gelernte Zauber, gefährlich und zerbrechlich. Weiß fast alles, hält fast nichts aus.",
+   "en": "Learned spells, dangerous and fragile. Knows almost everything, survives almost nothing."
+  },
+  "hd": 6,
+  "res": "ma",
+  "primary": [
+   "int"
+  ],
+  "hybrid": false,
+  "trees": [
+   "elementar",
+   "arkan"
+  ]
+ },
+ {
+  "id": "priester",
+  "name": {
+   "de": "Priester",
+   "en": "Priest"
+  },
+  "desc": {
+   "de": "Heilt, segnet, verbrennt Untote. Glaube als Werkzeug.",
+   "en": "Heals, blesses, burns the undead. Faith as a tool."
+  },
+  "hd": 8,
+  "res": "ma",
+  "primary": [
+   "wis"
+  ],
+  "hybrid": false,
+  "trees": [
+   "licht",
+   "busse"
+  ]
+ },
+ {
+  "id": "druide",
+  "name": {
+   "de": "Druide",
+   "en": "Druid"
+  },
+  "desc": {
+   "de": "Spricht mit Wurzeln und Wetter. Nimmt die Gestalt von Tieren an.",
+   "en": "Speaks with roots and weather. Takes the shape of beasts."
+  },
+  "hd": 8,
+  "res": "ma",
+  "primary": [
+   "wis",
+   "con"
+  ],
+  "hybrid": false,
+  "trees": [
+   "gestalt",
+   "wetter"
+  ]
+ },
+ {
+  "id": "barde",
+  "name": {
+   "de": "Barde",
+   "en": "Bard"
+  },
+  "desc": {
+   "de": "Lieder, Lügen, Lehrsätze. Macht Freunde, wo andere Gräber machen.",
+   "en": "Songs, lies, lore. Makes friends where others make graves."
+  },
+  "hd": 8,
+  "res": "ma",
+  "primary": [
+   "cha"
+  ],
+  "hybrid": false,
+  "trees": [
+   "lied",
+   "kunde"
+  ]
+ },
+ {
+  "id": "eidritter",
+  "name": {
+   "de": "Eidritter",
+   "en": "Oathknight"
+  },
+  "desc": {
+   "de": "Schwert und Schwur. Stark, solange der Eid hält.",
+   "en": "Sword and oath. Strong as long as the oath holds."
+  },
+  "hd": 10,
+  "res": "ma",
+  "primary": [
+   "str",
+   "cha"
+  ],
+  "hybrid": false,
+  "trees": [
+   "schwur",
+   "schild"
+  ]
+ },
+ {
+  "id": "faustmoench",
+  "name": {
+   "de": "Faustmönch",
+   "en": "Fist Monk"
+  },
+  "desc": {
+   "de": "Leere Hände, volle Ruhe. Schnell, ausweichend, schwer zu fassen.",
+   "en": "Empty hands, full calm. Fast, evasive, hard to catch."
+  },
+  "hd": 8,
+  "res": "au",
+  "primary": [
+   "dex",
+   "wis"
+  ],
+  "hybrid": false,
+  "trees": [
+   "faust",
+   "stille"
+  ]
+ },
+ {
+  "id": "paktierer",
+  "name": {
+   "de": "Paktierer",
+   "en": "Pactbound"
+  },
+  "desc": {
+   "de": "Kraft aus einem Handel mit etwas, das besser schweigen sollte.",
+   "en": "Power from a bargain with something that should stay silent."
+  },
+  "hd": 8,
+  "res": "ma",
+  "primary": [
+   "cha",
+   "con"
+  ],
+  "hybrid": false,
+  "trees": [
+   "pakt",
+   "finsternis"
+  ]
+ },
+ {
+  "id": "wildmagier",
+  "name": {
+   "de": "Wildmagier",
+   "en": "Wild Mage"
+  },
+  "desc": {
+   "de": "Magie im Blut, nicht im Buch. Mächtig und nie ganz berechenbar.",
+   "en": "Magic in the blood, not in books. Mighty and never quite predictable."
+  },
+  "hd": 6,
+  "res": "ma",
+  "primary": [
+   "cha"
+  ],
+  "hybrid": false,
+  "trees": [
+   "chaos",
+   "blut"
+  ]
+ },
+ {
+  "id": "berserker",
+  "name": {
+   "de": "Berserker",
+   "en": "Berserker"
+  },
+  "desc": {
+   "de": "Wut als Waffe. Je mehr Blut, desto gefährlicher, auch für sich selbst.",
+   "en": "Rage as a weapon. The more blood, the more dangerous, also to themselves."
+  },
+  "hd": 12,
+  "res": "au",
+  "primary": [
+   "str",
+   "con"
+  ],
+  "hybrid": false,
+  "trees": [
+   "wut",
+   "fels"
+  ]
+ },
+ {
+  "id": "runenschmied",
+  "name": {
+   "de": "Runenschmied",
+   "en": "Runesmith"
+  },
+  "desc": {
+   "de": "Schmiedet Runen in Stahl und Haut. Freigeschaltet durch einen Sieg.",
+   "en": "Forges runes into steel and skin. Unlocked by a victory."
+  },
+  "hd": 10,
+  "res": "ma",
+  "primary": [
+   "str",
+   "int"
+  ],
+  "hybrid": true,
+  "trees": [
+   "rune",
+   "esse"
+  ]
+ },
+ {
+  "id": "klingensturm",
+  "name": {
+   "de": "Klingensturm",
+   "en": "Bladestorm"
+  },
+  "desc": {
+   "de": "Zwei Klingen, kein Stillstand. Freigeschaltet durch einen Sieg.",
+   "en": "Two blades, no standing still. Unlocked by a victory."
+  },
+  "hd": 8,
+  "res": "au",
+  "primary": [
+   "dex",
+   "str"
+  ],
+  "hybrid": true,
+  "trees": [
+   "sturm",
+   "tanz"
+  ]
+ }
+]

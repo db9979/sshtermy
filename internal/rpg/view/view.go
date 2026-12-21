@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/rpg/dice"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
@@ -47,8 +48,12 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 	switch {
 	case g.S.UI.Help:
 		lines = append(lines, helpBox(w, h-1, st, o)...)
-	case g.S.UI.Map:
+	case g.S.UI.Screen == game.ScrMap:
 		lines = append(lines, overview(g, w, h-1, p, st, o)...)
+	case g.S.UI.Screen == game.ScrSheet:
+		lines = append(lines, sheet(g, w, h-1, st, o)...)
+	case g.S.UI.Screen == game.ScrTalents:
+		lines = append(lines, talents(g, w, h-1, st, o)...)
 	default:
 		lines = append(lines, region(g, w, h-1, p, st, o)...)
 	}
@@ -193,7 +198,12 @@ func region(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	}
 	box := tightFrame(mapRows(g, iw, ih, toRGB(p.Bg)), iw, title, st, o)
 	if side > 0 {
-		box = joinH(box, frame(hereLines(g, side-4, mapH-2, st), side-4, i18n.T("Hier"), st, o), 1)
+		var col []string
+		if !g.NeedsHero() {
+			col = frame(heroLines(g, side-4, st), side-4, i18n.T("Held · c"), st, o)
+		}
+		col = append(col, frame(hereLines(g, side-4, max(1, mapH-2-len(col)), st), side-4, i18n.T("Hier"), st, o)...)
+		box = joinH(box, col, 1)
 	}
 	if logH > 0 {
 		box = append(box, frame(logLines(g, w-4, logH, st), w-4, i18n.T("Protokoll · [ ] blättern"), st, o)...)
@@ -271,9 +281,17 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	} else if i, d := g.W.Nearest(g.S.Pos.X, g.S.Pos.Y); i >= 0 && g.Found(i) {
 		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("%d Felder bis %s"), d, g.W.Places[i].Name))))
 	}
+	if !g.NeedsHero() && c.Biome != world.Mount {
+		for _, d := range [8][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
+			if g.W.At(g.S.Pos.X+d[0], g.S.Pos.Y+d[1]).Biome == world.Mount {
+				out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("Gebirge daneben: Aufstieg %d %%"), dice.Chance(g.ClimbBonus(), game.ClimbDC, dice.Plain)))))
+				break
+			}
+		}
+	}
 	out = append(out, "",
 		st.text.Render(t(clock(g))),
-		st.muted.Render(t(fmt.Sprintf(i18n.T("Schritt %d Min. · Sicht %d"), world.Cost(c.Biome), g.SightRange()))),
+		st.muted.Render(t(fmt.Sprintf(i18n.T("Schritt %d Min. · Sicht %d"), g.StepCost(c.Biome), g.SightRange()))),
 		st.muted.Render(t(fmt.Sprintf(i18n.T("Orte entdeckt: %d von %d"), len(g.S.World.Found), len(g.W.Places)))),
 		st.muted.Render(t(fmt.Sprintf(i18n.T("Welt: %s"), sizeName(g.W.Size)))),
 	)
@@ -404,6 +422,16 @@ func entryText(e game.Entry) string {
 		return i18n.T("Es dämmert. Die Sicht wird kürzer.")
 	case game.EvDawn:
 		return i18n.T("Der Morgen graut.")
+	case game.EvHero:
+		return fmt.Sprintf(i18n.T("%s bricht auf."), e.Arg)
+	case game.EvXP:
+		return fmt.Sprintf(i18n.T("+%s Erfahrung (%s)."), e.Arg, KindName(world.PlaceKind(e.Arg2)))
+	case game.EvLevel:
+		return fmt.Sprintf(i18n.T("Stufe %s erreicht! Lebenspunkte voll, vielleicht ein neuer Punkt (c, t)."), e.Arg)
+	case game.EvClimbOK:
+		return fmt.Sprintf(i18n.T("Aufstieg ins Gebirge geschafft (Wurf %s, Chance %s %%)."), e.Arg, e.Arg2)
+	case game.EvClimbBad:
+		return fmt.Sprintf(i18n.T("Abgerutscht (Wurf %s): %s Schaden und eine halbe Stunde verloren."), e.Arg, e.Arg2)
 	}
 	return "…"
 }
@@ -429,6 +457,8 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"hjkl yubn", i18n.T("gehen (auch Pfeile, Ziffernblock)")},
 		{". / 5", i18n.T("rasten (10 Minuten)")},
 		{"m", i18n.T("Übersicht der ganzen Welt")},
+		{"c", i18n.T("Heldenbogen, Attributpunkte ausgeben")},
+		{"t", i18n.T("Talente lernen")},
 		{"[ ]", i18n.T("im Protokoll blättern")},
 		{"Strg+N", i18n.T("neue Welt")},
 		{"F1 / ?", i18n.T("diese Hilfe")},
@@ -443,6 +473,8 @@ func helpBox(w, h int, st sty, o Options) []string {
 	}
 	lines = append(lines, "",
 		st.muted.Render(i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit.")),
+		st.muted.Render(i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie.")),
+		st.muted.Render(i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung.")),
 		st.muted.Render(i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz.")))
 	box := frame(lines, min(w-4, 110), i18n.T("Hilfe · Deimelis"), st, o)
 	return box[:min(len(box), h)]

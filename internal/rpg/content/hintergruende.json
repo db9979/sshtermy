@@ -1,0 +1,18 @@
+[
+ {"id":"koehlerkind","name":{"de":"Köhlerkind","en":"Charcoal Burner's Child"},"desc":{"de":"Aufgewachsen zwischen Meilern im Wald.","en":"Grew up among charcoal kilns in the woods."},
+  "attrs":{"con":1},"effects":{"forest_walk":1},"salt":10,"consequence":{"de":"Wald kostet dich keine zusätzliche Zeit. Köhler grüßen dich.","en":"Forest costs you no extra time. Charcoal burners greet you."}},
+ {"id":"deserteur","name":{"de":"Deserteur","en":"Deserter"},"desc":{"de":"Bist aus der Grauwacht geflohen. Mit Ausrüstung.","en":"Fled the Greywatch. With the gear."},
+  "attrs":{"str":1},"effects":{"ac":1},"salt":5,"consequence":{"de":"+1 Rüstung. Die Grauwacht sucht dich per Steckbrief.","en":"+1 armour. The Greywatch hunts you with wanted posters."}},
+ {"id":"klosterschueler","name":{"de":"Klosterschüler","en":"Cloister Pupil"},"desc":{"de":"Jahre über alten Schriften im Bergkloster.","en":"Years over old scripts in the mountain cloister."},
+  "attrs":{"wis":1},"effects":{"lore":2},"salt":10,"consequence":{"de":"+2 Wissen: du liest alte Inschriften.","en":"+2 lore: you read old inscriptions."}},
+ {"id":"salztraeger","name":{"de":"Salzträger","en":"Salt Carrier"},"desc":{"de":"Hast Salz von der Küste ins Land getragen, Sack um Sack.","en":"Carried salt from the coast inland, sack after sack."},
+  "attrs":{"con":1},"effects":{"carry":10},"salt":60,"consequence":{"de":"60 Salz zu Beginn und 10 kg mehr Traglast.","en":"60 salt at the start and 10 kg more carrying capacity."}},
+ {"id":"waise","name":{"de":"Waise","en":"Orphan"},"desc":{"de":"Die Gassen der Stadt waren deine Eltern.","en":"The city alleys were your parents."},
+  "attrs":{"dex":1},"effects":{"stealth":1},"salt":0,"consequence":{"de":"+1 Schleichen. Diebe in Städten erkennen dich als eine der ihren.","en":"+1 stealth. Thieves in towns recognise you as one of their own."}},
+ {"id":"schreiberin","name":{"de":"Schreiber","en":"Scribe"},"desc":{"de":"Hast Briefe, Urkunden und Lügen für andere geschrieben.","en":"Wrote letters, deeds and lies for others."},
+  "attrs":{"int":1},"effects":{"lore":1,"barter":3},"salt":20,"consequence":{"de":"+1 Wissen, Preise 3 % besser.","en":"+1 lore, prices 3% better."}},
+ {"id":"fahrender","name":{"de":"Fahrendes Volk","en":"Travelling Folk"},"desc":{"de":"Von Markt zu Markt, nie lange an einem Ort.","en":"From market to market, never long in one place."},
+  "attrs":{"cha":1},"effects":{"travel":5,"barter":5},"salt":15,"consequence":{"de":"Reisen 5 % schneller, Preise 5 % besser. Manche Dörfer schließen die Tür.","en":"Travel 5% faster, prices 5% better. Some villages close their doors."}},
+ {"id":"jaegerin","name":{"de":"Jäger","en":"Hunter"},"desc":{"de":"Hast vom Wald gelebt und ihn gelesen wie ein Buch.","en":"Lived off the forest and read it like a book."},
+  "attrs":{"wis":1},"effects":{"sight":1},"salt":10,"consequence":{"de":"+1 Sicht.","en":"+1 sight."}}
+]
