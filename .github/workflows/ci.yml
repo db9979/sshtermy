@@ -4,6 +4,13 @@ name: ci
 on:
   pull_request:
 
+# Alle Bibliotheken liegen in vendor/ im Repo. Bauen und Testen holen nichts
+# aus dem Netz: GOPROXY=off lässt jeden Versuch sofort scheitern. Nur die
+# Prüfwerkzeuge (staticcheck, govulncheck) setzen das für sich zurück.
+env:
+  GOFLAGS: -mod=vendor
+  GOPROXY: "off"
+
 # Neuer Push auf denselben PR: den alten Lauf abbrechen (spart Wartezeit)
 concurrency:
   group: ci-${{ github.head_ref || github.ref }}
@@ -25,8 +32,10 @@ jobs:
       - run: go vet ./... && go test -shuffle=on ./...
       - name: Terminal-Emulator (eigene Kopie in third_party/vt)
         run: cd third_party/vt && go test ./...
+        env: { GOFLAGS: "", GOPROXY: "https://proxy.golang.org" } # eigenes go.mod der Kopie, nicht Teil des Programms
       - name: ANSI-Parser (eigene Kopie in third_party/ansi)
         run: cd third_party/ansi && go test ./...
+        env: { GOFLAGS: "", GOPROXY: "https://proxy.golang.org" } # eigenes go.mod der Kopie, nicht Teil des Programms
       - name: Lasttest mit 1000 Hosts
         run: make loadtest
       # Bildschirm-Tests: abweichende Bilder zum Ansehen hochladen
@@ -69,7 +78,16 @@ jobs:
           go-version: "1.27.x"
           check-latest: true
       - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+        env: { GOFLAGS: "", GOPROXY: "https://proxy.golang.org" }
+      - name: vendor/ passt zu go.mod und go.sum
+        # go mod vendor lädt die Bibliotheken zum Vergleich frisch vom Go-Proxy
+        env: { GOFLAGS: "", GOPROXY: "https://proxy.golang.org" }
+        run: |
+          go mod vendor
+          git diff --exit-code --stat -- vendor || { echo "::error title=vendor veraltet::Nach Änderungen an go.mod bitte „go mod vendor“ ausführen und vendor/ mit einchecken."; exit 1; }
+          [ -z "$(git status --porcelain -- vendor)" ] || { echo "::error title=vendor unvollständig::go mod vendor legt neue Dateien an – vendor/ neu einchecken."; git status --porcelain -- vendor; exit 1; }
       - name: Bibliotheken aktuell? (nur Hinweis, Dependabot macht die PRs)
+        env: { GOFLAGS: -mod=mod, GOPROXY: "https://proxy.golang.org" }
         run: |
           OUT="$(go list -m -u -f '{{if and .Update (not .Indirect)}}{{.Path}} {{.Version}} → {{.Update.Version}}{{end}}' all)"
           [ -z "$OUT" ] || echo "::notice title=Neuere Bibliotheken::$(echo "$OUT" | tr '\n' ';')"
@@ -90,7 +108,9 @@ jobs:
           check-latest: true
       - run: go test ./...
       - run: cd third_party/vt && go test ./...
+        env: { GOFLAGS: "", GOPROXY: "https://proxy.golang.org" } # eigenes go.mod der Kopie, nicht Teil des Programms
       - run: cd third_party/ansi && go test ./...
+        env: { GOFLAGS: "", GOPROXY: "https://proxy.golang.org" } # eigenes go.mod der Kopie, nicht Teil des Programms
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -108,7 +128,9 @@ jobs:
         with:
           go-version: "1.27.x"
           check-latest: true
-      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      # feste Version (nicht @latest): derselbe Prüfer bei jedem Lauf
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+        env: { GOFLAGS: "", GOPROXY: "https://proxy.golang.org" }
 
   # Parser für Daten von fremden Geräten kurz mit Zufallsdaten beschießen
   fuzz:
@@ -123,6 +145,7 @@ jobs:
       - run: FUZZTIME=15s tools/fuzz/run.sh
       - name: ANSI-Parser (third_party/ansi)
         run: cd third_party/ansi && go test -run '^$' -fuzz '^FuzzDecodeSequence$' -fuzztime 15s .
+        env: { GOFLAGS: "", GOPROXY: "https://proxy.golang.org" } # eigenes go.mod der Kopie, nicht Teil des Programms
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

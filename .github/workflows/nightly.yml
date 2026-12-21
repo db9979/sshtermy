@@ -11,6 +11,11 @@ on:
         description: "Dauer des Dauerlaufs"
         default: "45m"
 
+# Bibliotheken nur aus vendor/ im Repo, nichts aus dem Netz nachladen
+env:
+  GOFLAGS: -mod=vendor
+  GOPROXY: "off"
+
 jobs:
   soak:
     runs-on: ubuntu-latest

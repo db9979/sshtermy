@@ -1,0 +1,2 @@
+# Fremde Go-Bibliotheken (go mod vendor): in PR-Diffs eingeklappt
+vendor/** linguist-generated=true
