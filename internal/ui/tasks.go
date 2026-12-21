@@ -310,7 +310,7 @@ func (a *App) tasksKey(key string) tea.Cmd {
 		back := *l
 		a.modal = inputModal(i18n.T("Neue Aufgabe"), i18n.T("Für ")+where+i18n.T(". Fälligkeit am Ende, z. B. „bis 12.12.“"), "", func(x string) tea.Cmd {
 			if err := a.addTask(connID, folder, x); err != nil {
-				a.flashErr(err.Error())
+				a.flashErr(humanErr(err))
 			}
 			a.taskL = &back
 			a.modal = &modal{kind: mTasks}

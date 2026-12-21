@@ -29,7 +29,7 @@ func (a *App) startAudit() {
 		return
 	}
 	if err := a.openAudit(); err != nil {
-		a.flashErr(i18n.T("Audit-Protokoll: ") + err.Error())
+		a.flashErr(i18n.T("Audit-Protokoll: ") + humanErr(err))
 		return
 	}
 	a.audit.Add(audit.EvStart, "", version.Long())
@@ -57,7 +57,7 @@ func (a *App) toggleAudit() tea.Cmd {
 		a.audit.Add(audit.EvSettings, "", "Audit-Protokoll aus")
 	}
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.Audit = on }); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	if !on {
@@ -67,7 +67,7 @@ func (a *App) toggleAudit() tea.Cmd {
 		return nil
 	}
 	if err := a.openAudit(); err != nil {
-		a.flashErr(i18n.T("Audit-Protokoll: ") + err.Error())
+		a.flashErr(i18n.T("Audit-Protokoll: ") + humanErr(err))
 		return nil
 	}
 	a.audit.Add(audit.EvSettings, "", "Audit-Protokoll an")
@@ -192,7 +192,7 @@ func (a *App) exportAudit() tea.Cmd {
 	b.WriteString(audit.Text(r.Entries))
 	p := filepath.Join(exportDir(), "sshtermy-audit-"+time.Now().Format("2006-01-02-1504")+".txt")
 	if err := os.WriteFile(p, []byte(b.String()), 0o600); err != nil {
-		a.flashErr(i18n.T("Speichern fehlgeschlagen: ") + err.Error())
+		a.flashErr(i18n.T("Speichern fehlgeschlagen: ") + humanErr(err))
 		return nil
 	}
 	if r.OK() {

@@ -69,7 +69,7 @@ func (a *App) palHint(it palItem, armed bool) string {
 		}
 		return h
 	}
-	return st.Muted.Render(it.hint)
+	return st.Muted.Render(i18n.Keys(it.hint)) // Tastenbeschriftung (Strg → Ctrl)
 }
 
 // at: Position eines Durchschalt-Werts (i von n) für die Punkte.

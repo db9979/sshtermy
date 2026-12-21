@@ -17,7 +17,7 @@ func (a *App) simple() bool { return a.st != nil && a.st.Settings().Simple }
 func (a *App) toggleSimple() tea.Cmd {
 	on := !a.simple()
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.Simple = on }); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	if on {
@@ -88,7 +88,7 @@ func (a *App) cycleWinStart(dir int) tea.Cmd {
 	}
 	m := modes[cycleIndex(cur, len(modes), dir)]
 	if err := winstate.SetStart(a.st.Dir, m); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	a.flash(i18n.T("Fenster beim Start: ") + winStartLabel(m) + i18n.T(" (F11 schaltet Vollbild um)"))

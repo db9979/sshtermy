@@ -142,7 +142,7 @@ func setupRun(x *session, script string, d time.Duration) (string, error) {
 func (a *App) setupDetect(p *setupPlan) tea.Cmd {
 	x, err := a.setupSession(p)
 	if err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	a.modal = busy(i18n.T("Vermittler einrichten"), i18n.T("Schritt 1/5: Server prüfen (liest nur) …"))
@@ -156,7 +156,7 @@ systemctl is-active `+setupUnit+` 2>/dev/null || true`, 20*time.Second)
 		return relayMsg{func(a *App) tea.Cmd {
 			a.modal = nil
 			if err != nil {
-				a.flashErr(i18n.T("Server prüfen: ") + err.Error())
+				a.flashErr(i18n.T("Server prüfen: ") + humanErr(err))
 				return nil
 			}
 			return a.setupAfterDetect(p, out)
@@ -269,7 +269,7 @@ func (a *App) setupAskBin(p *setupPlan) tea.Cmd {
 		how+"\n\n  "+p.sudo+"install -m 0755 /tmp/sshtermy.neu "+setupBin, func() tea.Cmd {
 			x, err := a.setupSession(p)
 			if err != nil {
-				a.flashErr(err.Error())
+				a.flashErr(humanErr(err))
 				return nil
 			}
 			a.modal = busy(i18n.T("Vermittler einrichten"), i18n.T("Schritt 2/5: Programmdatei übertragen …"))
@@ -278,7 +278,7 @@ func (a *App) setupAskBin(p *setupPlan) tea.Cmd {
 				return relayMsg{func(a *App) tea.Cmd {
 					a.modal = nil
 					if err != nil {
-						a.flashErr(i18n.T("Programmdatei: ") + err.Error())
+						a.flashErr(i18n.T("Programmdatei: ") + humanErr(err))
 						return nil
 					}
 					p.bin = true
@@ -337,7 +337,7 @@ func (a *App) setupAskService(p *setupPlan) tea.Cmd {
 	a.setupConfirm(p, i18n.T("Schritt 3/5: Dienst anlegen und starten"), script, func() tea.Cmd {
 		x, err := a.setupSession(p)
 		if err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		a.modal = busy(i18n.T("Vermittler einrichten"), i18n.T("Schritt 3/5: Dienst starten …"))
@@ -346,7 +346,7 @@ func (a *App) setupAskService(p *setupPlan) tea.Cmd {
 			return relayMsg{func(a *App) tea.Cmd {
 				a.modal = nil
 				if err != nil {
-					a.flashErr(i18n.T("Dienst: ") + err.Error())
+					a.flashErr(i18n.T("Dienst: ") + humanErr(err))
 					return nil
 				}
 				return a.setupPair(p)
@@ -363,7 +363,7 @@ var pairLineRE = regexp.MustCompile(`https://\S+#termy=\S+`)
 func (a *App) setupPair(p *setupPlan) tea.Cmd {
 	x, err := a.setupSession(p)
 	if err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	a.modal = busy(i18n.T("Vermittler einrichten"), i18n.T("Schritt 4/5: Kopplungscode holen · Schritt 5/5: von hier aus koppeln …"))
@@ -409,7 +409,7 @@ func (a *App) setupPair(p *setupPlan) tea.Cmd {
 				Key: domain.Secret(pr.Key), Device: device, Admin: pr.Admin,
 				Setup: &domain.RelaySetup{ConnID: x.conn.ID, Bin: p.bin, Unit: setupUnit}})
 			if err != nil {
-				a.flashErr(err.Error())
+				a.flashErr(humanErr(err))
 				return nil
 			}
 			_ = a.st.UpdateSettings(func(s *domain.Settings) { s.Share.Way = "relay:" + r.ID })
@@ -453,7 +453,7 @@ func (a *App) relayUninstall(r domain.Relay) tea.Cmd {
 			return relayMsg{func(a *App) tea.Cmd {
 				a.modal = nil
 				if err != nil {
-					a.flashErr(i18n.T("Entfernen: ") + err.Error())
+					a.flashErr(i18n.T("Entfernen: ") + humanErr(err))
 					return nil
 				}
 				_ = a.st.DeleteRelay(r.ID)
@@ -481,7 +481,7 @@ func (a *App) relayNewLine(r domain.Relay, kind string) tea.Cmd {
 		return relayMsg{func(a *App) tea.Cmd {
 			a.modal = nil
 			if err != nil {
-				a.flashErr(err.Error())
+				a.flashErr(humanErr(err))
 				return nil
 			}
 			go func() { _ = clipWrite(line) }()

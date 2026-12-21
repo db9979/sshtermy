@@ -37,7 +37,7 @@ func (a *App) cycleUpdateWait(dir int) tea.Cmd {
 	}
 	next := updateWaits[cycleIndex(i, len(updateWaits), dir)]
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.UpdateWaitH = next }); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	a.rel = nil // ein schon gemeldetes Update passt vielleicht nicht mehr zum Kanal

@@ -164,7 +164,7 @@ func (a *App) dimPanes() bool { return a.st != nil && a.st.Settings().DimPanes }
 func (a *App) toggleDimPanes() tea.Cmd {
 	on := !a.dimPanes()
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.DimPanes = on }); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	if on {

@@ -38,7 +38,7 @@ func (a *App) toggleKeep() tea.Cmd {
 	s := winstate.Load(a.st.Dir)
 	s.Keep = !s.Keep
 	if err := winstate.Save(a.st.Dir, s); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	switch {

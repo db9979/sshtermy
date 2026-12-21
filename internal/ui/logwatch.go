@@ -318,7 +318,7 @@ func (a *App) startSyslog(port int) context.CancelFunc {
 	pc, err := net.ListenPacket("udp", fmt.Sprintf(":%d", port))
 	if err != nil {
 		a.lwatch.sysErr = err.Error()
-		a.flashErr(fmt.Sprintf(i18n.T("Syslog-Empfang auf UDP %d geht nicht: %v"), port, err))
+		a.flashErr(fmt.Sprintf(i18n.T("Syslog-Empfang auf UDP %d geht nicht: %v"), port, humanErr(err)))
 		return cancel
 	}
 	safe.Go("ui/logwatch.go", func() { b.run(ctx, ev) })

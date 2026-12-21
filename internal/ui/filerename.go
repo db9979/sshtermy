@@ -73,13 +73,13 @@ func (a *App) startBulkRename(s *session, side int) tea.Cmd {
 	}
 	dir, err := os.MkdirTemp("", "sshtermy-umbenennen-")
 	if err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	a.openTmp = append(a.openTmp, dir)
 	file := filepath.Join(dir, "namen.txt")
 	if err := os.WriteFile(file, []byte(strings.Join(names, "\n")+"\n"), 0o600); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	st, _ := os.Stat(file)
@@ -140,7 +140,7 @@ func (a *App) bulkRenameTick() tea.Cmd {
 		a.bulkRen = nil
 		s := a.byID(b.sid)
 		if err := applyRenames(b.fsys, b.dir, pairs); err != nil {
-			a.flashErr(i18n.T("Umbenennen ging nicht, nichts geändert: ") + err.Error())
+			a.flashErr(i18n.T("Umbenennen ging nicht, nichts geändert: ") + humanErr(err))
 		} else {
 			a.flashOK(fmt.Sprintf(i18n.T("%d Einträge umbenannt"), len(pairs)))
 		}
