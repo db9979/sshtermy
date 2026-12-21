@@ -96,6 +96,10 @@ type SharedMore struct {
 	NoCmdCheck       bool                         `json:"no_cmd_check,omitempty"`
 	NoContainerWatch bool                         `json:"no_container_watch,omitempty"`
 	KeepTabOnExit    bool                         `json:"keep_tab_on_exit,omitempty"`
+
+	// Seit Sync-Format 16: Geheimnisse nur auf Wunsch (Standard aus).
+	EmbedKeys    bool `json:"embed_keys,omitempty"`
+	SyncKeychain bool `json:"sync_keychain,omitempty"`
 }
 
 // promotedFields: Felder, die früher nur lokal waren. Beim ersten Start nach
@@ -126,7 +130,7 @@ func sharedSettings(s domain.Settings) SharedSettings {
 				AuditAll: s.AuditAll, MCPOffer: s.MCPOffer, Push: s.Push, Vuln: copyVuln(s.Vuln),
 				WebSearch: s.WebSearch, UpdateWaitH: s.UpdateWaitH, NoHistGhost: s.NoHistGhost,
 				NoVerify: s.NoVerify, NoCmdCheck: s.NoCmdCheck, NoContainerWatch: s.NoContainerWatch,
-				KeepTabOnExit: s.KeepTabOnExit,
+				KeepTabOnExit: s.KeepTabOnExit, EmbedKeys: s.EmbedKeys, SyncKeychain: s.SyncKeychain,
 			},
 		},
 	}
@@ -167,6 +171,7 @@ func applyShared(p SharedSettings, d *domain.Settings) {
 		d.AuditAll, d.MCPOffer, d.Push, d.Vuln = m.AuditAll, m.MCPOffer, m.Push, copyVuln(m.Vuln)
 		d.WebSearch, d.UpdateWaitH, d.NoHistGhost = m.WebSearch, m.UpdateWaitH, m.NoHistGhost
 		d.NoVerify, d.NoCmdCheck, d.NoContainerWatch, d.KeepTabOnExit = m.NoVerify, m.NoCmdCheck, m.NoContainerWatch, m.KeepTabOnExit
+		d.EmbedKeys, d.SyncKeychain = m.EmbedKeys, m.SyncKeychain
 	}
 	// Nerd-Font-Symbole von einem anderen Rechner: hier erst nach der Probe,
 	// sonst stünden in jedem Menü Kästchen.
@@ -222,6 +227,9 @@ type Payload struct {
 	// RelayAsks: Kopplungs-Anfragen über den Sync, je Vermittler und
 	// Rechner die neuere; nach einem Tag verfallen sie.
 	RelayAsks []domain.RelayAsk `json:"relay_asks,omitempty"`
+	// Secrets: Schlüsselbund-Einträge, nur solange SyncKeychain an ist;
+	// je Konto die neuere Änderung.
+	Secrets []domain.SyncSecret `json:"secrets,omitempty"`
 }
 
 // CmdSet: eigener Befehlssatz im Sync. Beim anderen Rechner wirkt er erst,
@@ -262,6 +270,12 @@ func FromData(d *domain.Data, knownHosts []string) *Payload {
 		p.Relays = append(p.Relays, r.Info())
 	}
 	p.RelayAsks = append(p.RelayAsks, d.RelayAsks...)
+	if d.Settings.SyncKeychain {
+		p.Secrets = append(p.Secrets, d.Secrets...)
+	}
+	if !d.Settings.EmbedKeys {
+		stripAutoKeys(p.Connections)
+	}
 	for dev, pr := range d.Profiles {
 		if p.Profiles == nil {
 			p.Profiles = map[string]domain.MachineProfile{}
@@ -269,6 +283,25 @@ func FromData(d *domain.Data, knownHosts []string) *Payload {
 		p.Profiles[dev] = pr
 	}
 	return p
+}
+
+// stripAutoKeys nimmt automatisch eingebettete Keys (Connection.KeyAuto)
+// wieder heraus; der Pfad bleibt. Ändert nichts an der Änderungszeit, damit
+// alle Rechner dasselbe Ergebnis haben.
+func stripAutoKeys(cs []domain.Connection) {
+	for i := range cs {
+		if cs[i].KeyAuto {
+			cs[i].KeyPEM, cs[i].KeyAuto = "", false
+		}
+	}
+}
+
+// more: der „More“-Teil der Einstellungen (leer bei Ständen älterer Versionen).
+func (s SharedSettings) more() SharedMore {
+	if s.Prefs == nil || s.Prefs.More == nil {
+		return SharedMore{}
+	}
+	return *s.Prefs.More
 }
 
 func copyTimes(m map[string]time.Time) map[string]time.Time {
@@ -318,6 +351,7 @@ func (p *Payload) ApplyTo(d *domain.Data) {
 		}
 	}
 	d.RelayAsks = append([]domain.RelayAsk(nil), p.RelayAsks...)
+	d.Secrets = append([]domain.SyncSecret(nil), p.Secrets...)
 	d.Profiles = nil
 	for dev, pr := range p.Profiles {
 		if d.Profiles == nil {
@@ -466,6 +500,23 @@ func Merge(a, b *Payload, now time.Time) *Payload {
 
 	out.LLM, out.LLMAt = pick(a.LLM, a.LLMAt, b.LLM, b.LLMAt)
 	out.Settings, out.SettingsAt, out.SettingsFieldAt = mergeSettings(a, b)
+
+	// Geheimnisse nur, solange der gemeinsame Schalter an ist; schaltet ihn
+	// ein Rechner ab, verschwinden sie beim nächsten Abgleich überall.
+	more := out.Settings.more()
+	if more.SyncKeychain {
+		for _, x := range mergeByID(a.Secrets, b.Secrets, nil,
+			func(x domain.SyncSecret) string { return x.Account },
+			func(x domain.SyncSecret) time.Time { return x.At }, nil) {
+			if alive[x.ConnID()] && x.Value.IsSet() {
+				out.Secrets = append(out.Secrets, x)
+			}
+		}
+		sort.SliceStable(out.Secrets, func(i, j int) bool { return out.Secrets[i].Account < out.Secrets[j].Account })
+	}
+	if !more.EmbedKeys {
+		stripAutoKeys(out.Connections)
+	}
 
 	seen := map[string]bool{}
 	for _, l := range append(append([]string(nil), a.KnownHosts...), b.KnownHosts...) {

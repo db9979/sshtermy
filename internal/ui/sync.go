@@ -100,6 +100,7 @@ func (a *App) runSync() tea.Cmd {
 	}
 	a.claimSchedules()
 	a.claimTeamLinks() // Team-Ordner: wer veröffentlicht (teamlink.go)
+	a.claimSecrets()   // Keys/Schlüsselbund nur auf Wunsch (secretsync.go)
 	d, rev, err := a.st.Snapshot()
 	if err != nil {
 		return nil
@@ -227,6 +228,7 @@ func (a *App) syncDone(m syncDoneMsg) tea.Cmd {
 	a.applySyncCmdSets(m.merged)
 	a.restoreOwnProfile(cfg.LastSync.IsZero() && !cfg.NoProfile)
 	a.afterSyncSettings()
+	a.applySecrets()
 	askCmd := a.relayAskStep() // Vermittler über den Sync koppeln (relaysync.go)
 	if n := len(a.st.Connections()); a.mgr.sel >= n {
 		a.mgr.sel = max(0, n-1)
@@ -384,6 +386,9 @@ func (a *App) openSync() tea.Cmd {
 		return off(f) || w.rep == nil || !w.rep.OK() || w.rep.RemoteExists || (w.keepKey() && f.raw("spw") == "")
 	}
 	f.toggle("hostkeys", i18n.T("Host-Keys"), cfg.HostKeys || !cfg.Enabled(), i18n.T("bekannte Server-Fingerprints mitnehmen (weniger Rückfragen)")).hidden = off
+	set := a.st.Settings()
+	f.toggle("embedkeys", i18n.T("Schlüsseldateien"), set.EmbedKeys, i18n.T("SSH-Keys verschlüsselt mitnehmen, dann braucht kein Rechner die Datei (gilt für alle Rechner, Standard aus)")).hidden = off
+	f.toggle("synckeychain", i18n.T("Schlüsselbund"), set.SyncKeychain, i18n.F("Passwörter %s verschlüsselt mitnehmen (gilt für alle Rechner, Standard aus)", keychainIn())).hidden = off
 	f.toggle("archive", i18n.T("Archiv"), cfg.Archive, i18n.T("Config-Sicherungen und Sitzungsprotokolle mitnehmen (verschlüsselt, eigener Unterordner)")).hidden = off
 	days := cfg.ArchiveDays
 	if days <= 0 {
@@ -633,6 +638,13 @@ func (a *App) wizSave() tea.Cmd {
 	nc.Archive = f.flag("archive")
 	nc.ArchiveGoals, nc.ArchiveCasts = nc.Archive && f.flag("archivegoals"), nc.Archive && f.flag("archivecasts")
 	nc.NoProfile = !f.flag("profile")
+	if set := a.st.Settings(); set.EmbedKeys != f.flag("embedkeys") {
+		a.toggleEmbedKeys()
+	}
+	if set := a.st.Settings(); set.SyncKeychain != f.flag("synckeychain") {
+		a.toggleSyncKeychain()
+		nc.KeychainSeen = a.st.SyncConfig().KeychainSeen
+	}
 	share := f.flag("cmdstats")
 	nc.CmdStats = &share
 	if rpgAvailable() {
@@ -824,6 +836,6 @@ func (a *App) viewSyncOverview(width int) string {
 	}
 	wrap := lipgloss.NewStyle().PaddingLeft(1).Width(width)
 	b.WriteString(wrap.Render(s.OK.Render(i18n.T("Geht mit: "))+s.Muted.Render(i18n.T("Verbindungen, Ordner, Tunnel, Runbooks, Arbeitsplätze, Zeitpläne (laufen nur auf ihrem Rechner), KI samt Hausregeln, alle Einstellungen und Tasten, Shell/Tasten/Editor/Schriftgröße je Betriebssystem, Audit für alle, Handy-Meldungen, Sicherheitscheck, Team-Ordner, Vermittler-Adressen."))) + "\n")
-	b.WriteString(wrap.Render(s.Warn.Render(i18n.T("Bleibt hier: "))+s.Muted.Render(i18n.T("Sync-Ort, Passwörter im Schlüsselbund, Geräteschlüssel der Vermittler (jeder Rechner koppelt sich selbst), MCP (wird den anderen angeboten). Werte „nur dieser Rechner“, Key-Pfade und offene Tabs liegen im Rechnerprofil und wirken nur hier."))) + "\n")
+	b.WriteString(wrap.Render(s.Warn.Render(i18n.T("Bleibt hier: "))+s.Muted.Render(i18n.T("Sync-Ort, Geräteschlüssel der Vermittler (jeder Rechner koppelt sich selbst), MCP (wird den anderen angeboten). Schlüsseldateien und Passwörter im Schlüsselbund nur mit den Schaltern oben. Werte „nur dieser Rechner“, Key-Pfade und offene Tabs liegen im Rechnerprofil und wirken nur hier."))) + "\n")
 	return b.String()
 }

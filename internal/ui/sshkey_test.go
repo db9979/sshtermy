@@ -270,3 +270,61 @@ func TestSSHKeyGenerateInstallSwitch(t *testing.T) {
 		t.Fatalf("zweiter Lauf: %+v", done)
 	}
 }
+
+// Eigener Key je Rechner (5b): der Key des anderen Rechners fehlt hier;
+// sshTermy erzeugt einen eigenen, überträgt ihn mit dem Server-Passwort und
+// merkt ihn nur für diesen Rechner.
+func TestSSHKeyOwnPerMachine(t *testing.T) {
+	a, _ := newKeyTestApp(t)
+	remoteHome := t.TempDir()
+	host, port := keyServer(t, remoteHome)
+	other := `C:\Users\anderer\.ssh\id_ed25519`
+	c, err := a.st.UpsertConnection(domain.Connection{Alias: "Box", Host: host, Port: port, Username: "u",
+		Auth: domain.AuthKeyFile, KeyPath: other, Device: domain.DeviceServer})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stop := make(chan struct{})
+	defer close(stop)
+	go func() {
+		for {
+			select {
+			case m := <-a.events:
+				switch m := m.(type) {
+				case hostKeyAskMsg:
+					m.reply <- true
+				case secretAskMsg:
+					m.reply <- "pw"
+				}
+			case <-stop:
+				return
+			}
+		}
+	}()
+	keyFile := filepath.Join(t.TempDir(), "id_hier")
+	a.scr = scrManager
+	a.openSSHKeyForm(c)
+	if !a.form.flag("here") {
+		t.Fatal("Key fehlt hier: „Nur dieser Rechner“ sollte vorgewählt sein")
+	}
+	setField(a.form, "file", keyFile)
+	cmd, err := a.startSSHKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := cmd().(sshKeyDoneMsg)
+	if done.err != nil || !done.installed || !done.switched {
+		t.Fatalf("%s: %v (%+v)", done.step, done.err, done)
+	}
+	a.sshKeyDone(done)
+	got, _ := a.st.Connection(c.ID)
+	if got.KeyPath == other {
+		t.Fatal("dieser Rechner nimmt noch den fremden Pfad")
+	}
+	d, _, _ := a.st.Snapshot()
+	for _, x := range d.Connections {
+		if x.ID == c.ID && x.KeyPath != other {
+			t.Fatalf("Pfad im Sync geändert: %q", x.KeyPath)
+		}
+	}
+}

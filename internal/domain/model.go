@@ -102,6 +102,11 @@ type Connection struct {
 	KeyPath       string `json:"key_path,omitempty"`       // AuthKeyFile: Datei auf der Platte …
 	KeyPEM        Secret `json:"key_pem,omitempty"`        // … oder eingebettet im Store
 	KeyPassphrase Secret `json:"key_passphrase,omitempty"` // optional für verschlüsselte Keys
+	// KeyAuto: KeyPEM hat der Schalter „Schlüsseldateien mitnehmen“
+	// (Settings.EmbedKeys) aus KeyPath eingebettet. Der Pfad bleibt; wo die
+	// Datei lesbar ist, gilt sie, sonst der eingebettete Key. Schaltet man
+	// EmbedKeys ab, fallen solche Keys wieder aus dem Store.
+	KeyAuto bool `json:"key_auto,omitempty"`
 
 	// Keychain: Passwort bzw. Key-Passphrase liegen nicht im Store, sondern
 	// im Schlüsselbund des Betriebssystems (macOS-Schlüsselbund, Windows-
@@ -751,6 +756,14 @@ type Settings struct {
 	// ob er dort auch an soll; MCPOfferSeen merkt die Antwort (lokal).
 	MCPOffer     string `json:"mcp_offer,omitempty"`
 	MCPOfferSeen string `json:"mcp_offer_seen,omitempty"`
+	// EmbedKeys: Schlüsseldateien aller Verbindungen verschlüsselt im Sync
+	// mitnehmen (Standard aus). Ein Rechner, auf dem die Datei liegt,
+	// bettet sie vor dem Abgleich ein (Connection.KeyAuto).
+	EmbedKeys bool `json:"embed_keys,omitempty"`
+	// SyncKeychain: Passwörter und Passphrasen aus dem Schlüsselbund des
+	// Systems verschlüsselt im Sync mitnehmen (Standard aus). Jeder Rechner
+	// legt sie in seinen eigenen Schlüsselbund (Data.Secrets).
+	SyncKeychain bool `json:"sync_keychain,omitempty"`
 }
 
 // KeysNow: die Tastenbelegung, die auf diesem Rechner gilt (alle Rechner,
@@ -1005,8 +1018,12 @@ type SyncConfig struct {
 	// (Prüfsumme, Zeit), damit ein unverändertes Profil die Datei nicht neu schreibt.
 	ProfileSig string    `json:"profile_sig,omitempty"`
 	ProfileAt  time.Time `json:"profile_at,omitzero"`
-	LastSync   time.Time `json:"last_sync,omitempty"`
-	LastError  string    `json:"last_error,omitempty"`
+	// KeychainSeen: Prüfsumme je Schlüsselbund-Konto, wie es hier zuletzt
+	// stand (Settings.SyncKeychain). Nur eine Abweichung davon ist eine
+	// Änderung auf diesem Rechner, die in den Sync geht.
+	KeychainSeen map[string]string `json:"keychain_seen,omitempty"`
+	LastSync     time.Time         `json:"last_sync,omitempty"`
+	LastError    string            `json:"last_error,omitempty"`
 	// CmdStats: Befehlsstatistik (Favoriten-Vorschläge) mit den anderen
 	// Rechnern teilen. Zeiger: nil = nie gewählt (Standard an).
 	CmdStats *bool `json:"cmd_stats,omitempty"`
@@ -1077,9 +1094,30 @@ type Data struct {
 	// das eigene schreibt ui/profile.go vor jedem Abgleich neu.
 	Profiles map[string]MachineProfile `json:"profiles,omitempty"`
 
+	// Secrets: Schlüsselbund-Einträge für den Sync (nur mit
+	// Settings.SyncKeychain, sonst leer). Konto wie im Schlüsselbund
+	// („<Verbindungs-ID>/password“).
+	Secrets []SyncSecret `json:"secrets,omitempty"`
+
 	// GoalRuns: Zielverlauf (frühere Ziele je Verbindung). Rein lokal wie
 	// TeamLinks: Befehle und Ergebnisse bleiben auf diesem Rechner.
 	GoalRuns []GoalRun `json:"goal_runs,omitempty"`
+}
+
+// SyncSecret: ein Geheimnis aus dem Schlüsselbund im Sync; je Konto
+// gewinnt die neuere Änderung.
+type SyncSecret struct {
+	Account string    `json:"account"`
+	Value   Secret    `json:"value"`
+	At      time.Time `json:"at"`
+}
+
+// ConnID: zu welcher Verbindung das Konto gehört.
+func (x SyncSecret) ConnID() string {
+	if i := strings.IndexByte(x.Account, '/'); i > 0 {
+		return x.Account[:i]
+	}
+	return x.Account
 }
 
 // GoalRun: ein früheres Ziel im Ziel-/Agent-/Plan-Modus (Zielverlauf).

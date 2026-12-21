@@ -8,6 +8,8 @@
   │   Folder                 ~/OneDrive/sshtermy                                                 │
   │   Sync password                                                                              │
   │   Host keys              ○ off                                                               │
+  │   Key files              ○ off                                                               │
+  │   keyring                ○ off                                                               │
   │   Archive                ○ off                                                               │
   │   Computer profile       ● on                                                                │
   │   Command history        ● on                                                                │
@@ -25,16 +27,14 @@
   │  computer), AI including house rules, all settings and keys, shell/keys/editor/font size per │
   │  operating system, audit for all, phone notifications, security check, team folders, relay   │
   │  addresses.                                                                                  │
-  │  Stays here: Sync location, passwords in the keychain, relay device keys (each computer      │
-  │  pairs itself), MCP (offered to the others). Values “this computer only”, key paths and open │
-  │  tabs go into the computer profile and only apply here.                                      │
+  │  Stays here: Sync location, relay device keys (each computer pairs itself), MCP (offered to  │
+  │  the others). Key files and keychain passwords only with the switches above. Values “this    │
+  │  computer only”, key paths and open tabs go into the computer profile and only apply here.   │
   │                                                                                              │
   │ Live test                                                                                    │
   │ ⠿ checking connection …                                                                      │
   │                                                                                              │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
-
-
 
 
  Tab next  ←/→ select  Ctrl+T test  Ctrl+S save  Esc close

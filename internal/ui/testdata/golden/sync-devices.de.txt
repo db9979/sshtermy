@@ -8,6 +8,8 @@
   │   Ordner                 ~/OneDrive/sshtermy                                                 │
   │   Sync-Passwort                                                                              │
   │   Host-Keys              ○ aus                                                               │
+  │   Schlüsseldateien       ○ aus                                                               │
+  │   Schlüsselbund          ○ aus                                                               │
   │   Archiv                 ○ aus                                                               │
   │   Rechnerprofil          ● an                                                                │
   │   Befehlsverlauf         ● an                                                                │
@@ -25,16 +27,14 @@
   │  ihrem Rechner), KI samt Hausregeln, alle Einstellungen und Tasten,                          │
   │  Shell/Tasten/Editor/Schriftgröße je Betriebssystem, Audit für alle, Handy-Meldungen,        │
   │  Sicherheitscheck, Team-Ordner, Vermittler-Adressen.                                         │
-  │  Bleibt hier: Sync-Ort, Passwörter im Schlüsselbund, Geräteschlüssel der Vermittler (jeder   │
-  │  Rechner koppelt sich selbst), MCP (wird den anderen angeboten). Werte „nur dieser Rechner“, │
-  │  Key-Pfade und offene Tabs liegen im Rechnerprofil und wirken nur hier.                      │
+  │  Bleibt hier: Sync-Ort, Geräteschlüssel der Vermittler (jeder Rechner koppelt sich selbst),  │
+  │  MCP (wird den anderen angeboten). Schlüsseldateien und Passwörter im Schlüsselbund nur mit  │
+  │  den Schaltern oben. Werte „nur dieser Rechner“, Key-Pfade und offene Tabs liegen im         │
+  │  Rechnerprofil und wirken nur hier.                                                          │
   │                                                                                              │
   │ Live-Test                                                                                    │
   │ ⠿ prüfe Verbindung …                                                                         │
   │                                                                                              │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
-
-
-
 
  Tab weiter  ←/→ wählen  Strg+T testen  Strg+S speichern  Esc schließen

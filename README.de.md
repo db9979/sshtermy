@@ -720,7 +720,8 @@ Windows-Anmeldung ──DPAPI CryptProtectData───────────�
 - Tunnel binden standardmäßig auf `127.0.0.1`. SOCKS5 löst Namen auf dem Server auf (keine lokalen DNS-Leaks).
 - **SSH-Schlüssel (`c` im Manager):** erzeugt ed25519- oder RSA-4096-Keys (wie `ssh-keygen`, wahlweise mit
   Passphrase, als Datei in `~/.ssh` oder eingebettet), trägt sie wie `ssh-copy-id` in `~/.ssh/authorized_keys`
-  ein und stellt die Verbindung erst nach einer geglückten Probe-Anmeldung mit dem Key um.
+  ein und stellt die Verbindung erst nach einer geglückten Probe-Anmeldung mit dem Key um. „Nur dieser Rechner“
+  merkt einen eigenen Key nur hier, die anderen Rechner im Sync behalten ihren.
 - **Schlüsselbund:** Passwort oder Key-Passphrase können statt im Store im macOS-Schlüsselbund, in der
   Windows-Anmeldeinformationsverwaltung oder im Secret Service (Linux, `secret-tool`) liegen. Jeder Rechner
   hat seinen eigenen Eintrag; fehlt er nach dem Sync, fragt sshTermy einmal und merkt sich die Antwort dort.
@@ -1000,7 +1001,14 @@ Den MCP-Zugriff schaltet der Sync nie selbst ein: die anderen Rechner bieten ihn
 Nur rechnerspezifische Dinge bleiben lokal: DPAPI, die Sync-Einstellungen selbst, Schlüsseldatei-Pfade, gekoppelte
 Vermittler, Team-Ordner-Pfade und der MCP-Server; Debug-Protokoll, Maus-Schalter, Panel-Lage, Kopfzeilen-Befehl und
 alles, was auf „nur dieser Rechner“ steht, wirken nur hier, liegen aber im Rechnerprofil (siehe unten). Passwörter im Schlüsselbund des Betriebssystems bleiben auf jedem Rechner; nur der Schalter wandert
-mit, jeder Rechner fragt einmal. Nerd-Font-Symbole gehen ebenfalls mit, schalten sich auf einem anderen Rechner aber
+mit, jeder Rechner fragt einmal.
+**Geheimnisse nur auf Wunsch** (Sync-Assistent, beide Standard aus, gelten für alle Rechner): „Schlüsseldateien“
+bettet vor jedem Abgleich die SSH-Keys ein, die auf einem Rechner als Datei liegen; ein anderer Rechner nimmt seine
+eigene Datei, wenn es sie gibt, sonst den mitgenommenen Key. Abschalten nimmt die Keys beim nächsten Abgleich überall
+wieder heraus, der Pfad bleibt. „Schlüsselbund“ nimmt Passwörter und Passphrasen aus dem Schlüsselbund verschlüsselt
+mit und legt sie auf jedem Rechner in dessen Schlüsselbund. Statt einen Key mitzunehmen, geht auch ein **eigener Key je
+Rechner**: fehlt die Schlüsseldatei hier, bietet die Abfrage „neuen Key für diesen Rechner“ an (oder `c` mit „Nur
+dieser Rechner“); sshTermy erzeugt ihn, meldet sich mit dem Server-Passwort an, trägt ihn ein und merkt ihn nur hier. Nerd-Font-Symbole gehen ebenfalls mit, schalten sich auf einem anderen Rechner aber
 erst nach der Probe ein, weil die Schrift dort fehlen kann. Zeitpläne gehen pro Eintrag mit und laufen nur auf ihrem
 Rechner. Mit „Befehlsverlauf“ (Standard an) zählen die Favoriten-Vorschläge (F9) die Befehle aller Rechner; jeder
 Rechner schreibt nur seine eigene Zählung. Unter dem Formular zeigt der Assistent die Rechner im Sync mit ihrem

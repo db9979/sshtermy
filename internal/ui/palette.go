@@ -1143,6 +1143,11 @@ func (a *App) palMenuItems() []palItem {
 		palItem{group: pgSetSetup, menu: "settings", icon: ic("open"), label: i18n.T("Editor für Server-Dateien"), hint: trunc(orDefault(a.editorSetting(), i18n.T("Standard")), 18),
 			keys: "editor vscode code notepad bearbeiten", run: func() tea.Cmd { return a.askEditor() }},
 		palItem{group: pgSetSetup, menu: "settings", icon: ic("sync"), label: i18n.T("Sync zwischen Rechnern einrichten"), hint: "y", keys: "sync", run: func() tea.Cmd { return a.openSync() }},
+		// nur über die Suche und den Sync-Assistenten (Geheimnisse, Standard aus)
+		hide(proItem(palToggle(ic("sync"), i18n.T("Sync: Schlüsseldateien mitnehmen"), set.EmbedKeys,
+			"sync key keys schlüssel datei mitnehmen einbetten embed", func() tea.Cmd { return a.toggleEmbedKeys() }))),
+		hide(proItem(palToggle(ic("sync"), i18n.T("Sync: Passwörter aus dem Schlüsselbund mitnehmen"), set.SyncKeychain,
+			"sync schlüsselbund keychain passwort passwörter mitnehmen", func() tea.Cmd { return a.toggleSyncKeychain() }))),
 		a.palFolder("settings/relay"),
 
 		// Einstellungen › Sicherheitscheck (OSV)

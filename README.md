@@ -709,7 +709,8 @@ Windows login ──DPAPI CryptProtectData────────────�
 - Tunnels bind to `127.0.0.1` by default. SOCKS5 resolves names on the server (no local DNS leaks).
 - **SSH keys (`c` in the manager):** generates ed25519 or RSA-4096 keys (like `ssh-keygen`, optionally with a
   passphrase, as a file in `~/.ssh` or embedded), adds them to `~/.ssh/authorized_keys` like `ssh-copy-id` and
-  switches the connection only after a successful test login with the key.
+  switches the connection only after a successful test login with the key. “This computer only” keeps an own key
+  just here; the other computers in the sync keep theirs.
 - **Keychain:** a password or key passphrase can live in the macOS Keychain, Windows Credential Manager or the
   Secret Service (Linux, `secret-tool`) instead of the store. Each computer has its own entry; if it is missing
   after a sync, sshTermy asks once and saves the answer there.
@@ -982,7 +983,14 @@ never turns it off silently. The sync never turns MCP access on by itself: the o
 notification. Only computer-specific things stay local: DPAPI, the sync settings themselves, key file paths, paired
 relays, team folder paths and the MCP server; debug log, mouse switch, panel layout, header command and everything
 marked “this computer only” only take effect here but are stored in the computer profile (see below). Passwords in the OS keychain stay on each computer; only the switch
-travels, and each computer asks once. Nerd Font icons sync too, but on another computer they only turn on after the
+travels, and each computer asks once.
+**Secrets only on request** (sync wizard, both off by default, apply to all computers): “Key files” embeds, before
+each sync, the SSH keys that exist as a file on a computer; another computer uses its own file if it has one,
+otherwise the key taken along. Switching it off removes those keys everywhere at the next sync, the path stays.
+“Keychain” takes passwords and passphrases from the keychain along encrypted and stores them in each computer's own
+keychain. Instead of taking a key along you can use **one key per computer**: if the key file is missing here, the
+prompt offers “new key for this computer” (or `c` with “This computer only”); sshTermy generates it, logs in with the
+server password, installs it and remembers it only here. Nerd Font icons sync too, but on another computer they only turn on after the
 test, since the font may be missing there. Schedules sync per entry and run only on their computer. With “Command
 history” (on by default) the favorite suggestions (F9) count the commands from all computers; each computer only
 writes its own count. Below the form the wizard lists the computers in the sync with their last sync and what

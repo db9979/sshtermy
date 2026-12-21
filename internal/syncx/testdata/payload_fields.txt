@@ -1,4 +1,4 @@
-format 15
+format 16
 payload.cmd_stats
 payload.cmd_stats.at
 payload.cmd_stats.conns
@@ -34,6 +34,7 @@ payload.connections.host
 payload.connections.id
 payload.connections.jump_host_id
 payload.connections.keepalive_s
+payload.connections.key_auto
 payload.connections.key_passphrase
 payload.connections.key_path
 payload.connections.key_pem
@@ -227,6 +228,10 @@ payload.schedules.prompt
 payload.schedules.runbook_id
 payload.schedules.steps
 payload.schedules.updated_at
+payload.secrets
+payload.secrets.account
+payload.secrets.at
+payload.secrets.value
 payload.settings
 payload.settings.colors
 payload.settings.colors.accent
@@ -270,6 +275,7 @@ payload.settings.prefs.more.companion.per_hour
 payload.settings.prefs.more.companion.raw
 payload.settings.prefs.more.config_rules
 payload.settings.prefs.more.editor_os
+payload.settings.prefs.more.embed_keys
 payload.settings.prefs.more.font_os
 payload.settings.prefs.more.keep_tab_on_exit
 payload.settings.prefs.more.keys_os
@@ -295,6 +301,7 @@ payload.settings.prefs.more.push.kind
 payload.settings.prefs.more.push.token
 payload.settings.prefs.more.push.url
 payload.settings.prefs.more.simple
+payload.settings.prefs.more.sync_keychain
 payload.settings.prefs.more.update_wait_h
 payload.settings.prefs.more.vuln
 payload.settings.prefs.more.vuln.ignore

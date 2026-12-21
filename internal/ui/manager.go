@@ -637,7 +637,9 @@ func (a *App) mgrConnDetails(c domain.Connection, rightW int, now time.Time) str
 	}
 	auth := map[domain.AuthMethod]string{domain.AuthPassword: i18n.T("Passwort (verschlüsselt)"), domain.AuthKeyFile: "Keyfile", domain.AuthAgent: i18n.T("SSH-Agent"), domain.AuthKerberos: "Kerberos"}[c.Auth]
 	if c.Auth == domain.AuthKeyFile {
-		if c.KeyPEM.IsSet() {
+		if c.KeyAuto {
+			auth += " " + c.KeyPath + i18n.T(" (geht eingebettet mit dem Sync mit)")
+		} else if c.KeyPEM.IsSet() {
 			auth += i18n.T(" (eingebettet, verschlüsselt)")
 		} else {
 			auth += " " + c.KeyPath

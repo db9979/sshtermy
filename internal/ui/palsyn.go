@@ -71,6 +71,8 @@ var palSyn = map[string]string{
 	"Fenster: Menüschrift Inter (proportional)":           "schrift font schriftart lesbar",
 	"Fenster: Schriftgröße nur für diesen Rechner":        "font size zoom machine local",
 	"Audit-Protokoll auf allen Rechnern im Sync":          "audit all machines everywhere",
+	"Sync: Schlüsseldateien mitnehmen":                    "sync key files embed take along",
+	"Sync: Passwörter aus dem Schlüsselbund mitnehmen":    "sync keychain passwords credentials",
 	"Sprache / Language":                                  "sprache language englisch english deutsch",
 	"Updates anbieten":                                    "updates aktualisieren upgrade version",
 	"Master-Passwort ändern …":                            "passwort kennwort password ändern master",
