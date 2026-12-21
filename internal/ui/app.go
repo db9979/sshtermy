@@ -713,6 +713,9 @@ func (a *App) coreMsg(msg tea.Msg) (tea.Cmd, bool) {
 // featureMsg reicht die Nachricht an die Bereiche weiter (Broadcast, Sync,
 // KI, Dateien …); jeder nimmt nur seine eigenen.
 func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
+	if cmd, ok := a.rpgMsg(msg); ok { // Deimelis: Welt fertig (rpg.go)
+		return cmd, true
+	}
 	if m, ok := msg.(doctorMsg); ok { // Selbstprüfung (doctor.go)
 		a.doctorDone(m)
 		return nil, true

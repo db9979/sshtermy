@@ -1,6 +1,7 @@
 package view
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/seed"
+	"github.com/db9979/sshtermy/internal/rpg/world"
 )
 
 var pal = Palette{
@@ -20,7 +22,10 @@ var pal = Palette{
 }
 
 func testGame() *game.Game {
-	g := game.New(seed.Seed{Nature: 3, Figure: 7, Number: 137, Sky: 11}, game.Iron, time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC))
+	g, err := game.New(context.Background(), seed.Seed{Nature: 3, Figure: 7, Number: 137, Sky: 11}, game.Iron, world.Small, time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC))
+	if err != nil {
+		panic(err)
+	}
 	for _, k := range []string{"l", "l", "j", ".", "h", "k", "k"} {
 		g.Key(k)
 	}
@@ -32,24 +37,27 @@ func TestRenderSizes(t *testing.T) {
 	for _, sz := range [][2]int{{80, 22}, {80, 24}, {120, 40}, {200, 60}, {44, 12}, {19, 5}} {
 		for _, help := range []bool{false, true} {
 			for _, o := range []Options{{}, {Plain: true}, {Square: true, English: true}} {
-				g := testGame()
-				g.S.UI.Help = help
-				out := Render(g, sz[0], sz[1], pal, o)
-				lines := strings.Split(out, "\n")
-				if len(lines) != sz[1] {
-					t.Fatalf("%v help=%v: %d Zeilen", sz, help, len(lines))
-				}
-				for i, l := range lines {
-					if w := ansi.StringWidth(l); w > sz[0] {
-						t.Fatalf("%v help=%v Zeile %d: %d Zellen > %d", sz, help, i, w, sz[0])
+				for _, mapOn := range []bool{false, true} {
+					g := testGame()
+					g.S.UI.Help = help
+					g.S.UI.Map = mapOn
+					out := Render(g, sz[0], sz[1], pal, o)
+					lines := strings.Split(out, "\n")
+					if len(lines) != sz[1] {
+						t.Fatalf("%v help=%v: %d Zeilen", sz, help, len(lines))
 					}
-				}
-				plain := ansi.Strip(out)
-				if o.Plain && strings.ContainsAny(plain, "╭╮╰╯─│┌┐└┘") {
-					t.Fatalf("%v: Rahmenzeichen trotz Plain", sz)
-				}
-				if o.Square && strings.ContainsAny(plain, "╭╮╰╯") {
-					t.Fatalf("%v: runde Ecken trotz Square", sz)
+					for i, l := range lines {
+						if w := ansi.StringWidth(l); w > sz[0] {
+							t.Fatalf("%v help=%v Zeile %d: %d Zellen > %d", sz, help, i, w, sz[0])
+						}
+					}
+					plain := ansi.Strip(out)
+					if o.Plain && strings.ContainsAny(plain, "╭╮╰╯─│┌┐└┘") {
+						t.Fatalf("%v: Rahmenzeichen trotz Plain", sz)
+					}
+					if o.Square && strings.ContainsAny(plain, "╭╮╰╯") {
+						t.Fatalf("%v: runde Ecken trotz Square", sz)
+					}
 				}
 			}
 		}
@@ -67,9 +75,9 @@ func TestRenderContent(t *testing.T) {
 			t.Errorf("%q fehlt", want)
 		}
 	}
-	// schmal: Seed darf weichen, Zug nicht
+	// schmal: Seed und Zug dürfen weichen, die Uhrzeit nicht
 	out = ansi.Strip(Render(g, 44, 20, pal, Options{}))
-	if !strings.Contains(strings.Split(out, "\n")[0], turn) {
+	if !strings.Contains(strings.Split(out, "\n")[0], "Tag 1 ·") {
 		t.Errorf("Zug abgeschnitten: %q", strings.Split(out, "\n")[0])
 	}
 	g.S.Desecrated = true
@@ -85,5 +93,41 @@ func TestRenderSmallField(t *testing.T) {
 		if !strings.Contains(ansi.Strip(Render(g, 80, h, pal, Options{})), "@") {
 			t.Fatalf("Höhe %d: Held nicht zu sehen", h)
 		}
+	}
+}
+
+// TestOverviewShowsHeroAndStart: Übersicht zeigt Held und Startort.
+func TestOverviewShowsHeroAndStart(t *testing.T) {
+	g := testGame()
+	g.S.UI.Map = true
+	for _, sz := range [][2]int{{80, 24}, {200, 60}} {
+		out := ansi.Strip(Render(g, sz[0], sz[1], pal, Options{}))
+		if !strings.Contains(out, "@") || !strings.Contains(out, "Übersicht") {
+			t.Fatalf("%v: Held oder Titel fehlt", sz)
+		}
+	}
+}
+
+func TestSetupFits(t *testing.T) {
+	for _, sz := range [][2]int{{80, 24}, {120, 40}, {60, 20}} {
+		for _, s := range []Setup{{Seed: "moos-rabe-137-mond", Size: world.Huge, CanCancel: true}, {Seed: "x", Size: world.Small, Busy: true}, {Seed: "", Size: world.Medium, Err: "falsch"}} {
+			out := RenderSetup(s, sz[0], sz[1], pal, Options{})
+			lines := strings.Split(out, "\n")
+			if len(lines) != sz[1] {
+				t.Fatalf("%v: %d Zeilen", sz, len(lines))
+			}
+			for _, l := range lines {
+				if ansi.StringWidth(l) > sz[0] {
+					t.Fatalf("%v: zu breit", sz)
+				}
+			}
+		}
+	}
+}
+
+func BenchmarkRegion200x60(b *testing.B) {
+	g := testGame()
+	for b.Loop() {
+		_ = Render(g, 200, 60, pal, Options{})
 	}
 }
