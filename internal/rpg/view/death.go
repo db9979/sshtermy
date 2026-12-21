@@ -1,0 +1,293 @@
+package view
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/game"
+)
+
+// Halls: Hallen der Gefallenen (H), Auswahl in der Liste.
+type Halls struct {
+	List []game.Report
+	Sel  int
+}
+
+// Rewind: frühere Stände zur Auswahl (Todesbericht, r).
+type Rewind struct {
+	Items []game.Meta
+	Data  [][]byte
+	Sel   int
+}
+
+// Conflict: zwei Stände derselben bzw. einer anderen Welt nach dem Sync.
+type Conflict struct {
+	Local, Remote game.Meta
+	Device        string
+}
+
+// epitaph: Grabspruch (game.Epitaphs Stück).
+func epitaph(i int) string {
+	all := [game.Epitaphs]string{
+		i18n.T("Ging los, um nachzusehen."),
+		i18n.T("Der Weg war länger als die Vorräte."),
+		i18n.T("Fand, was gesucht war. Und dann noch etwas."),
+		i18n.T("Vertraute dem Würfel. Der Würfel nicht."),
+		i18n.T("Hier endet eine Karte, die nie fertig wurde."),
+		i18n.T("Salz in die Wunde, Salz ins Grab."),
+		i18n.T("Hatte noch so viel vor."),
+		i18n.T("Kam weiter als die meisten."),
+		i18n.T("Das Gebirge war höher als der Mut."),
+		i18n.T("Wer hier liest, gehe vorsichtiger."),
+		i18n.T("Starb, wie gelebt: unterwegs."),
+		i18n.T("Ruht nun, wo der Wind nicht hinkommt."),
+	}
+	return all[((i%len(all))+len(all))%len(all)]
+}
+
+// causeText: Todesursache als Satz.
+func causeText(r game.Report) string {
+	if r.End == game.EndRetire {
+		return i18n.T("Hat sich zur Ruhe gesetzt.")
+	}
+	switch r.Cause {
+	case game.CauseFall:
+		if r.DC > 0 {
+			return fmt.Sprintf(i18n.T("Beim Aufstieg ins Gebirge abgestürzt (Wurf %d gegen %d)."), r.Roll, r.DC)
+		}
+		return i18n.T("Beim Aufstieg ins Gebirge abgestürzt.")
+	}
+	return i18n.T("Gestorben.")
+}
+
+// deedText: eine Tat.
+func deedText(d game.Deed) string {
+	switch d.Kind {
+	case game.DeedLevel:
+		return fmt.Sprintf(i18n.T("erreichte Stufe %d"), d.N)
+	case game.DeedVisited:
+		return fmt.Sprintf(i18n.T("betrat %d Orte"), d.N)
+	case game.DeedFound:
+		return fmt.Sprintf(i18n.T("entdeckte %d Orte"), d.N)
+	case game.DeedClimbs:
+		return fmt.Sprintf(i18n.T("bezwang %d-mal das Gebirge"), d.N)
+	case game.DeedSteps:
+		return fmt.Sprintf(i18n.T("wanderte %d Felder weit"), d.N)
+	case game.DeedDays:
+		return fmt.Sprintf(i18n.T("überstand %d Tage"), d.N)
+	case game.DeedGraves:
+		return fmt.Sprintf(i18n.T("holte Salz aus %d Gräbern"), d.N)
+	case game.DeedScars:
+		return fmt.Sprintf(i18n.T("überlebte %d Tode"), d.N)
+	}
+	return ""
+}
+
+func endName(r game.Report) string {
+	if r.End == game.EndRetire {
+		return i18n.T("Ruhestand")
+	}
+	return i18n.T("Tod")
+}
+
+func reportTitle(r game.Report) string {
+	c := content.Get()
+	ra, _ := c.Race(r.Race)
+	cl, _ := c.Class(r.Class)
+	return fmt.Sprintf(i18n.T("%s · %s · Stufe %d"), ra.Name.S(), cl.Name.S(), r.Level)
+}
+
+// center: Kasten mittig in w × h.
+func center(box []string, iw, w, h int) []string {
+	pad := strings.Repeat(" ", max(0, (w-iw-4)/2))
+	out := make([]string, 0, h)
+	for range max(0, (h-len(box))/2) {
+		out = append(out, "")
+	}
+	for _, l := range box {
+		out = append(out, pad+l)
+	}
+	return out
+}
+
+// reportLines: Inhalt des Berichts (Todesbericht und Hallen).
+func reportLines(r game.Report, iw int, st sty, withLog bool) []string {
+	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
+	var lines []string
+	if r.End == game.EndRetire {
+		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("%s setzt sich zur Ruhe"), r.Name))))
+	} else {
+		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("Hier ruht %s"), r.Name))))
+	}
+	lines = append(lines,
+		st.muted.Render(t(reportTitle(r))),
+		st.text.Render(t("„"+epitaph(r.Epitaph)+"“")),
+		"",
+		st.text.Render(t(causeText(r))),
+	)
+	where := fmt.Sprintf(i18n.T("Tag %d, %02d:%02d"), r.Day, r.Minute/60%24, r.Minute%60)
+	if r.Place != "" {
+		where += fmt.Sprintf(i18n.T(", nahe %s"), r.Place)
+	}
+	lines = append(lines, st.muted.Render(t(where+" · "+modeName(r.Mode))))
+	if len(r.Deeds) > 0 {
+		lines = append(lines, "", st.accent.Render(t(i18n.T("Taten"))))
+		for _, d := range r.Deeds {
+			lines = append(lines, st.text.Render(t("• "+deedText(d))))
+		}
+	}
+	if withLog && len(r.Last) > 0 {
+		lines = append(lines, "", st.accent.Render(t(i18n.T("Die letzten Augenblicke"))))
+		for _, e := range r.Last {
+			lines = append(lines, st.muted.Render(t(entryText(e))))
+		}
+	}
+	return lines
+}
+
+// deathScreen: Todesbericht bzw. Ruhestand (ScrDeath).
+func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
+	r := g.S.Death
+	if r == nil {
+		return nil
+	}
+	iw := max(10, min(w-4, 76))
+	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
+	lines := reportLines(*r, iw, st, h >= 30)
+	lines = append(lines, "")
+	switch {
+	case r.End == game.EndRetire:
+		lines = append(lines, st.ok.Render(t(i18n.T("Der Lauf ist zu Ende und steht in den Hallen. Die Welt bleibt: ein neuer Held kann hier anfangen."))))
+	case r.Mode == game.Iron:
+		lines = append(lines, st.danger.Render(t(i18n.T("Eisen: der Lauf ist zu Ende. Die Welt bleibt mit deinem Grab, ein neuer Held kann hier anfangen."))))
+	case r.Mode == game.Lenient:
+		lines = append(lines, st.ok.Render(t(fmt.Sprintf(i18n.T("Du erwachst in %s. Verloren: %d Salz, %d Erfahrung."), orDash(r.Home), r.LostSalt, r.LostXP))))
+	default:
+		lines = append(lines, st.ok.Render(t(fmt.Sprintf(i18n.T("Du erwachst in %s. Dein Salz (%d) liegt am Grab und wartet auf dich."), orDash(r.Home), r.LostSalt))))
+	}
+	keys := i18n.T("Enter weiter · H Hallen")
+	if r.Mode != game.Iron && r.End == game.EndDeath && !g.NeedsHero() {
+		keys += i18n.T(" · r zurückspulen")
+	}
+	lines = append(lines, "", st.muted.Render(t(keys)))
+	title := i18n.T("Todesbericht")
+	if r.End == game.EndRetire {
+		title = i18n.T("Ruhestand")
+	}
+	box := frame(lines, iw, title, st, o)
+	return center(box, iw, w, h)
+}
+
+func orDash(s string) string {
+	if s == "" {
+		return "—"
+	}
+	return s
+}
+
+// RenderHalls: Hallen der Gefallenen.
+func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
+	st := styles(p)
+	if w < 20 || h < 6 {
+		return fit([]string{i18n.T("Fenster zu klein für Deimelis")}, w, h)
+	}
+	iw := max(10, min(w-4, 110))
+	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
+	var lines []string
+	if len(hs.List) == 0 {
+		lines = append(lines, st.muted.Render(t(i18n.T("Noch leer. Hier stehen beendete Läufe: Tod in Eisen, Ruhestand und Sieg."))))
+	}
+	listH := max(3, (h-4)/2)
+	if len(hs.List) > 0 && h < 24 {
+		listH = max(3, h-6)
+	}
+	from := max(0, min(hs.Sel-listH/2, len(hs.List)-listH))
+	for i := from; i < len(hs.List) && i < from+listH; i++ {
+		r := hs.List[i]
+		mark := "  "
+		style := st.text
+		if i == hs.Sel {
+			mark, style = "» ", st.gold
+		}
+		row := fmt.Sprintf("%s%-22s %-26s %-10s %s", mark, ansi.Truncate(r.Name, 22, "…"), ansi.Truncate(reportTitle(r), 26, "…"), endName(r), fmt.Sprintf(i18n.T("Tag %d"), r.Day))
+		if r.Device != "" {
+			row += " · " + r.Device
+		}
+		lines = append(lines, style.Render(t(row)))
+	}
+	if hs.Sel >= 0 && hs.Sel < len(hs.List) && h >= 24 {
+		_, _, _, _, hz, _ := corners(o)
+		lines = append(lines, "", st.border.Render(strings.Repeat(hz, iw)))
+		lines = append(lines, reportLines(hs.List[hs.Sel], iw, st, false)...)
+	}
+	title := fmt.Sprintf(i18n.T("Hallen der Gefallenen · %d"), len(hs.List))
+	box := frame(lines, iw, title, st, o)
+	return fit(box[:min(len(box), h)], w, h)
+}
+
+// RenderRewind: frühere Stände zur Auswahl.
+func RenderRewind(rw Rewind, w, h int, p Palette, o Options) string {
+	st := styles(p)
+	iw := max(10, min(w-4, 72))
+	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
+	lines := []string{st.text.Render(t(i18n.T("Zurück zu einem früheren Stand dieses Helden. Was danach geschah, ist dann nie passiert."))), ""}
+	if len(rw.Items) == 0 {
+		lines = append(lines, st.muted.Render(t(i18n.T("Kein früherer Stand gespeichert."))))
+	}
+	for i, m := range rw.Items {
+		if len(lines) >= h-4 {
+			break
+		}
+		mark, style := "  ", st.text
+		if i == rw.Sel {
+			mark, style = "» ", st.gold
+		}
+		lines = append(lines, style.Render(t(fmt.Sprintf(i18n.T("%sTag %d, %02d:%02d · %s · Stufe %d"), mark, m.Day(), m.Minute/60%24, m.Minute%60, orDash(m.Place), m.Level))))
+	}
+	lines = append(lines, "", st.muted.Render(t(i18n.T("Enter zurückspulen · Esc zurück"))))
+	box := frame(lines, iw, i18n.T("Zurückspulen"), st, o)
+	return fit(center(box, iw, w, h), w, h)
+}
+
+// RenderConflict: zwei Stände nach dem Sync, der Spieler wählt.
+func RenderConflict(c Conflict, w, h int, p Palette, o Options) string {
+	st := styles(p)
+	iw := max(10, min(w-4, 76))
+	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
+	desc := func(m game.Meta) string {
+		if m.Name == "" {
+			return fmt.Sprintf(i18n.T("Seed %s, noch ohne Held"), m.Seed.Text(o.English))
+		}
+		return fmt.Sprintf(i18n.T("%s, Stufe %d · Tag %d · Zug %d · nahe %s"), m.Name, m.Level, m.Day(), m.Turn, orDash(m.Place))
+	}
+	head := i18n.T("Auf beiden Rechnern wurde weitergespielt. Welcher Stand soll gelten? Der andere ist danach weg.")
+	if c.Local.ID != c.Remote.ID {
+		head = i18n.T("Auf dem anderen Rechner läuft eine andere Welt. Welche soll gelten? Die andere ist danach weg.")
+	}
+	lines := []string{st.text.Render(t(head)), ""}
+	lines = append(lines,
+		st.accent.Render(t(i18n.T("1  hier"))), st.text.Render(t("   "+desc(c.Local))), "",
+		st.accent.Render(t(fmt.Sprintf(i18n.T("2  von %s"), orDash(c.Device)))), st.text.Render(t("   "+desc(c.Remote))), "",
+		st.muted.Render(t(i18n.T("Esc: erst einmal hier weiterspielen, beim nächsten Abgleich wieder fragen"))))
+	box := frame(lines, iw, i18n.T("Zwei Spielstände"), st, o)
+	return fit(center(box, iw, w, h), w, h)
+}
+
+// graveLine: Grab auf dem Feld oder daneben (Kasten „Hier“).
+func graveLine(g *game.Game, w int, st sty) string {
+	for _, d := range [9][2]int{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
+		if i := g.GraveAt(g.S.Pos.X+d[0], g.S.Pos.Y+d[1]); i >= 0 && g.Seen(g.S.Pos.X+d[0], g.S.Pos.Y+d[1]) {
+			gr := g.S.World.Graves[i]
+			s := fmt.Sprintf(i18n.T("† Grab von %s"), gr.Name)
+			if gr.Salt > 0 {
+				s += fmt.Sprintf(i18n.T(" · %d Salz"), gr.Salt)
+			}
+			return st.muted.Render(ansi.Truncate(s, w, "…"))
+		}
+	}
+	return ""
+}

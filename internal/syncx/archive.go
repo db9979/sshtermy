@@ -58,6 +58,10 @@ const (
 const (
 	KindBackup = "backup" // ID: <Verbindungs-ID>/<Sicherungs-ID>
 	KindLog    = "log"    // ID: Protokoll-ID
+	// KindGame: Spielstände von Deimelis. Anders als der Rest veränderlich:
+	// eine Datei je ID, überschrieben bei jedem Abgleich (GetGame/PutGame),
+	// ohne Aufbewahrungsfrist; SyncArchive lässt sie in Ruhe.
+	KindGame = "deimelis"
 )
 
 // ArchiveTombstone: Schlüssel in Payload.Deleted für einen gelöschten Eintrag.
@@ -118,10 +122,59 @@ func (k *Key) sub(purpose string) []byte {
 }
 
 func kindLetter(kind string) string {
-	if kind == KindBackup {
+	switch kind {
+	case KindBackup:
 		return "b"
+	case KindGame:
+		return gameLetter
 	}
 	return "l"
+}
+
+const gameLetter = "d"
+
+// gameDay: fester Tag im Namen der Spieldateien (der Name bleibt gleich).
+var gameDay = time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+
+// GameName: Name der Spieldatei id im Archiv.
+func GameName(k *Key, id string) string { return ArchiveName(k, KindGame, id, gameDay) }
+
+// GetGame holt die Spieldatei id (nil ohne Datei).
+func GetGame(ctx context.Context, a ArchiveStore, k *Key, id string) (*ArchiveItem, error) {
+	name := GameName(k, id)
+	names, err := a.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	found := false
+	for _, n := range names {
+		found = found || n == name
+	}
+	if !found {
+		return nil, nil
+	}
+	raw, err := a.Get(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	it, err := openItem(k, name, raw)
+	if err != nil {
+		return nil, err
+	}
+	if it.Kind != KindGame || it.ID != id {
+		return nil, errors.New(i18n.T("Archivdatei beschädigt oder verändert"))
+	}
+	return it, nil
+}
+
+// PutGame schreibt die Spieldatei id (überschreibt).
+func PutGame(ctx context.Context, a ArchiveStore, k *Key, id string, data []byte, device string) error {
+	name := GameName(k, id)
+	blob, err := sealItem(k, name, ArchiveItem{Kind: KindGame, ID: id, Taken: gameDay, Device: device, Data: data})
+	if err != nil {
+		return err
+	}
+	return a.Put(ctx, name, blob)
 }
 
 // ArchiveName: Dateiname eines Eintrags im Archiv.
@@ -245,7 +298,7 @@ func SyncArchive(ctx context.Context, a ArchiveStore, k *Key, local []LocalItem,
 
 	got := 0
 	for _, name := range remote {
-		if mine[name] {
+		if mine[name] || strings.HasPrefix(name, gameLetter+"-") {
 			continue
 		}
 		day, ok := archiveDay(name)

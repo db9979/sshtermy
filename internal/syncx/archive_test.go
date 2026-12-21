@@ -186,3 +186,30 @@ func (f *fakeDAV) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
+
+// TestGameFile: Spieldatei veränderlich, vom Archiv-Abgleich unberührt.
+func TestGameFile(t *testing.T) {
+	ctx := context.Background()
+	k, _ := NewKey([]byte("sync-passwort"))
+	ar := Folder{Dir: t.TempDir()}.Archive()
+	if it, err := GetGame(ctx, ar, k, "spielstand"); it != nil || err != nil {
+		t.Fatal("leeres Archiv", it, err)
+	}
+	for _, v := range []string{"eins", "zwei"} {
+		if err := PutGame(ctx, ar, k, "spielstand", []byte(v), "laptop"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	it, err := GetGame(ctx, ar, k, "spielstand")
+	if err != nil || string(it.Data) != "zwei" || it.Device != "laptop" {
+		t.Fatal("Spieldatei", it, err)
+	}
+	// Aufbewahrung und Herunterladen lassen die Spieldatei aus
+	res, err := SyncArchive(ctx, ar, k, nil, nil, 30, "pc", time.Now())
+	if err != nil || len(res.Got) != 0 || res.Removed != 0 {
+		t.Fatalf("Archiv-Abgleich fasst Spieldatei an: %+v %v", res, err)
+	}
+	if it, _ := GetGame(ctx, ar, k, "spielstand"); it == nil {
+		t.Fatal("Spieldatei verschwunden")
+	}
+}

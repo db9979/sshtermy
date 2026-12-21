@@ -26,6 +26,18 @@ type Hero struct {
 	TalentPts  int      `json:"talent_pts"`
 	AttrPts    int      `json:"attr_pts"`
 	Salt       int      `json:"salt"`
+	Run        string   `json:"run,omitempty"`   // Kennung dieses Laufs (Hallen, Sync)
+	Scars      int      `json:"scars,omitempty"` // überlebte Tode (nachsichtig/normal)
+	Stats      Stats    `json:"stats"`
+}
+
+// Stats: Taten des Helden, für Todesbericht und Hallen.
+type Stats struct {
+	Steps   int64 `json:"steps,omitempty"`
+	Climbs  int   `json:"climbs,omitempty"`
+	Found   int   `json:"found,omitempty"`
+	Visited int   `json:"visited,omitempty"`
+	Graves  int   `json:"graves,omitempty"` // Salz aus Gräbern geholt
 }
 
 // Punktekauf: Kosten je Wert, 27 Punkte.
@@ -277,6 +289,7 @@ func (h *Hero) sanitize() {
 	h.TalentPts = max(h.TalentPts, 0)
 	h.AttrPts = max(h.AttrPts, 0)
 	h.Salt = max(h.Salt, 0)
+	h.Scars = max(h.Scars, 0)
 	for i := range h.Spent {
 		h.Spent[i] = min(max(h.Spent[i], 0), 30)
 	}

@@ -53,19 +53,29 @@ type Entry struct {
 
 // Arten im Protokoll.
 const (
-	EvStart    = "start"    // Arg: Startort
-	EvArrive   = "arrive"   // Arg: Ort, Arg2: Art
-	EvDiscover = "discover" // Arg: Ort, Arg2: Art
-	EvBlocked  = "blocked"  // Arg: Gelände
-	EvEdge     = "edge"
-	EvWait     = "wait"
-	EvDusk     = "dusk"
-	EvDawn     = "dawn"
-	EvLevel    = "level"      // Arg: neue Stufe
-	EvXP       = "xp"         // Arg: Erfahrung, Arg2: Grund (Art des Ortes)
-	EvClimbOK  = "climb_ok"   // Arg: Wurf, Arg2: Chance
-	EvClimbBad = "climb_fail" // Arg: Wurf, Arg2: Schaden
-	EvHero     = "hero"       // Arg: Name
+	EvStart     = "start"    // Arg: Startort
+	EvArrive    = "arrive"   // Arg: Ort, Arg2: Art
+	EvDiscover  = "discover" // Arg: Ort, Arg2: Art
+	EvBlocked   = "blocked"  // Arg: Gelände
+	EvEdge      = "edge"
+	EvWait      = "wait"
+	EvDusk      = "dusk"
+	EvDawn      = "dawn"
+	EvLevel     = "level"      // Arg: neue Stufe
+	EvXP        = "xp"         // Arg: Erfahrung, Arg2: Grund (Art des Ortes)
+	EvClimbOK   = "climb_ok"   // Arg: Wurf, Arg2: Chance
+	EvClimbBad  = "climb_fail" // Arg: Wurf, Arg2: Schaden
+	EvHero      = "hero"       // Arg: Name
+	EvDeath     = "death"      // Arg: Ursache, Arg2: Gelände
+	EvWake      = "wake"       // Arg: Siedlung
+	EvRunEnd    = "run_end"    // Arg: Name, Arg2: Ende (Chronik)
+	EvGrave     = "grave"      // Arg: Name im Grab (leer)
+	EvGraveSalt = "grave_salt" // Arg: Name, Arg2: Salz
+	EvRetire    = "retire"     // Arg: Name
+	EvRetireNo  = "retire_no"  // nicht in einer Siedlung
+	EvRewind    = "rewind"     // Arg: Tag
+	EvClimbWarn = "climb_warn" // Arg: Lebenspunkte
+	EvSynced    = "synced"     // Arg: Rechner
 )
 
 // Ansichten im Spiel (UIState.Screen).
@@ -73,6 +83,7 @@ const (
 	ScrMap     = "map"
 	ScrSheet   = "sheet"
 	ScrTalents = "talents"
+	ScrDeath   = "death" // Todesbericht bzw. Ruhestand
 )
 
 // UIState: Ansicht beim Parken, damit Fortsetzen genau dort weitermacht.
@@ -80,8 +91,9 @@ type UIState struct {
 	Help      bool   `json:"help,omitempty"`
 	Screen    string `json:"screen,omitempty"` // "" Gegend, sonst ScrMap/ScrSheet/ScrTalents
 	LogScroll int    `json:"log_scroll,omitempty"`
-	Sel       int    `json:"sel,omitempty"`  // Zeile im Heldenbogen bzw. Talentstufe
-	Tree      int    `json:"tree,omitempty"` // Talentbaum 0/1
+	Sel       int    `json:"sel,omitempty"`     // Zeile im Heldenbogen bzw. Talentstufe
+	Tree      int    `json:"tree,omitempty"`    // Talentbaum 0/1
+	Confirm   string `json:"confirm,omitempty"` // wartet auf Bestätigung (gefährlicher Aufstieg, Ruhestand)
 }
 
 // WorldState: die Welt im Spielstand.
@@ -92,11 +104,13 @@ type WorldState struct {
 	Seen    []byte        `json:"seen,omitempty"`    // erkundete Felder, ein Bit je Feld
 	Found   []int         `json:"found,omitempty"`   // entdeckte Orte (Index in Places)
 	Visited []int         `json:"visited,omitempty"` // betretene Orte
+	Graves  []Grave       `json:"graves,omitempty"`
 }
 
 // State: alles, was gespeichert wird.
 type State struct {
 	Generator   int        `json:"generator_version"`
+	ID          string     `json:"id"` // Welt-Kennung (Sync)
 	Seed        seed.Seed  `json:"seed"`
 	Mode        Mode       `json:"mode"`
 	Turn        uint64     `json:"turn"`
@@ -104,10 +118,15 @@ type State struct {
 	PlaySeconds int64      `json:"play_seconds"`
 	Created     time.Time  `json:"created"`
 	Pos         Point      `json:"pos"`
+	Home        Point      `json:"home"` // letzte Siedlung (Erwachen nach dem Tod)
 	World       WorldState `json:"world"`
 	Hero        Hero       `json:"hero"`
 	RNG         []byte     `json:"rng,omitempty"` // Zustand des Würfels (PCG)
 	Log         []Entry    `json:"log,omitempty"`
+	Chronicle   []Entry    `json:"chronicle,omitempty"` // bleibt über Läufe
+	Death       *Report    `json:"death,omitempty"`     // Bericht, der gerade gezeigt wird
+	HallPending []Report   `json:"hall_pending,omitempty"`
+	Snap        bool       `json:"snap,omitempty"` // Rückblick-Stand fällig
 	UI          UIState    `json:"ui"`
 	// Desecrated: Datei wurde einmal von außen verändert. Bleibt für immer.
 	Desecrated bool `json:"desecrated,omitempty"`
@@ -131,7 +150,8 @@ func New(ctx context.Context, s seed.Seed, mode Mode, size world.Size, now time.
 	}
 	g := &Game{W: w, S: State{Generator: w.Gen, Seed: s, Mode: mode, Created: now.UTC(), Minute: startMinute}}
 	g.S.World = WorldState{Size: w.Size, Start: w.Start, Places: w.Places}
-	g.S.Pos = w.Start
+	g.S.Pos, g.S.Home = w.Start, w.Start
+	g.S.ID = worldID(s, g.S.Created)
 	g.S.World.Seen = make([]byte, (w.W*w.H+7)/8)
 	g.rng = rand.NewPCG(s.Value(), 0xd1ce)
 	g.look()
@@ -195,6 +215,29 @@ func Load(data []byte, tampered bool) (*Game, error) {
 			g.S.Pos = w.Start
 		}
 	}
+	if g.S.ID == "" {
+		g.S.ID = worldID(g.S.Seed, g.S.Created)
+	}
+	if !g.W.In(g.S.Home.X, g.S.Home.Y) || !world.Passable(g.W.At(g.S.Home.X, g.S.Home.Y).Biome) || (g.S.Home == Point{}) {
+		g.S.Home = g.W.Start
+	}
+	graves := g.S.World.Graves[:0:0]
+	for _, gr := range g.S.World.Graves {
+		if g.W.In(gr.X, gr.Y) && len(graves) < 1000 {
+			gr.Salt = max(gr.Salt, 0)
+			graves = append(graves, gr)
+		}
+	}
+	g.S.World.Graves = graves
+	if len(g.S.Chronicle) > maxChronicle {
+		g.S.Chronicle = g.S.Chronicle[len(g.S.Chronicle)-maxChronicle:]
+	}
+	if g.S.Death != nil && g.S.UI.Screen != ScrDeath {
+		g.S.Death = nil
+	}
+	if g.S.Death == nil && g.S.UI.Screen == ScrDeath {
+		g.S.UI.Screen = ""
+	}
 	g.rng = rand.NewPCG(g.S.Seed.Value(), 0xd1ce)
 	if len(s.RNG) > 0 && g.rng.UnmarshalBinary(s.RNG) != nil {
 		g.rng = rand.NewPCG(g.S.Seed.Value()^g.S.Turn, 0xd1ce)
@@ -205,7 +248,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -242,7 +285,13 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 		return false
 	}
 	g.S.Hero, g.S.Mode = h, mode
+	g.S.Hero.Run = g.runID()
+	g.S.Death, g.S.Snap = nil, true
+	if g.S.UI.Screen == ScrDeath {
+		g.S.UI.Screen = ""
+	}
 	g.log(EvHero, h.Name, "")
+	g.chronicle(EvHero, h.Name, h.Class)
 	g.look() // Sicht des Volkes
 	return true
 }
@@ -311,6 +360,9 @@ func (g *Game) look() {
 	for i, pl := range g.W.Places {
 		if !contains(g.S.World.Found, i) && g.Visible(pl.X, pl.Y) {
 			g.S.World.Found = append(g.S.World.Found, i)
+			if !g.NeedsHero() {
+				g.S.Hero.Stats.Found++
+			}
 			if pl.X != p.X || pl.Y != p.Y {
 				g.log(EvDiscover, pl.Name, string(pl.Kind))
 			}
@@ -356,12 +408,15 @@ func (g *Game) Key(k string) (changed bool) {
 	if g.NeedsHero() {
 		return false
 	}
+	confirm := g.S.UI.Confirm
+	g.S.UI.Confirm = ""
 	if d, ok := dirs[k]; ok {
-		return g.step(d)
+		return g.step(d, confirm != "" && confirm == keyOf(d))
 	}
 	switch k {
 	case ".", "5", "space":
 		g.S.Turn++
+		g.tick()
 		g.pass(10)
 		if last := len(g.S.Log) - 1; last >= 0 && g.S.Log[last].Kind == EvWait {
 			g.S.Log = g.S.Log[:last] // langes Rasten: eine Zeile, nicht hundert
@@ -390,7 +445,14 @@ func (g *Game) Key(k string) (changed bool) {
 			return true
 		}
 	}
-	return false
+	return confirm != ""
+}
+
+// tick: nach jedem Zug (Rückblick-Stand unterwegs).
+func (g *Game) tick() {
+	if g.S.Turn%snapEvery == 0 {
+		g.S.Snap = true
+	}
 }
 
 // pass: Zeit vergeht; Dämmerung und Morgen kommen ins Protokoll.
@@ -405,7 +467,7 @@ func (g *Game) pass(minutes int) {
 	}
 }
 
-func (g *Game) step(d Point) bool {
+func (g *Game) step(d Point, confirmed bool) bool {
 	n := Point{X: g.S.Pos.X + d.X, Y: g.S.Pos.Y + d.Y}
 	if !g.W.In(n.X, n.Y) {
 		g.log(EvEdge, "", "")
@@ -421,27 +483,42 @@ func (g *Game) step(d Point) bool {
 	if c.Biome == world.Mount && g.W.At(g.S.Pos.X, g.S.Pos.Y).Biome != world.Mount {
 		// Aufstieg ins Gebirge: Kletterprobe (Stärke), Chance vorher bekannt
 		bonus, dc := g.ClimbBonus(), ClimbDC
-		r := dice.Check(g.rng, bonus, dc, dice.Plain)
-		g.S.Turn++
-		if !r.OK {
-			dmg := dice.D(g.rng, 4)
-			h := &g.S.Hero
-			h.HP = max(1, h.HP-dmg) // Tod gibt es erst mit Meilenstein 4
-			g.pass(30)
-			g.log(EvClimbBad, strconv.Itoa(r.Total()), strconv.Itoa(dmg))
+		h := &g.S.Hero
+		if h.HP <= ClimbMaxDamage && !confirmed {
+			// Schutz vor dummen Toden: ein Sturz könnte tödlich sein
+			g.S.UI.Confirm = keyOf(d)
+			g.log(EvClimbWarn, strconv.Itoa(h.HP), strconv.Itoa(dice.Chance(bonus, dc, dice.Plain)))
 			return true
 		}
+		r := dice.Check(g.rng, bonus, dc, dice.Plain)
+		g.S.Turn++
+		g.tick()
+		if !r.OK {
+			dmg := dice.D(g.rng, ClimbMaxDamage)
+			h.HP -= dmg
+			g.pass(30)
+			g.log(EvClimbBad, strconv.Itoa(r.Total()), strconv.Itoa(dmg))
+			if h.HP <= 0 {
+				g.die(CauseFall, biomeKey(c.Biome), r.Total(), dc)
+			}
+			return true
+		}
+		h.Stats.Climbs++
 		g.log(EvClimbOK, strconv.Itoa(r.Total()), strconv.Itoa(dice.Chance(bonus, dc, dice.Plain)))
 	}
 	g.S.Pos = n
 	g.S.Turn++
+	g.tick()
+	g.S.Hero.Stats.Steps++
 	g.pass(g.StepCost(c.Biome))
 	g.look()
+	g.takeGrave()
 	if i := g.W.PlaceAt(n.X, n.Y); i >= 0 {
 		pl := g.W.Places[i]
 		g.log(EvArrive, pl.Name, string(pl.Kind))
 		if !contains(g.S.World.Visited, i) {
 			g.S.World.Visited = append(g.S.World.Visited, i)
+			g.S.Hero.Stats.Visited++
 			xp := int64(15)
 			if pl.Kind == world.Town {
 				xp = 30
@@ -450,13 +527,29 @@ func (g *Game) step(d Point) bool {
 		}
 		if pl.Kind == world.Village || pl.Kind == world.Town {
 			g.S.Hero.Restore() // Herberge: ausgeruht weiter
+			g.S.Home = n
+			g.S.Snap = true
 		}
 	}
 	return true
 }
 
-// ClimbDC: Schwierigkeit des Aufstiegs ins Gebirge.
-const ClimbDC = 12
+// ClimbDC: Schwierigkeit des Aufstiegs ins Gebirge; ein Sturz kostet
+// bis zu ClimbMaxDamage Lebenspunkte.
+const (
+	ClimbDC        = 12
+	ClimbMaxDamage = 4
+)
+
+// keyOf: Taste einer Richtung (für die Bestätigung).
+func keyOf(d Point) string {
+	for _, k := range []string{"h", "j", "k", "l", "y", "u", "b", "n"} {
+		if dirs[k] == d {
+			return k
+		}
+	}
+	return ""
+}
 
 // ClimbBonus: Bonus der Kletterprobe.
 func (g *Game) ClimbBonus() int { return g.S.Hero.mod("str") + g.S.Hero.Effect("climb") }
@@ -499,6 +592,20 @@ func (g *Game) SelTalent() (content.Talent, bool) {
 // screenKey: Tasten in Übersicht, Heldenbogen und Talenten.
 func (g *Game) screenKey(k string) bool {
 	ui := &g.S.UI
+	if ui.Screen == ScrDeath {
+		switch k {
+		case "enter", "esc", "space", "q":
+			// Bericht gelesen; nach einem Eisen-Tod folgt die Erschaffung
+			g.S.Death, ui.Screen = nil, ""
+			return true
+		}
+		return false
+	}
+	confirm := ui.Confirm
+	ui.Confirm = ""
+	if g.NeedsHero() {
+		return false
+	}
 	switch k {
 	case "esc", "q":
 		ui.Screen = ""
@@ -523,9 +630,12 @@ func (g *Game) screenKey(k string) bool {
 			if g.S.Hero.SpendAttr(ui.Sel) {
 				return true
 			}
-			return false
+			return confirm != ""
+		case "R":
+			ui.Confirm = confirm
+			return g.retire()
 		default:
-			return false
+			return confirm != ""
 		}
 		return true
 	case ScrTalents:

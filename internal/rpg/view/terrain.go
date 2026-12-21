@@ -134,6 +134,7 @@ var (
 	labelBg    = hexc("#11121a")
 	heroBg     = hexc("#e0c068")
 	heroFg     = hexc("#1a1b26")
+	graveFg    = hexc("#e8e4dc")
 )
 
 func placeColor(k world.PlaceKind) rgb {

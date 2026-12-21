@@ -956,6 +956,9 @@ type SyncConfig struct {
 	// CmdStats: Befehlsstatistik (Favoriten-Vorschläge) mit den anderen
 	// Rechnern teilen. Zeiger: nil = nie gewählt (Standard an).
 	CmdStats *bool `json:"cmd_stats,omitempty"`
+	// Game: Spielstand und Hallen von Deimelis mitnehmen (eigene Dateien im
+	// Archiv-Ordner, nie im Team-Paket). nil = nie gewählt (Standard an).
+	Game *bool `json:"game,omitempty"`
 	// Devices: Rechner im Sync und wann sie zuletzt abgeglichen haben
 	// (Kopie aus der Sync-Datei, für die Übersicht im Assistenten).
 	Devices map[string]time.Time `json:"devices,omitempty"`
@@ -963,6 +966,9 @@ type SyncConfig struct {
 
 // ShareCmdStats: Befehlsstatistik mit abgleichen?
 func (c SyncConfig) ShareCmdStats() bool { return c.CmdStats == nil || *c.CmdStats }
+
+// SyncGame: Deimelis-Spielstand mit abgleichen?
+func (c SyncConfig) SyncGame() bool { return c.Game == nil || *c.Game }
 
 // Enabled: ist Sync eingerichtet?
 func (c SyncConfig) Enabled() bool { return c.Backend != SyncOff && c.Key.IsSet() }

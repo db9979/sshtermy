@@ -10,6 +10,7 @@ package ui
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"math/rand/v2"
 	"os"
@@ -63,7 +64,7 @@ func rpgAvailable() bool {
 // Sperre; beim Fortsetzen wird der Stand neu von der Platte gelesen, damit
 // ein anderes Fenster dazwischen weiterspielen konnte.
 type rpgState struct {
-	g        *game.Game  // nil, solange noch keine Welt existiert
+	g        *game.Game   // nil, solange noch keine Welt existiert
 	setup    *view.Setup  // Bildschirm „Neue Welt“ offen
 	create   *view.Create // Held erschaffen (Vorrang vor setup)
 	pending  *game.Game   // fertige Welt, wartet auf den Helden
@@ -76,6 +77,9 @@ type rpgState struct {
 	parkedAt time.Time    // für F10 zweimal schnell
 	lastAct  time.Time    // letzte Eingabe (Spielzeit)
 	touched  time.Time    // letztes Lebenszeichen der Sperre
+	conflict bool         // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
+	halls    *view.Halls  // Hallen der Gefallenen offen
+	rewind   *view.Rewind // Rückblick-Auswahl offen
 }
 
 // StartRPG: nach dem Entsperren gleich Deimelis öffnen (`sshtermy -rpg`).
@@ -136,19 +140,26 @@ func (a *App) openRPG(force bool) tea.Cmd {
 		a.flashErr(rpgErrText(err))
 		return nil
 	}
+	prev := a.rpg
+	a.rpg = r
+	r.conflict = a.rpgTakeIncoming(r.st) // Stand von einem anderen Rechner?
 	g, err := rpgLoad(r.st)
 	if err != nil {
+		a.rpg = prev
 		r.st.Unlock()
 		a.flashErr(rpgErrText(err))
 		return nil
 	}
-	r.g, r.setup, r.create, r.pending = g, nil, nil, nil
-	switch {
-	case g == nil:
-		r.setup = newSetup(false) // noch keine Welt: zuerst „Neue Welt“
-	case g.NeedsHero():
-		r.g, r.pending, r.create = nil, g, newCreate() // Welt ohne Held
+	if g != nil && !g.NeedsHero() {
+		// Eisen-Tod auf einem anderen Rechner gilt auch hier
+		for _, rep := range rpgHalls(r.st) {
+			if g.EndFromHall(rep) {
+				break
+			}
+		}
 	}
+	r.halls, r.rewind = nil, nil
+	a.rpgUse(g)
 	r.w = save.NewWriter(r.st, time.Now)
 	r.back = a.scr
 	r.active, r.lastAct, r.touched = true, now, now
@@ -156,6 +167,19 @@ func (a *App) openRPG(force bool) tea.Cmd {
 	a.scr = scrRPG
 	a.rpgSubmit() // neue Welt gleich auf die Platte
 	return nil
+}
+
+// rpgUse: geladenes Spiel anzeigen (ohne Welt: „Neue Welt“, ohne Held:
+// Erschaffung; ein offener Bericht wird zuerst gezeigt).
+func (a *App) rpgUse(g *game.Game) {
+	r := a.rpg
+	r.g, r.setup, r.create, r.pending = g, nil, nil, nil
+	switch {
+	case g == nil:
+		r.setup = newSetup(false) // noch keine Welt: zuerst „Neue Welt“
+	case g.NeedsHero() && g.S.Death == nil:
+		r.g, r.pending, r.create = nil, g, newCreate() // Welt ohne Held
+	}
 }
 
 // rpgLoad: Spielstand lesen (nil, nil: noch keiner).
@@ -201,6 +225,9 @@ func (a *App) parkRPG() {
 	r.w = nil
 	r.st.Unlock()
 	r.active, r.parkedAt = false, now
+	if a.rpgIn != nil {
+		a.rpgTakeIncoming(r.st) // wartender Stand von einem anderen Rechner
+	}
 	switch {
 	case errors.Is(err, save.ErrLocked):
 		a.flashErr(i18n.T("Deimelis wurde in einem anderen Fenster übernommen und hier geparkt."))
@@ -295,6 +322,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		return nil
 	}
 	key := k.String()
+	if r.conflict && a.rpgIn != nil && !a.keys.is(actManager, key) {
+		return a.rpgConflictKey(key)
+	}
 	if r.create != nil && !a.keys.is(actManager, key) {
 		return a.rpgCreateKey(k)
 	}
@@ -321,15 +351,133 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		}
 		return nil
 	}
+	if r.halls != nil {
+		a.rpgHallsKey(key)
+		return nil
+	}
+	if r.rewind != nil {
+		a.rpgRewindKey(key)
+		return nil
+	}
+	if r.g == nil {
+		return nil
+	}
 	if key == "ctrl+n" {
 		r.setup = newSetup(true)
 		return nil
 	}
+	if !r.g.S.UI.Help {
+		switch {
+		case key == "H" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
+			r.halls = &view.Halls{List: rpgHalls(r.st)}
+			return nil
+		case key == "r" && r.g.S.UI.Screen == game.ScrDeath && r.g.S.Mode != game.Iron && !r.g.NeedsHero():
+			a.rpgOpenRewind()
+			return nil
+		}
+	}
 	if r.g.Key(key) {
 		a.rpgPlay(time.Now())
+		a.rpgAfterTurn()
 		a.rpgSubmit() // Journal nach jedem Zug, in jedem Modus
+		if r.g.NeedsHero() && r.g.S.Death == nil {
+			// Lauf zu Ende und Bericht gelesen: neuer Held in derselben Welt
+			r.pending, r.g, r.create = r.g, nil, newCreate()
+		}
 	}
 	return nil
+}
+
+// rpgAfterTurn: beendete Läufe in die Hallen, Rückblick-Stand ablegen.
+func (a *App) rpgAfterTurn() {
+	r := a.rpg
+	now := time.Now().UTC()
+	if done := r.g.TakeHalls(); len(done) > 0 {
+		for i := range done {
+			done[i].At, done[i].Device = now, deviceName()
+		}
+		if d := r.g.S.Death; d != nil {
+			d.At, d.Device = now, deviceName()
+		}
+		err := r.st.UpdateHalls(now, func(old []byte) ([]byte, bool) {
+			var list []game.Report
+			_ = json.Unmarshal(old, &list)
+			list, _ = game.MergeHalls(list, done)
+			data, err := json.Marshal(list)
+			return data, err == nil
+		})
+		if err != nil {
+			r.g.S.HallPending = append(r.g.S.HallPending, done...) // beim nächsten Zug erneut
+		}
+	}
+	if r.g.SnapWanted() {
+		if data, err := r.g.Marshal(); err == nil {
+			_ = r.st.PushRewind(data, now)
+		}
+	}
+}
+
+// rpgHalls: Hallen der Gefallenen (neueste zuerst).
+func rpgHalls(st *save.Store) []game.Report {
+	data, err := st.Halls()
+	if err != nil || data == nil {
+		return nil
+	}
+	var list []game.Report
+	_ = json.Unmarshal(data, &list)
+	return list
+}
+
+func (a *App) rpgHallsKey(key string) {
+	h := a.rpg.halls
+	switch key {
+	case "esc", "q", "H", "enter":
+		a.rpg.halls = nil
+	case "j", "down":
+		h.Sel = min(h.Sel+1, max(0, len(h.List)-1))
+	case "k", "up":
+		h.Sel = max(h.Sel-1, 0)
+	}
+}
+
+// rpgOpenRewind: frühere Stände dieses Helden zur Auswahl.
+func (a *App) rpgOpenRewind() {
+	r := a.rpg
+	rw := &view.Rewind{}
+	for _, data := range r.st.Rewinds() {
+		m, err := game.Peek(data)
+		if err != nil || m.ID != r.g.S.ID || m.Run != r.g.S.Hero.Run || m.Mode == game.Iron {
+			continue
+		}
+		rw.Items = append(rw.Items, m)
+		rw.Data = append(rw.Data, data)
+	}
+	r.rewind = rw
+}
+
+func (a *App) rpgRewindKey(key string) {
+	r := a.rpg
+	rw := r.rewind
+	switch key {
+	case "esc", "q", "r":
+		r.rewind = nil
+	case "j", "down":
+		rw.Sel = min(rw.Sel+1, max(0, len(rw.Items)-1))
+	case "k", "up":
+		rw.Sel = max(rw.Sel-1, 0)
+	case "enter":
+		if rw.Sel >= len(rw.Data) {
+			return
+		}
+		ng, err := game.Rewind(r.g, rw.Data[rw.Sel])
+		if err != nil {
+			a.flashErr(rpgErrText(err))
+			return
+		}
+		r.g, r.rewind = ng, nil
+		a.rpgPlay(time.Now())
+		a.rpgSubmit()
+	}
 }
 
 // viewRPG: Spielbild in der Fläche zwischen Kopf- und Tastenzeile.
@@ -338,6 +486,15 @@ func (a *App) viewRPG() string {
 	p := view.Palette{Bg: t.Bg, Surface: t.Surface, Text: t.Text, Muted: t.Muted, Accent: t.Accent,
 		Gold: t.Warn, Danger: t.Danger, OK: t.OK, Border: t.Border}
 	o := view.Options{Square: framesSetting != framesRund, English: i18n.English()}
+	if a.rpg.conflict && a.rpgIn != nil {
+		return view.RenderConflict(a.rpgConflictView(), a.w, max(1, a.h-2), p, o)
+	}
+	if h := a.rpg.halls; h != nil {
+		return view.RenderHalls(*h, a.w, max(1, a.h-2), p, o)
+	}
+	if rw := a.rpg.rewind; rw != nil {
+		return view.RenderRewind(*rw, a.w, max(1, a.h-2), p, o)
+	}
 	if c := a.rpg.create; c != nil {
 		return view.RenderCreate(*c, a.w, max(1, a.h-2), p, o)
 	}
@@ -348,6 +505,22 @@ func (a *App) viewRPG() string {
 }
 
 func (a *App) rpgKeys() [][2]string {
+	if r := a.rpg; r != nil {
+		switch {
+		case r.conflict && a.rpgIn != nil:
+			return [][2]string{{"1", i18n.T("diesen behalten")}, {"2", i18n.T("anderen nehmen")}, {"Esc", i18n.T("später")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.halls != nil:
+			return [][2]string{{"↑/↓", i18n.T("auswählen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.rewind != nil:
+			return [][2]string{{"⏎", i18n.T("zurückspulen")}, {"↑/↓", i18n.T("auswählen")}, {"Esc", i18n.T("zurück")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrDeath:
+			keys := [][2]string{{"⏎", i18n.T("weiter")}, {"H", i18n.T("Hallen")}}
+			if r.g.S.Mode != game.Iron && !r.g.NeedsHero() {
+				keys = append(keys, [2]string{"r", i18n.T("zurückspulen")})
+			}
+			return append(keys, [2]string{a.keys.label(actManager), i18n.T("parken")})
+		}
+	}
 	if a.rpg != nil && a.rpg.create != nil {
 		return [][2]string{{"⏎", i18n.T("aufbrechen")}, {"↑/↓", i18n.T("Feld")}, {"←/→", i18n.T("ändern")}, {a.keys.label(actManager), i18n.T("parken")}}
 	}
