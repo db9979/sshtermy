@@ -20,6 +20,7 @@ const (
 	BList
 	BPara
 	BBreak // Seitenumbruch (PDF), sonst Trennlinie
+	BCode  // Text als Codeblock (Mermaid), nur Markdown und HTML
 )
 
 // Block: ein Baustein.
@@ -188,6 +189,12 @@ func (b *Brief) Document(now time.Time, notes []string) Doc {
 	d := Doc{Title: orStr(b.Alias, b.Hostname)}
 	d.add(Block{Kind: BTitle, Text: d.Title})
 	src := i18n.T("Inventur per Skript, nur lesend")
+	switch b.Priv {
+	case "root", "sudo":
+		src = i18n.T("Inventur per Skript, nur lesend, mit root-Rechten")
+	case "user":
+		src = i18n.T("Inventur per Skript, nur lesend, ohne root")
+	}
 	if b.Kind == KindSwitch {
 		src = i18n.T("aus Übersicht und gesicherter Konfiguration, nur lesend")
 	}
@@ -253,6 +260,7 @@ func (b *Brief) Document(now time.Time, notes []string) Doc {
 			row("Uptime", b.UptimeText(now))
 		}
 		row(i18n.T("Verwaltung"), strings.Join(b.Manage, ", "))
+		b.hardwareRows(row)
 		if b.Packages > 0 {
 			row(i18n.T("Pakete"), fmt.Sprint(b.Packages))
 		}
@@ -313,6 +321,7 @@ func (b *Brief) Document(now time.Time, notes []string) Doc {
 		d.add(Block{Kind: BHead, Text: i18n.T("Abhängigkeiten")})
 		d.add(Block{Kind: BList, Items: items})
 	}
+	b.deepDocument(&d, now)
 	if len(b.Risks) > 0 {
 		var items []string
 		var marks []int
@@ -471,6 +480,8 @@ func (d Doc) Markdown() string {
 			fmt.Fprintf(&w, "%s\n\n", b.Text)
 		case BBreak:
 			w.WriteString("\n---\n\n")
+		case BCode:
+			fmt.Fprintf(&w, "```mermaid\n%s\n```\n\n", b.Text)
 		case BList:
 			for i, it := range b.Items {
 				mark := ""
@@ -559,6 +570,8 @@ footer{color:#999;font-size:12px;margin-top:30px}
 				w.WriteString("<p>" + esc(b.Text) + "</p>\n")
 			case BBreak:
 				w.WriteString("<hr>\n")
+			case BCode:
+				w.WriteString(`<pre class="mermaid">` + esc(b.Text) + "</pre>\n")
 			case BList:
 				w.WriteString("<ul>")
 				for i, it := range b.Items {
