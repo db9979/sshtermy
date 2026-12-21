@@ -2,7 +2,10 @@ package brief
 
 import (
 	"bytes"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -217,9 +220,11 @@ func TestDocumentFormats(t *testing.T) {
 		t.Error("Umlaute nicht in WinAnsi")
 	}
 	if exe, err := exec.LookPath("pdftotext"); err == nil {
-		cmd := exec.Command(exe, "-", "-")
-		cmd.Stdin = bytes.NewReader(pdf)
-		out, err := cmd.Output()
+		f := filepath.Join(t.TempDir(), "s.pdf")
+		if err := os.WriteFile(f, pdf, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		out, err := exec.Command(exe, f, "-").Output()
 		if err != nil || !strings.Contains(string(out), "Risiken / Besonderheiten") {
 			t.Errorf("pdftotext: %v %q", err, out)
 		}
@@ -336,8 +341,8 @@ func TestOverview(t *testing.T) {
 
 // Das Skript läuft auf diesem Rechner (sh, ohne root) und liefert Grunddaten.
 func TestLinuxScriptRunsLocally(t *testing.T) {
-	if _, err := exec.LookPath("sh"); err != nil {
-		t.Skip("kein sh")
+	if runtime.GOOS != "linux" {
+		t.Skip("Skript ist für Linux")
 	}
 	out, err := exec.Command("sh", "-c", LinuxScript()).CombinedOutput()
 	if err != nil {

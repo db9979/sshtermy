@@ -98,7 +98,6 @@ func (b *Brief) services() {
 		purposes []string
 		infra    bool
 		ports    []string
-		detail   []string
 	}
 	var groups []*group
 	byName := map[string]*group{}
