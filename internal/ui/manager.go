@@ -723,6 +723,7 @@ func (a *App) mgrConnDetails(c domain.Connection, rightW int, now time.Time) str
 		line := fmt.Sprintf("  %s %-20s %s%s", icon, trunc(t.Name, 20), s.Muted.Render(t.Spec()), auto)
 		rb.WriteString(a.z.Click(line, func(tea.Mouse, bool) tea.Cmd { return a.openTunnelForm(t) }) + "\n")
 	}
+	rb.WriteString(a.mgrTunnelLine(c)) // gefundene Tunnel auf dem Server (tunnels.go)
 	return rb.String()
 }
 

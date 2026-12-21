@@ -68,7 +68,7 @@ if [ "$(id -u)" = 0 ]; then echo "root=1"; elif sudo -n true 2>/dev/null; then P
 . /etc/os-release 2>/dev/null && echo "os=$PRETTY_NAME"
 if command -v sshd >/dev/null 2>&1 || [ -x /usr/sbin/sshd ]; then
   S=$(command -v sshd || echo /usr/sbin/sshd)
-  $P $S -T 2>/dev/null | grep -Ei '^(permitrootlogin|passwordauthentication|permitemptypasswords|x11forwarding|maxauthtries|kbdinteractiveauthentication|pubkeyauthentication) ' | sed 's/^/sshd=/'
+  $P $S -T 2>/dev/null | grep -Ei '^(permitrootlogin|passwordauthentication|permitemptypasswords|x11forwarding|maxauthtries|kbdinteractiveauthentication|pubkeyauthentication|allowtcpforwarding|gatewayports|permittunnel|allowstreamlocalforwarding|permitlisten) ' | sed 's/^/sshd=/'
 fi
 $P cat /etc/sudoers /etc/sudoers.d/* 2>/dev/null | grep -v '^[[:space:]]*#' | grep -E 'NOPASSWD' | sed 's/^/nopasswd=/' | head -20
 if command -v ufw >/dev/null 2>&1; then echo "fw=ufw $($P ufw status 2>/dev/null | head -1)"; fi
@@ -244,6 +244,7 @@ func Check(f Facts, now time.Time) *Report {
 		if n, err := strconv.Atoi(f.SSHD["maxauthtries"]); err == nil && n > 6 {
 			add("ssh-tries", Info, T("SSH: viele Anmeldeversuche je Verbindung"), fmt.Sprintf("MaxAuthTries %d", n), T("„MaxAuthTries 4“ reicht meist."))
 		}
+		forwardChecks(f.SSHD, add)
 		if f.SSHD["x11forwarding"] == "yes" {
 			add("ssh-x11", Info, T("SSH: X11-Weiterleitung an"), "X11Forwarding yes", T("Auf Servern ohne Grafik „X11Forwarding no“."))
 		}
@@ -362,6 +363,37 @@ func Check(f Facts, now time.Time) *Report {
 
 	sort.SliceStable(r.Findings, func(i, j int) bool { return r.Findings[i].Level > r.Findings[j].Level })
 	return r
+}
+
+// forwardChecks: Weiterleitungen über sshd (Tunnel, siehe internal/tunnels).
+func forwardChecks(sshd map[string]string, add func(id string, lv Level, title, detail, fix string)) {
+	T := i18n.T
+	switch g := sshd["gatewayports"]; g {
+	case "yes", "clientspecified":
+		add("ssh-gw", Warn, T("SSH: Tunnel (-R) dürfen Ports für alle Adressen öffnen"), "GatewayPorts "+g,
+			T("„GatewayPorts no“ setzen: dann lauschen Tunnel von außen nur auf 127.0.0.1."))
+	}
+	switch p := sshd["permittunnel"]; p {
+	case "yes", "point-to-point", "ethernet":
+		add("ssh-tun", Warn, T("SSH: VPN-Tunnel über ssh -w erlaubt"), "PermitTunnel "+p, T("„PermitTunnel no“ setzen, wenn niemand ssh -w braucht."))
+	}
+	tcp := sshd["allowtcpforwarding"]
+	if tcp == "" {
+		return // nicht gelesen
+	}
+	if tcp == "yes" || tcp == "all" || tcp == "remote" {
+		d := "AllowTcpForwarding " + tcp
+		if s := sshd["allowstreamlocalforwarding"]; s == "yes" || s == "all" {
+			d += " · AllowStreamLocalForwarding " + s
+		}
+		if l := sshd["permitlisten"]; l != "" && l != "any" {
+			d += " · PermitListen " + l
+		}
+		add("ssh-fwd", Info, T("SSH: jeder Benutzer darf Tunnel öffnen (-L/-R)"), d,
+			T("Wenn nur Admins tunneln: „AllowTcpForwarding no“ und für sie „Match Group admins“ mit „AllowTcpForwarding yes“. Offene Tunnel zeigt F6 › u."))
+		return
+	}
+	add("ssh-fwd", OK, T("SSH: Tunnel eingeschränkt"), "AllowTcpForwarding "+tcp, "")
 }
 
 func publicListeners(ls []Listener) []Listener {

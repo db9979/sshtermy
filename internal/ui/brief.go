@@ -594,6 +594,9 @@ func (a *App) showBrief() {
 		}
 		lines = append(lines, a.docLines(d, width)...)
 	}
+	if v.single && len(v.hosts) == 1 && tunScanable(v.hosts[0].conn) {
+		lines = append(lines, a.briefTunnelLines(v.hosts[0].conn, width)...)
+	}
 	if !v.single && !v.busy {
 		lines = append(lines, "", st.Muted.Render(i18n.T("h Steckbrief eines Hosts · e alle als Markdown/HTML/PDF · c kopieren")))
 	} else if v.single {
@@ -881,6 +884,9 @@ func (a *App) briefOpenPicker(i int) tea.Cmd {
 func factLabel(k string) string {
 	if k == "purpose" {
 		return i18n.T("Zweck der Maschine")
+	}
+	if id, ok := strings.CutPrefix(k, "tunnel:"); ok {
+		return i18n.T("Tunnel bestätigt: ") + id
 	}
 	return k
 }

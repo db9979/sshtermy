@@ -516,6 +516,12 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 		add("net", palItem{icon: ic("lock"), label: i18n.T("Firmware-Hinweise: letztes Ergebnis"), hint: trunc(a.fwchk.title, 18),
 			keys: "firmware sicherheit nvd ergebnis", run: func() tea.Cmd { a.showFirmware(); return nil }})
 	}
+	add("net", palItem{icon: ic("scan"), label: i18n.T("Tunnel aufspüren: alle Server im Ordner …"), hint: i18n.T("Karte"),
+		keys: "tunnel aufspüren finden ssh -r -l autossh cloudflared ngrok frp chisel tailscale zerotier wireguard vpn reverse shell abschalten ordner folder karte", run: func() tea.Cmd { return a.openTunnelsFolder() }})
+	if len(a.tun.hosts) > 0 {
+		add("net", palItem{icon: ic("scan"), label: i18n.T("Tunnel aufspüren: letztes Ergebnis"), hint: trunc(a.tun.title, 18),
+			keys: "tunnel ergebnis liste", run: func() tea.Cmd { a.showTunnelList(); return nil }})
+	}
 	add("net", palItem{icon: ic("lock"), label: i18n.T("Härtungs-Check: alle Server im Ordner …"), hint: i18n.T("nur lesend"),
 		keys: "härtung hardening sicherheit security sshd firewall ports zertifikat ordner folder", run: func() tea.Cmd { return a.openHardenFolder() }})
 	if len(a.hard.hosts) > 0 {
@@ -637,6 +643,8 @@ func (a *App) palActsTerminal(add palAdd, s *session, inTerm bool) {
 				keys: "sicherheit security osv cve schwachstellen vulnerabilities lücken pakete packages kev patch update", run: func() tea.Cmd { return a.openVuln(s) }})
 			add("session", palItem{icon: ic("lock"), label: i18n.T("Härtungs-Check: sshd, Firewall, Ports, Zertifikate"), hint: i18n.T("F6 h"),
 				keys: "härtung hardening sicherheit security sshd root passwort firewall ports zertifikat cert tls sudo audit cis", run: func() tea.Cmd { return a.openHarden(s) }})
+			add("session", palItem{icon: ic("scan"), label: i18n.T("Tunnel aufspüren: was hält dieser Host offen?"), hint: i18n.T("F6 u"),
+				keys: "tunnel aufspüren finden ssh -r -l autossh cloudflared ngrok frp chisel tailscale zerotier wireguard vpn reverse shell abschalten deaktivieren vermittler", run: func() tea.Cmd { return a.openTunnels(s) }})
 			add("session", palItem{icon: ic("sshkey"), label: i18n.T("Schlüssel-Inventar: authorized_keys dieses Hosts"), hint: i18n.T("F6 a"),
 				keys: "schlüssel keys authorized_keys inventar zugang access ssh key kollege entfernen", run: func() tea.Cmd { return a.openKeyinvHost(s) }})
 			add("session", palItem{icon: ic("host"), label: i18n.T("Steckbrief dieses Hosts: was macht die Maschine?"), hint: i18n.T("F6 p"),
@@ -1186,6 +1194,10 @@ func (a *App) palMenuItems() []palItem {
 		sub("settings/logs", palToggle(ic("sesslog"), i18n.T("Sitzungsprotokoll schreiben"), a.logsEnabled(), "log protokoll", func() tea.Cmd { return a.toggleSessionLog() })),
 		sub("settings/logs", palToggle(ic("errors"), i18n.T("Container-Meldungen (Absturz-Schleife, unhealthy, OOM)"), a.ctrWatchOn(),
 			"container docker podman meldung alarm absturz crash loop unhealthy oom events ereignisse", func() tea.Cmd { return a.toggleCtrWatch() })),
+		sub("settings/logs", palCycle(pgSetSetup, ic("scan"), i18n.T("Tunnel-Wache (alle 15 Minuten)"), tunWatchLabel(set.TunnelWatch),
+			"tunnel wache watch neu melden handy meldung cloudflared ngrok ssh -r", func(dir int) tea.Cmd { return a.cycleTunWatch(dir) })),
+		proItem(sub("settings/logs", palToggle(ic("scan"), i18n.T("Tunnel zum eigenen Vermittler automatisch bestätigen"), !set.TunnelAskRelay,
+			"tunnel vermittler relay anker bestätigen automatisch", func() tea.Cmd { return a.toggleTunAskRelay() }))),
 		sub("settings/logs", palCycle(pgSetSetup, ic("errors"), i18n.T("Logwache"), watchLabel(a.watchLevel()),
 			"logwache log watch journal überwachen fehler warnungen", func(dir int) tea.Cmd { return a.cycleWatch(dir) }).at(a.watchLevel(), 3)),
 		proItem(sub("settings/logs", palCycle(pgSetSetup, ic("errors"), i18n.T("Syslog-Empfang (Switches, Firewalls)"), syslogLabel(set.SyslogPort),

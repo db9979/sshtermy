@@ -64,3 +64,24 @@ cert=/etc/ssl/old.pem|Jan  2 10:00:00 2026 GMT
 		t.Fatalf("%+v", good.Findings)
 	}
 }
+
+func TestForwardChecks(t *testing.T) {
+	out := "root=1\nsshd=allowtcpforwarding yes\nsshd=gatewayports clientspecified\nsshd=permittunnel no\n"
+	got := map[string]Level{}
+	for _, f := range Check(Parse(out), time.Now()).Findings {
+		got[f.ID] = f.Level
+	}
+	if got["ssh-gw"] != Warn || got["ssh-fwd"] != Info {
+		t.Errorf("%v", got)
+	}
+	if _, ok := got["ssh-tun"]; ok {
+		t.Error("PermitTunnel no gemeldet")
+	}
+	got = map[string]Level{}
+	for _, f := range Check(Parse("sshd=allowtcpforwarding local\n"), time.Now()).Findings {
+		got[f.ID] = f.Level
+	}
+	if l, ok := got["ssh-fwd"]; !ok || l != OK {
+		t.Errorf("eingeschränkt: %v", got)
+	}
+}
