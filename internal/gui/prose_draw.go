@@ -72,8 +72,12 @@ func (w *window) proseRuns(sh *shapes, cells []uv.Cell, cw, ch, curX, curY int, 
 	runs := findProse(cells, cw, ch, gfx.CurrentLayout().IsRaw, sh.flag)
 	runs = dropMono(runs, cells, cw, ch, gfx.MonoLines())
 	out := runs[:0]
+	virt := map[int]bool{} // Zeilen mit gezeichneter Schreibmarke (Eingabefelder)
 	for _, r := range runs {
-		if curVis && r.y == curY && curX >= r.x0 && curX <= r.x1 {
+		if _, seen := virt[r.y]; !seen {
+			virt[r.y] = hasVirtualCursor(cells[r.y*cw : (r.y+1)*cw])
+		}
+		if onCursorRow(r, curY, curVis) || virt[r.y] {
 			continue // Schreibmarke: Zelle für Zelle bleiben
 		}
 		face := w.prose
@@ -102,6 +106,26 @@ func (w *window) proseRuns(sh *shapes, cells []uv.Cell, cw, ch, curX, curY int, 
 		out = append(out, r)
 	}
 	return out
+}
+
+// onCursorRow: Text in der Zeile der Schreibmarke bleibt in Festbreiten-
+// schrift, auch wenn die Marke hinter dem Text steht. Inter ist schmaler als
+// das Zellraster; die Marke stünde sonst um so weiter hinter dem letzten
+// Buchstaben, je länger die Eingabe ist.
+func onCursorRow(r proseRun, curY int, curVis bool) bool {
+	return curVis && r.y == curY
+}
+
+// hasVirtualCursor: Eingabefelder (bubbles textinput/textarea) zeichnen
+// ihre Schreibmarke selbst als umgekehrte Zelle statt der echten Marke des
+// Terminals. Solche Zeilen bleiben wie Zeilen mit echter Marke Zelle für Zelle.
+func hasVirtualCursor(row []uv.Cell) bool {
+	for i := range row {
+		if row[i].Style.Attrs&uv.AttrReverse != 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // drawProse malt die Texte; Farbe und Stil von der ersten Zelle.
