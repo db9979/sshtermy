@@ -371,10 +371,10 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 	} else if len(h.Spells) > 0 {
 		keys = i18n.T("f Fernangriff · z Kniffe · Tab Ziel · . warten")
 	}
-	return out, []string{"",
-		st.keyRows(st.muted, i18n.T("hjkl gehen · auf Gegner: angreifen"), w)[0],
-		t(st.keys(st.muted, keys)),
-		st.muted.Render(t(i18n.T("über den Rand: fliehen")))}
+	foot = []string{""}
+	foot = append(foot, st.keyRows(st.muted, i18n.T("hjkl gehen · auf Gegner: angreifen"), w)...)
+	foot = append(foot, st.keyRows(st.muted, keys, w)...)
+	return out, append(foot, st.muted.Render(t(i18n.T("über den Rand: fliehen"))))
 }
 
 func rangedName(r content.Ranged) string {

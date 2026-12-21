@@ -450,10 +450,6 @@ func zoomed(wg [][]mcell, cw, ch, iw, ih int, base rgb) [][]mcell {
 	return grid
 }
 
-func mapRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
-	rows, gr := mapRowsRaw(g, iw, ih, base)
-	return o.cells(rows, gr)
-}
 
 // mapRowsRaw: Kartenzeilen ohne Mausmarken, dazu der Ausschnitt.
 func mapRowsRaw(g *game.Game, iw, ih int, base rgb) ([]string, Grid) {
