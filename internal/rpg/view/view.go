@@ -1,7 +1,7 @@
 // Package view zeichnet Deimelis fürs Terminal. Kein Zustand, keine Eingabe:
 // Render bekommt das Spiel und die Größe und liefert genau h Zeilen mit je
 // höchstens w Zellen. Information steht nie nur in der Farbe (Zeichen und
-// Text tragen sie mit), und ohne Grafik (Plain) gibt es ASCII-Rahmen.
+// Text tragen sie mit), und ohne Rahmenzeichen (Plain) gibt es ASCII.
 package view
 
 import (
@@ -14,6 +14,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/world"
 )
 
 // Palette: Farben aus dem Theme von sshTermy.
@@ -28,29 +29,29 @@ type Options struct {
 	English bool // Seed in englischen Wörtern
 }
 
+func toRGB(c color.Color) rgb {
+	if c == nil {
+		return rgb{26, 27, 38}
+	}
+	r, g, b, _ := c.RGBA()
+	return rgb{uint8(r >> 8), uint8(g >> 8), uint8(b >> 8)}
+}
+
 // Render: ganzes Spielbild.
 func Render(g *game.Game, w, h int, p Palette, o Options) string {
 	if w < 20 || h < 6 {
 		return fit([]string{i18n.T("Fenster zu klein für Deimelis")}, w, h)
 	}
 	st := styles(p)
-	var lines []string
-	lines = append(lines, statusLine(g, w, st, o))
-	if g.S.UI.Help {
+	lines := []string{statusLine(g, w, st, o)}
+	switch {
+	case g.S.UI.Help:
 		lines = append(lines, helpBox(w, h-1, st, o)...)
-		return fit(lines, w, h)
+	case g.S.UI.Map:
+		lines = append(lines, overview(g, w, h-1, p, st, o)...)
+	default:
+		lines = append(lines, region(g, w, h-1, p, st, o)...)
 	}
-	logH := min(6, max(2, h-1-game.FieldH-2-1))
-	mapH := h - 1 - logH - 2
-	side := w - game.FieldW - 4
-	fieldLines := field(g, min(game.FieldH, max(1, mapH-2)), st)
-	box := frame(fieldLines, game.FieldW, i18n.T("Gerüst · Feld zum Ausprobieren"), st, o)
-	if side >= 24 {
-		info := frame(sideText(side-4, st), side-4, i18n.T("Was als Nächstes kommt"), st, o)
-		box = joinH(box, info, 1)
-	}
-	lines = append(lines, box...)
-	lines = append(lines, frame(logLines(g, w-4, logH, st), w-4, i18n.T("Protokoll"), st, o)...)
 	return fit(lines, w, h)
 }
 
@@ -81,6 +82,11 @@ func playTime(sec int64) string {
 	return fmt.Sprintf("%d:%02d", sec/3600, sec/60%60)
 }
 
+// clock: „Tag 3 · 14:20“.
+func clock(g *game.Game) string {
+	return fmt.Sprintf(i18n.T("Tag %d · %02d:%02d"), g.Day(), g.Hour(), g.S.Minute%60)
+}
+
 func statusLine(g *game.Game, w int, st sty, o Options) string {
 	bar := st.bar
 	left := bar.Inherit(st.gold).Render(" DEIMELIS ") + bar.Render(" ")
@@ -92,62 +98,314 @@ func statusLine(g *game.Game, w int, st sty, o Options) string {
 	if g.S.Desecrated {
 		left += bar.Render(" ") + bar.Inherit(st.muted).Render(i18n.T("× entweiht"))
 	}
-	right := fmt.Sprintf(i18n.T("Zug %d · Spielzeit %s · Seed %s "), g.S.Turn, playTime(g.S.PlaySeconds), g.S.Seed.Text(o.English))
-	if lipgloss.Width(left)+len([]rune(right))+1 > w {
-		right = fmt.Sprintf(i18n.T("Zug %d · %s "), g.S.Turn, playTime(g.S.PlaySeconds))
+	night := ""
+	if g.Night() {
+		night = i18n.T(" · Nacht")
+	}
+	opts := []string{
+		fmt.Sprintf(i18n.T("%s%s · Zug %d · Spielzeit %s · Seed %s "), clock(g), night, g.S.Turn, playTime(g.S.PlaySeconds), g.S.Seed.Text(o.English)),
+		fmt.Sprintf(i18n.T("%s%s · Zug %d · %s "), clock(g), night, g.S.Turn, playTime(g.S.PlaySeconds)),
+		clock(g) + night + " ",
+	}
+	right := opts[len(opts)-1]
+	for _, r := range opts {
+		if lipgloss.Width(left)+lipgloss.Width(r)+1 <= w {
+			right = r
+			break
+		}
 	}
 	gap := max(1, w-lipgloss.Width(left)-lipgloss.Width(right))
 	return ansi.Truncate(left+bar.Render(strings.Repeat(" ", gap))+bar.Inherit(st.muted).Render(right), w, "")
 }
 
-func field(g *game.Game, rows int, st sty) []string {
-	// Ausschnitt um den Helden, falls weniger Zeilen Platz haben
-	top := min(max(0, g.S.Pos.Y-rows/2), game.FieldH-rows)
-	out := make([]string, 0, rows)
-	for y := top; y < top+rows; y++ {
-		var b strings.Builder
-		for x := range game.FieldW {
+// BiomeName: Gelände mit Namen.
+func BiomeName(b world.Biome) string {
+	return [...]string{
+		i18n.T("tiefes Wasser"), i18n.T("Wasser"), i18n.T("Küste"), i18n.T("Wiese"), i18n.T("Heide"),
+		i18n.T("Wald"), i18n.T("Moor"), i18n.T("Hügel"), i18n.T("Gebirge"), i18n.T("Schnee"),
+	}[b]
+}
+
+// KindName: Art eines Ortes.
+func KindName(k world.PlaceKind) string {
+	switch k {
+	case world.Town:
+		return i18n.T("Stadt")
+	case world.Ruin:
+		return i18n.T("Ruine")
+	case world.Tower:
+		return i18n.T("Turm")
+	case world.Shrine:
+		return i18n.T("Schrein")
+	}
+	return i18n.T("Dorf")
+}
+
+func sizeName(s world.Size) string {
+	switch s {
+	case world.Small:
+		return i18n.T("Klein")
+	case world.Large:
+		return i18n.T("Groß")
+	case world.Epic:
+		return i18n.T("Episch")
+	case world.Huge:
+		return i18n.T("Riesig")
+	}
+	return i18n.T("Mittel")
+}
+
+// SizeName: Weltgröße mit Namen.
+func SizeName(s world.Size) string { return sizeName(s) }
+
+// ---------------------------------------------------------------- Gegend
+
+type mcell struct {
+	ch     rune
+	fg, bg rgb
+	bold   bool
+}
+
+func region(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
+	side := 0
+	if w >= 96 {
+		side = min(36, w/4)
+	}
+	logH := 0
+	switch {
+	case h >= 30:
+		logH = 5
+	case h >= 18:
+		logH = 3
+	}
+	mapH := h
+	if logH > 0 {
+		mapH = h - logH - 2
+	}
+	mapW := w - side
+	if side > 0 {
+		mapW-- // Lücke
+	}
+	iw, ih := max(1, mapW-2), max(1, mapH-2)
+	title := i18n.T("Gegend")
+	if i, d := g.W.Nearest(g.S.Pos.X, g.S.Pos.Y); i >= 0 && g.Found(i) && d < 40 {
+		title += " · " + g.W.Places[i].Name
+	}
+	box := tightFrame(mapRows(g, iw, ih, toRGB(p.Bg)), iw, title, st, o)
+	if side > 0 {
+		box = joinH(box, frame(hereLines(g, side-4, mapH-2, st), side-4, i18n.T("Hier"), st, o), 1)
+	}
+	if logH > 0 {
+		box = append(box, frame(logLines(g, w-4, logH, st), w-4, i18n.T("Protokoll · [ ] blättern"), st, o)...)
+	}
+	return box
+}
+
+// view0: linke bzw. obere Kante des Ausschnitts um den Helden.
+func view0(pos, n, total int) int {
+	if total <= n {
+		return -(n - total) / 2
+	}
+	return min(max(pos-n/2, 0), total-n)
+}
+
+func mapRows(g *game.Game, iw, ih int, base rgb) []string {
+	x0, y0 := view0(g.S.Pos.X, iw, g.W.W), view0(g.S.Pos.Y, ih, g.W.H)
+	grid := make([][]mcell, ih)
+	night := g.Night()
+	for r := range ih {
+		grid[r] = make([]mcell, iw)
+		for c := range iw {
+			x, y := x0+c, y0+r
+			if !g.W.In(x, y) || !g.Seen(x, y) {
+				grid[r][c] = mcell{' ', base, base, false}
+				continue
+			}
+			bg, ch, fg := cellColors(g.W.At(x, y))
 			switch {
-			case x == g.S.Pos.X && y == g.S.Pos.Y:
-				b.WriteString(st.gold.Render("@"))
-			case g.Stone(x, y):
-				b.WriteString(st.text.Render("▲"))
-			default:
-				b.WriteString(st.muted.Render("·"))
+			case !g.Visible(x, y):
+				bg, fg = fogTint(bg, base), fogTint(fg, base)
+			case night:
+				bg, fg = nightTint(bg), nightTint(fg)
+			}
+			grid[r][c] = mcell{ch, fg, bg, false}
+		}
+	}
+	// Orte mit Schild
+	for i, pl := range g.W.Places {
+		c, r := pl.X-x0, pl.Y-y0
+		if !g.Found(i) || c < 0 || r < 0 || c >= iw || r >= ih {
+			continue
+		}
+		grid[r][c] = mcell{placeGlyph(pl.Kind), placeColor(pl.Kind), grid[r][c].bg, true}
+		label := []rune(" " + pl.Name + " ")
+		if c+1+len(label) <= iw {
+			for k, ch := range label {
+				grid[r][c+1+k] = mcell{ch, placeColor(pl.Kind), labelBg, true}
 			}
 		}
-		out = append(out, b.String())
+	}
+	hc, hr := g.S.Pos.X-x0, g.S.Pos.Y-y0
+	if hc >= 0 && hr >= 0 && hc < iw && hr < ih {
+		grid[hr][hc] = mcell{'@', heroFg, heroBg, true}
+	}
+	out := make([]string, ih)
+	for r, row := range grid {
+		var cw cellWriter
+		for _, m := range row {
+			cw.put(m.ch, m.fg, m.bg, m.bold)
+		}
+		out[r] = cw.String()
 	}
 	return out
 }
 
-func sideText(w int, st sty) []string {
-	items := []string{
-		i18n.T("Welt aus dem Seed, Gegend und Übersicht"),
-		i18n.T("Ein Held: Volk, Klasse, Hintergrund"),
-		i18n.T("Tod und Vermächtnis, Hallen der Gefallenen"),
-		i18n.T("Kampf in Runden mit Chancen in Prozent"),
+func hereLines(g *game.Game, w, h int, st sty) []string {
+	c := g.W.At(g.S.Pos.X, g.S.Pos.Y)
+	t := func(s string) string { return ansi.Truncate(s, w, "…") }
+	out := []string{st.accent.Render(t(BiomeName(c.Biome)))}
+	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); i >= 0 {
+		pl := g.W.Places[i]
+		out[0] = st.gold.Render(t(pl.Name)) + st.muted.Render(t(" · "+KindName(pl.Kind)))
+		out = append(out, st.text.Render(t(BiomeName(c.Biome))))
+	} else if i, d := g.W.Nearest(g.S.Pos.X, g.S.Pos.Y); i >= 0 && g.Found(i) {
+		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("%d Felder bis %s"), d, g.W.Places[i].Name))))
 	}
-	out := []string{st.muted.Render(ansi.Truncate(i18n.T("Dies ist das Gerüst. Es folgen:"), w, "…")), ""}
-	for _, it := range items {
-		out = append(out, st.accent.Render("• ")+st.text.Render(ansi.Truncate(it, w-2, "…")))
+	out = append(out, "",
+		st.text.Render(t(clock(g))),
+		st.muted.Render(t(fmt.Sprintf(i18n.T("Schritt %d Min. · Sicht %d"), world.Cost(c.Biome), g.SightRange()))),
+		st.muted.Render(t(fmt.Sprintf(i18n.T("Orte entdeckt: %d von %d"), len(g.S.World.Found), len(g.W.Places)))),
+		st.muted.Render(t(fmt.Sprintf(i18n.T("Welt: %s"), sizeName(g.W.Size)))),
+	)
+	if g.Night() {
+		out = append(out, st.danger.Render(t(i18n.T("Nacht: Sicht kürzer"))))
 	}
-	out = append(out, "", st.muted.Render(ansi.Truncate(i18n.T("F10 parkt sofort, Alt+R holt zurück."), w, "…")))
+	legend := []string{"", st.accent.Render(t(i18n.T("Zeichen")))}
+	legend = append(legend, st.gold.Render("@ ")+st.text.Render(t(i18n.T("du"))))
+	for _, k := range []world.PlaceKind{world.Village, world.Town, world.Ruin, world.Tower, world.Shrine} {
+		legend = append(legend, st.gold.Render(string(placeGlyph(k))+" ")+st.text.Render(t(KindName(k))))
+	}
+	legend = append(legend, "", st.muted.Render(t(i18n.T("m Übersicht · F1 Hilfe"))))
+	for _, l := range legend {
+		if len(out) < h {
+			out = append(out, l)
+		}
+	}
 	return out
 }
+
+// ---------------------------------------------------------------- Übersicht
+
+func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
+	iw, ih := max(1, w-2), max(1, h-3) // letzte Innenzeile: Legende
+	base := toRGB(p.Bg)
+	// Maßstab: ganze Welt passt hinein, Halbblöcke = zwei Pixel je Zeichen
+	sx := float64(g.W.W) / float64(iw)
+	sy := float64(g.W.H) / float64(ih*2)
+	s := max(sx, sy, 1)
+	pw, ph := int(float64(g.W.W)/s), int(float64(g.W.H)/s)
+	ox, oy := (iw-pw)/2, (ih*2-ph)/2
+	px := func(c, sub int) rgb {
+		x, y := int(float64(c-ox)*s), int(float64(sub-oy)*s)
+		if c < ox || sub < oy || !g.W.In(x, y) {
+			return base
+		}
+		if !g.Seen(x, y) {
+			return base.mix(rgb{0, 0, 0}, 0.25)
+		}
+		bg, _, _ := cellColors(g.W.At(x, y))
+		return bg
+	}
+	grid := make([][]mcell, ih)
+	for r := range ih {
+		grid[r] = make([]mcell, iw)
+		for c := range iw {
+			grid[r][c] = mcell{'▀', px(c, r*2), px(c, r*2+1), false}
+		}
+	}
+	at := func(x, y int) (int, int) { return ox + int(float64(x)/s), (oy + int(float64(y)/s)) / 2 }
+	for i, pl := range g.W.Places {
+		if !g.Found(i) {
+			continue
+		}
+		c, r := at(pl.X, pl.Y)
+		if c < 0 || r < 0 || c >= iw || r >= ih {
+			continue
+		}
+		grid[r][c] = mcell{placeGlyph(pl.Kind), placeColor(pl.Kind), labelBg, true}
+		label := []rune(" " + pl.Name + " ")
+		if pl.Kind == world.Village && s > 2.5 {
+			continue // Dörfer ohne Schild, sonst wird die Karte unlesbar
+		}
+		if c+1+len(label) <= iw {
+			free := true
+			for k := range label {
+				if grid[r][c+1+k].ch != '▀' {
+					free = false
+				}
+			}
+			if free {
+				for k, ch := range label {
+					grid[r][c+1+k] = mcell{ch, placeColor(pl.Kind), labelBg, true}
+				}
+			}
+		}
+	}
+	if c, r := at(g.S.Pos.X, g.S.Pos.Y); c >= 0 && r >= 0 && c < iw && r < ih {
+		grid[r][c] = mcell{'@', heroFg, heroBg, true}
+	}
+	rows := make([]string, 0, ih+1)
+	for _, row := range grid {
+		var cw cellWriter
+		for _, m := range row {
+			cw.put(m.ch, m.fg, m.bg, m.bold)
+		}
+		rows = append(rows, cw.String())
+	}
+	// Legende: Farbfeld + Name, Farbe nie allein
+	var lg cellWriter
+	for _, b := range []world.Biome{world.Forest, world.Plain, world.Steppe, world.Swamp, world.Hill, world.Mount, world.Snow, world.Sand, world.Water} {
+		if lg.n+4+len([]rune(BiomeName(b))) > iw {
+			break
+		}
+		l := looks[b]
+		lg.text("██", l.hi, base, false)
+		lg.text(" "+BiomeName(b)+"  ", toRGB(p.Muted), base, false)
+	}
+	rows = append(rows, lg.String())
+	title := fmt.Sprintf(i18n.T("Übersicht · %s · m oder Esc zurück"), sizeName(g.W.Size))
+	return tightFrame(rows, iw, title, st, o)
+}
+
+// ---------------------------------------------------------------- Protokoll
+
+func kindArg(e game.Entry) string { return KindName(world.PlaceKind(e.Arg2)) }
 
 func entryText(e game.Entry) string {
 	switch e.Kind {
 	case game.EvStart:
-		return i18n.T("Die Welt erwacht. Irgendwo hier beginnt eine Geschichte.")
-	case game.EvBump:
-		return i18n.T("Ein Stein versperrt den Weg.")
+		if e.Arg == "" {
+			return i18n.T("Die Welt erwacht. Irgendwo hier beginnt eine Geschichte.")
+		}
+		return fmt.Sprintf(i18n.T("Die Welt erwacht. Dein Weg beginnt in %s."), e.Arg)
+	case game.EvArrive:
+		return fmt.Sprintf(i18n.T("Du erreichst %s (%s)."), e.Arg, kindArg(e))
+	case game.EvDiscover:
+		return fmt.Sprintf(i18n.T("In der Ferne: %s (%s)."), e.Arg, kindArg(e))
+	case game.EvBlocked:
+		if b, ok := game.BiomeOfKey(e.Arg); ok {
+			return fmt.Sprintf(i18n.T("%s: hier geht es nicht weiter."), BiomeName(b))
+		}
 	case game.EvEdge:
-		return i18n.T("Weiter reicht das Gerüst noch nicht.")
+		return i18n.T("Hier endet die Welt.")
 	case game.EvWait:
-		return i18n.T("Du wartest. Der Wind dreht.")
+		return i18n.T("Du rastest eine Weile.")
+	case game.EvDusk:
+		return i18n.T("Es dämmert. Die Sicht wird kürzer.")
+	case game.EvDawn:
+		return i18n.T("Der Morgen graut.")
 	}
-	return "?"
+	return "…"
 }
 
 func logLines(g *game.Game, w, h int, st sty) []string {
@@ -157,7 +415,8 @@ func logLines(g *game.Game, w, h int, st sty) []string {
 	var out []string
 	for i := from; i < end; i++ {
 		e := g.S.Log[i]
-		out = append(out, st.muted.Render(fmt.Sprintf("%5d ", e.Turn))+st.text.Render(ansi.Truncate(entryText(e), max(1, w-6), "…")))
+		stamp := fmt.Sprintf("%3d %02d:%02d ", e.Minute/(24*60)+1, e.Minute/60%24, e.Minute%60)
+		out = append(out, st.muted.Render(stamp)+st.text.Render(ansi.Truncate(entryText(e), max(1, w-len(stamp)), "…")))
 	}
 	for len(out) < h {
 		out = append(out, "")
@@ -168,8 +427,10 @@ func logLines(g *game.Game, w, h int, st sty) []string {
 func helpBox(w, h int, st sty, o Options) []string {
 	rows := [][2]string{
 		{"hjkl yubn", i18n.T("gehen (auch Pfeile, Ziffernblock)")},
-		{". / 5", i18n.T("einen Zug warten")},
+		{". / 5", i18n.T("rasten (10 Minuten)")},
+		{"m", i18n.T("Übersicht der ganzen Welt")},
 		{"[ ]", i18n.T("im Protokoll blättern")},
+		{"Strg+N", i18n.T("neue Welt")},
 		{"F1 / ?", i18n.T("diese Hilfe")},
 		{"Esc", i18n.T("eine Ebene zurück, nie ins Terminal")},
 		{"F10", i18n.T("parken: sofort zurück ins Terminal, alles gespeichert")},
@@ -180,27 +441,48 @@ func helpBox(w, h int, st sty, o Options) []string {
 	for _, r := range rows {
 		lines = append(lines, st.accent.Render(fmt.Sprintf("%-10s", r[0]))+st.text.Render(r[1]))
 	}
-	lines = append(lines, "", st.muted.Render(i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz.")))
-	return frame(lines, min(w-4, 76), i18n.T("Hilfe · Deimelis"), st, o)[:min(len(lines)+2, h)]
+	lines = append(lines, "",
+		st.muted.Render(i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit.")),
+		st.muted.Render(i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz.")))
+	box := frame(lines, min(w-4, 110), i18n.T("Hilfe · Deimelis"), st, o)
+	return box[:min(len(box), h)]
 }
 
-// frame: Rahmen mit Titel um Zeilen der Innenbreite iw.
-func frame(lines []string, iw int, title string, st sty, o Options) []string {
-	tl, tr, bl, br, hz, vt := "╭", "╮", "╰", "╯", "─", "│"
+// ---------------------------------------------------------------- Rahmen
+
+func corners(o Options) (tl, tr, bl, br, hz, vt string) {
+	tl, tr, bl, br, hz, vt = "╭", "╮", "╰", "╯", "─", "│"
 	switch {
 	case o.Plain:
 		tl, tr, bl, br, hz, vt = "+", "+", "+", "+", "-", "|"
 	case o.Square:
 		tl, tr, bl, br = "┌", "┐", "└", "┘"
 	}
+	return
+}
+
+// frame: Rahmen mit Titel um Zeilen der Innenbreite iw (mit Innenabstand).
+func frame(lines []string, iw int, title string, st sty, o Options) []string {
+	tl, tr, bl, br, hz, vt := corners(o)
 	t := ansi.Truncate(" "+title+" ", max(0, iw-1), "…")
-	top := st.border.Render(tl+hz) + st.accent.Render(t) + st.border.Render(strings.Repeat(hz, max(0, iw+1-lipgloss.Width(t)))+tr)
-	out := []string{top}
+	out := []string{st.border.Render(tl+hz) + st.accent.Render(t) + st.border.Render(strings.Repeat(hz, max(0, iw+1-lipgloss.Width(t)))+tr)}
 	for _, l := range lines {
 		l = ansi.Truncate(l, iw, "")
 		out = append(out, st.border.Render(vt+" ")+l+strings.Repeat(" ", max(0, iw-lipgloss.Width(l)))+st.border.Render(" "+vt))
 	}
 	return append(out, st.border.Render(bl+strings.Repeat(hz, iw+2)+br))
+}
+
+// tightFrame: Rahmen ohne Innenabstand (Karten bis an den Rand).
+func tightFrame(lines []string, iw int, title string, st sty, o Options) []string {
+	tl, tr, bl, br, hz, vt := corners(o)
+	t := ansi.Truncate(" "+title+" ", max(0, iw-2), "…")
+	out := []string{st.border.Render(tl+hz) + st.accent.Render(t) + st.border.Render(strings.Repeat(hz, max(0, iw-1-lipgloss.Width(t)))+tr)}
+	for _, l := range lines {
+		l = ansi.Truncate(l, iw, "")
+		out = append(out, st.border.Render(vt)+l+strings.Repeat(" ", max(0, iw-lipgloss.Width(l)))+st.border.Render(vt))
+	}
+	return append(out, st.border.Render(bl+strings.Repeat(hz, iw)+br))
 }
 
 func joinH(a, b []string, gap int) []string {
