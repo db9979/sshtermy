@@ -149,5 +149,14 @@ func TestDumpShots(t *testing.T) {
 		}
 	}
 	_ = os.WriteFile(dir+"/inventar-bild.ans", []byte(Render(wg, 132, 40, pal, Options{})), 0o644)
+	tg := townGame(world.Village)
+	_ = os.WriteFile(dir+"/dorf.ans", []byte(Render(tg, 132, 40, pal, Options{})), 0o644)
+	talk(tg, "wirt")
+	tg.Talk("news")
+	_ = os.WriteFile(dir+"/gespraech.ans", []byte(Render(tg, 132, 40, pal, Options{})), 0o644)
+	sg2 := townGame(world.Town)
+	talk(sg2, "lehrerin")
+	_ = os.WriteFile(dir+"/stadt.ans", []byte(Render(sg2, 132, 40, pal, Options{})), 0o644)
+	_ = os.WriteFile(dir+"/dorf80.ans", []byte(Render(tg, 80, 24, pal, Options{})), 0o644)
 	_ = os.WriteFile(dir+"/setup.ans", []byte(RenderSetup(Setup{Seed: "moos-rabe-137-mond", Size: "mittel", CanCancel: true}, 132, 40, pal, Options{})), 0o644)
 }

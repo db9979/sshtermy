@@ -534,6 +534,10 @@ func (a *App) rpgKeys() [][2]string {
 			return [][2]string{{"⏎", i18n.T("annehmen")}, {"Tab", i18n.T("Seite")}, {"d", i18n.T("aufgeben")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrSpells && !r.g.S.UI.Help:
 			return [][2]string{{"⏎", i18n.T("wirken/auf f")}, {"Tab", i18n.T("Schule")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.InTown() && r.g.S.Town.NPC >= 0 && !r.g.S.UI.Help:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("sagen")}, {"Esc", i18n.T("Gespräch beenden")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.InTown() && !r.g.S.UI.Help:
+			return [][2]string{{"hjkl", i18n.T("gehen")}, {"⏎", i18n.T("ansprechen")}, {"Esc", i18n.T("hinaus")}, {"i", i18n.T("Inventar")}, {"w", i18n.T("Werkbank")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrCraft && !r.g.S.UI.Help:
 			return [][2]string{{"⏎", i18n.T("herstellen/einsetzen")}, {"Tab", i18n.T("Seite")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrStory && !r.g.S.UI.Help:

@@ -120,7 +120,8 @@ func (g *Game) Shunned(i int) bool {
 // repDeal: Preisvorteil in Prozent durch den Ruf (−20 … +20).
 func (g *Game) repDeal() int {
 	if s := g.S.Shop; s != nil {
-		return g.Rep(g.PlaceFaction(s.Place)) / 5
+		f := g.PlaceFaction(s.Place)
+		return g.Rep(f)/5 + g.powerDeal(f)
 	}
 	return 0
 }

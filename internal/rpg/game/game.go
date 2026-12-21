@@ -164,6 +164,10 @@ type WorldState struct {
 	Rituals  map[string]int `json:"rituals,omitempty"`   // Siedlung → Woche des letzten Salzteilens
 	Bosses   []int          `json:"bosses,omitempty"`    // Orte, deren Herr besiegt ist
 	BossSeen []int          `json:"boss_seen,omitempty"` // Orte, deren Herr man gesehen hat
+	Talked   map[string]int `json:"talked,omitempty"`    // Gespräche: Person bzw. Chronik → Tag bzw. Woche
+	Nemesis  *Nemesis       `json:"nemesis,omitempty"`   // Erzfeind mit Gedächtnis
+	Power    map[string]int `json:"power,omitempty"`     // Macht der Fraktionen (Kriege)
+	WarWeek  int            `json:"war_week,omitempty"`  // zuletzt nachgerechnete Woche
 	Chests   []string       `json:"chests,omitempty"`    // geöffnete Gruft-Truhen (Ort:Ebene)
 	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
 }
@@ -198,6 +202,7 @@ type State struct {
 	Board       *Board     `json:"board,omitempty"`
 	StoryDone   []string   `json:"story_done,omitempty"` // erzählte Aufträge dieser Welt
 	UI          UIState    `json:"ui"`
+	Town        *TownVisit `json:"town,omitempty"` // im Ortsplan einer Siedlung
 	// Desecrated: Datei wurde einmal von außen verändert. Bleibt für immer.
 	Desecrated bool `json:"desecrated,omitempty"`
 }
@@ -208,7 +213,8 @@ type Game struct {
 	W   *world.World
 	rng *rand.PCG
 
-	lastRoll, lastAC int // letzter Treffer am Helden (für den Todesbericht)
+	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
+	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 }
 
 // ErrState: gespeicherter Zustand ist unbrauchbar.
@@ -347,6 +353,8 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeQuests()
 	g.sanitizeCrypt()
 	g.sanitizeStory()
+	g.sanitizeTown()
+	g.sanitizeLively()
 	g.S.UI.Filter = min(max(g.S.UI.Filter, 0), NumFilters-1)
 	g.S.UI.Side = min(max(g.S.UI.Side, 0), 1)
 	if b := g.S.Battle; b != nil && !b.valid() {
@@ -439,6 +447,9 @@ func (g *Game) Night() bool { h := g.Hour(); return h >= 21 || h < 5 }
 // zählt doppelt, weil Zeichen doppelt so hoch wie breit sind).
 func (g *Game) SightRange() int {
 	r := world.Sight(g.W.At(g.S.Pos.X, g.S.Pos.Y).Biome) + g.S.Hero.Effect("sight")
+	if g.Weather() == WFog {
+		r = max(2, r-2)
+	}
 	if g.Night() {
 		r = max(2, r-max(0, 3-g.S.Hero.Effect("night_sight")))
 	}
@@ -528,6 +539,11 @@ func (g *Game) Key(k string) (changed bool) {
 	}
 	confirm := g.S.UI.Confirm
 	g.S.UI.Confirm = ""
+	if g.S.Town != nil {
+		if ok, changed := g.townKey(k); ok {
+			return changed
+		}
+	}
 	if d, ok := dirs[k]; ok {
 		return g.step(d, confirm != "" && confirm == keyOf(d))
 	}
@@ -580,7 +596,7 @@ func (g *Game) Key(k string) (changed bool) {
 		return g.shareSalt()
 	case ">", "enter":
 		if k == "enter" && g.CryptDepth(g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y)) == 0 {
-			return confirm != ""
+			return g.enterTown() || confirm != ""
 		}
 		return g.enterCrypt()
 	case "[":
@@ -608,6 +624,7 @@ func (g *Game) tick() {
 func (g *Game) pass(minutes int) {
 	before := g.Night()
 	g.S.Minute += int64(minutes)
+	g.warTick()
 	switch after := g.Night(); {
 	case after && !before:
 		g.log(EvDusk, "", "")
