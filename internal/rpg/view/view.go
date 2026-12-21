@@ -503,7 +503,7 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if g.Night() {
 		out = append(out, wr(st.danger, i18n.T("Nacht: Sicht kürzer"))...)
 	}
-	legend := []string{"", st.accent.Render(t(i18n.T("Zeichen")))}
+	legend := []string{"", st.accent.Render(t(i18n.T("Zeichen"))) + st.keys(st.muted, i18n.T("  o einklappen"))}
 	// Zeichen in denselben Farben wie auf der Karte
 	legend = append(legend, lipgloss.NewStyle().Foreground(lipgloss.Color(heroFg.hex())).Background(lipgloss.Color(heroBg.hex())).Bold(true).Render("@")+" "+st.text.Render(t(i18n.T("du"))))
 	for _, k := range []world.PlaceKind{world.Village, world.Town, world.Ruin, world.Tower, world.Shrine} {
@@ -514,6 +514,10 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	}
 	if len(g.S.Quests) > 0 {
 		legend = append(legend, st.gold.Render("! ")+st.text.Render(t(i18n.T("Ziel eines Auftrags"))))
+	}
+	if !g.LegendShown() {
+		// eingeklappt: Platz für Auftrag, Ziel und Wetter
+		legend = []string{"", st.keys(st.muted, t(i18n.T("o Zeichen zeigen")))}
 	}
 	legend = append(legend, "")
 	legend = append(legend, st.keyRows(st.muted, i18n.T("i Inventar · q Aufträge · r Ruf · m Übersicht · F1 Hilfe"), w)...)
@@ -743,6 +747,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"w", i18n.T("im Kampf: nächsten Zauber auf f legen")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},
 		{"[ ]", i18n.T("im Protokoll blättern")},
+		{"o", i18n.T("Zeichenerklärung ein- oder ausklappen (in der ersten Spielstunde von selbst offen)")},
 		{"Strg+N", i18n.T("neue Welt")},
 		{"F1 / ?", i18n.T("diese Hilfe")},
 		{"Esc", i18n.T("eine Ebene zurück, nie ins Terminal")},

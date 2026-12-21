@@ -149,6 +149,22 @@ type UIState struct {
 	Side      int    `json:"side,omitempty"`    // Händler: 0 Ware, 1 Gepäck
 	Filter    int    `json:"filter,omitempty"`  // Inventar-Filter
 	Pick      int    `json:"pick,omitempty"`    // Werkbank: gewählter Stein
+	Legend    int    `json:"legend,omitempty"`  // Zeichenerklärung: 0 von selbst, 1 an, 2 aus
+}
+
+// LegendAuto: so lange zeigt die Gegend die Zeichenerklärung von selbst.
+const LegendAuto = 3600
+
+// LegendShown: Zeichenerklärung in der Gegend zeigen? In der ersten
+// Spielstunde von selbst, danach eingeklappt; o schaltet um.
+func (g *Game) LegendShown() bool {
+	switch g.S.UI.Legend {
+	case 1:
+		return true
+	case 2:
+		return false
+	}
+	return g.S.PlaySeconds < LegendAuto
 }
 
 // WorldState: die Welt im Spielstand.
@@ -595,6 +611,13 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "s":
 		return g.shareSalt()
+	case "o":
+		if g.LegendShown() {
+			g.S.UI.Legend = 2
+		} else {
+			g.S.UI.Legend = 1
+		}
+		return true
 	case ">", "enter":
 		if k == "enter" && g.CryptDepth(g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y)) == 0 {
 			return g.enterTown() || confirm != ""

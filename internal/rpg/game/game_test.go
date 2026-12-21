@@ -267,3 +267,22 @@ func BenchmarkNewMedium(b *testing.B) {
 		_, _ = New(context.Background(), s1, Normal, world.Medium, t0)
 	}
 }
+
+func TestLegendFolds(t *testing.T) {
+	g := newGame(t, s1, world.Small)
+	if !g.LegendShown() {
+		t.Fatal("neues Spiel: Zeichenerklärung soll offen sein")
+	}
+	g.S.PlaySeconds = LegendAuto
+	if g.LegendShown() {
+		t.Fatal("nach der ersten Stunde: eingeklappt")
+	}
+	g.Key("o")
+	if !g.LegendShown() {
+		t.Fatal("o klappt wieder auf")
+	}
+	g.Key("o")
+	if g.LegendShown() || g.S.UI.Legend != 2 {
+		t.Fatal("o klappt zu")
+	}
+}

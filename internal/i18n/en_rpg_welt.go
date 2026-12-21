@@ -3,9 +3,12 @@ package i18n
 // Deimelis, Meilenstein 2: Welt, Karten, Neue Welt.
 func init() {
 	for de, e := range map[string]string{
-		" würfelt neu":        " rolls a new one",
-		" · Esc zurück":       " · Esc back",
-		" · Nacht":            " · night",
+		" würfelt neu":     " rolls a new one",
+		" · Esc zurück":    " · Esc back",
+		" · Nacht":         " · night",
+		"  o einklappen":   "  o fold away",
+		"o Zeichen zeigen": "o show legend",
+		"Zeichenerklärung ein- oder ausklappen (in der ersten Spielstunde von selbst offen)": "fold the legend in or out (open by itself during the first hour of play)",
 		"1 Feld":              "1 square",
 		"%d Felder":           "%d squares",
 		"%s bis %s":           "%s to %s",
