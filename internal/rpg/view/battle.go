@@ -372,8 +372,11 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 		keys = i18n.T("f Fernangriff · z Kniffe · Tab Ziel · . warten")
 	}
 	foot = []string{""}
-	foot = append(foot, st.keyRows(st.muted, i18n.T("hjkl gehen · auf Gegner: angreifen"), w)...)
-	foot = append(foot, st.keyRows(st.muted, keys, w)...)
+	kr := st.keyRows(st.muted, keys, w)
+	if len(kr) == 1 { // schmal: hjkl steht ohnehin in der Fußleiste
+		foot = append(foot, st.keyRows(st.muted, i18n.T("hjkl gehen · auf Gegner: angreifen"), w)...)
+	}
+	foot = append(foot, kr...)
 	return out, append(foot, st.muted.Render(t(i18n.T("über den Rand: fliehen"))))
 }
 
