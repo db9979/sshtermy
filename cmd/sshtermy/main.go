@@ -92,6 +92,7 @@ func main() {
 	debug := flag.Bool("debug", false, i18n.T("Debug-Protokoll für diesen Start schreiben (debug.log im Datenordner)"))
 	forceWindow := flag.Bool("window", false, i18n.T("im eigenen Fenster starten statt im Terminal"))
 	forceTUI := flag.Bool("tui", false, i18n.T("im Terminal starten, auch ohne Terminal kein eigenes Fenster öffnen"))
+	rpg := flag.Bool("rpg", false, i18n.T("Vorschau: das Spiel Deimelis freischalten und nach dem Entsperren öffnen (noch in Arbeit)"))
 	crashTest := flag.String("crash-test", "", i18n.T("nur zum Ausprobieren des Absturzberichts: ui, cmd oder fatal"))
 	flag.Parse()
 	fixMacApp() // auch bei -version: Icon, Version und Aufbau der .app (macicon_darwin.go)
@@ -99,6 +100,9 @@ func main() {
 	if *showVersion {
 		fmt.Println(version.Long())
 		return
+	}
+	if *rpg {
+		ui.EnableRPG() // auch für den Hintergrunddienst (erbt die Umgebung)
 	}
 	windowed := wantWindow(*forceWindow, *forceTUI)
 	update.SetWindowed(windowed) // Mac-App: Neustart über das System statt exec
@@ -154,6 +158,9 @@ func main() {
 	}
 	if *noIntro {
 		app.SkipIntro()
+	}
+	if *rpg {
+		app.StartRPG()
 	}
 	if restoreErr != nil {
 		app.StartNotice(false, i18n.T("Gesamtsicherung nicht eingespielt: ")+restoreErr.Error())

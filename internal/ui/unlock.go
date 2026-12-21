@@ -79,7 +79,12 @@ func (a *App) updateUnlock(msg tea.Msg) tea.Cmd {
 		a.maybeTour(u.setup)
 		a.checkCrash()
 		a.showStartNotice()
-		return tea.Batch(a.checkUpdate(), a.runSync(), a.restoreTabs())
+		cmds := []tea.Cmd{a.checkUpdate(), a.runSync(), a.restoreTabs()}
+		if a.rpgPending { // sshtermy -rpg (rpg.go)
+			a.rpgPending = false
+			cmds = append(cmds, a.openRPG(false))
+		}
+		return tea.Batch(cmds...)
 	case tea.KeyPressMsg:
 		if u.busy {
 			return nil

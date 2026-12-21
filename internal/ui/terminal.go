@@ -928,7 +928,7 @@ func (a *App) tabStrip(room int) string {
 		return ""
 	}
 	plus := st.Tab.Foreground(st.T.Accent).Bold(true).Render("+")
-	room -= lipgloss.Width(plus)
+	room -= lipgloss.Width(plus) + a.rpgChipWidth()
 	tabW := a.tabWidth
 	label := a.tabLabel
 	fit := 0
@@ -1052,5 +1052,8 @@ func (a *App) tabStrip(room int) string {
 		b.WriteString(st.Header.Foreground(st.T.Muted).Render(" ›"))
 	}
 	b.WriteString(a.z.Click(plus, func(tea.Mouse, bool) tea.Cmd { return a.openNewTab() }))
+	if c := a.rpgChip(); c != "" {
+		b.WriteString(st.Header.Render(" ") + c) // Deimelis geparkt (rpg.go)
+	}
 	return b.String()
 }
