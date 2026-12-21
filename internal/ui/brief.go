@@ -37,6 +37,9 @@ type briefHost struct {
 	done   bool
 	aiBusy bool
 	aiNote string // warum ohne KI
+	// KI-Tiefenanalyse (t, brief_deep.go)
+	deepBusy bool
+	deepNote string
 }
 
 type briefState struct {
@@ -55,6 +58,9 @@ type briefState struct {
 	// purposes: Zweck je Verbindung für die Ordnerliste im Manager
 	purposes    map[string]string
 	purposesVer int
+	// names: Adresse → Alias für „Namen statt IPs“ (brief_deep.go)
+	names    map[string]string
+	namesVer int
 }
 
 // briefRecord: was in brief.enc steht.
@@ -106,8 +112,10 @@ func (a *App) briefQuiet(ctx context.Context, c domain.Connection) (*brief.Brief
 		if err != nil {
 			return nil, err
 		}
-		out, err := psremote.Run(ctx, winrmConfig(c, pw), brief.WindowsScript)
-		if err != nil && strings.TrimSpace(out) == "" {
+		out, err := briefWindows(func(script string) (string, error) {
+			return psremote.Run(ctx, winrmConfig(c, pw), script)
+		})
+		if err != nil {
 			return nil, winrmError(err, c)
 		}
 		return brief.ParseWindows(out, time.Now()), nil
@@ -122,14 +130,24 @@ func (a *App) briefQuiet(ctx context.Context, c domain.Connection) (*brief.Brief
 	rctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
 	if connWindows(c) {
-		res, err := ex.Exec(rctx, psremote.CommandLine(brief.WindowsScript))
-		if err != nil && len(res.Output) == 0 {
+		out, err := briefWindows(func(script string) (string, error) {
+			res, err := ex.Exec(rctx, psremote.CommandLine(script))
+			return string(res.Output), err
+		})
+		if err != nil {
 			return nil, err
 		}
-		return brief.ParseWindows(string(res.Output), time.Now()), nil
+		return brief.ParseWindows(out, time.Now()), nil
 	}
 	if ex.NetDevice() {
 		return a.briefSwitch(c, nil)
+	}
+	if r, ok := ex.(stdinRunner); ok {
+		out, err := briefLinux(rctx, r, c)
+		if out == "" {
+			return nil, err
+		}
+		return brief.ParseLinux(out, time.Now()), err
 	}
 	res, err := ex.Exec(rctx, "sh -c "+shQuote(brief.LinuxScript()))
 	if err != nil && len(res.Output) == 0 {
@@ -184,8 +202,8 @@ func (a *App) openBrief(s *session) tea.Cmd {
 		return a.briefMsgs1(briefMsg{seq: v.seq, b: b, err: err})
 	case s.isWinRM():
 		run = func(ctx context.Context) (*brief.Brief, error) {
-			out, err := a.winrmRun(ctx, s, brief.WindowsScript)
-			if err != nil && strings.TrimSpace(out) == "" {
+			out, err := briefWindows(func(script string) (string, error) { return a.winrmRun(ctx, s, script) })
+			if err != nil {
 				return nil, err
 			}
 			return brief.ParseWindows(out, time.Now()), nil
@@ -193,20 +211,23 @@ func (a *App) openBrief(s *session) tea.Cmd {
 	case s.client != nil && s.prof.Family == domain.FamilyWindows:
 		cl := s.client
 		run = func(ctx context.Context) (*brief.Brief, error) {
-			res, err := cl.Exec(ctx, psremote.CommandLine(brief.WindowsScript))
-			if err != nil && len(res.Output) == 0 {
+			out, err := briefWindows(func(script string) (string, error) {
+				res, err := cl.Exec(ctx, psremote.CommandLine(script))
+				return string(res.Output), err
+			})
+			if err != nil {
 				return nil, err
 			}
-			return brief.ParseWindows(string(res.Output), time.Now()), nil
+			return brief.ParseWindows(out, time.Now()), nil
 		}
 	case s.client != nil:
 		cl := s.client
 		run = func(ctx context.Context) (*brief.Brief, error) {
-			out, err := cl.RunScript(ctx, brief.LinuxScript())
-			if err != nil && strings.TrimSpace(out) == "" {
+			out, err := briefLinux(ctx, cl, c)
+			if out == "" {
 				return nil, err
 			}
-			return brief.ParseLinux(out, time.Now()), nil
+			return brief.ParseLinux(out, time.Now()), err
 		}
 	default:
 		s.host.err = i18n.T("Steckbrief geht über SSH, WinRM und bei Switches")
@@ -355,6 +376,9 @@ func (a *App) briefMsgs(msg tea.Msg) (tea.Cmd, bool) {
 	switch m := msg.(type) {
 	case briefMsg:
 		return a.briefMsgs1(m), true
+	case briefDeepMsg:
+		a.briefDeepMsg(m)
+		return nil, true
 	case briefAIMsg:
 		v := &a.brf
 		if m.seq != v.seq || m.i >= len(v.hosts) {
@@ -399,6 +423,10 @@ func (a *App) briefMsgs1(m briefMsg) tea.Cmd {
 				b.Changes, b.PrevAt = prev.Brief.Changes, prev.Brief.PrevAt // kurz danach noch einmal: alte Liste behalten
 			}
 			x.ai = prev.AI
+			brief.MergeHistory(&prev.Brief, b, b.At)
+			if b.Deep == nil {
+				b.Deep = prev.Brief.Deep
+			}
 		}
 		x.b = b
 		a.saveBrief(x.conn.ID, b, x.ai)
@@ -448,11 +476,12 @@ func (a *App) refreshBrief() {
 // ---------------------------------------------------------------- Ansicht
 
 // finished: ausgewerteter Steckbrief eines Hosts (Kopie, Sprache aktuell).
-func finishedBrief(x briefHost, now time.Time) *brief.Brief {
+func (a *App) finishedBrief(x briefHost, now time.Time) *brief.Brief {
 	if x.b == nil {
 		return nil
 	}
 	b := *x.b
+	b.Names = a.briefNames()
 	brief.Finish(&b, x.ai, x.conn.Facts, now)
 	return &b
 }
@@ -463,7 +492,7 @@ func (a *App) briefDocs(now time.Time) (string, []brief.Doc) {
 	var briefs []*brief.Brief
 	failed := map[string]string{}
 	for _, x := range v.hosts {
-		if b := finishedBrief(x, now); b != nil {
+		if b := a.finishedBrief(x, now); b != nil {
 			briefs = append(briefs, b)
 			docs = append(docs, b.Document(now, brief.Notes(b, x.conn.Facts)))
 		} else if x.done {
@@ -508,6 +537,12 @@ func (a *App) showBrief() {
 		case x.aiNote != "":
 			lines = append(lines, st.Muted.Render(trunc(x.aiNote, width)), "")
 		}
+		switch {
+		case x.deepBusy:
+			lines = append(lines, st.AI.Render(spinGlyph(now)+" "+x.deepNote), "")
+		case x.deepNote != "":
+			lines = append(lines, st.Muted.Render(trunc(x.deepNote, width)), "")
+		}
 	}
 	for i, d := range docs {
 		if i > 0 {
@@ -518,7 +553,11 @@ func (a *App) showBrief() {
 	if !v.single && !v.busy {
 		lines = append(lines, "", st.Muted.Render(i18n.T("h Steckbrief eines Hosts · e alle als Markdown/HTML/PDF · c kopieren")))
 	} else if v.single {
-		lines = append(lines, "", st.Muted.Render(i18n.T("o offene Punkte bestätigen · z Zweck neu (KI) · r neu erfassen · e Markdown/HTML/PDF · c kopieren")))
+		hint := i18n.T("o offene Punkte bestätigen · z Zweck neu (KI) · r neu erfassen · e Markdown/HTML/PDF · c kopieren")
+		if _, linux := a.briefLinuxSingle(); linux {
+			hint = i18n.T("o bestätigen · z Zweck neu (KI) · t KI-Tiefenanalyse · s mit sudo · r neu · e Markdown/HTML/PDF · c kopieren")
+		}
+		lines = append(lines, "", st.Muted.Render(hint))
 	}
 	scroll := 0
 	if a.modal != nil && a.modal.kind == mText && a.modal.brf {
@@ -683,6 +722,10 @@ func (a *App) briefKey(key string) (tea.Cmd, bool) {
 			conns = append(conns, x.conn)
 		}
 		return a.runBriefConns(v.title, false, conns), true
+	case "s":
+		return a.askBriefSudo(), true
+	case "t":
+		return a.briefDeep(), true
 	case "z":
 		if v.single && len(v.hosts) == 1 && !v.hosts[0].aiBusy {
 			cmd := a.briefAI(0)
@@ -710,7 +753,7 @@ func (a *App) briefHostPicker() tea.Cmd {
 	now := time.Now()
 	for i, x := range v.hosts {
 		it := pickItem{value: fmt.Sprint(i), label: x.conn.Alias}
-		if b := finishedBrief(x, now); b != nil {
+		if b := a.finishedBrief(x, now); b != nil {
 			it.detail = trunc(b.Purpose, 60)
 			h, w := b.RiskCount()
 			if h+w > 0 {
@@ -741,7 +784,7 @@ func (a *App) briefHostPicker() tea.Cmd {
 func (a *App) briefOpenPicker(i int) tea.Cmd {
 	v := &a.brf
 	x := v.hosts[i]
-	b := finishedBrief(x, time.Now())
+	b := a.finishedBrief(x, time.Now())
 	if b == nil {
 		return nil
 	}
@@ -829,6 +872,7 @@ func (a *App) mgrBriefOf(c domain.Connection, now time.Time) *brief.Brief {
 		return nil
 	}
 	b := rec.Brief
+	b.Names = a.briefNames()
 	brief.Finish(&b, rec.AI, c.Facts, now)
 	return &b
 }
@@ -914,9 +958,11 @@ func (a *App) mgrSystem(rb *strings.Builder, c domain.Connection, b *brief.Brief
 		if b.DNSName != "" {
 			ip += " · " + b.DNSName
 		}
+		row("GPU", b.GPUShort(), text)
 		row(i18n.T("Netz"), ip, text)
 		row(i18n.T("Läuft"), b.UptimeText(now), text)
 		row(i18n.T("Verwaltung"), strings.Join(b.Manage, ", "), text)
+		row(i18n.T("Sicherung"), backupShort(b), text)
 		if prof != nil {
 			var tools []string
 			for _, x := range []string{prof.PkgMgr, prof.Init, prof.Shell} {
@@ -1012,6 +1058,20 @@ func (a *App) mgrBrief(rb *strings.Builder, b *brief.Brief, w int) {
 				v += st.Muted.Render(fmt.Sprintf(" +%d", len(ts)-1))
 			}
 			rb.WriteString(" " + label.Render(role) + st.Text.Render(ansi.Truncate(v, textW, "…")) + "\n")
+		}
+	}
+	if us := b.Users(); len(us) > 0 {
+		a.mgrSection(rb, i18n.T("Genutzt von"), "")
+		for i, u := range us {
+			if i == 4 {
+				rb.WriteString(" " + st.Muted.Render(fmt.Sprintf(i18n.T("+%d weitere"), len(us)-4)) + "\n")
+				break
+			}
+			v := st.Text.Render(u.Target)
+			if u.Detail != "" {
+				v += st.Muted.Render(" · " + u.Detail)
+			}
+			rb.WriteString(" " + label.Render(ansi.Truncate(u.Role, label.GetWidth()-1, "…")) + ansi.Truncate(v, textW, "…") + "\n")
 		}
 	}
 	if len(b.Risks) > 0 {
@@ -1131,4 +1191,17 @@ func (a *App) mgrBriefKey(cur mgrRow) tea.Cmd {
 		}
 	}
 	return a.runBriefConns(c.Alias, true, []domain.Connection{c})
+}
+
+// backupShort: „restic (Timer, 01.12.2026) · borg“ für die Manager-Spalte.
+func backupShort(b *brief.Brief) string {
+	var out []string
+	for _, k := range b.Backups {
+		t := k.Tool
+		if !k.Last.IsZero() {
+			t += " (" + k.Last.Local().Format("02.01.2006") + ")"
+		}
+		out = append(out, t)
+	}
+	return strings.Join(out, " · ")
 }

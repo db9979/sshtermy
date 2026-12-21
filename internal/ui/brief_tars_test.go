@@ -97,3 +97,35 @@ func TestBriefManagerTars(t *testing.T) {
 		t.Errorf("Platte doppelt")
 	}
 }
+
+// TestBriefManagerDeep: tiefere Inventur in der Spalte (GPU, Sicherung,
+// Genutzt von) und Namen statt Adressen.
+func TestBriefManagerDeep(t *testing.T) {
+	a, c := tarsApp(t)
+	if _, err := a.st.UpsertConnection(domain.Connection{Alias: "nas", Host: "192.168.178.20", Username: "admin"}); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	out := tarsOut + `priv=sudo
+gpu=NVIDIA GB10, 122000, 40000, 35, 580.95
+nic=enP7s7|10000|up
+bk=restic
+bkt=restic-backup.timer|Mon 2026-12-21 02:00:01 CET
+est=192.168.178.171:4000|192.168.178.50:51234
+est=192.168.178.171:22|192.168.178.20:40222
+fstab=nfs4|192.168.178.20:/volume1/models|/mnt/models
+`
+	b := brief.ParseLinux(out, now)
+	a.saveBrief(c.ID, b, nil)
+	raw := a.mgrConnDetails(c, 92, now)
+	if f := os.Getenv("SSHTERMY_BRIEF_SNAP"); f != "" {
+		_ = os.WriteFile(f, []byte(raw), 0o644)
+	}
+	det := ansi.Strip(raw)
+	t.Log("\n" + det)
+	for _, want := range []string{"GB10", "restic", "Genutzt von", "nas (192.168.178.20"} {
+		if !strings.Contains(det, want) {
+			t.Errorf("fehlt %q", want)
+		}
+	}
+}

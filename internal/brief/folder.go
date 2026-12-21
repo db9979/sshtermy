@@ -67,6 +67,8 @@ func Overview(title string, briefs []*Brief, failed map[string]string, now time.
 	d.add(Block{Kind: BHead, Text: i18n.T("Übersicht")})
 	d.add(Block{Kind: BTable, Rows: rows})
 
+	d.mapBlocks(briefs)
+
 	// Abhängigkeiten über alle Maschinen
 	type use struct {
 		roles map[string]bool
@@ -87,10 +89,7 @@ func Overview(title string, briefs []*Brief, failed map[string]string, now time.
 				if t == "" || t == "?" {
 					continue
 				}
-				host := t
-				if i := strings.LastIndexByte(t, ':'); i > 0 && strings.Count(t, ":") == 1 {
-					host = t[:i]
-				}
+				host, _ := splitTarget(rawTarget(t))
 				u := targets[host]
 				if u == nil {
 					u = &use{roles: map[string]bool{}}
@@ -141,4 +140,84 @@ func Overview(title string, briefs []*Brief, failed map[string]string, now time.
 		d.add(Block{Kind: BList, Items: fl})
 	}
 	return d
+}
+
+// rawTarget: „db01 (10.0.0.5:5432)“ → „10.0.0.5:5432“.
+func rawTarget(t string) string {
+	if i := strings.LastIndex(t, " ("); i > 0 && strings.HasSuffix(t, ")") {
+		return t[i+2 : len(t)-1]
+	}
+	return t
+}
+
+// mapBlocks: Abhängigkeitskarte zwischen den Maschinen des Ordners, als
+// Liste und als Mermaid-Diagramm (Markdown, HTML).
+func (d *Doc) mapBlocks(briefs []*Brief) {
+	own := map[string]string{}
+	for _, b := range briefs {
+		for _, a := range append([]string{b.IP, b.Host, b.Hostname, b.DNSName, b.Alias}, b.IPs...) {
+			if a = strings.ToLower(strings.TrimSuffix(a, ".")); a != "" {
+				own[a] = b.Alias
+			}
+		}
+	}
+	type edge struct{ from, to string }
+	roles := map[edge][]string{}
+	var order []edge
+	link := func(from, to, role string) {
+		if from == "" || to == "" || from == to {
+			return
+		}
+		e := edge{from, to}
+		if _, ok := roles[e]; !ok {
+			order = append(order, e)
+		}
+		roles[e] = addUniq(roles[e], role)
+	}
+	for _, b := range briefs {
+		for _, dp := range b.Deps {
+			for _, t := range strings.Split(dp.Target, ", ") {
+				h, _ := splitTarget(rawTarget(strings.TrimSpace(t)))
+				link(b.Alias, own[strings.ToLower(h)], dp.Role)
+			}
+		}
+		for _, p := range b.Inbound {
+			role := portNames[p.Port]
+			if role == "" {
+				role = fmt.Sprint(p.Port)
+			}
+			link(own[strings.ToLower(p.Addr)], b.Alias, role)
+		}
+	}
+	if len(order) == 0 {
+		return
+	}
+	sort.SliceStable(order, func(i, j int) bool {
+		if order[i].from != order[j].from {
+			return order[i].from < order[j].from
+		}
+		return order[i].to < order[j].to
+	})
+	var items []string
+	var mm strings.Builder
+	mm.WriteString("graph LR\n")
+	id := map[string]string{}
+	node := func(n string) string {
+		if v, ok := id[n]; ok {
+			return v
+		}
+		v := fmt.Sprintf("n%d", len(id)+1)
+		id[n] = v
+		fmt.Fprintf(&mm, "  %s[\"%s\"]\n", v, strings.ReplaceAll(n, `"`, "'"))
+		return v
+	}
+	for _, e := range order {
+		r := strings.Join(roles[e], ", ")
+		items = append(items, e.from+" → "+e.to+" ("+r+")")
+		f, t := node(e.from), node(e.to)
+		fmt.Fprintf(&mm, "  %s -->|%s| %s\n", f, strings.ReplaceAll(r, "|", "/"), t)
+	}
+	d.add(Block{Kind: BHead, Text: i18n.T("Abhängigkeitskarte")})
+	d.add(Block{Kind: BList, Items: firstN(items, 40)})
+	d.add(Block{Kind: BCode, Text: strings.TrimRight(mm.String(), "\n")})
 }
