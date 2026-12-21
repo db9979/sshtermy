@@ -130,5 +130,24 @@ func TestDumpShots(t *testing.T) {
 	er.Cause, er.CauseArg, er.Last = "salzloser_koenig", "haintreue", nil
 	sg.S.Death, sg.S.UI.Screen = &er, game.ScrDeath
 	_ = os.WriteFile(dir+"/ende.ans", []byte(Render(sg, 132, 40, pal, Options{})), 0o644)
+	wg := craftGame()
+	wg.Key("w")
+	_ = os.WriteFile(dir+"/werkbank.ans", []byte(Render(wg, 132, 40, pal, Options{})), 0o644)
+	wg.S.UI.Side = 1
+	for i, r := range wg.GearRows() {
+		if r.Idx >= 0 && wg.S.Hero.Inv[r.Idx].Base == "kurzschwert" {
+			wg.S.UI.Sel = i
+		}
+	}
+	_ = os.WriteFile(dir+"/sockel.ans", []byte(Render(wg, 132, 40, pal, Options{})), 0o644)
+	wg.S.UI.Side, wg.S.UI.Sel = 2, 8
+	_ = os.WriteFile(dir+"/beutel.ans", []byte(Render(wg, 132, 40, pal, Options{})), 0o644)
+	wg.S.UI.Screen, wg.S.UI.Side, wg.S.UI.Sel = game.ScrInv, 0, 0
+	for i, r := range wg.InvRows() {
+		if r.Idx >= 0 && wg.S.Hero.Inv[r.Idx].Base == "kurzschwert" {
+			wg.S.UI.Sel = i
+		}
+	}
+	_ = os.WriteFile(dir+"/inventar-bild.ans", []byte(Render(wg, 132, 40, pal, Options{})), 0o644)
 	_ = os.WriteFile(dir+"/setup.ans", []byte(RenderSetup(Setup{Seed: "moos-rabe-137-mond", Size: "mittel", CanCancel: true}, 132, 40, pal, Options{})), 0o644)
 }

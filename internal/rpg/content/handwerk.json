@@ -1,0 +1,1150 @@
+{
+ "mats": [
+  {
+   "id": "eisen",
+   "name": {
+    "de": "Eisenschrott",
+    "en": "scrap iron"
+   },
+   "tier": 1,
+   "desc": {
+    "de": "Aus zerlegten Klingen, Helmen und Kettenhemden.",
+    "en": "From broken-down blades, helmets and mail."
+   }
+  },
+  {
+   "id": "holz",
+   "name": {
+    "de": "Hartholz",
+    "en": "hardwood"
+   },
+   "tier": 1,
+   "desc": {
+    "de": "Aus Bögen, Stäben, Schäften und Schilden.",
+    "en": "From bows, staves, hafts and shields."
+   }
+  },
+  {
+   "id": "leder",
+   "name": {
+    "de": "Lederreste",
+    "en": "leather scraps"
+   },
+   "tier": 1,
+   "desc": {
+    "de": "Aus Lederzeug und von Tieren.",
+    "en": "From leather goods and from beasts."
+   }
+  },
+  {
+   "id": "stoff",
+   "name": {
+    "de": "Stoffballen",
+    "en": "bolt of cloth"
+   },
+   "tier": 1,
+   "desc": {
+    "de": "Aus Roben, Kapuzen und Schriftrollen.",
+    "en": "From robes, hoods and scrolls."
+   }
+  },
+  {
+   "id": "knochen",
+   "name": {
+    "de": "Knochen",
+    "en": "bone"
+   },
+   "tier": 1,
+   "desc": {
+    "de": "Von Untoten und großen Tieren.",
+    "en": "From the undead and large beasts."
+   }
+  },
+  {
+   "id": "kraut",
+   "name": {
+    "de": "Heilkraut",
+    "en": "healing herb"
+   },
+   "tier": 1,
+   "desc": {
+    "de": "Beim Rasten in Wald, Wiese, Heide und Moor gesammelt, oder aus Tränken.",
+    "en": "Gathered while resting in forest, meadow, heath and moor, or from potions."
+   }
+  },
+  {
+   "id": "salzkristall",
+   "name": {
+    "de": "Salzkristall",
+    "en": "salt crystal"
+   },
+   "tier": 2,
+   "desc": {
+    "de": "Aus Schmuck, Phiolen und von Salzgeistern.",
+    "en": "From jewellery, vials and salt wraiths."
+   }
+  },
+  {
+   "id": "runenstaub",
+   "name": {
+    "de": "Runenstaub",
+    "en": "rune dust"
+   },
+   "tier": 2,
+   "desc": {
+    "de": "Aus allem, was ungewöhnlich oder besser ist.",
+    "en": "From anything uncommon or better."
+   }
+  },
+  {
+   "id": "essenz",
+   "name": {
+    "de": "Arkane Essenz",
+    "en": "arcane essence"
+   },
+   "tier": 3,
+   "desc": {
+    "de": "Aus seltenen Funden und von Zauberwesen.",
+    "en": "From rare finds and magical creatures."
+   }
+  },
+  {
+   "id": "sternmetall",
+   "name": {
+    "de": "Sternmetall",
+    "en": "star metal"
+   },
+   "tier": 4,
+   "desc": {
+    "de": "Aus epischen Funden.",
+    "en": "From epic finds."
+   }
+  },
+  {
+   "id": "seelensplitter",
+   "name": {
+    "de": "Seelensplitter",
+    "en": "soul shard"
+   },
+   "tier": 5,
+   "desc": {
+    "de": "Aus Legendärem, Einzigartigem und von den Herren der Grüfte.",
+    "en": "From legendary and unique items and from the lords of the crypts."
+   }
+  }
+ ],
+ "gems": [
+  {
+   "id": "rubin",
+   "names": [
+    {
+     "de": "Rubinsplitter",
+     "en": "ruby chip"
+    },
+    {
+     "de": "Rubin",
+     "en": "ruby"
+    },
+    {
+     "de": "makelloser Rubin",
+     "en": "flawless ruby"
+    }
+   ],
+   "effects": {
+    "w": [
+     "dmg",
+     [
+      1,
+      2,
+      3
+     ]
+    ],
+    "a": [
+     "hp",
+     [
+      4,
+      8,
+      14
+     ]
+    ],
+    "j": [
+     "str",
+     [
+      1,
+      2,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "id": "saphir",
+   "names": [
+    {
+     "de": "Saphirsplitter",
+     "en": "sapphire chip"
+    },
+    {
+     "de": "Saphir",
+     "en": "sapphire"
+    },
+    {
+     "de": "makelloser Saphir",
+     "en": "flawless sapphire"
+    }
+   ],
+   "effects": {
+    "w": [
+     "spell_dmg",
+     [
+      1,
+      2,
+      3
+     ]
+    ],
+    "a": [
+     "mp",
+     [
+      3,
+      6,
+      10
+     ]
+    ],
+    "j": [
+     "int",
+     [
+      1,
+      2,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "id": "topas",
+   "names": [
+    {
+     "de": "Topassplitter",
+     "en": "topaz chip"
+    },
+    {
+     "de": "Topas",
+     "en": "topaz"
+    },
+    {
+     "de": "makelloser Topas",
+     "en": "flawless topaz"
+    }
+   ],
+   "effects": {
+    "w": [
+     "hit",
+     [
+      1,
+      2,
+      3
+     ]
+    ],
+    "a": [
+     "initiative",
+     [
+      1,
+      1,
+      2
+     ]
+    ],
+    "j": [
+     "dex",
+     [
+      1,
+      2,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "id": "smaragd",
+   "names": [
+    {
+     "de": "Smaragdsplitter",
+     "en": "emerald chip"
+    },
+    {
+     "de": "Smaragd",
+     "en": "emerald"
+    },
+    {
+     "de": "makelloser Smaragd",
+     "en": "flawless emerald"
+    }
+   ],
+   "effects": {
+    "w": [
+     "leech",
+     [
+      5,
+      8,
+      12
+     ]
+    ],
+    "a": [
+     "con",
+     [
+      1,
+      1,
+      2
+     ]
+    ],
+    "j": [
+     "wis",
+     [
+      1,
+      2,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "id": "amethyst",
+   "names": [
+    {
+     "de": "Amethystsplitter",
+     "en": "amethyst chip"
+    },
+    {
+     "de": "Amethyst",
+     "en": "amethyst"
+    },
+    {
+     "de": "makelloser Amethyst",
+     "en": "flawless amethyst"
+    }
+   ],
+   "effects": {
+    "w": [
+     "crit",
+     [
+      1,
+      1,
+      2
+     ]
+    ],
+    "a": [
+     "dmg_reduce",
+     [
+      1,
+      1,
+      2
+     ]
+    ],
+    "j": [
+     "cha",
+     [
+      1,
+      2,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "id": "diamant",
+   "names": [
+    {
+     "de": "Diamantsplitter",
+     "en": "diamond chip"
+    },
+    {
+     "de": "Diamant",
+     "en": "diamond"
+    },
+    {
+     "de": "makelloser Diamant",
+     "en": "flawless diamond"
+    }
+   ],
+   "effects": {
+    "w": [
+     "initiative",
+     [
+      1,
+      2,
+      3
+     ]
+    ],
+    "a": [
+     "ac",
+     [
+      1,
+      1,
+      2
+     ]
+    ],
+    "j": [
+     "con",
+     [
+      1,
+      2,
+      3
+     ]
+    ]
+   }
+  }
+ ],
+ "salvage": {
+  "dolch": {
+   "eisen": 1
+  },
+  "sichel": {
+   "eisen": 1
+  },
+  "kurzschwert": {
+   "eisen": 1
+  },
+  "speer": {
+   "holz": 1,
+   "eisen": 1
+  },
+  "knueppel": {
+   "holz": 1
+  },
+  "langschwert": {
+   "eisen": 1
+  },
+  "streitaxt": {
+   "eisen": 1
+  },
+  "kriegshammer": {
+   "eisen": 1
+  },
+  "morgenstern": {
+   "eisen": 1
+  },
+  "saebel": {
+   "eisen": 1
+  },
+  "rapier": {
+   "salzkristall": 1
+  },
+  "bastardschwert": {
+   "eisen": 1
+  },
+  "flegel": {
+   "eisen": 1
+  },
+  "hellebarde": {
+   "holz": 1,
+   "eisen": 2
+  },
+  "zweihaender": {
+   "eisen": 2
+  },
+  "grossaxt": {
+   "eisen": 2
+  },
+  "kriegssense": {
+   "holz": 1,
+   "eisen": 2
+  },
+  "kampfstab": {
+   "holz": 2
+  },
+  "runenstab": {
+   "holz": 2
+  },
+  "sternenstab": {
+   "holz": 2
+  },
+  "schleuder": {
+   "leder": 1
+  },
+  "kurzbogen": {
+   "holz": 1,
+   "leder": 1
+  },
+  "langbogen": {
+   "holz": 2,
+   "leder": 1
+  },
+  "armbrust": {
+   "holz": 1,
+   "eisen": 1
+  },
+  "kompositbogen": {
+   "holz": 1,
+   "knochen": 1,
+   "leder": 1
+  },
+  "holzschild": {
+   "holz": 2
+  },
+  "rundschild": {
+   "holz": 1,
+   "eisen": 1
+  },
+  "turmschild": {
+   "eisen": 3
+  },
+  "fokuskristall": {
+   "salzkristall": 1,
+   "holz": 1
+  },
+  "zauberbuch": {
+   "stoff": 1,
+   "leder": 1
+  },
+  "laterne": {
+   "eisen": 1
+  },
+  "kapuze": {
+   "stoff": 1
+  },
+  "lederkappe": {
+   "leder": 1
+  },
+  "eisenhelm": {
+   "eisen": 1
+  },
+  "visierhelm": {
+   "eisen": 1
+  },
+  "stirnreif": {
+   "salzkristall": 1
+  },
+  "robe": {
+   "stoff": 2
+  },
+  "gambeson": {
+   "stoff": 2
+  },
+  "lederruestung": {
+   "leder": 2
+  },
+  "beschlagenes_leder": {
+   "leder": 2
+  },
+  "kettenhemd": {
+   "eisen": 3
+  },
+  "schuppenpanzer": {
+   "eisen": 3
+  },
+  "plattenruestung": {
+   "eisen": 3
+  },
+  "magierrobe": {
+   "stoff": 2
+  },
+  "lederhandschuhe": {
+   "leder": 1
+  },
+  "panzerhandschuhe": {
+   "eisen": 1
+  },
+  "lederstiefel": {
+   "leder": 1
+  },
+  "reisestiefel": {
+   "leder": 1
+  },
+  "eisenstiefel": {
+   "eisen": 1
+  },
+  "amulett": {
+   "salzkristall": 1
+  },
+  "talisman": {
+   "holz": 1,
+   "knochen": 1
+  },
+  "ring": {
+   "salzkristall": 1
+  },
+  "siegelring": {
+   "salzkristall": 1
+  },
+  "heiltrank": {
+   "kraut": 1
+  },
+  "grosser_heiltrank": {
+   "kraut": 2
+  },
+  "manatrank": {
+   "kraut": 1
+  },
+  "feuerflasche": {
+   "salzkristall": 1
+  },
+  "eisphiole": {
+   "salzkristall": 1
+  },
+  "donnerkugel": {
+   "eisen": 1
+  },
+  "rolle_erkennen": {
+   "stoff": 1
+  },
+  "zauberrolle": {
+   "stoff": 1,
+   "runenstaub": 1
+  },
+  "zauberfibel": {
+   "stoff": 1,
+   "runenstaub": 1
+  },
+  "wetzstein": {
+   "eisen": 1
+  }
+ },
+ "drops": {
+  "ratte": {
+   "leder": 1
+  },
+  "wolf": {
+   "leder": 1,
+   "knochen": 1
+  },
+  "irrlicht": {
+   "essenz": 1
+  },
+  "wegelagerer": {
+   "stoff": 1,
+   "eisen": 1
+  },
+  "armbruster": {
+   "holz": 1,
+   "eisen": 1
+  },
+  "moorschlinger": {
+   "kraut": 1
+  },
+  "keiler": {
+   "leder": 2
+  },
+  "skelett": {
+   "knochen": 2
+  },
+  "kuestenkrebs": {
+   "salzkristall": 1
+  },
+  "harpyie": {
+   "knochen": 1,
+   "leder": 1
+  },
+  "feuerschrat": {
+   "essenz": 1
+  },
+  "steinoger": {
+   "knochen": 2,
+   "eisen": 1
+  },
+  "nachtmahr": {
+   "essenz": 1,
+   "knochen": 1
+  },
+  "waldtroll": {
+   "leder": 2,
+   "kraut": 1
+  },
+  "knochenwaechter": {
+   "knochen": 2,
+   "eisen": 1
+  },
+  "gruftspinne": {
+   "stoff": 1
+  },
+  "kultist": {
+   "stoff": 1,
+   "runenstaub": 1
+  },
+  "ghul": {
+   "knochen": 2
+  },
+  "knochenschuetze": {
+   "knochen": 1,
+   "holz": 1
+  },
+  "schatten": {
+   "essenz": 1
+  },
+  "gruftwurm": {
+   "leder": 1,
+   "knochen": 1
+  },
+  "mumie": {
+   "stoff": 2
+  },
+  "salzgeist": {
+   "salzkristall": 2
+  },
+  "todesritter": {
+   "eisen": 2,
+   "sternmetall": 1
+  }
+ },
+ "recipes": [
+  {
+   "id": "heiltrank",
+   "kind": "make",
+   "out": "heiltrank",
+   "n": 1,
+   "in": {
+    "kraut": 2
+   },
+   "start": true,
+   "from": [
+    "potion"
+   ]
+  },
+  {
+   "id": "grosser_heiltrank",
+   "kind": "make",
+   "out": "grosser_heiltrank",
+   "n": 1,
+   "in": {
+    "kraut": 3,
+    "salzkristall": 1
+   },
+   "start": false,
+   "from": [
+    "potion"
+   ]
+  },
+  {
+   "id": "manatrank",
+   "kind": "make",
+   "out": "manatrank",
+   "n": 1,
+   "in": {
+    "kraut": 1,
+    "runenstaub": 1
+   },
+   "start": false,
+   "from": [
+    "potion"
+   ]
+  },
+  {
+   "id": "feuerflasche",
+   "kind": "make",
+   "out": "feuerflasche",
+   "n": 2,
+   "in": {
+    "stoff": 1,
+    "salzkristall": 1
+   },
+   "start": false,
+   "from": [
+    "throw"
+   ]
+  },
+  {
+   "id": "eisphiole",
+   "kind": "make",
+   "out": "eisphiole",
+   "n": 2,
+   "in": {
+    "salzkristall": 2
+   },
+   "start": false,
+   "from": [
+    "throw"
+   ]
+  },
+  {
+   "id": "donnerkugel",
+   "kind": "make",
+   "out": "donnerkugel",
+   "n": 2,
+   "in": {
+    "eisen": 1,
+    "runenstaub": 1
+   },
+   "start": false,
+   "from": [
+    "throw"
+   ]
+  },
+  {
+   "id": "rolle_erkennen",
+   "kind": "make",
+   "out": "rolle_erkennen",
+   "n": 2,
+   "in": {
+    "stoff": 1,
+    "runenstaub": 1
+   },
+   "start": false,
+   "from": [
+    "scroll"
+   ]
+  },
+  {
+   "id": "wetzstein",
+   "kind": "make",
+   "out": "wetzstein",
+   "n": 1,
+   "in": {
+    "eisen": 2
+   },
+   "start": true,
+   "from": [
+    "tool"
+   ]
+  },
+  {
+   "id": "klinge",
+   "kind": "gear",
+   "name": {
+    "de": "Klinge schmieden",
+    "en": "Forge a blade"
+   },
+   "pic": "langschwert",
+   "out": "melee",
+   "in": {
+    "eisen": 4,
+    "holz": 1
+   },
+   "salt": 40,
+   "station": "schmiede",
+   "from": [
+    "melee"
+   ]
+  },
+  {
+   "id": "stab",
+   "kind": "gear",
+   "name": {
+    "de": "Stab schnitzen",
+    "en": "Carve a staff"
+   },
+   "pic": "runenstab",
+   "out": "staff",
+   "in": {
+    "holz": 4,
+    "runenstaub": 1
+   },
+   "salt": 40,
+   "station": "schmiede",
+   "from": [
+    "staff"
+   ]
+  },
+  {
+   "id": "bogen",
+   "kind": "gear",
+   "name": {
+    "de": "Bogen bauen",
+    "en": "Build a bow"
+   },
+   "pic": "langbogen",
+   "out": "bow",
+   "in": {
+    "holz": 3,
+    "leder": 1
+   },
+   "salt": 40,
+   "station": "schmiede",
+   "from": [
+    "bow"
+   ]
+  },
+  {
+   "id": "schild",
+   "kind": "gear",
+   "name": {
+    "de": "Schild bauen",
+    "en": "Build a shield"
+   },
+   "pic": "rundschild",
+   "out": "shield",
+   "in": {
+    "holz": 2,
+    "eisen": 2
+   },
+   "salt": 35,
+   "station": "schmiede",
+   "from": [
+    "shield"
+   ]
+  },
+  {
+   "id": "fokus",
+   "kind": "gear",
+   "name": {
+    "de": "Fokus fassen",
+    "en": "Set a focus"
+   },
+   "pic": "fokuskristall",
+   "out": "focus",
+   "in": {
+    "salzkristall": 2,
+    "runenstaub": 2
+   },
+   "salt": 45,
+   "station": "schmiede",
+   "from": [
+    "focus"
+   ]
+  },
+  {
+   "id": "helm",
+   "kind": "gear",
+   "name": {
+    "de": "Helm treiben",
+    "en": "Raise a helmet"
+   },
+   "pic": "eisenhelm",
+   "out": "armor:head",
+   "in": {
+    "eisen": 3
+   },
+   "salt": 30,
+   "station": "schmiede",
+   "from": [
+    "armor"
+   ]
+  },
+  {
+   "id": "ruestung",
+   "kind": "gear",
+   "name": {
+    "de": "Rüstung fertigen",
+    "en": "Make armour"
+   },
+   "pic": "kettenhemd",
+   "out": "armor:body",
+   "in": {
+    "eisen": 4,
+    "leder": 2
+   },
+   "salt": 60,
+   "station": "schmiede",
+   "from": [
+    "armor"
+   ]
+  },
+  {
+   "id": "handschuhe",
+   "kind": "gear",
+   "name": {
+    "de": "Handschuhe nähen",
+    "en": "Sew gloves"
+   },
+   "pic": "lederhandschuhe",
+   "out": "armor:hands",
+   "in": {
+    "leder": 3
+   },
+   "salt": 25,
+   "station": "schmiede",
+   "from": [
+    "armor"
+   ]
+  },
+  {
+   "id": "stiefel",
+   "kind": "gear",
+   "name": {
+    "de": "Stiefel nähen",
+    "en": "Sew boots"
+   },
+   "pic": "lederstiefel",
+   "out": "armor:feet",
+   "in": {
+    "leder": 3
+   },
+   "salt": 25,
+   "station": "schmiede",
+   "from": [
+    "armor"
+   ]
+  },
+  {
+   "id": "schmuck",
+   "kind": "gear",
+   "name": {
+    "de": "Schmuck fassen",
+    "en": "Set jewellery"
+   },
+   "pic": "amulett",
+   "out": "jewel",
+   "in": {
+    "salzkristall": 3,
+    "runenstaub": 1
+   },
+   "salt": 60,
+   "station": "schmiede",
+   "from": [
+    "jewel"
+   ]
+  },
+  {
+   "id": "rubin_2",
+   "kind": "gem",
+   "out": "rubin_2",
+   "n": 1,
+   "in": {
+    "rubin_1": 3
+   },
+   "start": true
+  },
+  {
+   "id": "rubin_3",
+   "kind": "gem",
+   "out": "rubin_3",
+   "n": 1,
+   "in": {
+    "rubin_2": 3
+   },
+   "start": true
+  },
+  {
+   "id": "saphir_2",
+   "kind": "gem",
+   "out": "saphir_2",
+   "n": 1,
+   "in": {
+    "saphir_1": 3
+   },
+   "start": true
+  },
+  {
+   "id": "saphir_3",
+   "kind": "gem",
+   "out": "saphir_3",
+   "n": 1,
+   "in": {
+    "saphir_2": 3
+   },
+   "start": true
+  },
+  {
+   "id": "topas_2",
+   "kind": "gem",
+   "out": "topas_2",
+   "n": 1,
+   "in": {
+    "topas_1": 3
+   },
+   "start": true
+  },
+  {
+   "id": "topas_3",
+   "kind": "gem",
+   "out": "topas_3",
+   "n": 1,
+   "in": {
+    "topas_2": 3
+   },
+   "start": true
+  },
+  {
+   "id": "smaragd_2",
+   "kind": "gem",
+   "out": "smaragd_2",
+   "n": 1,
+   "in": {
+    "smaragd_1": 3
+   },
+   "start": true
+  },
+  {
+   "id": "smaragd_3",
+   "kind": "gem",
+   "out": "smaragd_3",
+   "n": 1,
+   "in": {
+    "smaragd_2": 3
+   },
+   "start": true
+  },
+  {
+   "id": "amethyst_2",
+   "kind": "gem",
+   "out": "amethyst_2",
+   "n": 1,
+   "in": {
+    "amethyst_1": 3
+   },
+   "start": true
+  },
+  {
+   "id": "amethyst_3",
+   "kind": "gem",
+   "out": "amethyst_3",
+   "n": 1,
+   "in": {
+    "amethyst_2": 3
+   },
+   "start": true
+  },
+  {
+   "id": "diamant_2",
+   "kind": "gem",
+   "out": "diamant_2",
+   "n": 1,
+   "in": {
+    "diamant_1": 3
+   },
+   "start": true
+  },
+  {
+   "id": "diamant_3",
+   "kind": "gem",
+   "out": "diamant_3",
+   "n": 1,
+   "in": {
+    "diamant_2": 3
+   },
+   "start": true
+  }
+ ],
+ "services": {
+  "bohren": {
+   "name": {
+    "de": "Sockel bohren",
+    "en": "Drill a socket"
+   },
+   "in": {
+    "eisen": 2,
+    "runenstaub": 1
+   },
+   "salt": 30
+  },
+  "loesen": {
+   "name": {
+    "de": "Steine herauslösen",
+    "en": "Remove the stones"
+   },
+   "in": {
+    "eisen": 1
+   },
+   "salt": 15
+  },
+  "umschmieden": {
+   "name": {
+    "de": "Umschmieden",
+    "en": "Reforge"
+   },
+   "in": {
+    "runenstaub": 2,
+    "essenz": 1
+   },
+   "salt": 40
+  },
+  "aufwerten": {
+   "name": {
+    "de": "Aufwerten",
+    "en": "Upgrade"
+   },
+   "in": {
+    "essenz": 2,
+    "sternmetall": 1
+   },
+   "salt": 120
+  }
+ }
+}
