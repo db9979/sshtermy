@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 	"time"
 
@@ -64,6 +65,11 @@ type Env struct {
 	Probe string       // Adresse für Internet/Uhrzeit (Standard: GitHub-API)
 	Now   func() time.Time
 	Extra []Check // z. B. KI-Endpunkt (Oberfläche) oder Terminal (Kommandozeile)
+	// SideFiles: Nebendateien im Datenordner (brief.enc …), leer = keine Prüfung.
+	SideFiles []string
+	// SideErrors: bei offenem Tresor, welche davon sich nicht entschlüsseln
+	// lassen (Pfad → Fehler); nil = nur prüfen, ob sie lesbar sind.
+	SideErrors func() map[string]error
 }
 
 // Run führt alle Prüfungen aus (Reihenfolge fest, jede mit eigener Frist).
@@ -86,6 +92,9 @@ func Run(ctx context.Context, env Env) []Result {
 		func(context.Context) Result { return checkSigned() },
 		func(ctx context.Context) Result { return checkNet(ctx, env) },
 		func(context.Context) Result { return checkCrashes(env.Dir) },
+	}
+	if len(env.SideFiles) > 0 {
+		checks = append(checks, func(context.Context) Result { return checkSideFiles(env) })
 	}
 	checks = append(checks, env.Extra...)
 	out := make([]Result, 0, len(checks))
@@ -175,6 +184,33 @@ func checkVault(dir string) Result {
 		d += i18n.T(" + Windows-Konto")
 	}
 	return Result{name, OK, d}
+}
+
+// checkSideFiles: Nebendateien (Steckbrief, Messwerte, Inventar) lesbar?
+// Eine unlesbare wird nicht überschrieben, Neues dort also nicht gespeichert.
+func checkSideFiles(env Env) Result {
+	name := i18n.T("Nebendateien")
+	bad := map[string]string{}
+	for _, f := range env.SideFiles {
+		p := filepath.Join(env.Dir, f)
+		if _, err := os.ReadFile(p); err != nil && !os.IsNotExist(err) {
+			bad[p] = err.Error()
+		}
+	}
+	if env.SideErrors != nil {
+		for p, err := range env.SideErrors() {
+			bad[p] = err.Error()
+		}
+	}
+	if len(bad) == 0 {
+		return Result{name, OK, i18n.T("lesbar")}
+	}
+	var parts []string
+	for p, e := range bad {
+		parts = append(parts, tilde(p)+": "+e)
+	}
+	sort.Strings(parts)
+	return Result{name, Warn, strings.Join(parts, "; ") + i18n.T(" – umbenennen oder löschen, sshTermy legt sie neu an")}
 }
 
 func checkKeychain() Result {

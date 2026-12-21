@@ -16,7 +16,7 @@ import (
 func (a *App) vulnKeys() [][2]string {
 	v := &a.vscan
 	if v.busy {
-		return [][2]string{{"x", i18n.T("abbrechen")}, {"Esc", i18n.T("zurück")}}
+		return [][2]string{{"Esc", i18n.T("weiterarbeiten, läuft im Hintergrund")}, {"x", i18n.T("abbrechen")}}
 	}
 	var k [][2]string
 	if len(a.vulnVisible()) > 0 {
@@ -197,6 +197,7 @@ func (a *App) viewVuln() string {
 	switch {
 	case v.busy:
 		b.WriteString(st.AI.Render(spinGlyph(time.Now())+" "+v.step) + "\n")
+		b.WriteString(lipgloss.NewStyle().Width(w).Render(st.Muted.Render(i18n.T("Du musst nicht warten: Esc und weiterarbeiten, die Prüfung läuft im Hintergrund weiter. Oben steht solange eine Marke, am Ende kommt eine Meldung."))) + "\n")
 	case r != nil && r.Containers > 0:
 		b.WriteString(st.Muted.Render(trunc(fmt.Sprintf(i18n.T("Host und %d laufende Container geprüft (nur lesend) · in %s"), r.Containers, durText(r.Took)), w)) + "\n")
 	case r != nil:
@@ -301,4 +302,18 @@ func (a *App) viewVulnRow(b *strings.Builder, s *session, w int) {
 	if sum.fixes > 0 {
 		b.WriteString(strings.Repeat(" ", 11) + st.Muted.Render(trunc(fmt.Sprintf(i18n.T("%d Pakete mit Update · s zeigt sie"), sum.fixes), w-11)) + "\n")
 	}
+}
+
+// vulnChip: Marke in Kopf- bzw. Sitzungszeile, solange der Sicherheitscheck
+// im Hintergrund läuft. Klick zeigt den Fortschritt.
+func (a *App) vulnChip() string {
+	if !a.vulnBackground() {
+		return ""
+	}
+	st := a.s
+	label := spinGlyph(time.Now()) + " " + i18n.T("Sicherheitscheck") + " " + a.vscan.conn.Alias
+	if step := strings.TrimSuffix(strings.TrimSpace(a.vscan.step), " …"); step != "" {
+		label += " · " + trunc(step, 40)
+	}
+	return a.z.Click(st.Badge.Foreground(st.T.AI).Render(label), func(tea.Mouse, bool) tea.Cmd { return a.showVulnScreen() })
 }

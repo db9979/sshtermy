@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+# Docker-Attrappe für die Bilder: Ziel-Modus (--version, run) sowie
+# Container-Zentrale und Steckbrief (ps -a --format, stats --no-stream).
+import re, sys, time
+CT = [  # id, name, image, state, status, ports, project, service, workdir
+    ("a1f3c9e2d4b7", "shop-web-1", "nginx:1.27", "running", "Up 3 days (healthy)", "0.0.0.0:8080->80/tcp", "shop", "web", "/srv/shop"),
+    ("b2e8d1c7a9f0", "shop-api-1", "ghcr.io/acme/shop-api:2.4.1", "running", "Up 3 days (healthy)", "127.0.0.1:3000->3000/tcp", "shop", "api", "/srv/shop"),
+    ("c3d9e0f1a2b4", "shop-db-1", "postgres:16", "running", "Up 3 days (healthy)", "5432/tcp", "shop", "db", "/srv/shop"),
+    ("d4a7b8c9e0f2", "shop-redis-1", "redis:7-alpine", "running", "Up 3 days", "6379/tcp", "shop", "redis", "/srv/shop"),
+    ("e5b6c7d8f9a0", "monitoring-grafana-1", "grafana/grafana:11.3.0", "running", "Up 12 days", "0.0.0.0:3001->3000/tcp", "monitoring", "grafana", "/srv/monitoring"),
+    ("f6c7d8e9a0b1", "monitoring-prometheus-1", "prom/prometheus:v2.55.0", "running", "Up 12 days", "9090/tcp", "monitoring", "prometheus", "/srv/monitoring"),
+    ("a7d8e9f0b1c2", "monitoring-node-exporter-1", "prom/node-exporter:v1.8.2", "restarting", "Restarting (1) 8 seconds ago", "", "monitoring", "node-exporter", "/srv/monitoring"),
+    ("b8e9f0a1c2d3", "traefik", "traefik:v3.2", "running", "Up 3 weeks", "0.0.0.0:80->80/tcp, 0.0.0.0:443->443/tcp", "", "", ""),
+    ("c9f0a1b2d3e4", "backup-job", "restic/restic:0.17.3", "exited", "Exited (0) 6 hours ago", "", "", "", ""),
+]
+ST = {"a1f3c9e2d4b7": "0.42%|38.2MiB / 15.5GiB|0.24%|1.2GB / 3.4GB|12.3MB / 0B|5",
+      "b2e8d1c7a9f0": "7.85%|412.6MiB / 15.5GiB|2.60%|845MB / 1.1GB|45.1MB / 2.1MB|23",
+      "c3d9e0f1a2b4": "3.10%|286.4MiB / 15.5GiB|1.80%|402MB / 610MB|1.8GB / 4.2GB|14",
+      "d4a7b8c9e0f2": "0.65%|12.9MiB / 15.5GiB|0.08%|98MB / 76MB|0B / 4.1MB|6",
+      "e5b6c7d8f9a0": "0.92%|96.3MiB / 15.5GiB|0.61%|56MB / 220MB|88MB / 12MB|18",
+      "f6c7d8e9a0b1": "2.40%|318.7MiB / 15.5GiB|2.01%|1.9GB / 210MB|240MB / 3.6GB|11",
+      "b8e9f0a1c2d3": "0.31%|41.0MiB / 15.5GiB|0.26%|5.6GB / 5.9GB|2MB / 0B|9"}
+a = sys.argv[1:]
+fmt = a[a.index("--format") + 1] if "--format" in a else ""
+def fill(c):
+    i, n, img, st, stat, ports, proj, svc, wd = c
+    lab = {"com.docker.compose.project": proj, "com.docker.compose.service": svc,
+           "com.docker.compose.project.working_dir": wd, "com.docker.compose.project.config_files": wd and wd + "/compose.yml"}
+    f = {"ID": i, "Names": n, "Image": img, "State": st, "Status": stat, "Ports": ports}
+    s = re.sub(r'\{\{\s*\.Label\s+"([^"]+)"\s*\}\}', lambda m: lab.get(m.group(1), ""), fmt)
+    s = re.sub(r'\{\{\s*index \.Labels\s+"([^"]+)"\s*\}\}', lambda m: lab.get(m.group(1), ""), s)
+    return re.sub(r'\{\{\s*\.(\w+)\s*\}\}', lambda m: f.get(m.group(1), ""), s)
+if not a: sys.exit(0)
+if a[0] == "--version": print("Docker version 27.3.1, build ce12230")
+elif a[0] == "run":
+    print("Unable to find image 'nginx:stable' locally"); time.sleep(0.4); print("stable: Pulling from library/nginx")
+    time.sleep(0.3); print("Status: Downloaded newer image for nginx:stable"); print("3f9c1e7b2a4d8e6f0c5b9a1d7e3f2c4b6a8d0e1f3c5b7a9d1e3f5c7b9a1d3e5f")
+elif a[0] == "ps":
+    if fmt.startswith("table"):  # docker ps --format 'table {{.Names}}\t…'
+        fmt = fmt[5:].strip().replace("\\t", "\t")
+        rows = [re.sub(r"\{\{\s*\.(\w+)\s*\}\}", lambda m: m.group(1).upper(), fmt).split("\t")]
+        rows += [fill(c).split("\t") for c in CT]
+        w = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
+        for r in rows: print("   ".join(x.ljust(w[i]) for i, x in enumerate(r)).rstrip())
+    elif fmt:
+        for c in CT: print(fill(c))
+    else: print("NAMES     STATUS\nproxy     Up 2 minutes\napp       Up 3 days")
+elif a[0] == "stats":
+    # Zähler wachsen mit der Uhr, damit Netz und Platte eine Rate zeigen
+    t = time.time() % 100000
+    for n, (i, v) in enumerate(ST.items()):
+        cpu, mem, mp, net, blk, pids = v.split("|")
+        cpu = float(cpu.rstrip("%")) * (0.6 + 0.8 * ((t * (n + 3)) % 7) / 7)
+        rx, tx = (n + 1) * 40e3 * t, (n + 1) * 25e3 * t
+        br, bw = (n % 3) * 9e3 * t, (n % 2 + 1) * 15e3 * t
+        print(f"{i}|{cpu:.2f}%|{mem}|{mp}|{rx/1e6:.1f}MB / {tx/1e6:.1f}MB|{br/1e6:.1f}MB / {bw/1e6:.1f}MB|{pids}")
+elif a[0] == "system" and a[1:2] == ["df"]:
+    print("TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE\nImages          14        8         6.81GB    3.02GB (44%)\nContainers      9         7         412MB     12MB (2%)\nLocal Volumes   6         5         18.4GB    1.1GB (5%)\nBuild Cache     52        0         2.3GB     2.3GB")
+else: print("docker: '%s' is not a docker command." % a[0])

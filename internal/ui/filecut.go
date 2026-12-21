@@ -78,7 +78,7 @@ func (a *App) pasteCut(s *session, side int) tea.Cmd {
 			f.xfer.then = func() {
 				for _, p := range paths {
 					if err := srcFS.RemoveAll(p); err != nil {
-						a.flashErr(i18n.T("Kopiert, aber das Original ließ sich nicht löschen: ") + err.Error())
+						a.flashErr(i18n.T("Kopiert, aber das Original ließ sich nicht löschen: ") + humanErr(err))
 						break
 					}
 				}
@@ -112,7 +112,7 @@ func (a *App) pasteCut(s *session, side int) tea.Cmd {
 					return nil
 				}, func(error) tea.Cmd { f.cut = nil; src.load(f.hidden); dst.load(f.hidden); return nil })
 			}) {
-				a.flashErr(i18n.T("Verschieben ging nicht: ") + err.Error())
+				a.flashErr(i18n.T("Verschieben ging nicht: ") + humanErr(err))
 			}
 			break
 		}

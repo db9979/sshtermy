@@ -49,14 +49,14 @@ func (a *App) mgrFolderMenu(r mgrRow, x, y int) *modal {
 	}
 	items := []menuItem{
 		{label: open, hint: "⏎", run: func() tea.Cmd { a.toggleFolder(n.Path, !n.Collapsed); return nil }},
-		{label: i18n.T("Neue Verbindung hier …"), hint: "n", run: func() tea.Cmd {
+		{label: i18n.T("Neue Verbindung hier …"), hint: "n", icon: "new", run: func() tea.Cmd {
 			c := newConnDefaults()
 			c.Group = n.Path
 			return a.openConnForm(c)
 		}},
-		{label: i18n.T("Neuer Ordner hier …"), hint: k.label(actFolderNew), run: func() tea.Cmd { return a.newFolderDialog() }},
-		{label: i18n.T("Alle als Raster öffnen"), hint: k.label(actFolderGrid), run: func() tea.Cmd { return a.openFolderGrid(n.Path) }},
-		{label: i18n.T("Aufgaben …"), hint: k.label(actTasks), run: func() tea.Cmd { return a.openTasks("", n.Path) }},
+		{label: i18n.T("Neuer Ordner hier …"), hint: k.label(actFolderNew), icon: "folder", run: func() tea.Cmd { return a.newFolderDialog() }},
+		{label: i18n.T("Alle als Raster öffnen"), hint: k.label(actFolderGrid), icon: "grid", run: func() tea.Cmd { return a.openFolderGrid(n.Path) }},
+		{label: i18n.T("Aufgaben …"), hint: k.label(actTasks), icon: "tasks", run: func() tea.Cmd { return a.openTasks("", n.Path) }},
 		{label: i18n.T("Bearbeiten …"), hint: "e", sep: true, run: func() tea.Cmd { return a.openFolderForm(n.Path) }},
 		{label: i18n.T("In Ordner verschieben …"), hint: k.label(actMoveTo), run: func() tea.Cmd { return a.moveToDialog(r) }},
 		{label: i18n.T("Löschen …"), hint: "d", sep: true, run: func() tea.Cmd { a.deleteFolderDialog(n); return nil }},
@@ -71,7 +71,7 @@ func (a *App) mgrBlankMenu(x, y int) tea.Cmd {
 	fold := func(collapse bool) func() tea.Cmd {
 		return func() tea.Cmd {
 			if err := a.st.SetCollapsed(collapse); err != nil {
-				a.flashErr(err.Error())
+				a.flashErr(humanErr(err))
 			}
 			return nil
 		}

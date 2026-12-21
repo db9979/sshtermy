@@ -716,9 +716,7 @@ func (a *App) viewSync() string {
 	s := a.s
 	width := min(110, a.w-4)
 	var b strings.Builder
-	b.WriteString(s.Accent.Render(i18n.T("↕ Sync zwischen Rechnern")) + "\n")
-	b.WriteString(s.Muted.Render(i18n.T("Verbindungen, Tunnel, Runbooks, KI und alle Einstellungen landen als Ende-zu-Ende verschlüsselte Datei am\n")+
-		i18n.T("gewählten Ort. Der Speicherort sieht nie Klartext; DPAPI und Master-Passwort bleiben pro Rechner.")) + "\n")
+	b.WriteString(s.Muted.Render(wrap(i18n.T("Verbindungen, Tunnel, Runbooks, KI und alle Einstellungen landen als Ende-zu-Ende verschlüsselte Datei am gewählten Ort. Der Speicherort sieht nie Klartext; DPAPI und Master-Passwort bleiben pro Rechner."), width-4)) + "\n")
 	b.WriteString(w.f.view(s, width-4, &a.z))
 	if w.f.sel("mode") != modeOff && w.cfg.Enabled() {
 		b.WriteString(a.viewSyncOverview(width - 4))
@@ -758,7 +756,7 @@ func (a *App) viewSync() string {
 			b.WriteString(lipgloss.NewStyle().PaddingLeft(4).Width(hintW).Foreground(fg).Render(st.Hint) + "\n")
 		}
 	}
-	return lipgloss.Place(a.w, a.h-2, lipgloss.Center, lipgloss.Center, s.Panel.Width(width).Render(b.String()))
+	return a.formPlace(s.panelTitled("↕", strings.TrimPrefix(i18n.T("↕ Sync zwischen Rechnern"), "↕ "), "", width, b.String()))
 }
 
 func (a *App) syncKeys() [][2]string {

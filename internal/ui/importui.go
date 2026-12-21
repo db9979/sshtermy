@@ -217,7 +217,7 @@ func (a *App) viewImport() string {
 	m := &a.imp
 	w := min(110, a.w-2)
 	var b strings.Builder
-	b.WriteString(s.Accent.Render(i18n.T(" ↓ Verbindungen importieren")) + "\n\n")
+	b.WriteString(s.screenHead(titleIconAs("↓", "import"), i18n.T("Verbindungen importieren"), "") + "\n\n")
 	for _, r := range m.results {
 		state := s.OK.Render(plural(len(r.Entries), i18n.T("Verbindung"), i18n.T("Verbindungen")))
 		switch {
@@ -237,7 +237,7 @@ func (a *App) viewImport() string {
 		b.WriteString(" " + s.Danger.Render(m.err) + "\n\n")
 	}
 	if len(m.items) == 0 {
-		b.WriteString(s.Muted.Render(i18n.T(" Nichts gefunden. f = Datei laden (PuTTY-.reg-Export, MobaXterm.ini, .mxtsessions, ssh_config, Ansible-Inventar oder CSV, auch NetBox-Export).\n") +
+		b.WriteString(s.Muted.Render(wrapIndent(strings.TrimSpace(i18n.T(" Nichts gefunden. f = Datei laden (PuTTY-.reg-Export, MobaXterm.ini, .mxtsessions, ssh_config, Ansible-Inventar oder CSV, auch NetBox-Export).\n")), w, " ") + "\n" +
 			i18n.T(" PuTTY exportieren: reg export HKCU\\Software\\SimonTatham\\PuTTY putty.reg")))
 		return b.String()
 	}
@@ -323,7 +323,7 @@ func (a *App) exportConnsCSV() tea.Cmd {
 	})
 	p := filepath.Join(exportDir(), "sshtermy-verbindungen-"+time.Now().Format("2006-01-02")+".csv")
 	if err := os.WriteFile(p, data, 0o600); err != nil {
-		a.flashErr(i18n.T("Export fehlgeschlagen: ") + err.Error())
+		a.flashErr(i18n.T("Export fehlgeschlagen: ") + humanErr(err))
 		return nil
 	}
 	a.flashOK(fmt.Sprintf(i18n.T("%s exportiert (ohne Passwörter): "), plural(len(conns), i18n.T("Verbindung"), i18n.T("Verbindungen"))) + p)

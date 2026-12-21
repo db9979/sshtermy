@@ -90,12 +90,19 @@ func (a *App) publishLink(l domain.TeamLink, force bool) tea.Cmd {
 		return nil
 	}
 	pass := []byte(l.TeamPass.Reveal())
+	// Automatisch nur, wenn dort noch unser letzter Stand liegt; „Jetzt
+	// veröffentlichen“ (force) überschreibt bewusst.
+	expect := l.LastFile
+	if force {
+		expect = ""
+	}
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		raw, err := team.Seal(p, pass)
+		var file string
 		if err == nil {
-			err = team.WriteLoc(ctx, l.Path, raw)
+			file, err = team.WriteLocIf(ctx, l.Path, raw, expect)
 		}
 		return teamLinkMsg{func(a *App) tea.Cmd {
 			a.tlBusy(l.ID, false)
@@ -108,7 +115,7 @@ func (a *App) publishLink(l domain.TeamLink, force bool) tea.Cmd {
 				if force {
 					a.flashOK(fmt.Sprintf(i18n.T("Team-Ordner „%s“ veröffentlicht: %s"), l.Name, plural(len(p.Connections), i18n.T("Verbindung"), i18n.T("Verbindungen"))))
 				}
-				l.LastSum, l.LastErr, l.LastRun = sum, "", time.Now().UTC()
+				l.LastSum, l.LastErr, l.LastRun, l.LastFile = sum, "", time.Now().UTC(), file
 			}
 			a.saveLink(l)
 			return nil
@@ -292,7 +299,7 @@ func (a *App) openTeamLink(l domain.TeamLink) tea.Cmd {
 
 func (a *App) dropLink(l domain.TeamLink) tea.Cmd {
 	if err := a.st.DeleteTeamLink(l.ID); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 	} else {
 		a.flash(fmt.Sprintf(i18n.T("Team-Ordner „%s“ beendet"), l.Name))
 	}

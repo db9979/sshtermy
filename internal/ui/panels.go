@@ -653,7 +653,7 @@ func (a *App) goalKey(s *session, msg tea.Msg) tea.Cmd {
 				rb := rbs[g.rbSel]
 				tr, err := a.st.DeleteRunbookTrash(rb.ID)
 				if err != nil {
-					a.flashErr(err.Error())
+					a.flashErr(humanErr(err))
 					return nil
 				}
 				g.rbSel = -1
@@ -871,7 +871,7 @@ func (a *App) toggleTunnel(s *session, t domain.Tunnel) {
 		s.tunnels.Stop(t.ID)
 		a.flash(i18n.T("Tunnel gestoppt: ") + t.Name)
 	} else if at, err := s.tunnels.Start(t); err != nil {
-		a.flashErr(i18n.T("Tunnel: ") + err.Error())
+		a.flashErr(i18n.T("Tunnel: ") + humanErr(err))
 	} else if at.URL() != "" {
 		a.flash(i18n.T("Web-Service bereit: ") + at.URL())
 	} else {
@@ -883,7 +883,7 @@ func (a *App) toggleTunnel(s *session, t domain.Tunnel) {
 func (a *App) toggleTunnelAuto(t domain.Tunnel) {
 	t.AutoStart = !t.AutoStart
 	if _, err := a.st.UpsertTunnel(t); err != nil {
-		a.flashErr(i18n.T("Tunnel: ") + err.Error())
+		a.flashErr(i18n.T("Tunnel: ") + humanErr(err))
 		return
 	}
 	if t.AutoStart {
@@ -1065,6 +1065,16 @@ type panelMemo struct {
 }
 
 func wrap(s string, w int) string { return lipgloss.NewStyle().Width(w).Render(s) }
+
+// wrapIndent bricht s auf w Zellen um und rückt jede Zeile um ind ein, auch
+// die umbrochenen (sonst begänne die zweite Zeile am Rand).
+func wrapIndent(s string, w int, ind string) string {
+	lines := strings.Split(wrap(s, max(1, w-lipgloss.Width(ind))), "\n")
+	for i, l := range lines {
+		lines[i] = ind + l
+	}
+	return strings.Join(lines, "\n")
+}
 
 func (a *App) viewGoal(b *strings.Builder, s *session, w int) {
 	st := a.s
@@ -1575,7 +1585,7 @@ func (a *App) saveRunbook(s *session) {
 	}
 	saved, err := a.st.UpsertRunbook(rb)
 	if err != nil {
-		a.flashErr(i18n.T("Runbook: ") + err.Error())
+		a.flashErr(i18n.T("Runbook: ") + humanErr(err))
 		return
 	}
 	if running {

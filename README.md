@@ -9,7 +9,7 @@
 
 Like sshTermy? You can buy me a coffee with the button above, in the About dialog (F12 → `b`) or after every update (the page then opens once in your browser by itself).
 
-![Goal mode](docs/bilder/03-ziel-modus.png)
+![Goal mode](docs/bilder/en/03-ziel-modus.png)
 
 sshTermy is a lean terminal application (TUI, a single file, ~9 MB, no installer, no cgo) with:
 
@@ -85,7 +85,7 @@ sshTermy is a lean terminal application (TUI, a single file, ~9 MB, no installer
 (a toast names the IP once), because UDP senders can be spoofed; Settings › Logs & audit › *Accept syslog from unknown senders too*
 lets them in. The AI status report treats syslog lines as hints, not as proof. The list: palette *Log watch: alerts* or `w` in the log view; ⏎ jumps to the pattern in the host's log view, `x` hides it as noise. Failed sign-ins (SSH, Windows 4625) count as an error from 20 in 10 minutes; link-down messages keep the device's severity (Cisco `LINK-3` = error).
 - **Folder scan** (palette *Folder scan*): the log view for every host in a folder at once, read-only and without prompts (6 at a time; servers over SSH, Windows over WinRM, switches via their shell). One line per host with critical/errors/warnings, new patterns and the top pattern, plus *Shared*: patterns that show up on several hosts. `c` copies the result as Markdown; the baseline for *What's new?* is saved per host. As a schedule (kind *Folder scan (logs)*) it runs e.g. every night; the result is in the schedule and under *Folder scan: last result*.
-- **Security check (OSV)** (`s` in F6, palette *Security check*): reads the installed packages of a Linux server over the open session, read-only (Debian/Ubuntu, RHEL/Rocky/Alma, SUSE, Alpine; with `sudo -n` also running Docker/Podman containers), and compares them with the public [OSV](https://osv.dev) database. Only package names and versions leave your computer, never host names or terminal content. The result lists only what matters: per package the highest score, whether a fixed version exists, whether the CVE is on the CISA list of actively exploited vulnerabilities (KEV) and whether a running service with an open port uses it (`sshd :22`). Findings the distribution rates as minor are counted but not shown. ⏎ details, `u` inserts the update command for that package at the prompt (not run), `k` lets the AI explain the risk in plain words, `f` only fixable, `x`/`X` accept a finding for the host or the whole folder (comes back when a new CVE appears), `n` shows accepted ones, `c` copies as Markdown. F6 shows a *Security* line with the last result. First use asks *online* (asks the OSV API, small) or *offline* (downloads the database per distribution once a day, e.g. 80 MB for Debian; nothing about your packages leaves the computer); Settings › *Security check (OSV)* changes it and sets a company mirror. Palette *Security check: all servers in folder* checks a whole folder (4 at a time, one line per host); as a schedule (kind *Security check (OSV)*) it runs e.g. weekly and only notifies when something new is high, critical or KEV.
+- **Security check (OSV)** (`s` in F6, palette *Security check*): reads the installed packages of a Linux server over the open session, read-only (Debian/Ubuntu, RHEL/Rocky/Alma, SUSE, Alpine; with `sudo -n` also running Docker/Podman containers), and compares them with the public [OSV](https://osv.dev) database. Only package names and versions leave your computer, never host names or terminal content. The result lists only what matters: per package the highest score, whether a fixed version exists, whether the CVE is on the CISA list of actively exploited vulnerabilities (KEV) and whether a running service with an open port uses it (`sshd :22`). Findings the distribution rates as minor are counted but not shown. ⏎ details, `u` inserts the update command for that package at the prompt (not run), `k` lets the AI explain the risk in plain words, `f` only fixable, `x`/`X` accept a finding for the host or the whole folder (comes back when a new CVE appears), `n` shows accepted ones, `c` copies as Markdown. No need to wait: press `Esc` while it runs and the check carries on in the background (including the first download of the offline database); a badge at the top shows the progress, and a message appears when it is done, a click on it shows the result. F6 shows a *Security* line with the last result. First use asks *online* (asks the OSV API, small) or *offline* (downloads the database per distribution once a day, e.g. 80 MB for Debian; nothing about your packages leaves the computer); Settings › *Security check (OSV)* changes it and sets a company mirror. Palette *Security check: all servers in folder* checks a whole folder (4 at a time, one line per host); as a schedule (kind *Security check (OSV)*) it runs e.g. weekly and only notifies when something new is high, critical or KEV.
 - **Firmware advisories for switches and firewalls** (`s` in F6 on a network device, palette *Firmware advisories*): OSV does not know vendor firmware, so sshTermy asks the NVD (NIST) for all CVEs of the product (FortiOS, Cisco IOS/IOS XE/NX-OS/ASA, Junos, RouterOS, ArubaOS-Switch/CX, PAN-OS, Arista EOS, SonicOS, OPNsense, pfSense, Sophos, WatchGuard, EXOS, EdgeOS) and checks the version itself. Only the product name is sent, never the firmware version or the device. Shows score, actively exploited (CISA KEV), *fixed in* version and whether a CVE only affects certain models, plus the vendor's advisory page. The folder variant does not connect: it uses vendor and firmware as last read by F6. Which NVD product belongs to a command set is in its YAML (`advisory.cpe`), so you can fix or add it. Optional free NVD API key (Settings › *Security check*) makes it about ten times faster; results are cached for 24 h.
 - **Patch round** (palette *Patch round*): installs updates across a folder in stages. You choose the folder, all updates or only the packages with vulnerabilities from the security check, reboot if needed or not, and the first host (test hosts are suggested first). After pressing `j` twice, the first host gets the updates alone; then the round pauses and `w` continues with the rest, one after the other. Before and after each host sshTermy compares running services, listening ports, failed units and new errors in the log; reboots happen one at a time and wait for the host to come back (new boot ID). Any finding pauses the round. `x` stops after the current host (never in the middle of an update), `c` copies the report. Needs root or sudo (without password, stored password, or asked once).
 - **Hardening check** (`h` in F6, palette *Hardening check*): short read-only check of a Linux server: SSH (root login, password login, empty passwords, MaxAuthTries, X11), sudo NOPASSWD for everything, firewall on or off, ports open to all addresses that usually should not be (Redis, MongoDB, Docker API, Elasticsearch, databases, Telnet …), automatic security updates, other accounts with UID 0, accounts without password, TLS certificates on the host (Let's Encrypt, nginx, Apache) expired or expiring within 30 days, time sync. Traffic light red/yellow/notes with a suggestion for each point; sshTermy changes nothing. With `sudo -n` it sees more (sshd -T, sudoers, firewall rules). F6 shows a *Hardening* line; the palette checks a whole folder (4 at a time, one line per host, `c` copies as Markdown).
@@ -417,7 +417,7 @@ sshtermy doctor          # self-check: data folder, vault, keychain, SSH agent, 
 | | Alt+1…4 | insert follow-up command (without Enter; red ones twice) |
 | | Alt+0 | after a failure: the AI explains the cause and suggests a fix |
 | | Alt+E | log view: anomalies in the logs (⏎ lines, 1…4 check, k AI explains, b AI status report, x/X hide, n what's new, t timeline, z period, w log watch, s syslog setup on switches) |
-| | F6 → s | on a switch/firewall: firmware advisories (NVD), c copy · on a server: security check (OSV): ⏎ details, u insert update command, k AI explains, f only fixable, x/X accept for host/folder, n accepted, r again, o folder, c copy |
+| | F6 → s | on a switch/firewall: firmware advisories (NVD), c copy · on a server: security check (OSV): ⏎ details, u insert update command, k AI explains, f only fixable, x/X accept for host/folder, n accepted, r again, o folder, c copy, Esc while checking = keeps running in the background |
 | | Palette *Patch round* | staged updates across a folder: j j start, w continue after the first host, x stop after the current host, c copy report |
 | | F6 → h / a | hardening check (read-only, c copy) / key inventory: ⏎ where is the key, d remove (j j, then y/n per host), ← back to list |
 | | F6 → i | inventory & changes since last time (read-only): c copy, e save CSV |
@@ -537,34 +537,38 @@ Alternatively, Windows OpenSSH works over plain SSH (PowerShell as `DefaultShell
 
 ## Screens
 
-The screenshots show the German interface; the English one looks the same.
-
 | Unlock | Connection manager |
 |---|---|
-| ![](docs/bilder/01-entsperren.png) | ![](docs/bilder/02-manager.png) |
+| ![](docs/bilder/en/01-entsperren.png) | ![](docs/bilder/en/02-manager.png) |
 | **Ghost text** | **Dangerous command** |
-| ![](docs/bilder/07-ghost.png) | ![](docs/bilder/04-gefahr.png) |
+| ![](docs/bilder/en/07-ghost.png) | ![](docs/bilder/en/04-gefahr.png) |
 | **Ask AI** | **Tunnels & web services** |
-| ![](docs/bilder/05-frage.png) | ![](docs/bilder/06-tunnel.png) |
+| ![](docs/bilder/en/05-frage.png) | ![](docs/bilder/en/06-tunnel.png) |
 
 **Command palette (Ctrl+Space):** one field for everything; text becomes a goal or a question. Without text it stays short: **Frequent** on top (in the terminal goal mode, host overview, search, split, new tab), then the recently used connections with their online dot (● reachable, ● red not, ◉ connected; checked while the palette is open) and one folder per area: **Quick commands & tunnels ›, AI › (goal, agent, ask AI, task, companion), This session › (host, files, containers, recording), Search & logs › (scrollback, all tabs, error lines, log glance, session logs, folder scan, log watch), Tabs & view › (tabs, split ‹ value ›, zoom, workspaces), Several hosts & network ›, Team & sharing ›, Connections & data › (new, SSH key, import, export, full backup)** (the number of entries on the right). Keys that only work in the manager are not shown in the terminal. ⏎ or → opens a folder, Esc or ← goes back. Typing shows matches from all folders directly. Each area has its color, the selection is a colored bar with ▶, switches show “● on”/“○ off” as a pill, choices show their position (‹ full › ●○○). In wide windows a detail column on the right explains the selected entry, with a preview (color scheme, icons, window style) or the contents of a folder; in narrow ones a sentence sits below it. Settings have tabs (General, Look, Security, Setup), Tab switches. The footer shows the keys for the selected entry (← → change, ⏎ on/off, → open).
 Toggles live in the **[:] Settings ›** submenu in four groups: General, Appearance, Security, Setup (each toggle shows "on"/"off" and the palette stays open while you flip them). Shortcuts, tour, news, update and “Offer updates” are under **[?] Help & info ›**, the debug log and performance overlay there under **Troubleshooting ›**. Entries with several values show them as ‹ value ›: ⏎, → or a click moves to the next one, ← back. AI, Logs & audit (session log, log watch, syslog, audit), Network devices (command sets, config rules) and relay have their own subfolders. Motion “off” also turns off the start animation. Typing still finds items inside the submenus directly, even single values like “Matrix”; Esc or ← goes back.
 
-![Command palette](docs/bilder/09-palette.png)
+![Command palette](docs/bilder/en/09-palette.png)
 
-| Files (SFTP, F5) | Runbooks in goal mode |
+| Files (SFTP, F5) | Goal reached, checked a second time |
 |---|---|
-| ![](docs/bilder/12-dateien.png) | ![](docs/bilder/11-runbooks.png) |
-| **Test the AI endpoint, choose a model** | **Agent mode: works on its own, writes scripts** |
-| ![](docs/bilder/10-ki-test.png) | ![](docs/bilder/16-agent.png) |
+| ![](docs/bilder/en/12-dateien.png) | ![](docs/bilder/en/11-ziel-fertig.png) |
+| **Test the AI endpoint, choose a model** | **Agent mode: works on its own** |
+| ![](docs/bilder/en/10-ki-test.png) | ![](docs/bilder/en/16-agent.png) |
 | **Split view: large + two** | **Tab list (Alt+T)** |
-| ![](docs/bilder/17-geteilt.png) | ![](docs/bilder/18-tabs.png) |
-| **Session logs by day** | |
-| ![](docs/bilder/19-protokolle.png) | |
+| ![](docs/bilder/en/17-geteilt.png) | ![](docs/bilder/en/18-tabs.png) |
+| **Companion (Alt+K, sidebar Alt+J)** | **Sentence → command (Ctrl+G), explain (Alt+H)** |
+| ![](docs/bilder/en/20-begleiter.png) | ![](docs/bilder/en/21-satz-erklaeren.png) |
 | **Host overview server (F6)** | **Switch: overview and config backup** |
-| ![](docs/bilder/15-host-server.png) | ![](docs/bilder/14-host-switch.png) |
+| ![](docs/bilder/en/15-host-server.png) | ![](docs/bilder/en/14-host-switch.png) |
+| **Container hub (F6 c)** | **Machine profile (F6 p)** |
+| ![](docs/bilder/en/22-container.png) | ![](docs/bilder/en/23-steckbrief.png) |
+| **Session logs by day** | **Help (F1)** |
+| ![](docs/bilder/en/19-protokolle.png) | ![](docs/bilder/en/24-hilfe.png) |
+| **Own window: host overview with real graphics** | **Own window: command palette** |
+| ![](docs/bilder/en/25-fenster-host.png) | ![](docs/bilder/en/26-fenster-palette.png) |
 
-The images are real captures of the app (against a test SSH server and a test LLM from `tools/dev`).
+The images are real captures of the app (against a test SSH server, a test switch and a test LLM; script and setup in `tools/dev/bilder`).
 
 ---
 
@@ -930,7 +934,7 @@ Press **y** in the manager. The wizard only asks for what is needed and checks e
 (name, port, certificate, login, folder, write permission, existing sync file). If something fails, the line
 below says what to do, e.g. where to enable WebDAV in DSM or QTS.
 
-![Sync wizard](docs/bilder/13-sync.png)
+![Sync wizard](docs/bilder/en/13-sync.png)
 
 | Location | What you enter | Notes |
 |---|---|---|

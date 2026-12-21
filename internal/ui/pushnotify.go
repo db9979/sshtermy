@@ -37,6 +37,24 @@ var pushRecent = struct {
 	at map[string]time.Time
 }{at: map[string]time.Time{}}
 
+// pushFirst: Meldung key jetzt senden (nicht schon in den letzten pushSame)?
+// Merkt sie sich und räumt dabei Abgelaufenes weg, damit die Tabelle bei
+// lauter verschiedenen Meldungen nicht endlos wächst.
+func pushFirst(key string, now time.Time) bool {
+	pushRecent.Lock()
+	defer pushRecent.Unlock()
+	if t, ok := pushRecent.at[key]; ok && now.Sub(t) < pushSame {
+		return false
+	}
+	for k, t := range pushRecent.at {
+		if now.Sub(t) >= pushSame {
+			delete(pushRecent.at, k)
+		}
+	}
+	pushRecent.at[key] = now
+	return true
+}
+
 // pushSendFn: in Tests austauschbar.
 var pushSendFn = push.Send
 
@@ -69,14 +87,9 @@ func (a *App) pushSend(title, body string) {
 	}
 	cfg := a.pushCfg()
 	title, body = trunc(agent.Redact(title), 120), trunc(agent.Redact(body), 400)
-	key := title + "\x00" + body
-	pushRecent.Lock()
-	if time.Since(pushRecent.at[key]) < pushSame {
-		pushRecent.Unlock()
+	if !pushFirst(title+"\x00"+body, time.Now()) {
 		return
 	}
-	pushRecent.at[key] = time.Now()
-	pushRecent.Unlock()
 	urgent := strings.ContainsAny(title+body, "×◆") || containsAny(title+body, i18n.T("fehlgeschlagen"), i18n.T("Befund"), i18n.T("Zweifel"), i18n.T("wartet"))
 	ev := a.events
 	go func() {
@@ -153,7 +166,7 @@ func (a *App) askPushURL(kind string, cur domain.PushConfig) tea.Cmd {
 	m := inputModal(i18n.T("Handy-Meldungen: ")+pushKindLabel(kind), body, val, func(u string) tea.Cmd {
 		cfg := push.Config{Kind: kind, URL: u, Token: "x"}
 		if err := cfg.Check(); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return a.askPushURL(kind, domain.PushConfig{Kind: kind, URL: u})
 		}
 		return a.askPushToken(kind, u, cur)
@@ -181,7 +194,7 @@ func (a *App) askPushToken(kind, u string, cur domain.PushConfig) tea.Cmd {
 		}
 		cfg := push.Config{Kind: kind, URL: u, Token: string(t)}
 		if err := cfg.Check(); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		_ = a.st.UpdateSettings(func(s *domain.Settings) { s.Push = domain.PushConfig{Kind: kind, URL: strings.TrimSpace(u), Token: t} })
@@ -214,7 +227,7 @@ func (a *App) pushMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch m := msg.(type) {
 	case pushTestMsg:
 		if m.err != nil {
-			a.flashErr(i18n.T("Probemeldung ging nicht raus: ") + m.err.Error())
+			a.flashErr(i18n.T("Probemeldung ging nicht raus: ") + humanErr(m.err))
 		} else {
 			a.flashOK(i18n.T("Probemeldung verschickt, schau aufs Handy"))
 		}

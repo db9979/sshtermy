@@ -21,4 +21,4 @@
 ┃                                                                              ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
- Strg+Space Befehle 1Hilfe 2Ziel 3KI 4Tunnel 5Dateien 6Host  ⇧F9 erklären
+ Strg+Space Befehle 1Hilfe 2Ziel 3KI 4Tunnel 5Dateien 6Host 9Schnell 10Manager

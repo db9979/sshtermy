@@ -8,6 +8,11 @@ def x256(n):
         return "#%02x%02x%02x" % (f(r), f(g), f(b))
     v = 8 + (n-232)*10; return "#%02x%02x%02x" % (v, v, v)
 DFG, DBG = "#c0caf5", "#1a1b26"
+# Braille (Kurven) fehlt in den Monospace-Schriften, die Ersatzschrift ist breiter: Zelle fest 1ch
+def cells(s):
+    return re.sub(r"([\u2800-\u28ff])", r'<span class="c">\1</span>', s)
+
+
 def conv(text):
     out = []; st = {"fg": None, "bg": None, "b": False, "i": False, "u": False, "rev": False, "dim": False}
     for line in text.split("\n"):
@@ -47,7 +52,7 @@ def conv(text):
             if st["i"]: css += "font-style:italic;"
             if st["u"]: css += "text-decoration:underline;"
             if st["dim"]: css += "opacity:.6;"
-            spans.append('<span style="%s">%s</span>' % (css, html.escape(p)))
+            spans.append('<span style="%s">%s</span>' % (css, cells(html.escape(p))))
         out.append("".join(spans))
     return "\n".join(out)
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -57,6 +62,7 @@ body{margin:0;background:#0f1017;padding:28px;font-family:'DejaVu Sans Mono','Ca
 .win{display:inline-block;border-radius:12px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.55);border:1px solid #2a2e45}
 .bar{background:#24283b;height:34px;display:flex;align-items:center;padding:0 14px;gap:8px;color:#a9b1d6;font:13px system-ui,sans-serif}
 .d{width:12px;height:12px;border-radius:50%%}.t{margin-left:14px}
+.c{display:inline-block;width:1ch;overflow:hidden;vertical-align:bottom}
 pre{margin:0;min-width:140ch;min-height:51.2em;background:#1a1b26;color:#c0caf5;font-size:14px;line-height:1.28;padding:10px 12px;font-family:'DejaVu Sans Mono',monospace}
 </style></head><body><div class="win"><div class="bar"><span class="d" style="background:#f7768e"></span><span class="d" style="background:#e0af68"></span><span class="d" style="background:#9ece6a"></span><span class="t">%s — Windows Terminal</span></div><pre>%s</pre></div></body></html>""" % (html.escape(title), conv(src))
 open(sys.argv[2], "w", encoding="utf-8").write(page)

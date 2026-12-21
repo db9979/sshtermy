@@ -12,6 +12,18 @@ import (
 
 // tombstoneTTL: so lange merkt sich der Sync gelöschte IDs. Ein Rechner, der
 // länger offline war, kann danach gelöschte Einträge wieder einbringen.
+//
+// Grenzen (bewusst so gelassen):
+//   - Nach Ablauf der TTL fällt der Grabstein weg. Kommt danach ein Rechner,
+//     der den Eintrag noch hat (über 180 Tage offline), taucht er wieder auf.
+//   - Alle Vergleiche nutzen die Uhr des Rechners, der geändert hat. Geht
+//     dessen Uhr stark vor, gewinnt seine Änderung auch gegen spätere echte
+//     Änderungen anderer, bis deren Uhr den Vorsprung einholt; geht sie nach,
+//     verliert sie. Ein Grabstein mit Zeit in der Zukunft verfällt
+//     entsprechend später. Die Selbstprüfung (doctor) warnt bei falscher Uhr;
+//     Zeiten aus der Zukunft werden hier nicht gekappt, weil das je nach
+//     Rechner unterschiedlich ausfiele und Merge nicht mehr überall gleich
+//     endete.
 const tombstoneTTL = 180 * 24 * time.Hour
 
 // SharedSettings: die Einstellungen, die auf allen Rechnern gleich sind.
@@ -139,18 +151,21 @@ func copyHighlight(h domain.HighlightConfig) *domain.HighlightConfig {
 
 // Payload ist der entschlüsselte Inhalt der Sync-Datei.
 type Payload struct {
-	Format      int                  `json:"format"`
-	Connections []domain.Connection  `json:"connections"`
-	Tunnels     []domain.Tunnel      `json:"tunnels"`
-	Runbooks    []domain.Runbook     `json:"runbooks,omitempty"`
-	Folders     []domain.Folder      `json:"folders,omitempty"` // Ordner: Reihenfolge, zugeklappt, leere Ordner
-	LLM         domain.LLMConfig     `json:"llm"`
-	LLMAt       time.Time            `json:"llm_at"`
-	Settings    SharedSettings       `json:"settings"`
-	SettingsAt  time.Time            `json:"settings_at"`
-	Deleted     map[string]time.Time `json:"deleted,omitempty"`
-	KnownHosts  []string             `json:"known_hosts,omitempty"`
-	Devices     map[string]time.Time `json:"devices,omitempty"` // Rechnername → letzter Abgleich
+	Format      int                 `json:"format"`
+	Connections []domain.Connection `json:"connections"`
+	Tunnels     []domain.Tunnel     `json:"tunnels"`
+	Runbooks    []domain.Runbook    `json:"runbooks,omitempty"`
+	Folders     []domain.Folder     `json:"folders,omitempty"` // Ordner: Reihenfolge, zugeklappt, leere Ordner
+	LLM         domain.LLMConfig    `json:"llm"`
+	LLMAt       time.Time           `json:"llm_at"`
+	Settings    SharedSettings      `json:"settings"`
+	SettingsAt  time.Time           `json:"settings_at"`
+	// SettingsFieldAt: Änderungszeit je Einstellungsfeld (settingsmerge.go);
+	// nil = Stand ohne Feldzeiten, dann gilt SettingsAt für alle Felder.
+	SettingsFieldAt map[string]time.Time `json:"settings_field_at,omitempty"`
+	Deleted         map[string]time.Time `json:"deleted,omitempty"`
+	KnownHosts      []string             `json:"known_hosts,omitempty"`
+	Devices         map[string]time.Time `json:"devices,omitempty"` // Rechnername → letzter Abgleich
 	// Schedules: Zeitpläne pro Eintrag; jeder läuft nur auf seinem Rechner
 	// (Schedule.Machine).
 	Schedules []domain.Schedule `json:"schedules,omitempty"`
@@ -189,7 +204,19 @@ func FromData(d *domain.Data, knownHosts []string) *Payload {
 	for k, v := range d.Deleted {
 		p.Deleted[k] = v
 	}
+	p.SettingsFieldAt = copyTimes(d.SettingsFieldAt)
 	return p
+}
+
+func copyTimes(m map[string]time.Time) map[string]time.Time {
+	if m == nil {
+		return nil
+	}
+	out := make(map[string]time.Time, len(m))
+	for k, v := range m {
+		out[k] = v
+	}
+	return out
 }
 
 // ApplyTo schreibt den zusammengeführten Inhalt in den lokalen Store. Lokale
@@ -204,6 +231,7 @@ func (p *Payload) ApplyTo(d *domain.Data) {
 	applyShared(p.Settings, &d.Settings)
 	d.Settings.Schedules = append([]domain.Schedule(nil), p.Schedules...)
 	d.SettingsUpdatedAt = p.SettingsAt
+	d.SettingsFieldAt = copyTimes(p.SettingsFieldAt)
 	d.Deleted = map[string]time.Time{}
 	for k, v := range p.Deleted {
 		d.Deleted[k] = v
@@ -219,7 +247,9 @@ func (p *Payload) ApplyTo(d *domain.Data) {
 //     Änderung des Eintrags. Wer nach dem Löschen woanders noch bearbeitet,
 //     behält den Eintrag.
 //   - Zuletzt benutzt: das spätere Datum (zählt nicht als Änderung).
-//   - KI- und Oberflächen-Einstellungen: jeweils als Ganzes, neuere gewinnt.
+//   - KI-Einstellungen: als Ganzes, neuere gewinnt.
+//   - Oberflächen-Einstellungen: pro Feld, neuere gewinnt (settingsmerge.go);
+//     Stände ohne Feldzeiten zählen als Ganzes mit SettingsAt.
 //   - known_hosts: Vereinigung.
 func Merge(a, b *Payload, now time.Time) *Payload {
 	out := &Payload{Format: payloadFormat, Deleted: map[string]time.Time{}, Devices: map[string]time.Time{}}
@@ -313,7 +343,7 @@ func Merge(a, b *Payload, now time.Time) *Payload {
 	sort.SliceStable(out.CmdSets, func(i, j int) bool { return out.CmdSets[i].ID < out.CmdSets[j].ID })
 
 	out.LLM, out.LLMAt = pick(a.LLM, a.LLMAt, b.LLM, b.LLMAt)
-	out.Settings, out.SettingsAt = pick(a.Settings, a.SettingsAt, b.Settings, b.SettingsAt)
+	out.Settings, out.SettingsAt, out.SettingsFieldAt = mergeSettings(a, b)
 
 	seen := map[string]bool{}
 	for _, l := range append(append([]string(nil), a.KnownHosts...), b.KnownHosts...) {

@@ -1,9 +1,9 @@
  >_ sshTermy                                                                                             ● KI
- ▤ Befehlssätze · was sshTermy je Hersteller tippt, liest und der KI sagt
+ ▤ Befehlssätze  was sshTermy je Hersteller tippt, liest und der KI sagt
 
  Eigene Sätze liegen in ~/.config/sshtermy/befehlssaetze.
  Sie können eingebaute Gefahrenregeln nur ergänzen, tippen nur Lesebefehle und erkennen ein Gerät erst, wenn
-kein eingebauter Satz passt.
+ kein eingebauter Satz passt.
 
  ▸ Linux/Unix-Shell                   posix            eingebaut        aktiv
    macOS                              macos            eingebaut        aktiv
@@ -26,7 +26,7 @@ kein eingebauter Satz passt.
    Cisco WLC (AireOS)                 cisco-wlc        eingebaut        aktiv
    Cisco ASA                          cisco-asa        eingebaut        aktiv
    Cisco NX-OS (Nexus)                cisco-nxos       eingebaut        aktiv
-   Cisco IOS / IOS-XE                 cisco-ios        eingebaut        aktiv
+   ↓ mehr
 
 
 

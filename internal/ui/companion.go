@@ -149,7 +149,7 @@ func companionLevelLabel(l int) string {
 
 func (a *App) setCompanion(f func(*domain.CompanionConfig)) {
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { f(&s.Companion) }); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 	}
 }
 
@@ -774,7 +774,7 @@ func (a *App) recapRunbook(s *session, name string) {
 	}
 	saved, err := a.st.UpsertRunbook(rb)
 	if err != nil {
-		a.flashErr(i18n.T("Runbook: ") + err.Error())
+		a.flashErr(i18n.T("Runbook: ") + humanErr(err))
 		return
 	}
 	a.flashOK(i18n.T("Runbook gespeichert: ") + trunc(saved.Name, 40) + " (" + plural(len(saved.Steps), i18n.T("Schritt"), i18n.T("Schritte")) + ")")
@@ -924,7 +924,7 @@ func (a *App) askOwnHosts() tea.Cmd {
 			cfg := a.st.LLM()
 			cfg.OwnHosts = hosts
 			if err := a.st.SetLLM(cfg); err != nil {
-				a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+				a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 				return nil
 			}
 			a.flashOK(i18n.T("Eigene KI-Server: ") + ownHostsHint(hosts))

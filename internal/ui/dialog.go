@@ -406,3 +406,66 @@ func fadeANSI(s string, t Theme, k float64) string {
 	}
 	return strings.Join(lines, "\n")
 }
+
+// moreBelow / moreAbove: eine Marke für abgeschnittene Listen und Texte,
+// überall gleich (Hilfe, Formulare, Farbschemata, Tastenkürzel …).
+func moreBelow() string { return i18n.T("↓ mehr") }
+func moreAbove() string { return i18n.T("↑ mehr") }
+
+// moreLine: Marke als gedämpfte Listenzeile mit Einzug.
+func (s Styles) moreLine(indent string, up bool) string {
+	if up {
+		return s.Muted.Render(indent + moreAbove())
+	}
+	return s.Muted.Render(indent + moreBelow())
+}
+
+// panelTitled: Rahmen wie s.Panel, der Titel steht aber oben im Rahmen wie
+// bei den Dialogen („┌─ ◈ Titel  sub ────┐“). So sehen Formulare,
+// Assistenten und Popups gleich aus.
+func (s Styles) panelTitled(icon, title, sub string, w int, body string) string {
+	box := s.Panel.Width(w).Render(body)
+	nl := strings.IndexByte(box, '\n')
+	if nl < 0 || title == "" {
+		return box
+	}
+	full := lipgloss.Width(box[:nl])
+	t := title
+	if icon != "" {
+		t = titleIcon(icon) + t
+	}
+	tr := s.Accent.Bold(true).Render(t)
+	if sub != "" {
+		tr += s.Muted.Render("  " + sub)
+	}
+	if room := full - 5; lipgloss.Width(tr) > room {
+		tr = ansi.Truncate(tr, max(1, room), "…")
+	}
+	bc := lipgloss.NewStyle().Foreground(s.T.Border)
+	tc, _ := frameCorners()
+	fill := max(0, full-5-lipgloss.Width(tr))
+	return bc.Render(string(tc[0])+"─ ") + tr + bc.Render(" "+strings.Repeat("─", fill)+string(tc[1])) + box[nl:]
+}
+
+// formPlace: Formulare und Assistenten stehen einheitlich waagrecht mittig
+// und oben, eine Zeile unter der Kopfzeile. Mittig in der Höhe sprangen sie
+// beim Auf- und Zuklappen von Abschnitten und standen je nach Länge
+// verschieden hoch.
+func (a *App) formPlace(box string) string {
+	if lipgloss.Height(box) < a.h-2 {
+		box = "\n" + box
+	}
+	return lipgloss.Place(a.w, a.h-2, lipgloss.Center, lipgloss.Top, box)
+}
+
+// screenHead: Kopfzeile der Vollbild-Ansichten (Farbschema, Befehlssätze,
+// Tastenkürzel, Sitzungsprotokolle, Import): Symbol und Titel fett in der
+// Akzentfarbe, dahinter grau eine kurze Erklärung. icon kommt von
+// titleIcon/titleIconAs (samt Leerzeichen) oder ist leer.
+func (s Styles) screenHead(icon, title, sub string) string {
+	out := s.Accent.Bold(true).Render(" " + icon + title)
+	if sub != "" {
+		out += s.Muted.Render("  " + sub)
+	}
+	return out
+}

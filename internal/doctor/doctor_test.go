@@ -109,3 +109,19 @@ func TestVaultGarbage(t *testing.T) {
 		t.Fatalf("kaputter Tresor: %+v", r)
 	}
 }
+
+// Nebendateien: unlesbare (laut Tresor) werden mit Hinweis gemeldet.
+func TestSideFiles(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Now()
+	env := Env{Dir: dir, Probe: server(t, now), Now: func() time.Time { return now }, SideFiles: []string{"brief.enc", "metrics.enc"}}
+	if r := find(t, Run(context.Background(), env), "Nebendateien"); r.Status != OK {
+		t.Fatalf("ohne Dateien: %+v", r)
+	}
+	bad := filepath.Join(dir, "metrics.enc")
+	env.SideErrors = func() map[string]error { return map[string]error{bad: os.ErrInvalid} }
+	r := find(t, Run(context.Background(), env), "Nebendateien")
+	if r.Status != Warn || !strings.Contains(r.Detail, "metrics.enc") {
+		t.Fatalf("unlesbar: %+v", r)
+	}
+}

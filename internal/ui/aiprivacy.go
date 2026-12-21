@@ -136,7 +136,7 @@ func (a *App) cyclePrivacy(dir int) tea.Cmd {
 	cfg := a.st.LLM()
 	cfg.Privacy = next
 	if err := a.st.SetLLM(cfg); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	a.flash(i18n.T("KI-Datenschutz: ") + privacyLabel(next))

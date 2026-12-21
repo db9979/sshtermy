@@ -326,7 +326,7 @@ func (b *Brief) containerServices() {
 		} else {
 			c := p.cts[0]
 			s.Key = "ct:" + c.Name
-			s.Name = i18n.T("Container ") + c.Name
+			s.Name = i18n.T("Container-Dienst ") + c.Name
 			s.Detail = c.Image
 		}
 		if s.Purpose == "" {
@@ -463,7 +463,7 @@ func finishSwitch(b *Brief) {
 
 func (b *Brief) manage() {
 	var m []string
-	for _, x := range append(append([]string(nil), b.Running...), b.Procs...) {
+	for _, x := range append(append(append([]string(nil), b.Running...), b.Procs...), b.ProcAgents...) {
 		if p, ok := lookup(x); ok && p.Manage {
 			m = addUniq(m, p.Name)
 		}

@@ -73,7 +73,7 @@ func (m *modal) changelogView(s Styles, w, h int) string {
 		lines = lines[m.scroll : m.scroll+maxBody]
 		keys = append([][2]string{{"↑↓", i18n.T("blättern")}}, keys...)
 		if m.scroll+maxBody < total {
-			info = i18n.T("▾ mehr")
+			info = moreBelow()
 		}
 	} else {
 		m.scroll = 0

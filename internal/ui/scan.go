@@ -253,7 +253,7 @@ func (a *App) scanCreate() tea.Cmd {
 	}
 	switch {
 	case firstErr != nil:
-		a.flashErr(i18n.T("Nicht alle angelegt: ") + firstErr.Error())
+		a.flashErr(i18n.T("Nicht alle angelegt: ") + humanErr(firstErr))
 	case n == 0:
 		a.flash(i18n.T("Nichts gewählt (Leertaste wählt, a = alle)"))
 		return nil
@@ -360,14 +360,17 @@ func (a *App) viewScan() string {
 	w := min(110, a.w-4)
 	if sc.phase == scSetup {
 		var o strings.Builder
+		title := sc.f.title
+		sc.f.title = ""
 		o.WriteString(sc.f.view(s, w-4, &a.z))
+		sc.f.title = title
 		o.WriteString("\n" + s.Muted.Render(i18n.T("Gesucht wird nur nach offenem SSH-Port und der SSH-Kennung (ohne Anmeldung).\n")+
 			i18n.T("Switches und Router (Aruba, Cisco, MikroTik …) werden am Banner erkannt.")) + "\n")
 		if l := netscan.LocalSubnets(); len(l) > 1 {
 			o.WriteString(s.Muted.Render(i18n.T("Eigene Netze: ")+strings.Join(l, ", ")) + "\n")
 		}
 		o.WriteString("\n" + a.keyZone("Strg+S", s.Muted.Render(i18n.T("Strg+S oder ⏎ im letzten Feld startet den Scan"))))
-		return lipgloss.Place(a.w, a.h-2, lipgloss.Center, lipgloss.Center, s.Panel.Width(w).Render(o.String()))
+		return a.formPlace(s.panelTitled("/", title, "", w, o.String()))
 	}
 
 	var o strings.Builder

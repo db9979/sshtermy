@@ -1,0 +1,14 @@
+#!/bin/sh
+# hostname-Attrappe: Name je Anmeldename (DEVSSHD_USER vom Test-SSH-Server).
+case "$DEVSSHD_USER" in
+deploy) n=web-01 ip=10.0.10.21 ;;
+admin) n=docker01 ip=10.0.10.25 ;;
+postgres) n=db-01 ip=10.0.10.30 ;;
+pi) n=raspberrypi ip=192.168.1.50 ;;
+*) n=dgx-spark ip=192.168.1.40 ;;
+esac
+case "$1" in
+-I) echo "$ip" ;;
+-f) echo "$n.lan" ;;
+*) echo "$n" ;;
+esac

@@ -9,6 +9,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"sort"
 	"strings"
 	"sync"
@@ -212,7 +213,7 @@ func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 // peer prüft den Schlüssel einer Anfrage (Client oder Anker).
 func (s *Server) peer(w http.ResponseWriter, r *http.Request, anchors bool) (string, bool) {
 	ip := s.ip(r)
-	if !s.limit.allow("auth:"+ip, 120, time.Minute) {
+	if !s.limit.allow("auth:"+rateKey(ip), 120, time.Minute) {
 		fail(w, http.StatusTooManyRequests, "zu viele Anfragen")
 		return "", false
 	}
@@ -235,7 +236,7 @@ func (s *Server) peer(w http.ResponseWriter, r *http.Request, anchors bool) (str
 // ---------------------------------------------------------------- Kopplung
 
 func (s *Server) pairGate(w http.ResponseWriter, r *http.Request) bool {
-	if !s.limit.allow("pair:"+s.ip(r), 10, 10*time.Minute) || !s.limit.allow("pair", 60, 10*time.Minute) {
+	if !s.limit.allow("pair:"+rateKey(s.ip(r)), 10, 10*time.Minute) || !s.limit.allowGlobal("pair", 60, 10*time.Minute) {
 		fail(w, http.StatusTooManyRequests, "zu viele Versuche")
 		s.log("koppeln_gebremst", 1)
 		return false
@@ -571,33 +572,124 @@ func splice(ctx context.Context, a, b *websocket.Conn) {
 
 // ---------------------------------------------------------------- Ratenbremse
 
+// limiter: Ratenbremse je Schlüssel (meist je Quell-IP) plus globale
+// Zähler. Die globalen Zähler (z. B. „pair“: höchstens 60 Kopplungsversuche
+// in 10 Minuten insgesamt) liegen getrennt und werden nie verworfen: sonst
+// könnte jemand mit vielen Quelladressen die Tabelle füllen und damit die
+// globale Bremse zurücksetzen.
 type limiter struct {
-	mu sync.Mutex
-	m  map[string][]time.Time
+	mu     sync.Mutex
+	m      map[string]*rateEntry
+	global map[string]*rateEntry
+	max    int // höchstens so viele Schlüssel je Quelle (0 = limiterMax)
 }
 
-func newLimiter() *limiter { return &limiter{m: map[string][]time.Time{}} }
+type rateEntry struct {
+	ts  []time.Time
+	per time.Duration
+}
+
+// limiterMax: ab so vielen Schlüsseln wird aufgeräumt.
+const limiterMax = 10000
+
+func newLimiter() *limiter {
+	return &limiter{m: map[string]*rateEntry{}, global: map[string]*rateEntry{}}
+}
 
 // allow: höchstens n Ereignisse je Schlüssel im Zeitfenster.
 func (l *limiter) allow(key string, n int, per time.Duration) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := time.Now()
-	if len(l.m) > 10000 {
-		l.m = map[string][]time.Time{}
+	e := l.m[key]
+	if e == nil {
+		l.evict(now)
+		e = &rateEntry{}
+		l.m[key] = e
 	}
-	ts := l.m[key][:0]
-	for _, t := range l.m[key] {
+	return e.take(now, n, per)
+}
+
+// allowGlobal: wie allow, aber für Zähler über alle Quellen; die werden nie
+// verdrängt.
+func (l *limiter) allowGlobal(key string, n int, per time.Duration) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	e := l.global[key]
+	if e == nil {
+		e = &rateEntry{}
+		l.global[key] = e
+	}
+	return e.take(time.Now(), n, per)
+}
+
+func (e *rateEntry) take(now time.Time, n int, per time.Duration) bool {
+	e.per = per
+	ts := e.ts[:0]
+	for _, t := range e.ts {
 		if now.Sub(t) < per {
 			ts = append(ts, t)
 		}
 	}
+	e.ts = ts
 	if len(ts) >= n {
-		l.m[key] = ts
 		return false
 	}
-	l.m[key] = append(ts, now)
+	e.ts = append(ts, now)
 	return true
+}
+
+// last: jüngstes Ereignis (Null = keins).
+func (e *rateEntry) last() time.Time {
+	if len(e.ts) == 0 {
+		return time.Time{}
+	}
+	return e.ts[len(e.ts)-1]
+}
+
+// evict: ist die Tabelle voll, fliegen zuerst abgelaufene Einträge raus
+// (deren Fenster vorbei ist, sie bremsen niemanden mehr). Reicht das nicht
+// (Flut aus sehr vielen Quellen), die am längsten ruhigen bis auf drei
+// Viertel: so wird nicht bei jeder Anfrage neu sortiert. Aufrufer hält mu.
+func (l *limiter) evict(now time.Time) {
+	limit := l.max
+	if limit <= 0 {
+		limit = limiterMax
+	}
+	if len(l.m) < limit {
+		return
+	}
+	for k, e := range l.m {
+		if now.Sub(e.last()) >= e.per {
+			delete(l.m, k)
+		}
+	}
+	if len(l.m) < limit {
+		return
+	}
+	keys := make([]string, 0, len(l.m))
+	for k := range l.m {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { return l.m[keys[i]].last().Before(l.m[keys[j]].last()) })
+	for _, k := range keys[:len(keys)-limit*3/4] {
+		delete(l.m, k)
+	}
+}
+
+// rateKey: Quelladresse für die Ratenbremse. IPv6 wird auf das /64-Netz
+// gekürzt: ein einzelner Anschluss bekommt meist ein ganzes /64 und könnte
+// sonst mit beliebig vielen Adressen die Bremse je Quelle umgehen.
+func rateKey(ip string) string {
+	a, err := netip.ParseAddr(ip)
+	if err != nil || !a.Is6() || a.Is4In6() {
+		return ip
+	}
+	p, err := a.WithZone("").Prefix(64)
+	if err != nil {
+		return ip
+	}
+	return p.String()
 }
 
 // codesCreate: ein Gerät mit Verwaltungsrecht holt eine Kopplungszeile für ein

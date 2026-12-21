@@ -50,7 +50,42 @@ func (s *Store) DeleteConnectionTrash(id string) (*Trash, error) {
 		}
 	}
 	s.mu.RUnlock()
-	return t, s.DeleteConnection(id)
+	s.tmu.Lock()
+	if s.trashed == nil {
+		s.trashed = map[string]bool{}
+	}
+	s.trashed[id] = true
+	s.tmu.Unlock()
+	return t, s.deleteConnection(id)
+}
+
+// Purge macht ein Löschen endgültig (Rückgängig abgelaufen): Steckbrief,
+// Messverlauf und Inventar der Verbindungen fallen weg, sofern sie nicht
+// inzwischen wieder da sind.
+func (s *Store) Purge(t *Trash) {
+	if t == nil || len(t.conns) == 0 {
+		return
+	}
+	s.mu.RLock()
+	live := map[string]bool{}
+	if s.data != nil {
+		for _, c := range s.data.Connections {
+			live[c.ID] = true
+		}
+	}
+	s.mu.RUnlock()
+	var ids []string
+	s.tmu.Lock()
+	for _, c := range t.conns {
+		delete(s.trashed, c.ID)
+		if !live[c.ID] {
+			ids = append(ids, c.ID)
+		}
+	}
+	s.tmu.Unlock()
+	if len(ids) > 0 {
+		s.purgeSide(ids...)
+	}
 }
 
 // DeleteRunbookTrash löscht ein Runbook und merkt es sich.
@@ -92,6 +127,11 @@ func (s *Store) Restore(t *Trash) error {
 	if err := s.lockData(); err != nil {
 		return err
 	}
+	s.tmu.Lock()
+	for _, c := range t.conns {
+		delete(s.trashed, c.ID)
+	}
+	s.tmu.Unlock()
 	now := time.Now().UTC()
 	has := func(id string) bool {
 		for _, c := range s.data.Connections {

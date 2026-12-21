@@ -11,7 +11,7 @@ export const de = {
   title: 'Kurzreferenz',
   sub: 'SSH-Terminal mit KI-Copilot · Windows · macOS · Linux',
   credit: 'Idee: Dominik Bornhäußer',
-  stand: 'Stand November 2026',
+  stand: 'Stand Dezember 2026',
   hint: 'Tasten ändern: <b>b</b> im Manager (<b>l</b> = nur dieser Rechner) · Hilfe: <b>F1</b> · Plan-Modus, Protokolle, Aufnahmen und Start-Optionen: Handbuch (Palette › Hilfe).',
   web: 'db9979.github.io/sshtermy',
   page1: [
@@ -53,7 +53,7 @@ export const de = {
       ['F4 / F5 / F6', 'Tunnel / Dateien / Host-Übersicht'],
       ['F9', 'Schnellbefehle (Liste)'],
       ['⇧F1 … ⇧F8', 'Schnellbefehl direkt ausführen'],
-      ['Mausrad / ⇧Bild↑↓', 'zurückblättern · ⇧Pos1/⇧Ende · Esc unten'],
+      ['Mausrad / ⇧Bild↑↓', 'zurückblättern, Leiste rechts · ⇧Pos1/Ende'],
       ['Strg+F', 'suchen · Alt+C markieren · Alt+X leeren'],
       ['⇧F10 · Alt+Y', 'eigenes Fenster · Zwischenablage-Verlauf'],
     ]},
@@ -169,7 +169,7 @@ export const de = {
       ['c → l · d · X · M', 'Container: Logs · Details · aufräumen · Karte'],
       ['h · a · i · w', 'Härtung · Schlüssel · Inventar · 7 T.'],
       ['Alt+E / l', 'Log-Blick: n neu · t Zeit · b KI · w Wache · s Syslog'],
-      ['s · n', 'Sicherheit (u Update · k KI · Firmware) · Netz'],
+      ['s · n', 'Sicherheit (u · k KI · Esc läuft weiter) · Netz'],
     ]},
     { t: 'Suche im Verlauf', ic: '/', key: 'Strg+F', rows: [
       ['⏎ / ⇧⏎', 'älterer / neuerer Treffer'],
@@ -200,7 +200,7 @@ export const en = {
   title: 'Quick reference',
   sub: 'SSH terminal with an AI copilot · Windows · macOS · Linux',
   credit: 'Idea: Dominik Bornhäußer',
-  stand: 'As of November 2026',
+  stand: 'As of December 2026',
   hint: 'Change keys: <b>b</b> in the manager (<b>l</b> = this computer only) · help: <b>F1</b> · plan mode, session logs, recordings and start options: manual (palette › Help).',
   web: 'db9979.github.io/sshtermy',
   page1: [
@@ -242,7 +242,7 @@ export const en = {
       ['F4 / F5 / F6', 'tunnels / files (SFTP) / host overview'],
       ['F9', 'quick commands (list)'],
       ['⇧F1 … ⇧F8', 'run a quick command directly'],
-      ['wheel / ⇧PgUp/Dn', 'scroll back · ⇧Home/⇧End · Esc bottom'],
+      ['wheel / ⇧PgUp/Dn', 'scroll back, bar on right · ⇧Home/End'],
       ['Ctrl+F', 'search · Alt+C select · Alt+X clear'],
       ['Alt+Y', 'clipboard history: paste again'],
       ['⇧F10', 'tab to its own window / back'],
@@ -361,7 +361,7 @@ export const en = {
       ['c → l · d · X · M', 'containers: logs · details · clean up · map'],
       ['h · a · i', 'hardening · keys · inventory (e CSV)'],
       ['Alt+E / l', "log view: n new · t time · b AI · w watch · s syslog"],
-      ['s · n', 'security (u update · k AI · firmware) · net tools'],
+      ['s · n', 'security (u · k AI · Esc runs on) · net tools'],
     ]},
     { t: 'Scrollback search', ic: '/', key: 'Ctrl+F', rows: [
       ['⏎ / ⇧⏎', 'older / newer match'],

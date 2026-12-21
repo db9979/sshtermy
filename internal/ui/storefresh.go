@@ -22,6 +22,8 @@ type storeFresh struct {
 	saveErr   atomic.Pointer[error] // letzter Fehler beim Speichern (OnSaveError)
 	saveErrAt time.Time
 
+	sideErr atomic.Pointer[sideFileErr] // unlesbare Nebendatei (OnSideFileError)
+
 	ticks     int  // Sekunden seit dem Start (für updateTick)
 	confirmed bool // Update als funktionierend gemeldet
 }
@@ -52,9 +54,27 @@ func (a *App) updateTick() {
 	}
 }
 
+type sideFileErr struct {
+	path string
+	err  error
+}
+
 func (a *App) hookFresh() {
 	a.st.OnReload = func() { a.fresh.reloaded.Store(true) }
 	a.st.OnSaveError = func(err error) { a.fresh.saveErr.Store(&err) }
+	a.st.OnSideFileError = func(path string, err error) { a.fresh.sideErr.Store(&sideFileErr{path, err}) }
+}
+
+// sideErrTick: eine Nebendatei (brief.enc, metrics.enc, inventory.enc) ist
+// unlesbar; der Store schreibt sie nicht, damit nichts verloren geht, aber
+// Neues wird dort so lange auch nicht gespeichert. Der Store meldet das je
+// Datei nur einmal.
+func (a *App) sideErrTick() {
+	p := a.fresh.sideErr.Swap(nil)
+	if p == nil {
+		return
+	}
+	a.pushToast(toastErr, i18n.F("%s lässt sich nicht lesen (%s). Steckbriefe, Messwerte bzw. Inventar werden so lange nicht gespeichert. Datei umbenennen oder löschen, sshTermy legt sie neu an.", p.path, p.err.Error()))
 }
 
 // saveErrTick meldet einen Fehler beim Speichern, auch wenn die Stelle, die
@@ -70,6 +90,7 @@ func (a *App) saveErrTick() {
 
 func (a *App) freshTick() {
 	a.saveErrTick()
+	a.sideErrTick()
 	a.updateTick()
 	a.st.Fresh()
 	if !a.fresh.reloaded.Swap(false) {

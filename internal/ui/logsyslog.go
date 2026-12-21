@@ -187,7 +187,7 @@ func (a *App) syslogSetupMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, false
 	}
 	if m.err != nil {
-		a.flashErr(i18n.T("Syslog einrichten: ") + m.err.Error())
+		a.flashErr(i18n.T("Syslog einrichten: ") + humanErr(m.err))
 		return nil, true
 	}
 	a.flashOK(fmt.Sprintf(i18n.T("Syslog eingerichtet (UDP %d). Dauerhaft erst nach dem Speichern am Gerät."), a.st.Settings().SyslogPort))

@@ -137,8 +137,8 @@ func (a *App) viewThemes() string {
 		cur = CustomName
 	}
 	var b strings.Builder
-	b.WriteString(s.Accent.Render(" "+ic("theme")+" "+i18n.T("Farbschema wählen")) +
-		s.Muted.Render(fmt.Sprintf(i18n.T("   %d Themes · Vorschau sofort, ⏎ übernimmt · geht mit dem Sync mit"), len(Themes))) + "\n\n")
+	b.WriteString(s.screenHead(titleIconAs("◐", "theme"), i18n.T("Farbschema wählen"),
+		fmt.Sprintf(i18n.T("%d Themes · Vorschau sofort, ⏎ übernimmt · geht mit dem Sync mit"), len(Themes))) + "\n\n")
 
 	// Liste links
 	const listW = 35
@@ -187,10 +187,10 @@ func (a *App) viewThemes() string {
 	end := min(len(list), p.top+h)
 	vis := list[p.top:end]
 	if p.top > 0 {
-		vis[0] = s.Muted.Render("   ↑ " + i18n.T("mehr"))
+		vis[0] = s.moreLine("   ", true)
 	}
 	if end < len(list) {
-		vis[len(vis)-1] = s.Muted.Render("   ↓ " + i18n.T("mehr"))
+		vis[len(vis)-1] = s.moreLine("   ", false)
 	}
 	left := lipgloss.NewStyle().Width(listW + 2).Render(strings.Join(vis, "\n"))
 

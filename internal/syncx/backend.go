@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/vault"
 )
 
 // Backend speichert genau eine (bereits verschlüsselte) Datei.
@@ -52,6 +53,11 @@ func (f Folder) Read(_ context.Context) ([]byte, string, error) {
 }
 
 func (f Folder) Write(_ context.Context, data []byte, ifVersion string) error {
+	// Zwei sshTermy auf diesem Rechner: Prüfen und Ersetzen unter einer
+	// Sperre, eigene temporäre Datei (sonst überschreiben sie sich die
+	// halbe Datei gegenseitig).
+	unlock := vault.FileLock(filepath.Join(f.Dir, "."+FileName+".lock"))
+	defer unlock()
 	cur, err := os.ReadFile(f.path())
 	switch {
 	case errors.Is(err, os.ErrNotExist):
@@ -63,11 +69,7 @@ func (f Folder) Write(_ context.Context, data []byte, ifVersion string) error {
 	case sum(cur) != ifVersion:
 		return ErrConflict
 	}
-	tmp := filepath.Join(f.Dir, "."+FileName+".tmp")
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, f.path())
+	return vault.WriteDurable(f.path(), data)
 }
 
 // Copies findet Konfliktkopien, z. B.

@@ -3,6 +3,7 @@ package ui
 import (
 	"charm.land/lipgloss/v2"
 	"context"
+	"fmt"
 	"reflect"
 	"strconv"
 	"strings"
@@ -311,5 +312,50 @@ func TestArmStartCmd(t *testing.T) {
 		if s.startPending != c.want {
 			t.Errorf("%+v: vorgemerkt %v, erwartet %v", c.conn, s.startPending, c.want)
 		}
+	}
+}
+
+// Markierte Verbindungen, die Suche oder Tag-Filter ausblenden, bleiben
+// markiert, aber d löscht nur die sichtbaren; die Infozeile zählt beide.
+func TestBulkOnlyVisibleMarked(t *testing.T) {
+	g := newGold(t, "de", 120, 36, true)
+	a := g.a
+	all := a.st.Connections()
+	if len(all) < 3 {
+		t.Fatalf("zu wenig Verbindungen: %d", len(all))
+	}
+	g.keys("/").typ("#nginx").keys("enter")
+	var visible []string
+	for _, r := range a.mgrRows() {
+		if !r.isFolder() {
+			visible = append(visible, r.conn.ID)
+		}
+	}
+	a.mgr.marked = map[string]bool{}
+	for _, id := range visible {
+		a.mgr.marked[id] = true
+	}
+	var hiddenID string
+	for _, c := range all {
+		if !a.mgr.marked[c.ID] {
+			hiddenID = c.ID
+			a.mgr.marked[c.ID] = true
+			break
+		}
+	}
+	vis, hid := a.mgrMarkedVisible()
+	if len(vis) != len(visible) || hid != 1 {
+		t.Fatalf("sichtbar %d (erwartet %d), ausgeblendet %d", len(vis), len(visible), hid)
+	}
+	want := fmt.Sprintf("%d markiert, 1 ausgeblendet", len(visible))
+	if !strings.Contains(g.screen(), want) {
+		t.Fatalf("%q fehlt im Bild:\n%s", want, g.screen())
+	}
+	g.keys("d")
+	if _, ok := a.st.Connection(hiddenID); !ok {
+		t.Fatal("d hat eine ausgeblendete Verbindung gelöscht")
+	}
+	if got := len(a.st.Connections()); got != len(all)-len(visible) {
+		t.Fatalf("%d Verbindungen übrig, erwartet %d", got, len(all)-len(visible))
 	}
 }

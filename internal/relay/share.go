@@ -416,7 +416,7 @@ func (s *Server) shareWatch(w http.ResponseWriter, r *http.Request) {
 		s.watch2(w, r)
 		return
 	}
-	if !s.limit.allow("watch:"+s.ip(r), 30, time.Minute) {
+	if !s.limit.allow("watch:"+rateKey(s.ip(r)), 30, time.Minute) {
 		fail(w, http.StatusTooManyRequests, "zu viele Anfragen")
 		return
 	}

@@ -241,7 +241,7 @@ func (e *Engine) start(ctx context.Context, port int, key string) error {
 			return ctx.Err()
 		case <-time.After(300 * time.Millisecond):
 		}
-		resp, err := http.Get(url)
+		resp, err := healthGet(ctx, url)
 		if err == nil {
 			resp.Body.Close()
 			if resp.StatusCode == http.StatusOK {
@@ -258,6 +258,18 @@ func (e *Engine) start(ctx context.Context, port int, key string) error {
 	}
 	_ = cmd.Process.Kill()
 	return errors.New(i18n.T("llama-server antwortet nicht (Zeitüberschreitung beim Laden des Modells)"))
+}
+
+// healthClient: Abfrage beim Warten auf llama-server; hängt der Port (Server
+// lädt noch, nimmt aber nichts an), bricht sie nach 2 s ab statt ewig zu warten.
+var healthClient = &http.Client{Timeout: 2 * time.Second}
+
+func healthGet(ctx context.Context, url string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	return healthClient.Do(req)
 }
 
 // ours: Antwortet auf dem Port unser Server? Nur er kennt den Schlüssel:
