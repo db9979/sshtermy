@@ -20,3 +20,40 @@ func TestScanConnection(t *testing.T) {
 		t.Fatal("ipLess sortiert falsch")
 	}
 }
+
+func TestScanKnownSkipsSaved(t *testing.T) {
+	known := map[string]string{
+		hostKey("10.0.0.5", 22):  "web",
+		hostKey("sw-core", 22):   "core",
+		hostKey("nas.lan", 2222): "nas",
+		hostKey("10.0.0.9", 23):  "alt-telnet",
+	}
+	for _, tc := range []struct {
+		h    netscan.Host
+		want string
+	}{
+		{netscan.Host{IP: "10.0.0.5", Port: 22}, "web"},
+		{netscan.Host{IP: "10.0.0.7", Port: 22, Name: "SW-Core.lan."}, "core"},
+		{netscan.Host{IP: "10.0.0.8", Port: 2222, Name: "nas.lan"}, "nas"},
+		{netscan.Host{IP: "10.0.0.9", Port: 22}, ""},
+		{netscan.Host{IP: "10.0.0.5", Port: 2222}, ""},
+	} {
+		got, ok := scanKnown(known, tc.h)
+		if got != tc.want || ok != (tc.want != "") {
+			t.Errorf("%+v: %q %v, will %q", tc.h, got, ok, tc.want)
+		}
+	}
+	if p := scanPort(domain.Connection{Protocol: domain.ProtoTelnet}); p != 23 {
+		t.Fatal(p)
+	}
+}
+
+func TestScanFoundSkipsKnown(t *testing.T) {
+	a := &App{scan: &scanState{seq: 1, picked: map[string]bool{}, known: map[string]string{hostKey("10.0.0.5", 22): "web"}}}
+	a.scanMsg(scanFoundMsg{1, netscan.Host{IP: "10.0.0.5", Port: 22}})
+	a.scanMsg(scanFoundMsg{1, netscan.Host{IP: "10.0.0.6", Port: 22}})
+	a.scanMsg(scanSkipMsg{1, "web"})
+	if len(a.scan.hosts) != 1 || a.scan.hosts[0].IP != "10.0.0.6" || !a.scan.picked[hostKey("10.0.0.6", 22)] || len(a.scan.skipped) != 1 {
+		t.Fatalf("%+v", a.scan)
+	}
+}

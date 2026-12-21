@@ -12,12 +12,12 @@
   │                                                                                              │
   │                                                                                              │
   │ Only the open SSH port and the SSH banner are checked (no login).                            │
+  │ Connections you already saved are skipped.                                                   │
   │ Switches and routers (Aruba, Cisco, MikroTik …) are recognized by their banner.              │
   │ Own networks: 192.168.1.0/24, 10.8.0.0/24                                                    │
   │                                                                                              │
   │ Ctrl+S or ⏎ in the last field starts the scan                                                │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
-
 
 
 

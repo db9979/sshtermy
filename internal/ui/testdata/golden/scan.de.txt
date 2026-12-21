@@ -12,12 +12,12 @@
   │                                                                                              │
   │                                                                                              │
   │ Gesucht wird nur nach offenem SSH-Port und der SSH-Kennung (ohne Anmeldung).                 │
+  │ Schon gespeicherte Verbindungen werden übersprungen.                                         │
   │ Switches und Router (Aruba, Cisco, MikroTik …) werden am Banner erkannt.                     │
   │ Eigene Netze: 192.168.1.0/24, 10.8.0.0/24                                                    │
   │                                                                                              │
   │ Strg+S oder ⏎ im letzten Feld startet den Scan                                               │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
-
 
 
 
