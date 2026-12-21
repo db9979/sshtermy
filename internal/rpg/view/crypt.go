@@ -1,0 +1,225 @@
+package view
+
+import (
+	"fmt"
+
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/game"
+)
+
+// Gruft (Meilenstein 8): Gewölbe mit Fackelschein, Gegner nur im Licht.
+
+var (
+	cWallBg  = hexc("#2a2738")
+	cWallFg  = hexc("#3e3a56")
+	cFloorBg = hexc("#17161e")
+	cFloorFg = hexc("#3a3848")
+	cBoneFg  = hexc("#8a8478")
+	cStairFg = hexc("#e0c068")
+	cAltarFg = hexc("#f7768e")
+	cMobFg   = hexc("#f7768e")
+	cBossFg  = hexc("#bb9af7")
+)
+
+func cryptCell(t game.CTile) (ch rune, fg, bg rgb, bold bool) {
+	switch t {
+	case game.CWall:
+		return '▓', cWallFg, cWallBg, false
+	case game.CBones:
+		return ',', cBoneFg, cFloorBg, false
+	case game.CUp:
+		return '<', cStairFg, cFloorBg, true
+	case game.CDown:
+		return '>', cStairFg, cFloorBg, true
+	case game.CChest:
+		return '□', cStairFg, cFloorBg, true
+	case game.CAltar:
+		return '◎', cAltarFg, cFloorBg, true
+	}
+	return '·', cFloorFg, cFloorBg, false
+}
+
+func cryptRows(g *game.Game, iw, ih int, base rgb) []string {
+	c := g.S.Crypt
+	x0, y0 := view0(c.Pos.X, iw, game.CryptW), view0(c.Pos.Y, ih, game.CryptH)
+	out := make([]string, ih)
+	for r := range ih {
+		var cw cellWriter
+		for col := range iw {
+			x, y := x0+col, y0+r
+			if !g.CryptSeen(x, y) {
+				cw.put(' ', base, base, false)
+				continue
+			}
+			ch, fg, bg, bold := cryptCell(g.CryptAt(x, y))
+			lit := g.CryptVisible(x, y)
+			if i := g.MobAt(x, y); i >= 0 && lit {
+				m := c.Mobs[i]
+				e, _ := content.Get().Enemy(m.Enemy)
+				ch, fg, bold = []rune(e.Glyph)[0], cMobFg, true
+				if m.Boss {
+					fg = cBossFg
+				}
+			}
+			if x == c.Pos.X && y == c.Pos.Y {
+				ch, fg, bg, bold = '@', heroFg, heroBg, true
+			} else if !lit {
+				fg, bg = fogTint(fg, base), fogTint(bg, base)
+			}
+			cw.put(ch, fg, bg, bold)
+		}
+		out[r] = cw.String()
+	}
+	return out
+}
+
+// nearMob: nächster Gegner im Licht (−1: keiner).
+func nearMob(g *game.Game) int {
+	c := g.S.Crypt
+	best, bd := -1, 1<<30
+	for i, m := range c.Mobs {
+		if !g.CryptVisible(m.X, m.Y) {
+			continue
+		}
+		if d := game.Dist(c.Pos, game.Point{X: m.X, Y: m.Y}); d < bd {
+			best, bd = i, d
+		}
+	}
+	return best
+}
+
+func cryptSide(g *game.Game, w, h int, st sty) []string {
+	c := g.S.Crypt
+	t := func(s string) string { return ansi.Truncate(s, w, "…") }
+	pl := g.W.Places[c.Place]
+	out := []string{st.gold.Render(t(pl.Name)) + st.muted.Render(t(" · "+KindName(pl.Kind))),
+		st.text.Render(t(fmt.Sprintf(i18n.T("Ebene %d von %d"), c.Floor+1, g.CryptDepth(c.Place))))}
+	switch g.CryptAt(c.Pos.X, c.Pos.Y) {
+	case game.CUp:
+		if c.Floor == 0 {
+			out = append(out, st.gold.Render(t(i18n.T("< hinaus ins Freie"))))
+		} else {
+			out = append(out, st.gold.Render(t(i18n.T("< eine Ebene zurück"))))
+		}
+	case game.CDown:
+		out = append(out, st.gold.Render(t(i18n.T("> weiter in die Tiefe"))))
+	}
+	if b, ok := g.BossOf(c.Place); ok {
+		switch {
+		case g.BossDown(c.Place):
+			out = append(out, st.ok.Render(t(fmt.Sprintf(i18n.T("%s ist besiegt"), b.Name.S()))))
+		case g.S.World.BossSeen != nil && containsInt(g.S.World.BossSeen, c.Place):
+			out = append(out, st.danger.Render(t(fmt.Sprintf(i18n.T("Herr: %s, Stufe %d"), b.Name.S(), b.Level))))
+		default:
+			out = append(out, st.muted.Render(t(i18n.T("Ganz unten wartet ein Herr."))))
+		}
+	}
+	if i := nearMob(g); i >= 0 {
+		m := c.Mobs[i]
+		e, _ := content.Get().Enemy(m.Enemy)
+		out = append(out, "")
+		name := e.Name.S()
+		if m.N > 1 {
+			name = fmt.Sprintf("%d× %s", m.N, name)
+		}
+		style := st.danger
+		if m.Boss {
+			style = st.accent
+		}
+		info := []string{style.Render(ansi.Truncate(name, max(4, w-SpriteCols-2), "…")),
+			st.muted.Render(ansi.Truncate(fmt.Sprintf(i18n.T("Stufe %d"), e.Level), max(4, w-SpriteCols-2), "…"))}
+		if sp := spriteLines(e.ID, st.base); sp != nil && w >= SpriteCols+2+10 {
+			out = append(out, joinH(sp, info, 2)...)
+		} else {
+			out = append(out, info...)
+		}
+		if m.Boss {
+			for _, l := range wrap(e.Lore.S(), w) {
+				out = append(out, st.text.Render(l))
+			}
+		}
+	}
+	return out[:min(len(out), max(1, h))]
+}
+
+func containsInt(xs []int, v int) bool {
+	for _, x := range xs {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+// cryptView: Gruft mit Seitenspalte und Protokoll (wie die Gegend).
+func cryptView(g *game.Game, w, h int, st sty, o Options) []string {
+	side := 0
+	if w >= 96 {
+		side = min(36, w/4)
+	}
+	logH := 0
+	switch {
+	case h >= 30:
+		logH = 5
+	case h >= 18:
+		logH = 3
+	}
+	mapH := h
+	if logH > 0 {
+		mapH = h - logH - 2
+	}
+	mapW := w - side
+	if side > 0 {
+		mapW--
+	}
+	iw, ih := max(1, mapW-2), max(1, mapH-2)
+	c := g.S.Crypt
+	title := fmt.Sprintf(i18n.T("Gruft · %s · Ebene %d/%d"), g.W.Places[c.Place].Name, c.Floor+1, g.CryptDepth(c.Place))
+	box := tightFrame(cryptRows(g, iw, ih, st.base), iw, title, st, o)
+	if side > 0 {
+		hl := heroLines(g, side-4, st)
+		if heroH := min(14, (mapH-4)/2); heroH > 0 {
+			hl = steady(hl, nil, heroH)
+		}
+		col := frame(hl, side-4, i18n.T("Held · c"), st, o)
+		hereH := max(1, mapH-2-len(col))
+		col = append(col, frame(steady(cryptSide(g, side-4, hereH, st), nil, hereH), side-4, i18n.T("Gruft"), st, o)...)
+		box = joinH(box, col, 1)
+	}
+	if logH > 0 {
+		box = append(box, frame(logLines(g, w-4, logH, st), w-4, i18n.T("Protokoll · [ ] blättern"), st, o)...)
+	}
+	return box
+}
+
+// cryptEntry: Protokolltexte zu Grüften und Bossen.
+func cryptEntry(e game.Entry) string {
+	switch e.Kind {
+	case game.EvCryptIn:
+		return fmt.Sprintf(i18n.T("Du betrittst die Gewölbe von %s (%s Ebenen). Die Fackel reicht nicht weit."), e.Arg, e.Arg2)
+	case game.EvCryptOut:
+		return fmt.Sprintf(i18n.T("Du verlässt %s und atmest frische Luft."), e.Arg)
+	case game.EvCryptNo:
+		return i18n.T("Hier gibt es keinen Weg hinab. Gewölbe haben nur Ruinen und Türme.")
+	case game.EvCryptFloor:
+		return fmt.Sprintf(i18n.T("Ebene %s von %s."), e.Arg, e.Arg2)
+	case game.EvCryptStairs:
+		return i18n.T("Hier ist keine Treppe.")
+	case game.EvCryptChest:
+		return fmt.Sprintf(i18n.T("Eine alte Truhe: %s Salz und mehr."), e.Arg)
+	case game.EvBossSeen:
+		return fmt.Sprintf(i18n.T("Dort wartet %s."), EnemyName(e.Arg))
+	case game.EvBossFight:
+		return fmt.Sprintf(i18n.T("%s erhebt sich!"), EnemyName(e.Arg))
+	case game.EvBossDown:
+		return fmt.Sprintf(i18n.T("%s ist gefallen. %s gehört wieder den Lebenden."), EnemyName(e.Arg), e.Arg2)
+	case game.EvSummon:
+		return fmt.Sprintf(i18n.T("%s ruft Hilfe herbei (%s)."), EnemyName(e.Arg), e.Arg2)
+	case game.EvVictoryRun:
+		return fmt.Sprintf(i18n.T("%s hat %s besiegt. Sieg!"), e.Arg, EnemyName(e.Arg2))
+	}
+	return ""
+}

@@ -1,0 +1,553 @@
+package game
+
+import (
+	"math/rand/v2"
+	"slices"
+	"strconv"
+
+	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/world"
+)
+
+// Grüfte und Bosse (Meilenstein 8). Ruinen und Türme haben Gewölbe unter
+// bzw. in sich: mehrere Ebenen aus Räumen und Gängen, Gegner, eine Truhe je
+// Ebene und ganz unten (im Turm: oben) der Herr des Ortes. Die Ebenen
+// entstehen fest aus Seed, Ort und Ebene; mitgespeichert wird nur, wo der
+// Held steht, was er gesehen hat und wer noch lebt. Wer eine Gruft verlässt,
+// findet beim nächsten Mal neue Wächter, aber geöffnete Truhen bleiben offen
+// und ein besiegter Herr bleibt tot.
+
+// Größe einer Ebene.
+const (
+	CryptW = 44
+	CryptH = 22
+)
+
+// CTile: Feld in einer Gruft.
+type CTile uint8
+
+const (
+	CWall CTile = iota
+	CFloor
+	CUp    // Treppe zurück (auf Ebene 1: hinaus)
+	CDown  // Treppe weiter
+	CChest // Truhe
+	CAltar // Platz des Herrn
+	CBones // Knochen, nur Zierde
+	NumCTiles
+)
+
+// Mob: Gegner in der Gruft.
+type Mob struct {
+	Enemy string `json:"enemy"`
+	X     int    `json:"x"`
+	Y     int    `json:"y"`
+	N     int    `json:"n,omitempty"` // Zahl der Gegner im Kampf
+	Boss  bool   `json:"boss,omitempty"`
+}
+
+// Crypt: der Held ist in einer Gruft.
+type Crypt struct {
+	Place int    `json:"place"`
+	Floor int    `json:"floor"` // 0 = erste Ebene
+	Pos   Point  `json:"pos"`
+	Seen  []bool `json:"seen"`
+	Mobs  []Mob  `json:"mobs"`
+	Fight int    `json:"fight"` // Mob im laufenden Kampf (−1: keiner)
+	Calm  int    `json:"calm,omitempty"`
+	cells []CTile
+}
+
+// CryptDepth: Zahl der Ebenen eines Ortes (0: keine Gruft).
+func (g *Game) CryptDepth(i int) int {
+	if i < 0 || i >= len(g.W.Places) {
+		return 0
+	}
+	switch g.W.Places[i].Kind {
+	case world.Ruin:
+		return 2
+	case world.Tower:
+		if i == g.FinalTower() {
+			return 4
+		}
+		return 3
+	}
+	return 0
+}
+
+// FinalTower: der Turm des Salzlosen Königs (am weitesten vom Start).
+func (g *Game) FinalTower() int {
+	best, bd := -1, -1
+	for i, pl := range g.W.Places {
+		if pl.Kind != world.Tower {
+			continue
+		}
+		if d := Dist(g.W.Start, Point{X: pl.X, Y: pl.Y}); d > bd {
+			best, bd = i, d
+		}
+	}
+	return best
+}
+
+// BossOf: Herr einer Gruft. Je weiter der Ort vom Start liegt, desto
+// stärker der Herr; der fernste Turm gehört dem Endgegner.
+func (g *Game) BossOf(i int) (content.Enemy, bool) {
+	if g.CryptDepth(i) == 0 {
+		return content.Enemy{}, false
+	}
+	kind := "ruin"
+	if g.W.Places[i].Kind == world.Tower {
+		kind = "tower"
+	}
+	var pool []content.Enemy
+	for _, e := range content.Get().Enemies {
+		if e.Boss && e.Home == kind && !e.Final {
+			pool = append(pool, e)
+		}
+		if e.Final && i == g.FinalTower() {
+			return e, true
+		}
+	}
+	if len(pool) == 0 {
+		return content.Enemy{}, false
+	}
+	slices.SortStableFunc(pool, func(a, b content.Enemy) int { return a.Level - b.Level })
+	// Rang des Ortes unter seinesgleichen nach Entfernung vom Start
+	me := Dist(g.W.Start, Point{X: g.W.Places[i].X, Y: g.W.Places[i].Y})
+	rank, n := 0, 0
+	for j, pl := range g.W.Places {
+		if pl.Kind != g.W.Places[i].Kind || j == g.FinalTower() {
+			continue
+		}
+		n++
+		if d := Dist(g.W.Start, Point{X: pl.X, Y: pl.Y}); d < me || d == me && j < i {
+			rank++
+		}
+	}
+	return pool[min(len(pool)-1, rank*len(pool)/max(1, n))], true
+}
+
+// BossDown: Herr dieses Ortes schon besiegt?
+func (g *Game) BossDown(i int) bool { return slices.Contains(g.S.World.Bosses, i) }
+
+// cryptRand: fester Zufall je Ort und Ebene.
+func (g *Game) cryptRand(place, floor int) *rand.PCG {
+	return rand.NewPCG(splitmix(g.S.Seed.Value()^uint64(place)<<20^uint64(floor+1)<<44), 0xc4a7)
+}
+
+type room struct{ x, y, w, h int }
+
+func (r room) center() Point { return Point{X: r.x + r.w/2, Y: r.y + r.h/2} }
+
+// layout: Räume und Gänge einer Ebene (ohne Gegner).
+func (g *Game) layout(place, floor int) ([]CTile, []room) {
+	r := g.cryptRand(place, floor)
+	cells := make([]CTile, CryptW*CryptH)
+	var rooms []room
+	for try := 0; try < 200 && len(rooms) < 9; try++ {
+		w, h := 5+pick(r, 7), 3+pick(r, 4)
+		x, y := 1+pick(r, CryptW-w-2), 1+pick(r, CryptH-h-2)
+		nr := room{x, y, w, h}
+		ok := true
+		for _, o := range rooms {
+			if x <= o.x+o.w+1 && o.x <= x+w+1 && y <= o.y+o.h+1 && o.y <= y+h+1 {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			rooms = append(rooms, nr)
+		}
+	}
+	// von links nach rechts ordnen: Eingang links, Herr rechts
+	slices.SortStableFunc(rooms, func(a, b room) int { return a.x - b.x })
+	set := func(x, y int, t CTile) {
+		if x > 0 && y > 0 && x < CryptW-1 && y < CryptH-1 {
+			cells[y*CryptW+x] = t
+		}
+	}
+	for _, rm := range rooms {
+		for y := rm.y; y < rm.y+rm.h; y++ {
+			for x := rm.x; x < rm.x+rm.w; x++ {
+				set(x, y, CFloor)
+			}
+		}
+	}
+	for k := 1; k < len(rooms); k++ {
+		a, b := rooms[k-1].center(), rooms[k].center()
+		if pick(r, 2) == 0 {
+			a, b = b, a
+		}
+		for x := min(a.X, b.X); x <= max(a.X, b.X); x++ {
+			set(x, a.Y, CFloor)
+		}
+		for y := min(a.Y, b.Y); y <= max(a.Y, b.Y); y++ {
+			set(b.X, y, CFloor)
+		}
+	}
+	for range 6 {
+		rm := rooms[pick(r, len(rooms))]
+		set(rm.x+pick(r, rm.w), rm.y+pick(r, rm.h), CBones)
+	}
+	return cells, rooms
+}
+
+// cryptCells: Felder der aktuellen Ebene samt Treppen, Truhe und Altar.
+func (g *Game) cryptCells() []CTile {
+	c := g.S.Crypt
+	if c.cells != nil {
+		return c.cells
+	}
+	cells, rooms := g.layout(c.Place, c.Floor)
+	first, last := rooms[0], rooms[len(rooms)-1]
+	put := func(p Point, t CTile) { cells[p.Y*CryptW+p.X] = t }
+	put(first.center(), CUp)
+	if c.Floor+1 < g.CryptDepth(c.Place) {
+		put(last.center(), CDown)
+	} else {
+		put(last.center(), CAltar)
+	}
+	if !slices.Contains(g.S.World.Chests, chestKey(c.Place, c.Floor)) && len(rooms) > 2 {
+		rm := rooms[1+int(g.cryptRand(c.Place, c.Floor+100).Uint64()%uint64(len(rooms)-2))]
+		put(Point{X: rm.x, Y: rm.y}, CChest)
+	}
+	c.cells = cells
+	return cells
+}
+
+func chestKey(place, floor int) string { return strconv.Itoa(place) + ":" + strconv.Itoa(floor) }
+
+// CryptAt: Feld (außerhalb: Wand).
+func (g *Game) CryptAt(x, y int) CTile {
+	if g.S.Crypt == nil || x < 0 || y < 0 || x >= CryptW || y >= CryptH {
+		return CWall
+	}
+	return g.cryptCells()[y*CryptW+x]
+}
+
+// InCrypt: Held ist in einer Gruft.
+func (g *Game) InCrypt() bool { return g.S.Crypt != nil }
+
+// enterCrypt: an einer Ruine oder einem Turm hinab (bzw. hinauf).
+func (g *Game) enterCrypt() bool {
+	i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y)
+	if g.CryptDepth(i) == 0 {
+		g.log(EvCryptNo, "", "")
+		return true
+	}
+	g.S.Crypt = &Crypt{Place: i, Fight: -1}
+	g.newFloor(0, false)
+	g.log(EvCryptIn, g.W.Places[i].Name, strconv.Itoa(g.CryptDepth(i)))
+	return true
+}
+
+// newFloor: Ebene betreten (von oben bzw. von unten).
+func (g *Game) newFloor(floor int, fromBelow bool) {
+	c := g.S.Crypt
+	c.Floor, c.cells, c.Mobs, c.Seen, c.Fight = floor, nil, nil, make([]bool, CryptW*CryptH), -1
+	cells := g.cryptCells()
+	want := CUp
+	if fromBelow {
+		want = CDown
+	}
+	for k, t := range cells {
+		if t == want {
+			c.Pos = Point{X: k % CryptW, Y: k / CryptW}
+		}
+	}
+	// Wächter: fest je Besuch (Zug und Ebene), nicht je Welt
+	r := rand.NewPCG(splitmix(g.S.Seed.Value()^uint64(c.Place)<<20^uint64(floor)<<36^uint64(g.S.Turn)), 0x6b07)
+	_, rooms := g.layout(c.Place, floor)
+	lvl := g.S.Hero.Level + floor/2
+	var pool []content.Enemy
+	for _, e := range content.Get().Enemies {
+		if slices.Contains(e.Biomes, "gruft") && e.Level <= lvl+1 {
+			pool = append(pool, e)
+		}
+	}
+	if len(pool) == 0 {
+		for _, e := range content.Get().Enemies {
+			if slices.Contains(e.Biomes, "gruft") {
+				pool = append(pool, e)
+				break
+			}
+		}
+	}
+	for k := 0; k < 2+floor+pick(r, 2) && len(rooms) > 2; k++ {
+		rm := rooms[1+pick(r, len(rooms)-2)]
+		p := Point{X: rm.x + pick(r, rm.w), Y: rm.y + pick(r, rm.h)}
+		if cells[p.Y*CryptW+p.X] != CFloor && cells[p.Y*CryptW+p.X] != CBones || g.mobAt(p) >= 0 {
+			continue
+		}
+		e := pool[pick(r, len(pool))]
+		n := 1
+		if e.Level+1 < lvl {
+			n = 2
+		}
+		c.Mobs = append(c.Mobs, Mob{Enemy: e.ID, X: p.X, Y: p.Y, N: n})
+	}
+	if floor+1 == g.CryptDepth(c.Place) && !g.BossDown(c.Place) {
+		if b, ok := g.BossOf(c.Place); ok {
+			last := rooms[len(rooms)-1].center()
+			c.Mobs = append(c.Mobs, Mob{Enemy: b.ID, X: last.X, Y: last.Y, N: 1, Boss: true})
+		}
+	}
+	g.cryptLook()
+}
+
+func (g *Game) mobAt(p Point) int {
+	for i, m := range g.S.Crypt.Mobs {
+		if m.X == p.X && m.Y == p.Y {
+			return i
+		}
+	}
+	return -1
+}
+
+// MobAt: Gegner auf einem Feld der Gruft (−1: keiner).
+func (g *Game) MobAt(x, y int) int {
+	if g.S.Crypt == nil {
+		return -1
+	}
+	return g.mobAt(Point{X: x, Y: y})
+}
+
+// CryptLight: Sichtweite in der Gruft (Fackel).
+const CryptLight = 6
+
+// CryptVisible: Feld gerade im Licht (Wände halten es auf).
+func (g *Game) CryptVisible(x, y int) bool {
+	c := g.S.Crypt
+	p := Point{X: x, Y: y}
+	if c == nil || Dist(c.Pos, p) > CryptLight {
+		return false
+	}
+	for _, q := range Line(c.Pos, p) {
+		if q == p {
+			return true
+		}
+		if g.CryptAt(q.X, q.Y) == CWall {
+			return false
+		}
+	}
+	return true
+}
+
+func (g *Game) cryptLook() {
+	c := g.S.Crypt
+	for y := c.Pos.Y - CryptLight; y <= c.Pos.Y+CryptLight; y++ {
+		for x := c.Pos.X - CryptLight; x <= c.Pos.X+CryptLight; x++ {
+			if x >= 0 && y >= 0 && x < CryptW && y < CryptH && g.CryptVisible(x, y) {
+				c.Seen[y*CryptW+x] = true
+			}
+		}
+	}
+	for _, m := range c.Mobs {
+		if m.Boss && g.CryptVisible(m.X, m.Y) && !slices.Contains(g.S.World.BossSeen, c.Place) {
+			g.S.World.BossSeen = append(g.S.World.BossSeen, c.Place)
+			g.log(EvBossSeen, m.Enemy, "")
+		}
+	}
+}
+
+// CryptSeen: Feld schon gesehen?
+func (g *Game) CryptSeen(x, y int) bool {
+	c := g.S.Crypt
+	return c != nil && x >= 0 && y >= 0 && x < CryptW && y < CryptH && c.Seen[y*CryptW+x]
+}
+
+// cryptKey: Tasten in der Gruft (außer Bildschirmen und Kampf).
+func (g *Game) cryptKey(k string) (bool, bool) {
+	c := g.S.Crypt
+	if d, ok := dirs[k]; ok {
+		return true, g.cryptStep(d)
+	}
+	switch k {
+	case ".", "5", "space":
+		g.S.Turn++
+		g.pass(1)
+		g.cryptMobs()
+		return true, true
+	case "<", ">":
+		t := g.CryptAt(c.Pos.X, c.Pos.Y)
+		if k == "<" && t == CUp || k == ">" && t == CDown {
+			return true, g.cryptStairs(t)
+		}
+		g.log(EvCryptStairs, "", "")
+		return true, true
+	}
+	return false, false
+}
+
+// cryptStep: ein Schritt in der Gruft.
+func (g *Game) cryptStep(d Point) bool {
+	c := g.S.Crypt
+	n := Point{X: c.Pos.X + d.X, Y: c.Pos.Y + d.Y}
+	if i := g.mobAt(n); i >= 0 {
+		return g.cryptFight(i)
+	}
+	t := g.CryptAt(n.X, n.Y)
+	if t == CWall {
+		return false
+	}
+	c.Pos = n
+	g.S.Turn++
+	g.S.Hero.Stats.Steps++
+	g.pass(1)
+	switch t {
+	case CChest:
+		g.openChest()
+	case CUp, CDown:
+		g.cryptStairs(t)
+		return true
+	}
+	g.cryptLook()
+	g.cryptMobs()
+	return true
+}
+
+// cryptStairs: Treppe nehmen (Ebene 1 hinauf = hinaus).
+func (g *Game) cryptStairs(t CTile) bool {
+	c := g.S.Crypt
+	switch {
+	case t == CDown:
+		g.newFloor(c.Floor+1, false)
+		g.log(EvCryptFloor, strconv.Itoa(c.Floor+1), strconv.Itoa(g.CryptDepth(c.Place)))
+	case c.Floor == 0:
+		g.leaveCrypt()
+	default:
+		g.newFloor(c.Floor-1, true)
+		g.log(EvCryptFloor, strconv.Itoa(c.Floor+1), strconv.Itoa(g.CryptDepth(c.Place)))
+	}
+	return true
+}
+
+func (g *Game) leaveCrypt() {
+	name := g.W.Places[g.S.Crypt.Place].Name
+	g.S.Crypt = nil
+	g.S.Calm = calmAfter
+	g.log(EvCryptOut, name, "")
+}
+
+// openChest: Truhe auf dieser Ebene (einmal je Welt).
+func (g *Game) openChest() {
+	c := g.S.Crypt
+	g.S.World.Chests = append(g.S.World.Chests, chestKey(c.Place, c.Floor))
+	c.cells[c.Pos.Y*CryptW+c.Pos.X] = CFloor
+	lvl := g.S.Hero.Level + 1 + c.Floor
+	salt := 10 + 6*lvl
+	g.S.Hero.Salt += salt
+	g.log(EvCryptChest, strconv.Itoa(salt), "")
+	g.gain(rollItem(g.rng, lvl, content.RarUncommon, content.RarSet))
+	if pick(g.rng, 2) == 0 {
+		g.gain(rollUse(g.rng, lvl))
+	}
+}
+
+// cryptMobs: Gegner im Licht kommen näher; wer den Helden erreicht, kämpft.
+func (g *Game) cryptMobs() {
+	c := g.S.Crypt
+	if c == nil || g.S.Battle != nil {
+		return
+	}
+	if c.Calm > 0 {
+		c.Calm--
+		return
+	}
+	for i := range c.Mobs {
+		m := &c.Mobs[i]
+		if m.Boss || !g.CryptVisible(m.X, m.Y) {
+			continue // der Herr wartet an seinem Platz
+		}
+		if Dist(Point{X: m.X, Y: m.Y}, c.Pos) <= 1 {
+			g.cryptFight(i)
+			return
+		}
+		best, bd := Point{X: m.X, Y: m.Y}, Dist(Point{X: m.X, Y: m.Y}, c.Pos)
+		for _, d := range dirs8 {
+			p := Point{X: m.X + d.X, Y: m.Y + d.Y}
+			if t := g.CryptAt(p.X, p.Y); t == CWall || g.mobAt(p) >= 0 || p == c.Pos {
+				continue
+			}
+			if dd := Dist(p, c.Pos); dd < bd {
+				best, bd = p, dd
+			}
+		}
+		m.X, m.Y = best.X, best.Y
+	}
+}
+
+// cryptFight: Kampf mit Mob i (auf dem Gewölbeboden).
+func (g *Game) cryptFight(i int) bool {
+	c := g.S.Crypt
+	m := c.Mobs[i]
+	e, ok := content.Get().Enemy(m.Enemy)
+	if !ok {
+		c.Mobs = slices.Delete(c.Mobs, i, i+1)
+		return true
+	}
+	c.Fight = i
+	if m.Boss {
+		g.log(EvBossFight, e.ID, "")
+	}
+	return g.battleWith("gruft", e, max(1, m.N))
+}
+
+// cryptBattleOver: nach einem Kampf in der Gruft.
+func (g *Game) cryptBattleOver(won bool) {
+	c := g.S.Crypt
+	if c == nil || c.Fight < 0 || c.Fight >= len(c.Mobs) {
+		return
+	}
+	m := c.Mobs[c.Fight]
+	c.Fight = -1
+	if !won {
+		c.Calm = 3 // nach der Flucht ein paar Schritte Luft
+		return
+	}
+	c.Mobs = slices.DeleteFunc(c.Mobs, func(x Mob) bool { return x == m })
+	if !m.Boss {
+		return
+	}
+	e, _ := content.Get().Enemy(m.Enemy)
+	g.S.World.Bosses = append(g.S.World.Bosses, c.Place)
+	g.S.Hero.Stats.Bosses++
+	g.log(EvBossDown, e.ID, g.W.Places[c.Place].Name)
+	g.chronicle(EvBossDown, e.ID, g.S.Hero.Name)
+	lvl := g.S.Hero.Level + 2
+	g.gain(rollItem(g.rng, lvl, content.RarLegendary, content.RarSet))
+	if e.Final {
+		g.victory(e)
+	}
+}
+
+// victory: der Salzlose König ist gefallen; der Lauf endet als Sieg.
+func (g *Game) victory(e content.Enemy) {
+	h := &g.S.Hero
+	g.log(EvVictoryRun, h.Name, e.ID)
+	r := g.report(EndVictory, e.ID, "", 0, 0)
+	g.S.Crypt = nil
+	g.endRun(r)
+	g.S.Death = &r
+	g.S.UI.Screen, g.S.UI.Help, g.S.UI.Confirm = ScrDeath, false, ""
+}
+
+// sanitizeCrypt: nach dem Laden.
+func (g *Game) sanitizeCrypt() {
+	c := g.S.Crypt
+	if c == nil {
+		return
+	}
+	if g.CryptDepth(c.Place) == 0 || c.Floor < 0 || c.Floor >= g.CryptDepth(c.Place) || len(c.Seen) != CryptW*CryptH ||
+		c.Pos.X < 0 || c.Pos.Y < 0 || c.Pos.X >= CryptW || c.Pos.Y >= CryptH || g.CryptAt(c.Pos.X, c.Pos.Y) == CWall {
+		g.S.Crypt = nil
+		return
+	}
+	c.Mobs = slices.DeleteFunc(c.Mobs, func(m Mob) bool {
+		_, ok := content.Get().Enemy(m.Enemy)
+		return !ok || m.X < 0 || m.Y < 0 || m.X >= CryptW || m.Y >= CryptH || m.N < 0 || m.N > 3
+	})
+	if c.Fight >= len(c.Mobs) || g.S.Battle == nil {
+		c.Fight = -1
+	}
+}

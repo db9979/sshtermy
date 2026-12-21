@@ -184,7 +184,7 @@ func (a *App) rpgUse(g *game.Game) {
 	case g == nil:
 		r.setup = newSetup(false) // noch keine Welt: zuerst „Neue Welt“
 	case g.NeedsHero() && g.S.Death == nil:
-		r.g, r.pending, r.create = nil, g, newCreate() // Welt ohne Held
+		r.g, r.pending, r.create = nil, g, newCreate(r.st) // Welt ohne Held
 	}
 }
 
@@ -388,7 +388,7 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		a.rpgSubmit() // Journal nach jedem Zug, in jedem Modus
 		if r.g.NeedsHero() && r.g.S.Death == nil {
 			// Lauf zu Ende und Bericht gelesen: neuer Held in derselben Welt
-			r.pending, r.g, r.create = r.g, nil, newCreate()
+			r.pending, r.g, r.create = r.g, nil, newCreate(r.st)
 		}
 	}
 	return nil
@@ -525,6 +525,8 @@ func (a *App) rpgKeys() [][2]string {
 			return [][2]string{{"⏎", i18n.T("anlegen/benutzen")}, {"Tab", i18n.T("Filter")}, {"d", i18n.T("wegwerfen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrShop && !r.g.S.UI.Help:
 			return [][2]string{{"⏎", i18n.T("kaufen/verkaufen")}, {"Tab", i18n.T("Seite")}, {"f", i18n.T("feilschen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.InCrypt() && r.g.S.UI.Screen == "" && r.g.S.Battle == nil && !r.g.S.UI.Help:
+			return [][2]string{{"hjkl", i18n.T("gehen")}, {"<", i18n.T("hinauf")}, {">", i18n.T("hinab")}, {"i", i18n.T("Inventar")}, {".", i18n.T("warten")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrQuests && !r.g.S.UI.Help:
 			return [][2]string{{"⏎", i18n.T("annehmen")}, {"Tab", i18n.T("Seite")}, {"d", i18n.T("aufgeben")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrRep && !r.g.S.UI.Help:
@@ -629,7 +631,7 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 		s.Busy, s.Err = true, ""
 		r.pending = nil
 		if r.create == nil {
-			r.create = newCreate() // Held erschaffen, während die Welt entsteht
+			r.create = newCreate(r.st) // Held erschaffen, während die Welt entsteht
 		}
 		return func() tea.Msg {
 			g, err := game.New(ctx, sd, mode, size, time.Now())
@@ -680,8 +682,16 @@ func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 // ---------------------------------------------------------------- Held erschaffen
 
-func newCreate() *view.Create {
+func newCreate(st *save.Store) *view.Create {
 	c := &view.Create{Mode: 1, Name: game.SuggestName(rand.Uint64(), rand.Uint64())}
+	// Hybridklassen schaltet ein Sieg frei, dauerhaft (Hallen gehen mit dem Sync)
+	if st != nil {
+		for _, rep := range rpgHalls(st) {
+			if rep.End == game.EndVictory {
+				c.Hybrids = true
+			}
+		}
+	}
 	c.Base = autoBase(c.Classes()[0])
 	return c
 }

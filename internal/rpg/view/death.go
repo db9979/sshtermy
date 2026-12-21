@@ -54,6 +54,9 @@ func causeText(r game.Report) string {
 	if r.End == game.EndRetire {
 		return i18n.T("Hat sich zur Ruhe gesetzt.")
 	}
+	if r.End == game.EndVictory {
+		return fmt.Sprintf(i18n.T("Hat %s besiegt. Die Gräber dieser Welt behalten ihr Salz."), EnemyName(r.Cause))
+	}
 	switch r.Cause {
 	case game.CauseCombat:
 		switch r.CauseArg {
@@ -96,13 +99,18 @@ func deedText(d game.Deed) string {
 		return fmt.Sprintf(i18n.T("überlebte %d Tode"), d.N)
 	case game.DeedKills:
 		return fmt.Sprintf(i18n.T("besiegte %d Gegner"), d.N)
+	case game.DeedBosses:
+		return fmt.Sprintf(i18n.T("bezwang %d Herren der Grüfte"), d.N)
 	}
 	return ""
 }
 
 func endName(r game.Report) string {
-	if r.End == game.EndRetire {
+	switch r.End {
+	case game.EndRetire:
 		return i18n.T("Ruhestand")
+	case game.EndVictory:
+		return i18n.T("Sieg")
 	}
 	return i18n.T("Tod")
 }
@@ -121,17 +129,19 @@ func center(box []string, _, w, h int) []string { return place(box, w, h) }
 func reportLines(r game.Report, iw int, st sty, withLog bool) []string {
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	var lines []string
-	if r.End == game.EndRetire {
+	switch r.End {
+	case game.EndRetire:
 		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("%s setzt sich zur Ruhe"), r.Name))))
-	} else {
+	case game.EndVictory:
+		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("Ruhm für %s"), r.Name))))
+	default:
 		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("Hier ruht %s"), r.Name))))
 	}
-	lines = append(lines,
-		st.muted.Render(t(reportTitle(r))),
-		st.text.Render(t("„"+epitaph(r.Epitaph)+"“")),
-		"",
-		st.text.Render(t(causeText(r))),
-	)
+	lines = append(lines, st.muted.Render(t(reportTitle(r))))
+	if r.End != game.EndVictory {
+		lines = append(lines, st.text.Render(t("„"+epitaph(r.Epitaph)+"“")))
+	}
+	lines = append(lines, "", st.text.Render(t(causeText(r))))
 	where := fmt.Sprintf(i18n.T("Tag %d, %02d:%02d"), r.Day, r.Minute/60%24, r.Minute%60)
 	if r.Place != "" {
 		where += fmt.Sprintf(i18n.T(", nahe %s"), r.Place)
@@ -165,6 +175,8 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	switch {
 	case r.End == game.EndRetire:
 		lines = append(lines, st.ok.Render(t(i18n.T("Der Lauf ist zu Ende und steht in den Hallen. Die Welt bleibt: ein neuer Held kann hier anfangen."))))
+	case r.End == game.EndVictory:
+		lines = append(lines, st.gold.Render(t(i18n.T("Sieg! Der Lauf steht in den Hallen. Hybridklassen sind jetzt frei."))))
 	case r.Mode == game.Iron:
 		lines = append(lines, st.danger.Render(t(i18n.T("Eisen: der Lauf ist zu Ende. Die Welt bleibt mit deinem Grab, ein neuer Held kann hier anfangen."))))
 	case r.Mode == game.Lenient:
@@ -181,8 +193,11 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	lines = append(lines, "", st.muted.Render(t(keys)))
 	title := i18n.T("Todesbericht")
-	if r.End == game.EndRetire {
+	switch r.End {
+	case game.EndRetire:
 		title = i18n.T("Ruhestand")
+	case game.EndVictory:
+		title = i18n.T("Sieg")
 	}
 	box := frame(lines, iw, title, st, o)
 	return center(box, iw, w, h)

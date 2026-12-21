@@ -280,3 +280,34 @@ func TestFactionsAndQuests(t *testing.T) {
 		}
 	}
 }
+
+// TestSprites: jeder Gegner hat ein Bild, jedes Bild hat 16×12 Pixel und nur
+// Farben aus seiner Palette.
+func TestSprites(t *testing.T) {
+	c := Get()
+	for _, e := range c.Enemies {
+		if _, ok := c.Sprite(e.ID); !ok {
+			t.Errorf("Gegner %s ohne Bild", e.ID)
+		}
+	}
+	for id, sp := range c.Sprites {
+		if len(sp.Px) != SpriteH {
+			t.Errorf("%s: %d Zeilen", id, len(sp.Px))
+		}
+		for _, row := range sp.Px {
+			if len(row) != SpriteW {
+				t.Errorf("%s: Zeile %q", id, row)
+			}
+			for _, ch := range row {
+				if _, ok := sp.Pal[string(ch)]; ch != '.' && !ok {
+					t.Errorf("%s: Farbe %q fehlt", id, ch)
+				}
+			}
+		}
+		for k, col := range sp.Pal {
+			if len(col) != 7 || col[0] != '#' {
+				t.Errorf("%s: Farbe %s=%q", id, k, col)
+			}
+		}
+	}
+}

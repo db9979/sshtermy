@@ -152,7 +152,25 @@
   "feuerschrat": "wildnis",
   "steinoger": "wildnis",
   "nachtmahr": "rabenkult",
-  "waldtroll": "wildnis"
+  "waldtroll": "wildnis",
+  "kultist": "rabenkult",
+  "kultpriester": "rabenkult",
+  "knochenwaechter": "rabenkult",
+  "knochenschuetze": "rabenkult",
+  "ghul": "rabenkult",
+  "schatten": "rabenkult",
+  "mumie": "rabenkult",
+  "salzgeist": "rabenkult",
+  "todesritter": "rabenkult",
+  "knochenfuerst": "rabenkult",
+  "eiswitwe": "rabenkult",
+  "salzloser_koenig": "rabenkult",
+  "moorhexe": "rabenkult",
+  "gruftspinne": "wildnis",
+  "gruftwurm": "wildnis",
+  "spinnenmutter": "wildnis",
+  "rattenkoenig": "wildnis",
+  "flammenwaechter": "wildnis"
  },
  "templates": {
   "bounty": {

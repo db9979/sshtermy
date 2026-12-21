@@ -194,10 +194,19 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 	out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Rüstung %d · steht auf %s"), g.HeroAC(false), TerrainName(b.At(hu.X, hu.Y))))))
 	out = append(out, "")
 	if i := b.Target; i > 0 && i < len(b.Units) && b.Units[i].Alive() {
+		from := len(out)
+		tw := w
+		sprite := spriteLines(b.Units[i].Enemy, st.base)
+		if sprite != nil && w >= SpriteCols+2+22 {
+			tw = w - SpriteCols - 2 // Bild links, Werte rechts daneben
+			t = func(s string) string { return ansi.Truncate(s, tw, "…") }
+		} else {
+			sprite = nil
+		}
 		u := b.Units[i]
 		e, _ := content.Get().Enemy(u.Enemy)
 		out = append(out, st.danger.Render(t(fmt.Sprintf(i18n.T("Ziel %s · %s · Stufe %d"), unitLabel(u), e.Name.S(), e.Level))))
-		out = append(out, bar(i18n.T("LP "), u.HP, e.HP, w, st.danger, st))
+		out = append(out, bar(i18n.T("LP "), u.HP, e.HP, tw, st.danger, st))
 		pct, ranged := g.Chance(i)
 		cl := h.Class
 		c, _ := content.Get().Class(cl)
@@ -226,6 +235,10 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 			out = append(out, st.muted.Render(t(n)))
 		}
 		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Treffer gegen dich: %d %%"), dice.Chance(e.Hit, g.HeroAC(e.Range > 1 && d > 1), dice.Plain)))))
+		if sprite != nil {
+			out = append(out[:from:from], joinH(sprite, out[from:], 2)...)
+		}
+		t = func(s string) string { return ansi.Truncate(s, w, "…") }
 	}
 	for _, u := range b.Units[1:] {
 		if u.Alive() && u.Wind {

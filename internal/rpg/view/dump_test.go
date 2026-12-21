@@ -79,5 +79,14 @@ func TestDumpShots(t *testing.T) {
 	_ = os.WriteFile(dir+"/ruf.ans", []byte(Render(lg, 132, 40, pal, Options{})), 0o644)
 	lg.S.UI.Screen = ""
 	_ = os.WriteFile(dir+"/siedlung.ans", []byte(Render(lg, 132, 40, pal, Options{})), 0o644)
+	cg := cryptGame(t)
+	_ = os.WriteFile(dir+"/gruft.ans", []byte(Render(cg, 132, 40, pal, Options{})), 0o644)
+	_ = os.WriteFile(dir+"/gruft80.ans", []byte(Render(cg, 80, 24, pal, Options{})), 0o644)
+	bumpBoss(t, cg)
+	_ = os.WriteFile(dir+"/herrkampf.ans", []byte(Render(cg, 132, 40, pal, Options{})), 0o644)
+	vr := testReport(game.EndVictory, game.Normal)
+	vr.Cause, vr.CauseArg, vr.Last = "salzloser_koenig", "", []game.Entry{{Kind: game.EvBossDown, Arg: "salzloser_koenig", Arg2: "Graufurt"}}
+	cg.S.Death, cg.S.UI.Screen = &vr, game.ScrDeath
+	_ = os.WriteFile(dir+"/sieg.ans", []byte(Render(cg, 132, 40, pal, Options{})), 0o644)
 	_ = os.WriteFile(dir+"/setup.ans", []byte(RenderSetup(Setup{Seed: "moos-rabe-137-mond", Size: "mittel", CanCancel: true}, 132, 40, pal, Options{})), 0o644)
 }

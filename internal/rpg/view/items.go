@@ -379,8 +379,12 @@ func signedF(f float64) string {
 // buildLine: Überblick über den Helden mit dieser Ausrüstung.
 func buildLine(g *game.Game) string {
 	h := &g.S.Hero
-	return fmt.Sprintf(i18n.T("Nahkampf Ø %s (%s) · Fernkampf Ø %s (%s) · Rüstung %d · Gewicht %s/%s kg · Plätze %d/%d"),
-		num(h.AvgMelee()), signed(g.MeleeBonus()), num(h.AvgRanged()), signed(g.RangedBonus()), h.AC(),
+	ranged := fmt.Sprintf(i18n.T("Fernkampf Ø %s (%s)"), num(h.AvgRanged()), signed(g.RangedBonus()))
+	if r := h.Ranged(); r.Kind == "spell" {
+		ranged = fmt.Sprintf(i18n.T("Zauber Ø %s (%s) · %d Mana"), num(h.AvgRanged()), signed(g.RangedBonus()), r.Cost)
+	}
+	return fmt.Sprintf(i18n.T("Nahkampf Ø %s (%s) · %s · Rüstung %d · Gewicht %s/%s kg · Plätze %d/%d"),
+		num(h.AvgMelee()), signed(g.MeleeBonus()), ranged, h.AC(),
 		kg(h.Load()), kg(h.Carry()), len(h.Inv), game.MaxInv)
 }
 

@@ -461,5 +461,638 @@
   },
   "xp": 300,
   "salt": 12
+ },
+ {
+  "id": "knochenwaechter",
+  "name": {
+   "de": "Knochenwächter",
+   "en": "Bone Warden"
+  },
+  "glyph": "w",
+  "level": 2,
+  "hp": 12,
+  "ac": 13,
+  "hit": 3,
+  "dmg": {
+   "die": 6,
+   "n": 1,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "gruft"
+  ],
+  "behavior": "melee",
+  "xp": 60,
+  "salt": 4,
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "radiant"
+  ]
+ },
+ {
+  "id": "gruftspinne",
+  "name": {
+   "de": "Gruftspinne",
+   "en": "Crypt Spider"
+  },
+  "glyph": "x",
+  "level": 3,
+  "hp": 13,
+  "ac": 13,
+  "hit": 4,
+  "dmg": {
+   "die": 6,
+   "n": 1,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 2,
+  "biomes": [
+   "gruft"
+  ],
+  "behavior": "melee",
+  "xp": 105,
+  "salt": 6
+ },
+ {
+  "id": "kultist",
+  "name": {
+   "de": "Rabenkultist",
+   "en": "Raven Cultist"
+  },
+  "glyph": "c",
+  "level": 3,
+  "hp": 11,
+  "ac": 12,
+  "hit": 4,
+  "dmg": {
+   "die": 8,
+   "n": 1,
+   "bonus": 0
+  },
+  "range": 5,
+  "speed": 1,
+  "biomes": [
+   "gruft"
+  ],
+  "behavior": "ranged",
+  "xp": 105,
+  "salt": 7,
+  "element": "cold"
+ },
+ {
+  "id": "ghul",
+  "name": {
+   "de": "Ghul",
+   "en": "Ghoul"
+  },
+  "glyph": "g",
+  "level": 4,
+  "hp": 22,
+  "ac": 12,
+  "hit": 5,
+  "dmg": {
+   "die": 6,
+   "n": 2,
+   "bonus": 0
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "gruft"
+  ],
+  "behavior": "melee",
+  "xp": 160,
+  "salt": 8,
+  "vuln": [
+   "fire",
+   "radiant"
+  ]
+ },
+ {
+  "id": "knochenschuetze",
+  "name": {
+   "de": "Knochenschütze",
+   "en": "Bone Archer"
+  },
+  "glyph": "a",
+  "level": 4,
+  "hp": 14,
+  "ac": 13,
+  "hit": 5,
+  "dmg": {
+   "die": 8,
+   "n": 1,
+   "bonus": 1
+  },
+  "range": 6,
+  "speed": 1,
+  "biomes": [
+   "gruft"
+  ],
+  "behavior": "ranged",
+  "xp": 160,
+  "salt": 8,
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "radiant"
+  ]
+ },
+ {
+  "id": "schatten",
+  "name": {
+   "de": "Schatten",
+   "en": "Shade"
+  },
+  "glyph": "h",
+  "level": 5,
+  "hp": 20,
+  "ac": 15,
+  "hit": 6,
+  "dmg": {
+   "die": 8,
+   "n": 1,
+   "bonus": 2
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "gruft"
+  ],
+  "behavior": "melee",
+  "xp": 225,
+  "salt": 10,
+  "resist": [
+   "cold",
+   "lightning"
+  ],
+  "vuln": [
+   "radiant",
+   "fire"
+  ]
+ },
+ {
+  "id": "gruftwurm",
+  "name": {
+   "de": "Gruftwurm",
+   "en": "Crypt Worm"
+  },
+  "glyph": "u",
+  "level": 5,
+  "hp": 34,
+  "ac": 12,
+  "hit": 6,
+  "dmg": {
+   "die": 10,
+   "n": 1,
+   "bonus": 2
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "gruft"
+  ],
+  "behavior": "melee",
+  "xp": 225,
+  "salt": 10,
+  "telegraph": {
+   "name": {
+    "de": "Durchbruch",
+    "en": "Burrow Strike"
+   },
+   "die": 8,
+   "n": 2,
+   "shape": "line",
+   "len": 4
+  }
+ },
+ {
+  "id": "mumie",
+  "name": {
+   "de": "Mumie",
+   "en": "Mummy"
+  },
+  "glyph": "m",
+  "level": 6,
+  "hp": 40,
+  "ac": 13,
+  "hit": 6,
+  "dmg": {
+   "die": 8,
+   "n": 2,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "gruft"
+  ],
+  "behavior": "melee",
+  "xp": 300,
+  "salt": 12,
+  "vuln": [
+   "fire"
+  ]
+ },
+ {
+  "id": "salzgeist",
+  "name": {
+   "de": "Salzgeist",
+   "en": "Salt Wraith"
+  },
+  "glyph": "z",
+  "level": 7,
+  "hp": 30,
+  "ac": 15,
+  "hit": 7,
+  "dmg": {
+   "die": 8,
+   "n": 2,
+   "bonus": 0
+  },
+  "range": 5,
+  "speed": 1,
+  "biomes": [
+   "gruft"
+  ],
+  "behavior": "ranged",
+  "xp": 380,
+  "salt": 14,
+  "element": "cold",
+  "resist": [
+   "cold"
+  ]
+ },
+ {
+  "id": "todesritter",
+  "name": {
+   "de": "Todesritter",
+   "en": "Death Knight"
+  },
+  "glyph": "d",
+  "level": 8,
+  "hp": 58,
+  "ac": 17,
+  "hit": 8,
+  "dmg": {
+   "die": 10,
+   "n": 2,
+   "bonus": 2
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "gruft"
+  ],
+  "behavior": "melee",
+  "xp": 480,
+  "salt": 18,
+  "telegraph": {
+   "name": {
+    "de": "Rundschlag",
+    "en": "Sweeping Blow"
+   },
+   "die": 10,
+   "n": 2,
+   "shape": "ring",
+   "len": 1
+  },
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "radiant"
+  ]
+ },
+ {
+  "id": "rattenkoenig",
+  "name": {
+   "de": "Rattenkönig",
+   "en": "Rat King"
+  },
+  "glyph": "R",
+  "level": 3,
+  "hp": 40,
+  "ac": 13,
+  "hit": 4,
+  "dmg": {
+   "die": 6,
+   "n": 1,
+   "bonus": 2
+  },
+  "range": 1,
+  "speed": 2,
+  "biomes": [],
+  "behavior": "melee",
+  "xp": 400,
+  "salt": 40,
+  "boss": true,
+  "home": "ruin",
+  "summon": "ratte",
+  "lore": {
+   "de": "Ein Knäuel aus Ratten, an den Schwänzen verwachsen. Es denkt mit vielen Köpfen.",
+   "en": "A knot of rats grown together at the tails. It thinks with many heads."
+  }
+ },
+ {
+  "id": "knochenfuerst",
+  "name": {
+   "de": "Knochenfürst",
+   "en": "Bone Lord"
+  },
+  "glyph": "K",
+  "level": 5,
+  "hp": 70,
+  "ac": 15,
+  "hit": 6,
+  "dmg": {
+   "die": 8,
+   "n": 1,
+   "bonus": 3
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "melee",
+  "xp": 700,
+  "salt": 60,
+  "boss": true,
+  "home": "ruin",
+  "summon": "knochenwaechter",
+  "lore": {
+   "de": "Er trägt eine Krone aus Fingerknochen und zählt noch immer seine Untertanen.",
+   "en": "He wears a crown of finger bones and still counts his subjects."
+  },
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "radiant"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Knochensturm",
+    "en": "Bone Storm"
+   },
+   "die": 6,
+   "n": 3,
+   "shape": "ring",
+   "len": 2
+  }
+ },
+ {
+  "id": "spinnenmutter",
+  "name": {
+   "de": "Spinnenmutter",
+   "en": "Spider Mother"
+  },
+  "glyph": "S",
+  "level": 6,
+  "hp": 85,
+  "ac": 14,
+  "hit": 6,
+  "dmg": {
+   "die": 8,
+   "n": 2,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 2,
+  "biomes": [],
+  "behavior": "melee",
+  "xp": 900,
+  "salt": 70,
+  "boss": true,
+  "home": "ruin",
+  "summon": "gruftspinne",
+  "lore": {
+   "de": "Ihr Netz spannt sich über drei Gewölbe. Irgendwo darin hängen alte Helden.",
+   "en": "Her web spans three vaults. Somewhere in it hang old heroes."
+  }
+ },
+ {
+  "id": "moorhexe",
+  "name": {
+   "de": "Moorhexe",
+   "en": "Bog Witch"
+  },
+  "glyph": "W",
+  "level": 7,
+  "hp": 90,
+  "ac": 14,
+  "hit": 7,
+  "dmg": {
+   "die": 8,
+   "n": 2,
+   "bonus": 0
+  },
+  "range": 5,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "ranged",
+  "xp": 1100,
+  "salt": 80,
+  "boss": true,
+  "home": "tower",
+  "summon": "irrlicht",
+  "lore": {
+   "de": "Sie kaufte dem Moor einst sein Gedächtnis ab und will es nicht zurückgeben.",
+   "en": "She once bought the bog's memory and will not give it back."
+  },
+  "element": "lightning",
+  "resist": [
+   "lightning"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Sumpfblitz",
+    "en": "Bog Lightning"
+   },
+   "die": 8,
+   "n": 3,
+   "shape": "cone",
+   "len": 4
+  }
+ },
+ {
+  "id": "kultpriester",
+  "name": {
+   "de": "Hohepriester der Raben",
+   "en": "Raven High Priest"
+  },
+  "glyph": "P",
+  "level": 8,
+  "hp": 110,
+  "ac": 15,
+  "hit": 8,
+  "dmg": {
+   "die": 10,
+   "n": 2,
+   "bonus": 0
+  },
+  "range": 5,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "ranged",
+  "xp": 1300,
+  "salt": 90,
+  "boss": true,
+  "home": "tower",
+  "summon": "kultist",
+  "lore": {
+   "de": "Er streut Salz verkehrt herum und flüstert den Toten die falschen Namen zu.",
+   "en": "He scatters salt the wrong way round and whispers the wrong names to the dead."
+  },
+  "element": "cold",
+  "vuln": [
+   "radiant"
+  ]
+ },
+ {
+  "id": "flammenwaechter",
+  "name": {
+   "de": "Flammenwächter",
+   "en": "Flame Warden"
+  },
+  "glyph": "F",
+  "level": 9,
+  "hp": 130,
+  "ac": 16,
+  "hit": 8,
+  "dmg": {
+   "die": 10,
+   "n": 2,
+   "bonus": 3
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "melee",
+  "xp": 1600,
+  "salt": 100,
+  "boss": true,
+  "home": "tower",
+  "summon": "feuerschrat",
+  "lore": {
+   "de": "Ein Herdfeuer, das zu lange gehütet wurde und nun selbst hütet.",
+   "en": "A hearth fire tended too long, now tending itself."
+  },
+  "element": "fire",
+  "resist": [
+   "fire"
+  ],
+  "vuln": [
+   "cold"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Feuerring",
+    "en": "Ring of Fire"
+   },
+   "die": 8,
+   "n": 3,
+   "shape": "ring",
+   "len": 2
+  }
+ },
+ {
+  "id": "eiswitwe",
+  "name": {
+   "de": "Eisige Witwe",
+   "en": "Frozen Widow"
+  },
+  "glyph": "I",
+  "level": 10,
+  "hp": 150,
+  "ac": 16,
+  "hit": 9,
+  "dmg": {
+   "die": 10,
+   "n": 2,
+   "bonus": 2
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "melee",
+  "xp": 1900,
+  "salt": 110,
+  "boss": true,
+  "home": "tower",
+  "summon": "schatten",
+  "lore": {
+   "de": "Sie wartet am Fenster auf einen, der nicht kommt, und lässt die Welt so lange gefrieren.",
+   "en": "She waits at the window for one who will not come, and freezes the world meanwhile."
+  },
+  "element": "cold",
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "fire"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Frostatem",
+    "en": "Frost Breath"
+   },
+   "die": 10,
+   "n": 3,
+   "shape": "cone",
+   "len": 4
+  }
+ },
+ {
+  "id": "salzloser_koenig",
+  "name": {
+   "de": "Der Salzlose König",
+   "en": "The Saltless King"
+  },
+  "glyph": "Z",
+  "level": 12,
+  "hp": 220,
+  "ac": 18,
+  "hit": 10,
+  "dmg": {
+   "die": 12,
+   "n": 2,
+   "bonus": 4
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "melee",
+  "xp": 3000,
+  "salt": 200,
+  "boss": true,
+  "home": "tower",
+  "summon": "todesritter",
+  "lore": {
+   "de": "Man begrub ihn ohne Salz. Seitdem holt er es sich von allen Gräbern dieser Welt.",
+   "en": "They buried him without salt. Since then he takes it from every grave in this world."
+  },
+  "final": true,
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "radiant"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Salzsturm",
+    "en": "Salt Storm"
+   },
+   "die": 10,
+   "n": 3,
+   "shape": "ring",
+   "len": 3
+  }
  }
 ]
