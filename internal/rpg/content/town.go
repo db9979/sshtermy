@@ -27,6 +27,7 @@ type Towns struct {
 	Rumors    map[string][]Text `json:"rumors"`
 	King      map[string]Text   `json:"king"`
 	Acts      map[string]Text   `json:"acts"`
+	Titles    []Text            `json:"titles"` // Beinamen der Erzfeinde
 }
 
 // Role: nach Kennung.

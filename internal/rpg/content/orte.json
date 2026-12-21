@@ -1,4 +1,38 @@
 {
+ "titles": [
+  {
+   "de": "der Knochenbrecher",
+   "en": "the Bonebreaker"
+  },
+  {
+   "de": "die Grabwache",
+   "en": "the Gravewatch"
+  },
+  {
+   "de": "der Salzfresser",
+   "en": "the Salt-eater"
+  },
+  {
+   "de": "die Heldenplage",
+   "en": "the Hero-bane"
+  },
+  {
+   "de": "der Unruhige",
+   "en": "the Restless"
+  },
+  {
+   "de": "die Witwenmacherin",
+   "en": "the Widowmaker"
+  },
+  {
+   "de": "der Grausame",
+   "en": "the Cruel"
+  },
+  {
+   "de": "die Lauernde",
+   "en": "the Lurker"
+  }
+ ],
  "first": [
   "Alma",
   "Bertold",
@@ -582,6 +616,26 @@
    {
     "de": "Man sagt, {name} ruht bei {place}, mit allem, was er trug.",
     "en": "They say {name} rests near {place}, with everything they carried."
+   }
+  ],
+  "nemesis": [
+   {
+    "de": "Hast du von {name} {title} gehört? {enemy}, aber größer und klüger. {last} hat er schon erschlagen.",
+    "en": "Have you heard of {name} {title}? {enemy}, but bigger and cleverer. It already killed {last}."
+   },
+   {
+    "de": "Draußen geht {name} {title} um. Wer ihm begegnet, sollte gut gerüstet sein.",
+    "en": "{name} {title} prowls out there. Whoever meets it had better be well armed."
+   }
+  ],
+  "war": [
+   {
+    "de": "{hi} hat {lo} wieder zurückgedrängt. In deren Läden wird es teuer.",
+    "en": "{hi} has pushed {lo} back again. Their shops are getting expensive."
+   },
+   {
+    "de": "Man sagt, {lo} verliert Boden. {hi} wird jede Woche stärker.",
+    "en": "They say {lo} is losing ground. {hi} grows stronger every week."
    }
   ],
   "none": [

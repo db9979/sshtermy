@@ -100,3 +100,39 @@ func TestTownEntries(t *testing.T) {
 		}
 	}
 }
+
+func TestLivelyView(t *testing.T) {
+	g := testGame()
+	g.S.World.Nemesis = &game.Nemesis{Enemy: "wolf", Name: "Grimm", Title: 0, Rank: 2, Kills: 1, Last: "Ilsa"}
+	if !g.Fight() {
+		t.Fatal("kein Kampf")
+	}
+	g.S.Battle.Units[1].Enemy, g.S.Battle.Units[1].Nem = "wolf", 2
+	g.S.Battle.Target = 1
+	g.S.Battle.Weather = game.WStorm
+	out := ansi.Strip(Render(g, 132, 40, pal, Options{}))
+	for _, want := range []string{"Grimm der Knochenbrecher", "Rang 2", "Sturm: Fernkampf −2"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("%q fehlt\n%s", want, out)
+		}
+	}
+	for _, e := range []game.Entry{
+		{Kind: game.EvNemesis, Arg: "wolf", Arg2: "Grimm"},
+		{Kind: game.EvNemesisSeen, Arg: "Grimm"},
+		{Kind: game.EvNemesisDown, Arg: "Grimm"},
+		{Kind: game.EvWar, Arg: "salzgilde", Arg2: "freie_klingen"},
+	} {
+		if s := entryText(e); s == "…" || s == "" {
+			t.Errorf("%s: %q", e.Kind, s)
+		}
+	}
+	tg := townGame(world.Village)
+	tg.S.World.Nemesis = g.S.World.Nemesis
+	talk(tg, "wirt")
+	for _, say := range [][]string{{"nemesis", "Grimm", "wolf", "0", "Ilsa"}, {"war", "salzgilde", "haintreue"}} {
+		tg.S.Town.Say, tg.S.Town.Args = say[0], say[1:]
+		if s := SayText(tg); strings.Contains(s, "{") || !strings.Contains(s, "Grimm") && say[0] == "nemesis" {
+			t.Errorf("%s: %q", say[0], s)
+		}
+	}
+}

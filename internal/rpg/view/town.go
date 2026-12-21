@@ -225,6 +225,11 @@ func SayText(g *game.Game) string {
 		return fill(variant("grave"), "place", arg(0), "name", arg(1))
 	case "cleared":
 		return fill(variant("cleared"), "lord", EnemyName(arg(0)))
+	case "nemesis":
+		ti, _ := strconv.Atoi(arg(2))
+		return fill(variant("nemesis"), "name", arg(0), "title", NemesisTitle(ti), "enemy", EnemyName(arg(1)), "last", arg(3))
+	case "war":
+		return fill(variant("war"), "hi", FactionName(arg(0)), "lo", FactionName(arg(1)))
 	case "none", "fail":
 		return variant(t.Say)
 	case "again":

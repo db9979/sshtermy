@@ -100,7 +100,7 @@ func initiative(g *game.Game, w int, st sty) string {
 		}
 		name := "@ " + g.S.Hero.Name
 		if u.Enemy != "" {
-			name = unitLabel(u) + " " + EnemyName(u.Enemy)
+			name = unitLabel(u) + " " + UnitName(g, u)
 		}
 		s := st.text
 		switch {
@@ -192,6 +192,11 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 	}
 	hu := b.Units[0]
 	out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Rüstung %d · steht auf %s"), g.HeroAC(false), TerrainName(b.At(hu.X, hu.Y))))))
+	if wh := game.WeatherHit(b.Weather); wh > 0 && !g.InCrypt() {
+		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("%s: Fernkampf −%d"), WeatherName(b.Weather), wh))))
+	} else if b.Weather == game.WRain && !g.InCrypt() {
+		out = append(out, st.muted.Render(t(i18n.T("Regen: Gras brennt nicht"))))
+	}
 	out = append(out, "")
 	if i := b.Target; i > 0 && i < len(b.Units) && b.Units[i].Alive() {
 		from := len(out)
@@ -204,8 +209,8 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 			sprite = nil
 		}
 		u := b.Units[i]
-		e, _ := content.Get().Enemy(u.Enemy)
-		out = append(out, st.danger.Render(t(fmt.Sprintf(i18n.T("Ziel %s · %s · Stufe %d"), unitLabel(u), e.Name.S(), e.Level))))
+		e := game.EnemyOf(u)
+		out = append(out, st.danger.Render(t(fmt.Sprintf(i18n.T("Ziel %s · %s · Stufe %d"), unitLabel(u), UnitName(g, u), e.Level))))
 		out = append(out, bar(i18n.T("LP "), u.HP, e.HP, tw, st.danger, st))
 		pct, ranged := g.Chance(i)
 		cl := h.Class

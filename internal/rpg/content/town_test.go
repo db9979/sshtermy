@@ -37,7 +37,13 @@ func TestTownContent(t *testing.T) {
 	for _, k := range []string{"news", "king", "bye", "dice"} {
 		both("Antwort "+k, c.Acts[k])
 	}
-	for _, k := range []string{"place", "crypt", "cleared", "grave", "none", "fail"} {
+	if len(c.Titles) != 8 {
+		t.Errorf("%d Beinamen (game.NemesisTitles = 8)", len(c.Titles))
+	}
+	for _, x := range c.Titles {
+		both("Beiname", x)
+	}
+	for _, k := range []string{"place", "crypt", "cleared", "grave", "none", "fail", "nemesis", "war"} {
 		if len(c.Rumors[k]) < 2 {
 			t.Errorf("Gerücht %s", k)
 		}

@@ -61,6 +61,7 @@ type Unit struct {
 	Called bool    `json:"called,omitempty"` // Boss hat Hilfe gerufen
 	Weak   int     `json:"weak,omitempty"`   // Rüstung weniger (Zauber)
 	WeakT  int     `json:"weak_t,omitempty"` // Restrunden davon
+	Nem    int     `json:"nem,omitempty"`    // Erzfeind (Rang)
 }
 
 // Alive: Figur lebt noch (der Held: Lebenspunkte im Helden).
@@ -79,6 +80,7 @@ type Battle struct {
 	XP      int64          `json:"xp,omitempty"`
 	Salt    int            `json:"salt,omitempty"`
 	Loot    []Item         `json:"loot,omitempty"`     // Beute der Besiegten, kommt beim Sieg ins Gepäck
+	Weather string         `json:"weather,omitempty"`  // Wetter beim Kampfbeginn
 	Mats    map[string]int `json:"mats,omitempty"`     // Werkstoffe der Besiegten
 	Shield  int            `json:"shield,omitempty"`   // Rüstung durch einen Schildzauber
 	ShieldT int            `json:"shield_t,omitempty"` // Restrunden des Schilds
@@ -304,6 +306,9 @@ func (g *Game) startBattle(b world.Biome) bool {
 	if len(cs) == 0 {
 		return false
 	}
+	if g.nemesisBattle(bk) {
+		return true
+	}
 	e := cs[pick(g.rng, len(cs))]
 	n := 1
 	if e.Level < g.S.Hero.Level {
@@ -343,6 +348,7 @@ func (g *Game) summon(i int, e content.Enemy) {
 func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	n = min(max(n, 1), 3)
 	bt := g.arena(bk)
+	bt.Weather = g.Weather()
 	bt.Units = []Unit{{X: 1, Y: ArenaH / 2}}
 	spots := []Point{{X: ArenaW - 2, Y: ArenaH / 2}, {X: ArenaW - 3, Y: ArenaH/2 - 2}, {X: ArenaW - 3, Y: ArenaH/2 + 2}}
 	for i := range n {
@@ -476,7 +482,7 @@ func (g *Game) InBattle() bool { return g.S.Battle != nil }
 // enemy: Daten des Gegners einer Figur.
 func enemyOf(u Unit) content.Enemy {
 	e, _ := content.Get().Enemy(u.Enemy)
-	return e
+	return boosted(e, u.Nem)
 }
 
 // prof: Übungsbonus.
@@ -528,7 +534,15 @@ func (g *Game) MeleeBonus() int {
 func (g *Game) RangedBonus() int {
 	h := &g.S.Hero
 	r := h.Ranged()
-	return h.prof() + h.mod(r.Attr) + h.Effect("hit") + h.Effect("hit_ranged")
+	return h.prof() + h.mod(r.Attr) + h.Effect("hit") + h.Effect("hit_ranged") - g.battleWeatherHit()
+}
+
+// battleWeatherHit: Abzug für Fernangriffe durch das Wetter dieses Kampfes.
+func (g *Game) battleWeatherHit() int {
+	if b := g.S.Battle; b != nil && !g.InCrypt() {
+		return weatherHit(b.Weather)
+	}
+	return 0
 }
 
 // RangedReach: Reichweite von f.
@@ -744,6 +758,9 @@ func (g *Game) kill(i int) {
 	b.Salt += e.Salt
 	g.dropFrom(e)
 	g.matDrop(e)
+	if u.Nem > 0 {
+		g.nemesisDown()
+	}
 	g.killRep(e)
 	g.questKill(e)
 	g.S.Hero.Stats.Kills++
@@ -782,6 +799,9 @@ func (g *Game) element(el string, at Point, hit bool) {
 	case "fire":
 		switch b.At(at.X, at.Y) {
 		case TGrass:
+			if b.Weather == WRain {
+				break // nasses Gras brennt nicht
+			}
 			b.set(at.X, at.Y, TFire, 3)
 			g.log(EvIgnite, "", "")
 		case TTree:
@@ -889,12 +909,19 @@ func (g *Game) hurtHero(dmg int, by, el string) {
 		g.log(EvBurn, "", strconv.Itoa(dmg))
 	}
 	if h.HP <= 0 && g.S.Battle != nil {
+		nem := false
+		for _, u := range g.S.Battle.Units[1:] {
+			nem = nem || u.Nem > 0 && u.Enemy == by
+		}
 		g.S.Battle = nil
 		cause := by
 		if cause == "" {
 			cause = el
 		}
 		g.die(CauseCombat, cause, g.lastRoll, g.lastAC)
+		if by != "" {
+			g.markNemesis(by, nem)
+		}
 	}
 	g.lastRoll, g.lastAC = 0, 0
 }
@@ -1077,7 +1104,11 @@ func (g *Game) enemyAttack(i int) {
 	e := enemyOf(u)
 	ranged := Dist(u.pos(), b.Units[0].pos()) > 1
 	ac := g.HeroAC(ranged)
-	r := dice.Check(g.rng, e.Hit, ac, dice.Plain)
+	hit := e.Hit
+	if ranged {
+		hit -= g.battleWeatherHit()
+	}
+	r := dice.Check(g.rng, hit, ac, dice.Plain)
 	if !r.OK {
 		g.log(EvMiss, "", u.Enemy+"|"+strconv.Itoa(r.Total())+"/"+strconv.Itoa(ac))
 		return

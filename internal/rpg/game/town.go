@@ -602,7 +602,16 @@ func (g *Game) news(t *TownVisit, p *TownPlan) {
 		g.say("fail")
 		return
 	}
-	switch pick(r, 3) {
+	switch pick(r, 4) {
+	case 2:
+		if n := g.S.World.Nemesis; n != nil {
+			g.say("nemesis", n.Name, n.Enemy, strconv.Itoa(n.Title), n.Last)
+			return
+		}
+		if hi, lo := g.Strongest(); hi != "" && hi != lo {
+			g.say("war", hi, lo)
+			return
+		}
 	case 0:
 		if g.rumor(t, []world.PlaceKind{world.Ruin, world.Tower}, true) {
 			return

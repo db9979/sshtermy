@@ -44,3 +44,22 @@ func init() {
 		en[de] = e
 	}
 }
+
+func init() {
+	for de, e := range map[string]string{
+		"%s (%s) hat sich deinen Namen gemerkt und wird stärker.": "%s (%s) has remembered your name and grows stronger.",
+		"%s (%s, Rang %d)":                  "%s (%s, rank %d)",
+		"%s: Fernkampf −%d":                 "%s: ranged −%d",
+		"Dein Erzfeind %s stellt sich dir!": "Your nemesis %s confronts you!",
+		"Lebendige Welt: wer einen Helden erschlägt, bekommt einen Namen, wird stärker und taucht wieder auf; besiegt lässt er reiche Beute. Das Wetter wechselt alle sechs Stunden: Nebel kürzt die Sicht, Sturm und Nebel stören Fernangriffe, im Regen brennt kein Gras. Jede Woche ringen verfeindete Fraktionen miteinander; die Stärkeren haben bessere Preise.": "Living world: whatever slays a hero gets a name, grows stronger and returns; defeated, it leaves rich loot. The weather changes every six hours: fog shortens sight, storm and fog hamper ranged attacks, grass won't burn in the rain. Every week hostile factions clash; the stronger ones have better prices.",
+		"Nachricht: %s drängt %s zurück.": "News: %s pushes %s back.",
+		"Nebel":                           "fog",
+		"Rache: %s ist gefallen.":         "Revenge: %s has fallen.",
+		"Regen":                           "rain",
+		"Regen: Gras brennt nicht":        "Rain: grass won't burn",
+		"Sturm":                           "storm",
+		"klar":                            "clear",
+	} {
+		en[de] = e
+	}
+}

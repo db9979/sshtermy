@@ -132,6 +132,9 @@ func statusLine(g *game.Game, w int, st sty, o Options) string {
 	if g.Night() {
 		night = i18n.T(" · Nacht")
 	}
+	if wt := g.Weather(); wt != game.WClear && !g.InCrypt() {
+		night += " · " + WeatherName(wt)
+	}
 	opts := []string{
 		fmt.Sprintf(i18n.T("%s%s · Zug %d · Spielzeit %s · Seed %s "), clock(g), night, g.S.Turn, playTime(g.S.PlaySeconds), g.S.Seed.Text(o.English)),
 		fmt.Sprintf(i18n.T("%s%s · Zug %d · %s "), clock(g), night, g.S.Turn, playTime(g.S.PlaySeconds)),
@@ -590,6 +593,9 @@ func entryText(e game.Entry) string {
 	if s := townEntry(e); s != "" {
 		return s
 	}
+	if s := livelyEntry(e); s != "" {
+		return s
+	}
 	return "…"
 }
 
@@ -648,6 +654,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		i18n.T("Das verlorene Salz: jeder besiegte Herr gibt ein Siegel. Vier öffnen den Turm des Salzlosen Königs. Vorher entscheidest du, wem die Siegel gehören, und damit, wie die Geschichte endet. Das Hauptziel steht mit ◎ auf der Karte."),
 		i18n.T("Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Der fernste Turm gehört dem Salzlosen König: wer ihn besiegt, gewinnt den Lauf."),
 		i18n.T("Siedlungen: Enter führt hinein. Wer Leute anspricht, hört Gerüchte über unbekannte Orte und Gewölbe (Probe auf Charisma, einmal am Tag je Person), erfährt etwas über den König und bekommt ihre Dienste: Zimmer und Würfeln beim Wirt, Amboss beim Schmied, Fibeln bei der Zauberlehrerin, Chronikseiten beim Gelehrten. Nachts sind nur Wache, Wirt, Barde und Hehler draußen."),
+		i18n.T("Lebendige Welt: wer einen Helden erschlägt, bekommt einen Namen, wird stärker und taucht wieder auf; besiegt lässt er reiche Beute. Das Wetter wechselt alle sechs Stunden: Nebel kürzt die Sicht, Sturm und Nebel stören Fernangriffe, im Regen brennt kein Gras. Jede Woche ringen verfeindete Fraktionen miteinander; die Stärkeren haben bessere Preise."),
 		i18n.T("Handwerk: x im Inventar zerlegt in Werkstoffe und lehrt manchmal ein Rezept. Beim Rasten im Grünen findest du Heilkraut, Gegner lassen Werkstoffe, Herren Seelensplitter und Steine. Drei gleiche Steine ergeben die nächste Güte. Steine setzt du überall ein, Sockel bohrt, löst und verbessert der Schmied."),
 		i18n.T("Zauber: neue kommen mit dem Stufenaufstieg, aus Zauberrollen (Probe, eigene Schule; fremde Rollen wirken einmal) und Zauberfibeln (sicher). Kämpfer lernen statt Zaubern Kniffe, die Ausdauer kosten."),
 		i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf."),
