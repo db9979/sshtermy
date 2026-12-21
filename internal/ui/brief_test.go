@@ -103,7 +103,7 @@ func TestBriefFolderConfirmExport(t *testing.T) {
 	}
 	// Manager: rechte Spalte zeigt den Steckbrief
 	det := ansi.Strip(a.mgrConnDetails(c, 100, time.Now()))
-	for _, want := range []string{"Steckbrief", "Zweck", "Grafana.", "Nutanix-VM", "Risiken", "Ubuntu 20.04.6 LTS ohne Support"} {
+	for _, want := range []string{"Steckbrief", "Wertet DMARC", "Nutanix-VM", "Dienste", "Abhängig von", "Risiken", "Ubuntu 20.04.6 LTS ohne Support"} {
 		if !strings.Contains(det, want) {
 			t.Fatalf("Manager-Detail ohne %q:\n%s", want, det)
 		}
@@ -117,7 +117,7 @@ func TestBriefManagerEmpty(t *testing.T) {
 	a := vulnTestApp(t)
 	c, _ := a.st.UpsertConnection(domain.Connection{Alias: "neu", Host: "h", Username: "u"})
 	det := ansi.Strip(a.mgrConnDetails(c, 100, time.Now()))
-	if !strings.Contains(det, "p = erstellen") {
+	if !strings.Contains(det, "p = Steckbrief erstellen") {
 		t.Fatalf("Hinweis fehlt:\n%s", det)
 	}
 }
