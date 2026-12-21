@@ -10,8 +10,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"math/rand/v2"
+	"strconv"
 	"time"
 
+	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/dice"
 	"github.com/db9979/sshtermy/internal/rpg/seed"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
@@ -57,22 +61,37 @@ const (
 	EvWait     = "wait"
 	EvDusk     = "dusk"
 	EvDawn     = "dawn"
+	EvLevel    = "level"      // Arg: neue Stufe
+	EvXP       = "xp"         // Arg: Erfahrung, Arg2: Grund (Art des Ortes)
+	EvClimbOK  = "climb_ok"   // Arg: Wurf, Arg2: Chance
+	EvClimbBad = "climb_fail" // Arg: Wurf, Arg2: Schaden
+	EvHero     = "hero"       // Arg: Name
+)
+
+// Ansichten im Spiel (UIState.Screen).
+const (
+	ScrMap     = "map"
+	ScrSheet   = "sheet"
+	ScrTalents = "talents"
 )
 
 // UIState: Ansicht beim Parken, damit Fortsetzen genau dort weitermacht.
 type UIState struct {
-	Help      bool `json:"help,omitempty"`
-	Map       bool `json:"map,omitempty"` // Übersicht (m)
-	LogScroll int  `json:"log_scroll,omitempty"`
+	Help      bool   `json:"help,omitempty"`
+	Screen    string `json:"screen,omitempty"` // "" Gegend, sonst ScrMap/ScrSheet/ScrTalents
+	LogScroll int    `json:"log_scroll,omitempty"`
+	Sel       int    `json:"sel,omitempty"`  // Zeile im Heldenbogen bzw. Talentstufe
+	Tree      int    `json:"tree,omitempty"` // Talentbaum 0/1
 }
 
 // WorldState: die Welt im Spielstand.
 type WorldState struct {
-	Size   world.Size    `json:"size"`
-	Start  Point         `json:"start"`
-	Places []world.Place `json:"places,omitempty"`
-	Seen   []byte        `json:"seen,omitempty"`  // erkundete Felder, ein Bit je Feld
-	Found  []int         `json:"found,omitempty"` // entdeckte Orte (Index in Places)
+	Size    world.Size    `json:"size"`
+	Start   Point         `json:"start"`
+	Places  []world.Place `json:"places,omitempty"`
+	Seen    []byte        `json:"seen,omitempty"`    // erkundete Felder, ein Bit je Feld
+	Found   []int         `json:"found,omitempty"`   // entdeckte Orte (Index in Places)
+	Visited []int         `json:"visited,omitempty"` // betretene Orte
 }
 
 // State: alles, was gespeichert wird.
@@ -86,6 +105,8 @@ type State struct {
 	Created     time.Time  `json:"created"`
 	Pos         Point      `json:"pos"`
 	World       WorldState `json:"world"`
+	Hero        Hero       `json:"hero"`
+	RNG         []byte     `json:"rng,omitempty"` // Zustand des Würfels (PCG)
 	Log         []Entry    `json:"log,omitempty"`
 	UI          UIState    `json:"ui"`
 	// Desecrated: Datei wurde einmal von außen verändert. Bleibt für immer.
@@ -94,8 +115,9 @@ type State struct {
 
 // Game: laufendes Spiel.
 type Game struct {
-	S State
-	W *world.World
+	S   State
+	W   *world.World
+	rng *rand.PCG
 }
 
 // ErrState: gespeicherter Zustand ist unbrauchbar.
@@ -111,6 +133,7 @@ func New(ctx context.Context, s seed.Seed, mode Mode, size world.Size, now time.
 	g.S.World = WorldState{Size: w.Size, Start: w.Start, Places: w.Places}
 	g.S.Pos = w.Start
 	g.S.World.Seen = make([]byte, (w.W*w.H+7)/8)
+	g.rng = rand.NewPCG(s.Value(), 0xd1ce)
 	g.look()
 	name := ""
 	if i := w.PlaceAt(w.Start.X, w.Start.Y); i >= 0 {
@@ -144,6 +167,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		}
 		ng.S.Turn, ng.S.PlaySeconds, ng.S.Desecrated = s.Turn, s.PlaySeconds, s.Desecrated
 		g = ng
+		s.RNG = nil
 	} else {
 		w, err := world.Restore(s.Seed.Value(), s.Generator, s.World.Size, s.World.Places, s.World.Start)
 		if err != nil {
@@ -160,9 +184,30 @@ func Load(data []byte, tampered bool) (*Game, error) {
 			}
 		}
 		g.S.World.Found = found
+		visited := g.S.World.Visited[:0:0]
+		for _, i := range g.S.World.Visited {
+			if i >= 0 && i < len(w.Places) && !contains(visited, i) {
+				visited = append(visited, i)
+			}
+		}
+		g.S.World.Visited = visited
 		if !w.In(s.Pos.X, s.Pos.Y) || !world.Passable(w.At(s.Pos.X, s.Pos.Y).Biome) {
 			g.S.Pos = w.Start
 		}
+	}
+	g.rng = rand.NewPCG(g.S.Seed.Value(), 0xd1ce)
+	if len(s.RNG) > 0 && g.rng.UnmarshalBinary(s.RNG) != nil {
+		g.rng = rand.NewPCG(g.S.Seed.Value()^g.S.Turn, 0xd1ce)
+	}
+	if g.S.Hero.Valid() {
+		g.S.Hero.sanitize()
+	} else {
+		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
+	}
+	switch g.S.UI.Screen {
+	case "", ScrMap, ScrSheet, ScrTalents:
+	default:
+		g.S.UI.Screen = ""
 	}
 	g.S.Desecrated = g.S.Desecrated || tampered
 	if len(g.S.Log) > maxLog {
@@ -175,17 +220,32 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	return g, nil
 }
 
-func contains(xs []int, v int) bool {
-	for _, x := range xs {
-		if x == v {
-			return true
-		}
+// Marshal: Zustand zum Speichern.
+func (g *Game) Marshal() ([]byte, error) {
+	if b, err := g.rng.MarshalBinary(); err == nil {
+		g.S.RNG = b
 	}
-	return false
+	return json.Marshal(g.S)
 }
 
-// Marshal: Zustand zum Speichern.
-func (g *Game) Marshal() ([]byte, error) { return json.Marshal(g.S) }
+// NeedsHero: Welt ohne Held (neu oder aus einem älteren Spielstand).
+func (g *Game) NeedsHero() bool { return !g.S.Hero.Valid() }
+
+// SetHero: Held und Todesmodus festlegen (nur einmal je Lauf).
+func (g *Game) SetHero(h Hero, mode Mode) bool {
+	if !g.NeedsHero() || !h.Valid() {
+		return false
+	}
+	switch mode {
+	case Lenient, Normal, Iron:
+	default:
+		return false
+	}
+	g.S.Hero, g.S.Mode = h, mode
+	g.log(EvHero, h.Name, "")
+	g.look() // Sicht des Volkes
+	return true
+}
 
 func (g *Game) log(kind, arg, arg2 string) {
 	g.S.Log = append(g.S.Log, Entry{Turn: g.S.Turn, Minute: g.S.Minute, Kind: kind, Arg: arg, Arg2: arg2})
@@ -223,9 +283,9 @@ func (g *Game) Night() bool { h := g.Hour(); return h >= 21 || h < 5 }
 // SightRange: Sichtweite hier und jetzt (Felder in der Breite; die Höhe
 // zählt doppelt, weil Zeichen doppelt so hoch wie breit sind).
 func (g *Game) SightRange() int {
-	r := world.Sight(g.W.At(g.S.Pos.X, g.S.Pos.Y).Biome)
+	r := world.Sight(g.W.At(g.S.Pos.X, g.S.Pos.Y).Biome) + g.S.Hero.Effect("sight")
 	if g.Night() {
-		r = max(2, r-3)
+		r = max(2, r-max(0, 3-g.S.Hero.Effect("night_sight")))
 	}
 	return r
 }
@@ -254,6 +314,7 @@ func (g *Game) look() {
 			if pl.X != p.X || pl.Y != p.Y {
 				g.log(EvDiscover, pl.Name, string(pl.Kind))
 			}
+			g.xp(20, string(pl.Kind))
 		}
 	}
 }
@@ -284,15 +345,15 @@ func (g *Game) Key(k string) (changed bool) {
 		}
 		return false
 	}
-	if g.S.UI.Map {
-		switch k {
-		case "esc", "m", "q":
-			g.S.UI.Map = false
-			return true
-		case "f1", "?":
-			g.S.UI.Help = true
-			return true
-		}
+	switch k {
+	case "f1", "?":
+		g.S.UI.Help = true
+		return true
+	}
+	if g.S.UI.Screen != "" {
+		return g.screenKey(k)
+	}
+	if g.NeedsHero() {
 		return false
 	}
 	if d, ok := dirs[k]; ok {
@@ -306,12 +367,17 @@ func (g *Game) Key(k string) (changed bool) {
 			g.S.Log = g.S.Log[:last] // langes Rasten: eine Zeile, nicht hundert
 		}
 		g.log(EvWait, "", "")
+		h := &g.S.Hero
+		h.HP, h.MP, h.SP = min(h.HP+1, h.MaxHP()), min(h.MP+1, h.MaxMP()), min(h.SP+2, h.MaxSP())
 		return true
 	case "m":
-		g.S.UI.Map = true
+		g.S.UI.Screen = ScrMap
 		return true
-	case "f1", "?":
-		g.S.UI.Help = true
+	case "c":
+		g.S.UI.Screen, g.S.UI.Sel = ScrSheet, 0
+		return true
+	case "t":
+		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Tree = ScrTalents, 0, 0
 		return true
 	case "[":
 		if g.S.UI.LogScroll < len(g.S.Log)-1 {
@@ -352,14 +418,135 @@ func (g *Game) step(d Point) bool {
 		}
 		return true
 	}
+	if c.Biome == world.Mount && g.W.At(g.S.Pos.X, g.S.Pos.Y).Biome != world.Mount {
+		// Aufstieg ins Gebirge: Kletterprobe (Stärke), Chance vorher bekannt
+		bonus, dc := g.ClimbBonus(), ClimbDC
+		r := dice.Check(g.rng, bonus, dc, dice.Plain)
+		g.S.Turn++
+		if !r.OK {
+			dmg := dice.D(g.rng, 4)
+			h := &g.S.Hero
+			h.HP = max(1, h.HP-dmg) // Tod gibt es erst mit Meilenstein 4
+			g.pass(30)
+			g.log(EvClimbBad, strconv.Itoa(r.Total()), strconv.Itoa(dmg))
+			return true
+		}
+		g.log(EvClimbOK, strconv.Itoa(r.Total()), strconv.Itoa(dice.Chance(bonus, dc, dice.Plain)))
+	}
 	g.S.Pos = n
 	g.S.Turn++
-	g.pass(world.Cost(c.Biome))
+	g.pass(g.StepCost(c.Biome))
 	g.look()
 	if i := g.W.PlaceAt(n.X, n.Y); i >= 0 {
-		g.log(EvArrive, g.W.Places[i].Name, string(g.W.Places[i].Kind))
+		pl := g.W.Places[i]
+		g.log(EvArrive, pl.Name, string(pl.Kind))
+		if !contains(g.S.World.Visited, i) {
+			g.S.World.Visited = append(g.S.World.Visited, i)
+			xp := int64(15)
+			if pl.Kind == world.Town {
+				xp = 30
+			}
+			g.xp(xp, string(pl.Kind))
+		}
+		if pl.Kind == world.Village || pl.Kind == world.Town {
+			g.S.Hero.Restore() // Herberge: ausgeruht weiter
+		}
 	}
 	return true
+}
+
+// ClimbDC: Schwierigkeit des Aufstiegs ins Gebirge.
+const ClimbDC = 12
+
+// ClimbBonus: Bonus der Kletterprobe.
+func (g *Game) ClimbBonus() int { return g.S.Hero.mod("str") + g.S.Hero.Effect("climb") }
+
+// StepCost: Minuten für einen Schritt, mit Volk, Hintergrund und Talenten.
+func (g *Game) StepCost(b world.Biome) int {
+	cost := world.Cost(b)
+	h := &g.S.Hero
+	switch {
+	case b == world.Swamp && h.Effect("swamp_walk") > 0, b == world.Forest && h.Effect("forest_walk") > 0:
+		cost = world.Cost(world.Plain)
+	}
+	return max(1, cost*(100-min(h.Effect("travel"), 50))/100)
+}
+
+// xp: Erfahrung mit Eintrag im Protokoll.
+func (g *Game) xp(n int64, why string) {
+	if g.NeedsHero() {
+		return
+	}
+	g.log(EvXP, strconv.FormatInt(n, 10), why)
+	if ups := g.S.Hero.GainXP(n); ups > 0 {
+		g.log(EvLevel, strconv.Itoa(g.S.Hero.Level), "")
+	}
+}
+
+// Talent: Kennung des Talents unter der Auswahl im Talentbildschirm.
+func (g *Game) SelTalent() (content.Talent, bool) {
+	cl, ok := content.Get().Class(g.S.Hero.Class)
+	if !ok || g.S.UI.Tree < 0 || g.S.UI.Tree >= len(cl.Trees) {
+		return content.Talent{}, false
+	}
+	ts := content.Get().TreeTalents(cl.Trees[g.S.UI.Tree])
+	if g.S.UI.Sel < 0 || g.S.UI.Sel >= len(ts) {
+		return content.Talent{}, false
+	}
+	return ts[g.S.UI.Sel], true
+}
+
+// screenKey: Tasten in Übersicht, Heldenbogen und Talenten.
+func (g *Game) screenKey(k string) bool {
+	ui := &g.S.UI
+	switch k {
+	case "esc", "q":
+		ui.Screen = ""
+		return true
+	case "m", "c", "t":
+		want := map[string]string{"m": ScrMap, "c": ScrSheet, "t": ScrTalents}[k]
+		if ui.Screen == want {
+			ui.Screen = ""
+		} else {
+			ui.Screen, ui.Sel, ui.Tree = want, 0, 0
+		}
+		return true
+	}
+	switch ui.Screen {
+	case ScrSheet:
+		switch k {
+		case "up", "k":
+			ui.Sel = (ui.Sel + 5) % 6
+		case "down", "j":
+			ui.Sel = (ui.Sel + 1) % 6
+		case "enter", "+", "space":
+			if g.S.Hero.SpendAttr(ui.Sel) {
+				return true
+			}
+			return false
+		default:
+			return false
+		}
+		return true
+	case ScrTalents:
+		switch k {
+		case "up", "k":
+			ui.Sel = max(0, ui.Sel-1)
+		case "down", "j":
+			ui.Sel = min(5, ui.Sel+1)
+		case "left", "h", "right", "l", "tab":
+			ui.Tree = 1 - ui.Tree
+		case "enter", "space":
+			if t, ok := g.SelTalent(); ok && g.S.Hero.Learn(t.ID) {
+				return true
+			}
+			return false
+		default:
+			return false
+		}
+		return true
+	}
+	return false
 }
 
 // biomeKey: Gelände als festes Wort fürs Protokoll.

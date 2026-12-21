@@ -33,6 +33,10 @@ func rpgTestApp(t *testing.T) *App {
 	if err != nil {
 		t.Fatal(err)
 	}
+	h, err := game.NewHero("Ilsa", "mensch", "krieger", "koehlerkind", [6]int{15, 14, 13, 12, 10, 8}, false)
+	if err != nil || !g.SetHero(h, game.Normal) {
+		t.Fatal("Held", err)
+	}
 	data, _ := g.Marshal()
 	if err := st.Write(data, time.Now()); err != nil {
 		t.Fatal(err)
@@ -255,12 +259,25 @@ func TestRPGNewWorld(t *testing.T) {
 		t.Fatalf("Eingabe: %q %s", a.rpg.setup.Seed, a.rpg.setup.Size)
 	}
 	_, cmd := a.update(keyMsg("enter"))
-	if cmd == nil || !a.rpg.setup.Busy {
+	if cmd == nil || !a.rpg.setup.Busy || a.rpg.create == nil {
 		t.Fatal("Enter erschafft nichts")
 	}
+	// Held erschaffen, während die Welt entsteht: Enter wartet auf die Welt
+	a.rpg.create.Name = ""
+	a.rpgPress(t, "enter")
+	if a.rpg.create.Err == "" {
+		t.Fatal("Held ohne Name angenommen")
+	}
+	a.rpgPress(t, "ctrl+r", "down", "right", "enter") // Name, Klasse wechseln, los
+	if !a.rpg.create.Waiting || a.rpg.g != nil {
+		t.Fatal("wartet nicht auf die Welt")
+	}
 	a.update(cmd())
-	if a.rpg.g == nil || a.rpg.setup != nil || a.rpg.g.W.Size != world.Small {
+	if a.rpg.g == nil || a.rpg.setup != nil || a.rpg.create != nil || a.rpg.g.W.Size != world.Small {
 		t.Fatal("Welt nicht übernommen")
+	}
+	if a.rpg.g.NeedsHero() || a.rpg.g.S.Hero.Class == "krieger" {
+		t.Fatalf("Held: %+v", a.rpg.g.S.Hero)
 	}
 	if a.rpg.g.S.Seed.Text(false) != "moos-rabe-137-mond" {
 		t.Fatalf("Seed: %s", a.rpg.g.S.Seed.Text(false))
@@ -269,6 +286,12 @@ func TestRPGNewWorld(t *testing.T) {
 	if a.rpg.setup == nil || !a.rpg.setup.CanCancel {
 		t.Fatal("Strg+N")
 	}
+	_, cmd = a.update(keyMsg("enter"))
+	a.rpgPress(t, "esc") // Erschaffung → zurück zu Seed und Größe
+	if a.rpg.create != nil || a.rpg.setup == nil || a.rpg.setup.Busy {
+		t.Fatal("Esc aus der Erschaffung")
+	}
+	a.update(cmd()) // abgebrochene Welt kommt zu spät: verworfen
 	a.rpgPress(t, "esc")
 	if a.rpg.setup != nil || a.rpg.g == nil {
 		t.Fatal("Esc bei laufender Welt")
@@ -278,7 +301,34 @@ func TestRPGNewWorld(t *testing.T) {
 	_, cmd = a.update(keyMsg("enter"))
 	a.rpgPress(t, "f10")
 	a.update(cmd())
+	a.rpg.parkedAt = time.Time{}
+	a.rpgPress(t, "alt+r")
 	if a.rpg.g.W.Size != world.Small {
 		t.Fatal("abgebrochene Welt übernommen")
+	}
+}
+
+// TestRPGOldWorldGetsHero: Spielstand mit Welt, aber ohne Held, bietet die
+// Erschaffung an und spielt danach in derselben Welt weiter.
+func TestRPGOldWorldGetsHero(t *testing.T) {
+	t.Setenv(rpgEnvOn, "1")
+	t.Setenv(rpgEnvOff, "")
+	a := vulnTestApp(t)
+	a.scr = scrManager
+	st, _ := save.Open(a.st.Dir)
+	g, _ := game.New(context.Background(), seed.Seed{Nature: 5}, game.Normal, world.Small, time.Now())
+	data, _ := g.Marshal()
+	_ = st.Write(data, time.Now())
+	a.rpgPress(t, "alt+r")
+	if a.rpg.create == nil || a.rpg.pending == nil {
+		t.Fatal("keine Erschaffung")
+	}
+	a.rpgPress(t, "enter")
+	if a.rpg.g == nil || a.rpg.g.NeedsHero() || a.rpg.g.S.Seed != g.S.Seed {
+		t.Fatal("Held nicht in der alten Welt")
+	}
+	a.rpgPress(t, "c", "t", "esc", "m", "esc")
+	if a.rpg.g.S.UI.Screen != "" {
+		t.Fatal("Bildschirme")
 	}
 }

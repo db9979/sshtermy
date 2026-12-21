@@ -25,6 +25,13 @@ func newGame(t *testing.T, s seed.Seed, size world.Size) *Game {
 	if err != nil {
 		t.Fatal(err)
 	}
+	h, err := NewHero("Ilsa Sturmfels", "zwerg", "krieger", "koehlerkind", [6]int{15, 13, 14, 8, 12, 10}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !g.SetHero(h, Normal) {
+		t.Fatal("SetHero")
+	}
 	return g
 }
 
@@ -120,6 +127,8 @@ func TestMoveSaveLoadExact(t *testing.T) {
 	walk(g, 300)
 	g.Key("m")
 	g.AddPlay(90 * time.Second)
+	g.Key("x") // keine Wirkung
+	g.Key(".") // Würfel weiter, Zustand des Würfels muss mit
 	data, err := g.Marshal()
 	if err != nil {
 		t.Fatal(err)
@@ -187,8 +196,11 @@ func TestScaffoldSaveMigrates(t *testing.T) {
 
 // TestSingleHeroModel: Weder Zustand noch Welt kennen eine Gruppe.
 func TestSingleHeroModel(t *testing.T) {
-	allowed := map[string]bool{"Log": true, "Places": true, "Seen": true, "Found": true}
-	for _, typ := range []reflect.Type{reflect.TypeOf(State{}), reflect.TypeOf(WorldState{})} {
+	allowed := map[string]bool{"Log": true, "Places": true, "Seen": true, "Found": true, "Visited": true, "RNG": true, "Talents": true}
+	if reflect.TypeOf(State{}.Hero).Kind() != reflect.Struct {
+		t.Fatal("State.Hero ist kein einzelner Held")
+	}
+	for _, typ := range []reflect.Type{reflect.TypeOf(State{}), reflect.TypeOf(WorldState{}), reflect.TypeOf(Hero{})} {
 		for i := range typ.NumField() {
 			f := typ.Field(i)
 			if f.Type.Kind() == reflect.Slice && !allowed[f.Name] {
@@ -236,7 +248,7 @@ func TestMapAndHelpKeys(t *testing.T) {
 	g := newGame(t, s1, world.Small)
 	pos := g.S.Pos
 	g.Key("m")
-	if !g.S.UI.Map {
+	if g.S.UI.Screen != ScrMap {
 		t.Fatal("m öffnet die Übersicht nicht")
 	}
 	g.Key("l") // in der Übersicht kein Schritt
@@ -244,7 +256,7 @@ func TestMapAndHelpKeys(t *testing.T) {
 		t.Fatal("Schritt in der Übersicht")
 	}
 	g.Key("esc")
-	if g.S.UI.Map {
+	if g.S.UI.Screen != "" {
 		t.Fatal("Esc schließt die Übersicht nicht")
 	}
 }

@@ -13,13 +13,16 @@ import (
 	"errors"
 	"math/rand/v2"
 	"os"
+	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/save"
 	"github.com/db9979/sshtermy/internal/rpg/seed"
@@ -61,7 +64,9 @@ func rpgAvailable() bool {
 // ein anderes Fenster dazwischen weiterspielen konnte.
 type rpgState struct {
 	g        *game.Game  // nil, solange noch keine Welt existiert
-	setup    *view.Setup // Bildschirm „Neue Welt“ offen
+	setup    *view.Setup  // Bildschirm „Neue Welt“ offen
+	create   *view.Create // Held erschaffen (Vorrang vor setup)
+	pending  *game.Game   // fertige Welt, wartet auf den Helden
 	genStop  context.CancelFunc
 	genSeq   int
 	st       *save.Store
@@ -137,9 +142,12 @@ func (a *App) openRPG(force bool) tea.Cmd {
 		a.flashErr(rpgErrText(err))
 		return nil
 	}
-	r.g = g
-	if g == nil {
+	r.g, r.setup, r.create, r.pending = g, nil, nil, nil
+	switch {
+	case g == nil:
 		r.setup = newSetup(false) // noch keine Welt: zuerst „Neue Welt“
+	case g.NeedsHero():
+		r.g, r.pending, r.create = nil, g, newCreate() // Welt ohne Held
 	}
 	r.w = save.NewWriter(r.st, time.Now)
 	r.back = a.scr
@@ -287,6 +295,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		return nil
 	}
 	key := k.String()
+	if r.create != nil && !a.keys.is(actManager, key) {
+		return a.rpgCreateKey(k)
+	}
 	if r.setup != nil && !a.keys.is(actManager, key) {
 		return a.rpgSetupKey(k)
 	}
@@ -327,6 +338,9 @@ func (a *App) viewRPG() string {
 	p := view.Palette{Bg: t.Bg, Surface: t.Surface, Text: t.Text, Muted: t.Muted, Accent: t.Accent,
 		Gold: t.Warn, Danger: t.Danger, OK: t.OK, Border: t.Border}
 	o := view.Options{Square: framesSetting != framesRund, English: i18n.English()}
+	if c := a.rpg.create; c != nil {
+		return view.RenderCreate(*c, a.w, max(1, a.h-2), p, o)
+	}
 	if s := a.rpg.setup; s != nil {
 		return view.RenderSetup(*s, a.w, max(1, a.h-2), p, o)
 	}
@@ -334,10 +348,13 @@ func (a *App) viewRPG() string {
 }
 
 func (a *App) rpgKeys() [][2]string {
+	if a.rpg != nil && a.rpg.create != nil {
+		return [][2]string{{"⏎", i18n.T("aufbrechen")}, {"↑/↓", i18n.T("Feld")}, {"←/→", i18n.T("ändern")}, {a.keys.label(actManager), i18n.T("parken")}}
+	}
 	if a.rpg != nil && a.rpg.setup != nil {
 		return [][2]string{{"⏎", i18n.T("erschaffen")}, {"←/→", i18n.T("Größe")}, {"Tab", i18n.T("neuer Seed")}, {a.keys.label(actManager), i18n.T("parken")}}
 	}
-	if a.rpg != nil && a.rpg.g != nil && a.rpg.g.S.UI.Map {
+	if a.rpg != nil && a.rpg.g != nil && a.rpg.g.S.UI.Screen == game.ScrMap {
 		return [][2]string{{"m/Esc", i18n.T("zurück")}, {"F1", i18n.T("Hilfe")}, {a.keys.label(actManager), i18n.T("parken")}}
 	}
 	return [][2]string{{a.keys.label(actManager), i18n.T("parken")}, {"F1", i18n.T("Hilfe")}, {"hjkl", i18n.T("gehen")}, {"m", i18n.T("Übersicht")}, {".", i18n.T("rasten")}}
@@ -421,6 +438,10 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 		r.genSeq++
 		seq, size, mode := r.genSeq, s.Size, game.Normal
 		s.Busy, s.Err = true, ""
+		r.pending = nil
+		if r.create == nil {
+			r.create = newCreate() // Held erschaffen, während die Welt entsteht
+		}
 		return func() tea.Msg {
 			g, err := game.New(ctx, sd, mode, size, time.Now())
 			return rpgWorldMsg{seq: seq, g: g, err: err}
@@ -445,7 +466,7 @@ func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, false
 	}
 	r := a.rpg
-	if r == nil || m.seq != r.genSeq || r.setup == nil {
+	if r == nil || m.seq != r.genSeq || r.setup == nil || r.create == nil {
 		return nil, true // geschlossen oder überholt
 	}
 	if r.genStop != nil {
@@ -458,11 +479,143 @@ func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case m.err != nil:
 		r.setup.Err = rpgErrText(m.err)
+		r.create = nil
 		return nil, true
 	}
-	r.g = m.g
-	r.setup = nil
+	r.pending = m.g
+	if r.create.Waiting {
+		a.rpgFinish()
+	}
+	return nil, true
+}
+
+// ---------------------------------------------------------------- Held erschaffen
+
+func newCreate() *view.Create {
+	c := &view.Create{Mode: 1, Name: game.SuggestName(rand.Uint64(), rand.Uint64())}
+	c.Base = autoBase(c.Classes()[0])
+	return c
+}
+
+// autoBase: Punktekauf nach Klasse (Hauptwerte zuerst), 27 Punkte.
+func autoBase(cl content.Class) [6]int {
+	order := append([]string{}, cl.Primary...)
+	for _, a := range []string{"con", "dex", "wis", "str", "int", "cha"} {
+		if !slices.Contains(order, a) {
+			order = append(order, a)
+		}
+	}
+	vals := []int{15, 14, 13, 12, 10, 8}
+	var b [6]int
+	for i, a := range order {
+		b[game.AttrIndex(a)] = vals[i]
+	}
+	return b
+}
+
+func cycle(v, d, n int) int { return ((v+d)%n + n) % n }
+
+func (a *App) rpgCreateKey(k tea.KeyPressMsg) tea.Cmd {
+	r := a.rpg
+	c := r.create
+	if c.Waiting {
+		return nil
+	}
+	key := k.String()
+	cs := content.Get()
+	d := 0
+	switch key {
+	case "up", "shift+tab":
+		c.Focus = cycle(c.Focus, -1, view.CrCount)
+		return nil
+	case "down", "tab":
+		c.Focus = cycle(c.Focus, 1, view.CrCount)
+		return nil
+	case "left":
+		d = -1
+	case "right":
+		d = 1
+	case "ctrl+r":
+		c.Name = game.SuggestName(rand.Uint64(), rand.Uint64())
+		return nil
+	case "esc":
+		if r.setup != nil { // zurück zu Seed und Größe
+			if r.genStop != nil {
+				r.genStop()
+				r.genStop = nil
+			}
+			r.setup.Busy, r.create, r.pending = false, nil, nil
+		}
+		return nil
+	case "enter":
+		hero, err := c.Hero()
+		if err != nil {
+			c.Err = i18n.T("Der Held braucht einen Namen und höchstens 27 Punkte.")
+			return nil
+		}
+		_ = hero
+		if view.Modes[c.Mode] == game.Iron && !c.IronWarned {
+			c.IronWarned = true
+			return nil
+		}
+		c.Waiting = true
+		if r.pending != nil {
+			a.rpgFinish()
+		}
+		return nil
+	}
+	c.Err = ""
+	switch {
+	case c.Focus == view.CrName:
+		switch {
+		case key == "backspace":
+			if rs := []rune(c.Name); len(rs) > 0 {
+				c.Name = string(rs[:len(rs)-1])
+			}
+		case key == "ctrl+u":
+			c.Name = ""
+		case k.Text != "" && len([]rune(c.Name)) < 24:
+			for _, ch := range k.Text {
+				if unicode.IsLetter(ch) || ch == ' ' || ch == '-' || ch == '\'' {
+					c.Name += string(ch)
+				}
+			}
+		}
+	case d == 0:
+	case c.Focus == view.CrRace:
+		c.Race = cycle(c.Race, d, len(cs.Races))
+	case c.Focus == view.CrClass:
+		touched := c.Base != autoBase(c.Classes()[c.Class])
+		c.Class = cycle(c.Class, d, len(c.Classes()))
+		if !touched {
+			c.Base = autoBase(c.Classes()[c.Class])
+		}
+	case c.Focus == view.CrBackground:
+		c.Background = cycle(c.Background, d, len(cs.Backgrounds))
+	case c.Focus == view.CrMode:
+		c.Mode = cycle(c.Mode, d, len(view.Modes))
+		c.IronWarned = false
+	case c.Focus >= view.CrAttr0 && c.Focus < view.CrMode:
+		i := c.Focus - view.CrAttr0
+		nb := c.Base
+		nb[i] = min(max(nb[i]+d, game.BuyMin), game.BuyMax)
+		if cost := game.BuyCost(nb); cost >= 0 && cost <= game.BuyBudget {
+			c.Base = nb
+		}
+	}
+	return nil
+}
+
+// rpgFinish: Held und Welt zusammen: der Lauf beginnt.
+func (a *App) rpgFinish() {
+	r := a.rpg
+	c := r.create
+	hero, err := c.Hero()
+	if err != nil || r.pending == nil || !r.pending.SetHero(hero, view.Modes[c.Mode]) {
+		c.Waiting, c.Err = false, i18n.T("Der Held passt nicht zu dieser Welt.")
+		return
+	}
+	r.g, r.pending, r.create, r.setup = r.pending, nil, nil, nil
 	r.lastAct = time.Now()
 	a.rpgSubmit()
-	return nil, true
 }
