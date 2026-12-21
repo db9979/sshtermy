@@ -190,3 +190,23 @@ func TestSingleRowChartsStaySeparate(t *testing.T) {
 		t.Fatalf("Kurven %+v", sh.charts)
 	}
 }
+
+// Rahmen direkt unter einer Leiste mit Chips: Die Randzellen nehmen den
+// Grund, der außen an der Kante überwiegt, nicht den Chip direkt darüber
+// (sonst standen unter jedem Chip helle Streifen über dem Rahmen).
+func TestEdgeBgMajority(t *testing.T) {
+	const cw, ch = 10, 4
+	cells := make([]uv.Cell, cw*ch)
+	bar := color.RGBA{30, 30, 40, 255}
+	chip := color.RGBA{60, 60, 90, 255}
+	for x := 0; x < cw; x++ {
+		cells[x].Style.Bg = bar
+	}
+	cells[6].Style.Bg, cells[7].Style.Bg = chip, chip // Chip über der Kante
+	sh := &shapes{flag: make([]uint8, cw*ch), frames: []frameShape{{x0: 1, y0: 1, x1: 8, y1: 3}}}
+	w := &window{}
+	dFg, dBg := color.RGBA{200, 200, 200, 255}, color.RGBA{10, 10, 10, 255}
+	if got := w.borderBg(sh, cells, cw, ch, 7, 1, dFg, dBg); got != bar {
+		t.Fatalf("Randzelle unter dem Chip: %v, erwartet %v", got, bar)
+	}
+}
