@@ -26,7 +26,7 @@
  Neuer Tab                                      Alt+N
  Tab schließen                                  Alt+W
  Alle Tabs (Liste)                              Alt+T
- ▾ mehr
+ ↓ mehr
 
  Alt+⏎ ist gesperrt: Windows Terminal schaltet damit auf Vollbild.
  Schriftgröße: Strg + Plus/Minus im Terminalfenster (macOS: ⌘ + / −)

@@ -22,7 +22,7 @@
 ┃│   RED  Dangerous commands need ⏎ twice or Alt+N. AI suggestions are only inserted, never run.  │┃
 ┃│  Esc leads back to the terminal from every panel.                                              │┃
 ┃│                                                                                                │┃
-┃│  ▾ more   ↑↓ select    ←/→ tab    ⏎ run    Esc close                                           │┃
+┃│  ↓ more   ↑↓ select    ←/→ tab    ⏎ run    Esc close                                           │┃
 ┃│                                                                                                │┃
 ┃└────────────────────────────────────────────────────────────────────────────────────────────────┘┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

@@ -1400,8 +1400,8 @@ var en = map[string]string{
 	"Vergleiche den Fingerprint mit dem Server (ssh-keygen -lf /etc/ssh/ssh_host_*_key.pub).": "Compare the fingerprint with the server (ssh-keygen -lf /etc/ssh/ssh_host_*_key.pub).",
 	"Wird nicht gespeichert.": "Not saved.",
 	"tippen filtert":          "type to filter",
-	"▾ mehr":                  "▾ more",
-	"▴ mehr":                  "▴ more",
+	"↓ mehr":                  "↓ more",
+	"↑ mehr":                  "↑ more",
 	"Hochkontrast hell":       "High contrast light",
 	"Dunkel · Hell · Kontrast · Kontrast hell": "Dark · Light · Contrast · Contrast light",
 	// Farben, Gerätesymbole, Online-Punkt, leere Zustände

@@ -30,7 +30,7 @@
  // accessible
  High contrast        ■■■■■ Aa
  High contrast light  ■■■■■ Aa
-   ▾ more
+   ↓ more
 
 
  ↑↓ Color scheme  ⏎ accept  e Customize colors  Esc back

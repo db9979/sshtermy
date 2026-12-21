@@ -30,7 +30,7 @@
  // barrierefrei
  Hochkontrast         ■■■■■ Aa
  Hochkontrast hell    ■■■■■ Aa
-   ▾ mehr
+   ↓ mehr
 
 
  ↑↓ Farbschema  ⏎ übernehmen  e Farben anpassen  Esc zurück

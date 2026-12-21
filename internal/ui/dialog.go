@@ -409,8 +409,8 @@ func fadeANSI(s string, t Theme, k float64) string {
 
 // moreBelow / moreAbove: eine Marke für abgeschnittene Listen und Texte,
 // überall gleich (Hilfe, Formulare, Farbschemata, Tastenkürzel …).
-func moreBelow() string { return i18n.T("▾ mehr") }
-func moreAbove() string { return i18n.T("▴ mehr") }
+func moreBelow() string { return i18n.T("↓ mehr") }
+func moreAbove() string { return i18n.T("↑ mehr") }
 
 // moreLine: Marke als gedämpfte Listenzeile mit Einzug.
 func (s Styles) moreLine(indent string, up bool) string {

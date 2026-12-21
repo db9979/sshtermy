@@ -26,7 +26,7 @@
  New tab                                        Alt+N
  close tab                                      Alt+W
  All tabs (list)                                Alt+T
- ▾ more
+ ↓ more
 
  Alt+⏎ is blocked: Windows Terminal uses it for full screen.
  Font size: Ctrl + plus/minus in the terminal window (macOS: ⌘ + / −)

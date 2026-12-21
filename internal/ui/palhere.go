@@ -63,7 +63,11 @@ func (a *App) palHereN(limit int) (string, []palItem) {
 			continue
 		}
 		mi := mi
-		out = append(out, palItem{group: pgHere, icon: icon, label: mi.label, hint: mi.hint, run: mi.run})
+		it := palItem{group: pgHere, icon: icon, label: mi.label, hint: mi.hint, run: mi.run}
+		if mi.icon != "" {
+			it.icon = ic(mi.icon)
+		}
+		out = append(out, it)
 	}
 	return i18n.T("HIER") + " · " + title, out
 }

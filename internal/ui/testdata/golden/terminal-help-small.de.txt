@@ -22,7 +22,7 @@
 ┃│        nie ausgeführt.                                                                         │┃
 ┃│  Esc führt aus jedem Panel zurück ins Terminal.                                                │┃
 ┃│                                                                                                │┃
-┃│  ▾ mehr   ↑↓ wählen    ←/→ Reiter    ⏎ ausführen    Esc schließen                              │┃
+┃│  ↓ mehr   ↑↓ wählen    ←/→ Reiter    ⏎ ausführen    Esc schließen                              │┃
 ┃│                                                                                                │┃
 ┃└────────────────────────────────────────────────────────────────────────────────────────────────┘┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

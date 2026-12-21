@@ -790,14 +790,22 @@ func (a *App) palOverview(items, actions []palItem) []palItem {
 			out = append(out, x)
 		}
 	}
-	if _, here := a.palHere(); len(here) > 0 {
-		out = append(out, here...)
-	}
+	_, here := a.palHere()
+	out = append(out, here...)
 	pins := a.palPins(actions)
 	out = append(out, pins...)
 	skip := map[string]bool{}
 	for _, x := range pins {
 		skip[i18n.German(x.label)] = true
+	}
+	// „Neue Verbindung“ nicht doppelt: bietet „Hier“ dieselbe Taste mit
+	// passendem Eintrag („Neue Verbindung hier …“), fehlt er unter „Häufig“.
+	for _, x := range actions {
+		for _, h := range here {
+			if x.hint != "" && x.hint == h.hint && strings.HasPrefix(i18n.German(h.label), i18n.German(x.label)) {
+				skip[i18n.German(x.label)] = true
+			}
+		}
 	}
 	top := a.palMine(actions, skip)
 	for _, x := range top {

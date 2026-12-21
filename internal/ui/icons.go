@@ -109,6 +109,9 @@ var iconDefs = map[string]iconDef{
 	"team":      {"[&]", "\uf0c0", "&"},     // users
 	"watch":     {"[w]", "\uf06e", "◎"},     // eye
 	"copy":      {"[p]", "\uf0c5", "□"},     // copy
+	"folder":    {"[d]", "\uf07b", "▪"},     // folder
+	"grid":      {"[g]", "\uf00a", "┼"},     // th
+	"tasks":     {"[a]", "\uf0ae", "✓"},     // tasks
 }
 
 // ic: Symbol einer Menü-Aktion im eingestellten Stil.
