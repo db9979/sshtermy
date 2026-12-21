@@ -88,6 +88,7 @@ var helpSections = []helpSection{
 		{"- / +", "alle Ordner zu/auf"},
 		{"#", "nach Tag filtern"},
 		{"t", "Tunnel anlegen"},
+		{"p", "Steckbrief (Ordner: alle Maschinen)"},
 		{"c", "SSH-Schlüssel erzeugen / übertragen"},
 		{"q", "Schnellbefehle"},
 		{"m", "Broadcast an mehrere Hosts"},
@@ -236,6 +237,7 @@ var helpSections = []helpSection{
 		{"s", "Sicherheitscheck · Switch: Firmware"},
 		{"h / a", "Härtungs-Check / Schlüssel-Inventar"},
 		{"i", "Inventar & Änderungen (e = CSV)"},
+		{"p", "Steckbrief: was macht die Maschine?"},
 		{"w", "Verlauf 24 h / 7 Tage"},
 		{"↑ ↓", "Sicherung wählen"},
 		{"d", "Diff zur Vorversion"},
@@ -320,6 +322,13 @@ var helpSections = []helpSection{
 		{"⏎", "wo steht der Schlüssel?"},
 		{"d", "entfernen (je Host j, mit Kopie)"},
 		{"←", "zurück zur Liste"},
+	}},
+	{hcVuln, "■", "Steckbrief", "F6 p", false, [][2]string{
+		{"o", "offene Punkte bestätigen"},
+		{"z", "Zweck neu von der KI"},
+		{"r", "neu erfassen"},
+		{"e", "Markdown, HTML und PDF speichern"},
+		{"h", "Ordner: Steckbrief eines Hosts"},
 	}},
 	{hcVuln, "■", "Patch-Runde", "Palette", false, [][2]string{
 		{"j j", "starten (Ordner, erster Host)"},
@@ -568,7 +577,7 @@ var helpTabs = []helpTabDef{
 	{"Terminal", []string{"Terminal", "Suche im Verlauf", "Tunnel", "Host-Übersicht", "Container", "Dateien", "Gefahren & Aufnahme", "Systemprofil"}},
 	{"KI", []string{"Ziel-Modus", "KI fragen", "KI-Begleiter", "Vorgang über mehrere Fenster", "KI-Einstellungen"}},
 	{"Manager", []string{"Verbindungs-Manager", "Broadcast", "Netzwerk-Scan"}},
-	{"Logs", []string{"Log-Blick", "Sicherheitscheck", "Schlüssel-Inventar", "Patch-Runde", "Sitzungsprotokolle", "Aufnahme abspielen"}},
+	{"Logs", []string{"Log-Blick", "Sicherheitscheck", "Schlüssel-Inventar", "Steckbrief", "Patch-Runde", "Sitzungsprotokolle", "Aufnahme abspielen"}},
 	{"Überall", []string{"Überall", "Befehlspalette", "Aussehen & Tasten", "Maus"}},
 }
 

@@ -81,6 +81,7 @@ type Store struct {
 	vbase   logBase  // letzter Sicherheitscheck je Verbindung (vulnbase.go), nur lokal
 	metrics encMap   // Messverlauf je Verbindung (encmap.go), nur lokal
 	inv     encMap   // Inventar-Stand je Verbindung (encmap.go), nur lokal
+	brief   encMap   // letzter Steckbrief je Verbindung (encmap.go), nur lokal
 }
 
 type connCache struct {

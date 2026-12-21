@@ -76,7 +76,19 @@ const (
 	metricsAAD  = "sshtermy-metrics/v1"
 	invFile     = "inventory.enc"
 	invAAD      = "sshtermy-inventory/v1"
+	briefFile   = "brief.enc"
+	briefAAD    = "sshtermy-brief/v1"
 )
+
+// Brief: letzter Steckbrief einer Verbindung (internal/brief), nil = keiner.
+func (s *Store) Brief(connID string) json.RawMessage {
+	return s.encGet(&s.brief, briefFile, briefAAD, connID)
+}
+
+// SetBrief speichert den Steckbrief (nil löscht).
+func (s *Store) SetBrief(connID string, v json.RawMessage) error {
+	return s.encSet(&s.brief, briefFile, briefAAD, connID, v)
+}
 
 // Metrics: Messverlauf einer Verbindung (CPU, RAM, Platten), nil = keiner.
 func (s *Store) Metrics(connID string) json.RawMessage {

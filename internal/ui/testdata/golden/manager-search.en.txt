@@ -11,8 +11,8 @@
                                                 │ ▌○ db-01              postgres@10.0.1.5       ○ via jump host, not c…
                                                 │
                                                 │  Double-click connects · right-click opens the menu · drag rows on
-                                                │  the left onto folders.
-                                                │
+                                                │  the left onto folders. p creates profiles of all machines in the
+                                                │  folder (read-only).
                                                 │
                                                 │
                                                 │

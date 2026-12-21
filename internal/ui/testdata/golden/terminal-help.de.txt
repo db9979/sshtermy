@@ -11,21 +11,21 @@
 ┃│   F6          Host-Übersicht                               s           Sicherheitscheck · Switch: Firmware         │┃
 ┃│   F7 / F8     Tab wechseln                                 h / a       Härtungs-Check / Schlüssel-Inventar         │┃
 ┃│   F9          Schnellbefehle (Liste)                       i           Inventar & Änderungen (e = CSV)             │┃
-┃│   F9 → a      häufigen Befehl übernehmen                   w           Verlauf 24 h / 7 Tage                       │┃
-┃│   F10         zum Manager                                  ↑ ↓         Sicherung wählen                            │┃
-┃│   ⇧F1…F8      Schnellbefehl ausführen                      d           Diff zur Vorversion                         │┃
-┃│   ⇧F10        Tab in eigenes Fenster (Sitzung bleibt       v           Sicherung ansehen                           │┃
-┃│               offen)                                       g           Grenzwerte für Warnungen                    │┃
-┃│   Tab / →     Ghost-Text übernehmen (zuerst aus dem        n           Netz-Helfer: TLS, Ports, Subnetz, Cron      │┃
-┃│               Verlauf)                                     t           Graphen: 5 min / 1 h                        │┃
-┃│   Alt+1…4     Folgebefehl einfügen                         z           Graphen groß                                │┃
-┃│   Alt+0       Fehler: Warum? & Fix                         x           Abfrage abbrechen                           │┃
-┃│   Alt+K       KI-Begleiter: Aus/Leise/Gesprächig/Coach                                                             │┃
-┃│   Alt+J       Begleiter-Leiste                            ▣ Container F6 c                                         │┃
-┃│   Alt+V       Vorgang über mehrere Fenster (KI sieht       ⏎           Shell · auf Projekt: Logs                   │┃
-┃│               alle)                                        l / L       Logs hier (alle markierten) / im Terminal   │┃
-┃│   Strg+T      Aufteilung wählen (1…7)                      ␣           markieren                                   │┃
-┃│   Strg+Pfeil  Bereich wechseln (geteilt)                   d           Details (Geheimnisse verdeckt)              │┃
+┃│   F9 → a      häufigen Befehl übernehmen                   p           Steckbrief: was macht die Maschine?         │┃
+┃│   F10         zum Manager                                  w           Verlauf 24 h / 7 Tage                       │┃
+┃│   ⇧F1…F8      Schnellbefehl ausführen                      ↑ ↓         Sicherung wählen                            │┃
+┃│   ⇧F10        Tab in eigenes Fenster (Sitzung bleibt       d           Diff zur Vorversion                         │┃
+┃│               offen)                                       v           Sicherung ansehen                           │┃
+┃│   Tab / →     Ghost-Text übernehmen (zuerst aus dem        g           Grenzwerte für Warnungen                    │┃
+┃│               Verlauf)                                     n           Netz-Helfer: TLS, Ports, Subnetz, Cron      │┃
+┃│   Alt+1…4     Folgebefehl einfügen                         t           Graphen: 5 min / 1 h                        │┃
+┃│   Alt+0       Fehler: Warum? & Fix                         z           Graphen groß                                │┃
+┃│   Alt+K       KI-Begleiter: Aus/Leise/Gesprächig/Coach     x           Abfrage abbrechen                           │┃
+┃│   Alt+J       Begleiter-Leiste                                                                                     │┃
+┃│   Alt+V       Vorgang über mehrere Fenster (KI sieht      ▣ Container F6 c                                         │┃
+┃│               alle)                                        ⏎           Shell · auf Projekt: Logs                   │┃
+┃│   Strg+T      Aufteilung wählen (1…7)                      l / L       Logs hier (alle markierten) / im Terminal   │┃
+┃│   Strg+Pfeil  Bereich wechseln (geteilt)                   ␣           markieren                                   │┃
 ┃│                                                                                                                    │┃
 ┃│   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. Alt+N. KI-Vorschläge werden nur eingefügt, nie ausgeführt.      │┃
 ┃│  Esc führt aus jedem Panel zurück ins Terminal.                                                                    │┃

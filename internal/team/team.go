@@ -220,6 +220,7 @@ func Strip(c domain.Connection, o Options) domain.Connection {
 	c.Note, c.StartCmd = "", "" // eigene Notiz und Startbefehl bleiben hier
 	c.FileMarks = nil           // gemerkte Ordner sind persönlich
 	c.Tasks = nil               // Aufgaben sind persönlich
+	c.Facts = nil               // Steckbrief-Bestätigungen bleiben hier
 	return c
 }
 

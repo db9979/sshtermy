@@ -1,0 +1,972 @@
+package ui
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/db9979/sshtermy/internal/brief"
+	"github.com/db9979/sshtermy/internal/domain"
+	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/psremote"
+	"github.com/db9979/sshtermy/internal/safe"
+)
+
+// Steckbrief (F6 p, Manager p, Palette): was macht die Maschine? Inventur
+// per Skript, nur lesend; Linux über SSH, Windows über WinRM oder OpenSSH,
+// Switches aus Übersicht und letzter Konfigurationssicherung. Den Zweck
+// vermutet die KI, der Admin bestätigt ihn (o). Gespeichert in brief.enc
+// (nur dieser Rechner), Bestätigungen an der Verbindung (gehen mit dem Sync).
+
+type briefHost struct {
+	conn   domain.Connection
+	b      *brief.Brief // frisch (mit Auszügen für die KI) oder gespeichert
+	ai     *brief.AIResult
+	err    string
+	done   bool
+	aiBusy bool
+	aiNote string // warum ohne KI
+}
+
+type briefState struct {
+	seq    int
+	busy   bool
+	title  string
+	single bool
+	hosts  []briefHost
+	cancel context.CancelFunc
+	memo   struct {
+		ver int
+		id  string
+		rec *briefRecord
+	}
+	ver int // zählt jede Speicherung (Manager-Spalte)
+	// purposes: Zweck je Verbindung für die Ordnerliste im Manager
+	purposes    map[string]string
+	purposesVer int
+}
+
+// briefRecord: was in brief.enc steht.
+type briefRecord struct {
+	Brief brief.Brief     `json:"brief"`
+	AI    *brief.AIResult `json:"ai,omitempty"`
+}
+
+type briefMsg struct {
+	seq, i int
+	b      *brief.Brief
+	err    error
+}
+
+type briefAIMsg struct {
+	seq, i int
+	res    *brief.AIResult
+	err    error
+}
+
+// briefRunHost: Steckbrief ohne Rückfragen (Manager, Ordner; in Tests austauschbar).
+var briefRunHost = func(a *App) func(ctx context.Context, c domain.Connection) (*brief.Brief, error) {
+	return a.briefQuiet
+}
+
+// briefable: Verbindungen, für die es einen Steckbrief gibt.
+func briefable(c domain.Connection) bool {
+	switch c.Protocol {
+	case domain.ProtoSSH, domain.ProtoWinRM:
+		return true
+	}
+	return isNetConn(c)
+}
+
+func connWindows(c domain.Connection) bool {
+	return c.Protocol == domain.ProtoWinRM || c.Profile != nil && c.Profile.Family == domain.FamilyWindows
+}
+
+// briefQuiet: verbinden, Skript ausführen, auswerten – ohne Rückfragen.
+// Switches werden nicht verbunden (gespeicherte Übersicht und Sicherung).
+func (a *App) briefQuiet(ctx context.Context, c domain.Connection) (*brief.Brief, error) {
+	switch {
+	case isNetConn(c):
+		return a.briefSwitch(c, nil)
+	case c.Protocol == domain.ProtoWinRM:
+		pw, err := winrmPassword(c, func(label string) (string, error) {
+			return "", fmt.Errorf(i18n.T("braucht eine Eingabe (%s), ohne offene Sitzung fragt der Steckbrief nicht"), label)
+		}, func(string) {})
+		if err != nil {
+			return nil, err
+		}
+		out, err := psremote.Run(ctx, winrmConfig(c, pw), brief.WindowsScript)
+		if err != nil && strings.TrimSpace(out) == "" {
+			return nil, winrmError(err, c)
+		}
+		return brief.ParseWindows(out, time.Now()), nil
+	case c.Protocol != domain.ProtoSSH:
+		return nil, errors.New(i18n.T("Steckbrief geht über SSH, WinRM und bei Switches"))
+	}
+	ex, err := a.quietDialer()(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	defer ex.Close()
+	rctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	defer cancel()
+	if connWindows(c) {
+		res, err := ex.Exec(rctx, psremote.CommandLine(brief.WindowsScript))
+		if err != nil && len(res.Output) == 0 {
+			return nil, err
+		}
+		return brief.ParseWindows(string(res.Output), time.Now()), nil
+	}
+	if ex.NetDevice() {
+		return a.briefSwitch(c, nil)
+	}
+	res, err := ex.Exec(rctx, "sh -c "+shQuote(brief.LinuxScript()))
+	if err != nil && len(res.Output) == 0 {
+		return nil, err
+	}
+	return brief.ParseLinux(string(res.Output), time.Now()), nil
+}
+
+// briefSwitch: Steckbrief eines Netzwerkgeräts aus dem, was sshTermy weiß.
+func (a *App) briefSwitch(c domain.Connection, s *session) (*brief.Brief, error) {
+	in := brief.SwitchInput{CPUPct: -1, MemPct: -1}
+	if c.Profile != nil {
+		in.Model, in.Firmware, in.OS = c.Profile.Model, c.Profile.Version, c.Profile.OS
+	}
+	if s == nil {
+		for _, x := range a.sessions {
+			if x.conn.ID == c.ID {
+				s = x
+			}
+		}
+	}
+	if s != nil && s.host.sw != nil {
+		sw := s.host.sw
+		in.Model, in.Firmware = orDefault(sw.Model, in.Model), orDefault(sw.Firmware, in.Firmware)
+		in.Uptime, in.Name, in.PortsUp, in.PortsDown = sw.Uptime, sw.Name, sw.PortsUp, sw.PortsDown
+		for _, v := range sw.VLANs {
+			in.VLANs = append(in.VLANs, strings.TrimSpace(fmt.Sprintf("%d %s", v.ID, v.Name)))
+		}
+	}
+	if bs := a.st.Backups(c.ID); len(bs) > 0 {
+		if txt, err := a.st.LoadBackup(c.ID, bs[0].ID); err == nil {
+			in.Config, in.BackupAt = txt, bs[0].Taken
+		}
+	}
+	if in.Model == "" && in.Firmware == "" && in.Config == "" {
+		return nil, errors.New(i18n.T("Noch nichts bekannt: im Tab F6 ⏎ (Übersicht) und b (Config sichern), dann p"))
+	}
+	return brief.FromSwitch(in, time.Now()), nil
+}
+
+// openBrief: F6 p in einem Tab.
+func (a *App) openBrief(s *session) tea.Cmd {
+	if s == nil {
+		return nil
+	}
+	c := s.conn
+	var run func(ctx context.Context) (*brief.Brief, error)
+	switch {
+	case s.netDevice():
+		b, err := a.briefSwitch(c, s)
+		v := a.briefStart(c.Alias, true, []domain.Connection{c})
+		return a.briefMsgs1(briefMsg{seq: v.seq, b: b, err: err})
+	case s.isWinRM():
+		run = func(ctx context.Context) (*brief.Brief, error) {
+			out, err := a.winrmRun(ctx, s, brief.WindowsScript)
+			if err != nil && strings.TrimSpace(out) == "" {
+				return nil, err
+			}
+			return brief.ParseWindows(out, time.Now()), nil
+		}
+	case s.client != nil && s.prof.Family == domain.FamilyWindows:
+		cl := s.client
+		run = func(ctx context.Context) (*brief.Brief, error) {
+			res, err := cl.Exec(ctx, psremote.CommandLine(brief.WindowsScript))
+			if err != nil && len(res.Output) == 0 {
+				return nil, err
+			}
+			return brief.ParseWindows(string(res.Output), time.Now()), nil
+		}
+	case s.client != nil:
+		cl := s.client
+		run = func(ctx context.Context) (*brief.Brief, error) {
+			out, err := cl.RunScript(ctx, brief.LinuxScript())
+			if err != nil && strings.TrimSpace(out) == "" {
+				return nil, err
+			}
+			return brief.ParseLinux(out, time.Now()), nil
+		}
+	default:
+		s.host.err = i18n.T("Steckbrief geht über SSH, WinRM und bei Switches")
+		return nil
+	}
+	v := a.briefStart(c.Alias, true, []domain.Connection{c})
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	v.cancel = cancel
+	seq := v.seq
+	a.showBrief()
+	return func() tea.Msg {
+		defer cancel()
+		b, err := run(ctx)
+		return briefMsg{seq: seq, b: b, err: err}
+	}
+}
+
+func (a *App) briefStart(title string, single bool, conns []domain.Connection) *briefState {
+	v := &a.brf
+	if v.cancel != nil {
+		v.cancel()
+	}
+	ver, memo := v.ver, v.memo
+	*v = briefState{seq: v.seq + 1, busy: true, title: title, single: single, ver: ver}
+	v.memo = memo
+	for _, c := range conns {
+		v.hosts = append(v.hosts, briefHost{conn: c})
+	}
+	return v
+}
+
+// runBriefConns: Steckbriefe ohne Rückfragen (Manager p, Ordner).
+func (a *App) runBriefConns(title string, single bool, conns []domain.Connection) tea.Cmd {
+	if len(conns) == 0 {
+		a.flash(i18n.T("Keine Server oder Switches im Ordner"))
+		return nil
+	}
+	v := a.briefStart(title, single, conns)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	v.cancel = cancel
+	seq, ev, run := v.seq, a.events, briefRunHost(a)
+	go func() {
+		defer safe.Recover("ui/brief.go")
+		defer cancel()
+		forHosts(ctx, conns, 4, func(ctx context.Context, i int, c domain.Connection) {
+			if ctx.Err() != nil {
+				ev <- briefMsg{seq: seq, i: i, err: ctx.Err()}
+				return
+			}
+			b, err := run(ctx, c)
+			ev <- briefMsg{seq: seq, i: i, b: b, err: err}
+		})
+	}()
+	a.showBrief()
+	return nil
+}
+
+func (a *App) openBriefFolder() tea.Cmd {
+	return a.folderPicker(i18n.T("Steckbrief: alle Maschinen im Ordner"), briefable,
+		i18n.T("Nur lesend, ohne Rückfragen: Hosts, die ein Passwort oder eine Eingabe bräuchten, werden übersprungen. Switches kommen aus der letzten Sicherung, ohne Verbindung."),
+		func(folder string) tea.Cmd { return a.runBriefFolder(folder) })
+}
+
+func (a *App) runBriefFolder(folder string) tea.Cmd {
+	var conns []domain.Connection
+	for _, c := range a.st.Connections() {
+		if briefable(c) && domain.InFolder(c.Group, folder) {
+			conns = append(conns, c)
+		}
+	}
+	where := folder
+	if where == "" {
+		where = i18n.T("alle Verbindungen")
+	}
+	return a.runBriefConns(where, false, conns)
+}
+
+// ---------------------------------------------------------------- Speichern
+
+func (a *App) briefRecord(connID string) *briefRecord {
+	v := &a.brf
+	if v.memo.rec != nil && v.memo.id == connID && v.memo.ver == v.ver {
+		return v.memo.rec
+	}
+	raw := a.st.Brief(connID)
+	var r *briefRecord
+	if len(raw) > 0 {
+		r = &briefRecord{}
+		if json.Unmarshal(raw, r) != nil {
+			r = nil
+		}
+	}
+	v.memo.id, v.memo.ver, v.memo.rec = connID, v.ver, r
+	return r
+}
+
+func (a *App) saveBrief(connID string, b *brief.Brief, ai *brief.AIResult) {
+	rec := briefRecord{Brief: b.Store(), AI: ai}
+	rec.Brief.Services, rec.Brief.Deps, rec.Brief.Risks, rec.Brief.Open, rec.Brief.Manage = nil, nil, nil, nil, nil
+	if raw, err := json.Marshal(rec); err == nil {
+		_ = a.st.SetBrief(connID, raw)
+	}
+	a.brf.ver++
+}
+
+// setFact: Bestätigung an der Verbindung speichern ("" löscht).
+func (a *App) setFact(connID, key, text string) error {
+	c, ok := a.st.Connection(connID)
+	if !ok {
+		return errors.New(i18n.T("Verbindung nicht gefunden"))
+	}
+	f := map[string]string{}
+	for k, v := range c.Facts {
+		f[k] = v
+	}
+	if text = strings.TrimSpace(text); text == "" {
+		delete(f, key)
+	} else {
+		f[key] = text
+	}
+	c.Facts = f
+	if len(f) == 0 {
+		c.Facts = nil
+	}
+	c, err := a.st.UpsertConnection(c)
+	if err != nil {
+		return err
+	}
+	for _, s := range a.sessions {
+		if s.conn.ID == connID {
+			s.conn.Facts = c.Facts
+		}
+	}
+	for i := range a.brf.hosts {
+		if a.brf.hosts[i].conn.ID == connID {
+			a.brf.hosts[i].conn.Facts = c.Facts
+		}
+	}
+	a.brf.ver++
+	return nil
+}
+
+// ---------------------------------------------------------------- Nachrichten
+
+func (a *App) briefMsgs(msg tea.Msg) (tea.Cmd, bool) {
+	switch m := msg.(type) {
+	case briefMsg:
+		return a.briefMsgs1(m), true
+	case briefAIMsg:
+		v := &a.brf
+		if m.seq != v.seq || m.i >= len(v.hosts) {
+			return nil, true
+		}
+		x := &v.hosts[m.i]
+		x.aiBusy = false
+		if m.err != nil {
+			x.aiNote = i18n.T("KI: ") + m.err.Error()
+		} else if m.res != nil {
+			x.ai = m.res
+			if x.b != nil {
+				a.saveBrief(x.conn.ID, x.b, x.ai)
+			}
+		}
+		a.refreshBrief()
+		return nil, true
+	}
+	return nil, false
+}
+
+func (a *App) briefMsgs1(m briefMsg) tea.Cmd {
+	v := &a.brf
+	if m.seq != v.seq || m.i >= len(v.hosts) {
+		return nil
+	}
+	x := &v.hosts[m.i]
+	x.done = true
+	if m.err != nil {
+		x.err = m.err.Error()
+	}
+	var cmd tea.Cmd
+	if m.b != nil {
+		b := m.b
+		b.Alias, b.Host = x.conn.Alias, x.conn.Host
+		if b.User == "" {
+			b.User = x.conn.Username
+		}
+		if prev := a.briefRecord(x.conn.ID); prev != nil {
+			b.Changes, b.PrevAt = brief.Diff(&prev.Brief, b), prev.Brief.At
+			if len(b.Changes) == 0 && len(prev.Brief.Changes) > 0 && b.At.Sub(prev.Brief.At) < 24*time.Hour {
+				b.Changes, b.PrevAt = prev.Brief.Changes, prev.Brief.PrevAt // kurz danach noch einmal: alte Liste behalten
+			}
+			x.ai = prev.AI
+		}
+		x.b = b
+		a.saveBrief(x.conn.ID, b, x.ai)
+		cmd = a.briefAI(m.i)
+	}
+	v.busy = false
+	for _, y := range v.hosts {
+		if !y.done {
+			v.busy = true
+		}
+	}
+	a.refreshBrief()
+	return cmd
+}
+
+// briefAI: Zweck von der KI (wenn eine erlaubt und erreichbar ist).
+func (a *App) briefAI(i int) tea.Cmd {
+	v := &a.brf
+	x := &v.hosts[i]
+	if x.b == nil {
+		return nil
+	}
+	ag, err := a.agentClientFor(x.conn)
+	if err != nil {
+		x.aiNote = i18n.T("Zweck ohne KI: ") + err.Error()
+		return nil
+	}
+	x.aiBusy, x.aiNote = true, ""
+	material, seq := x.b.Material(), v.seq
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		res, err := ag.BriefPurposeOf(ctx, material)
+		if err != nil {
+			return briefAIMsg{seq: seq, i: i, err: err}
+		}
+		return briefAIMsg{seq: seq, i: i, res: &brief.AIResult{At: time.Now(), Purpose: res.Purpose, Services: res.Services, Scripts: res.Scripts, Open: res.Open}}
+	}
+}
+
+func (a *App) refreshBrief() {
+	if a.modal != nil && a.modal.brf {
+		a.showBrief()
+	}
+}
+
+// ---------------------------------------------------------------- Ansicht
+
+// finished: ausgewerteter Steckbrief eines Hosts (Kopie, Sprache aktuell).
+func finishedBrief(x briefHost, now time.Time) *brief.Brief {
+	if x.b == nil {
+		return nil
+	}
+	b := *x.b
+	brief.Finish(&b, x.ai, x.conn.Facts, now)
+	return &b
+}
+
+func (a *App) briefDocs(now time.Time) (string, []brief.Doc) {
+	v := &a.brf
+	var docs []brief.Doc
+	var briefs []*brief.Brief
+	failed := map[string]string{}
+	for _, x := range v.hosts {
+		if b := finishedBrief(x, now); b != nil {
+			briefs = append(briefs, b)
+			docs = append(docs, b.Document(now, brief.Notes(b, x.conn.Facts)))
+		} else if x.done {
+			failed[x.conn.Alias] = x.err
+		}
+	}
+	if v.single {
+		return v.title, docs
+	}
+	return v.title, append([]brief.Doc{brief.Overview(v.title, briefs, failed, now)}, docs...)
+}
+
+func (a *App) showBrief() {
+	v := &a.brf
+	now := time.Now()
+	st := a.s
+	width := max(40, min(a.w-10, 190))
+	var lines []string
+	title := i18n.T("Steckbrief: ") + v.title
+	if v.busy {
+		n := 0
+		for _, x := range v.hosts {
+			if x.done {
+				n++
+			}
+		}
+		t := i18n.T("Inventur läuft (nur lesend) …")
+		if !v.single {
+			t += fmt.Sprintf(" %d/%d", n, len(v.hosts))
+		}
+		lines = append(lines, st.Muted.Render(spinGlyph(now)+" "+t), "")
+	}
+	_, docs := a.briefDocs(now)
+	if v.single && len(v.hosts) == 1 {
+		x := v.hosts[0]
+		if x.err != "" {
+			lines = append(lines, st.Danger.Render("× "+x.err), "")
+		}
+		switch {
+		case x.aiBusy:
+			lines = append(lines, st.AI.Render(spinGlyph(now)+" "+i18n.T("KI schreibt den Zweck …")), "")
+		case x.aiNote != "":
+			lines = append(lines, st.Muted.Render(trunc(x.aiNote, width)), "")
+		}
+	}
+	for i, d := range docs {
+		if i > 0 {
+			lines = append(lines, st.Muted.Render(strings.Repeat("─", min(width, 80))))
+		}
+		lines = append(lines, a.docLines(d, width)...)
+	}
+	if !v.single && !v.busy {
+		lines = append(lines, "", st.Muted.Render(i18n.T("h Steckbrief eines Hosts · e alle als Markdown/HTML/PDF · c kopieren")))
+	} else if v.single {
+		lines = append(lines, "", st.Muted.Render(i18n.T("o offene Punkte bestätigen · z Zweck neu (KI) · r neu erfassen · e Markdown/HTML/PDF · c kopieren")))
+	}
+	scroll := 0
+	if a.modal != nil && a.modal.kind == mText && a.modal.brf {
+		scroll = a.modal.scroll
+	}
+	var md strings.Builder
+	for _, d := range docs {
+		md.WriteString(d.Markdown())
+	}
+	a.modal = textModal(title, lines)
+	a.modal.styled, a.modal.brf, a.modal.scroll, a.modal.copy = true, true, scroll, md.String()
+}
+
+// docLines: Dokument fürs Terminal.
+func (a *App) docLines(d brief.Doc, width int) []string {
+	st := a.s
+	var out []string
+	hang := func(prefix string, text string, w int, style func(string) string) {
+		pw := ansi.StringWidth(prefix)
+		for i, l := range strings.Split(ansi.Wrap(text, max(10, w-pw), " "), "\n") {
+			p := prefix
+			if i > 0 {
+				p = strings.Repeat(" ", pw)
+			}
+			out = append(out, p+style(strings.TrimRight(l, " ")))
+		}
+	}
+	plain := func(s string) string { return st.Text.Render(s) }
+	for _, b := range d.Blocks {
+		switch b.Kind {
+		case brief.BTitle:
+			out = append(out, st.Accent.Bold(true).Render(b.Text))
+		case brief.BSub:
+			out = append(out, st.Muted.Render(b.Text))
+		case brief.BLead:
+			out = append(out, "")
+			hang("", b.Text, width, func(s string) string { return st.Text.Bold(true).Render(s) })
+		case brief.BHead:
+			out = append(out, "", st.PanelTitle.Foreground(st.T.Accent).Render(b.Text))
+		case brief.BPara:
+			hang("", b.Text, width, func(s string) string { return st.Muted.Render(s) })
+		case brief.BList:
+			for i, it := range b.Items {
+				mark, style := "• ", plain
+				if i < len(b.Marks) {
+					switch b.Marks[i] {
+					case brief.LvHigh:
+						mark, style = ic("danger")+" ", func(s string) string { return st.Danger.Render(s) }
+					case brief.LvWarn:
+						mark, style = "! ", func(s string) string { return st.Warn.Render(s) }
+					}
+				}
+				hang(" "+mark, it, width, style)
+			}
+		case brief.BTable:
+			out = append(out, tableLines(st, b.Rows, width)...)
+		}
+	}
+	return out
+}
+
+// tableLines: Tabelle mit umbrochenen Zellen. Rows[0] == nil: Schlüssel/Wert.
+func tableLines(st Styles, rows [][]string, width int) []string {
+	if len(rows) == 0 {
+		return nil
+	}
+	kv := rows[0] == nil
+	cols := 0
+	for _, r := range rows {
+		cols = max(cols, len(r))
+	}
+	widths := make([]int, cols)
+	if kv {
+		widths[0] = 12
+		for _, r := range rows[1:] {
+			widths[0] = max(widths[0], min(16, ansi.StringWidth(r[0])+2))
+		}
+		if cols > 1 {
+			widths[1] = width - widths[0] - 1
+		}
+	} else {
+		// Dienst/Zweck/Port: grob 38/30/32 %
+		share := []int{38, 30, 32}
+		for i := range widths {
+			p := 100 / cols
+			if cols == 3 {
+				p = share[i]
+			}
+			widths[i] = max(10, (width-2*cols)*p/100)
+		}
+	}
+	var out []string
+	for ri, r := range rows {
+		if ri == 0 && kv {
+			continue
+		}
+		head := ri == 0
+		cells := make([][]string, cols)
+		n := 1
+		for i := 0; i < cols; i++ {
+			c := ""
+			if i < len(r) {
+				c = r[i]
+			}
+			cells[i] = strings.Split(ansi.Wrap(c, max(4, widths[i]-1), " "), "\n")
+			n = max(n, len(cells[i]))
+		}
+		for li := 0; li < n; li++ {
+			var line strings.Builder
+			line.WriteString(" ")
+			for i := 0; i < cols; i++ {
+				t := ""
+				if li < len(cells[i]) {
+					t = strings.TrimRight(cells[i][li], " ")
+				}
+				pad := strings.Repeat(" ", max(0, widths[i]-ansi.StringWidth(t)))
+				switch {
+				case head:
+					line.WriteString(st.Label.Render(t) + pad)
+				case kv && i == 0:
+					line.WriteString(st.Label.Render(t) + pad)
+				case i == 0 && li == 0:
+					line.WriteString(st.Text.Bold(true).Render(t) + pad)
+				case i == 0:
+					line.WriteString(st.Muted.Render(t) + pad)
+				default:
+					line.WriteString(st.Text.Render(t) + pad)
+				}
+				if i < cols-1 {
+					line.WriteString(" ")
+				}
+			}
+			out = append(out, line.String())
+		}
+	}
+	return out
+}
+
+// ---------------------------------------------------------------- Tasten
+
+func (a *App) briefKey(key string) (tea.Cmd, bool) {
+	v := &a.brf
+	switch key {
+	case "e":
+		a.exportBrief()
+		return nil, true
+	case "r":
+		if v.busy {
+			return nil, true
+		}
+		if v.single && len(v.hosts) == 1 {
+			c := v.hosts[0].conn
+			for _, s := range a.sessions {
+				if s.conn.ID == c.ID && (s.client != nil || s.isWinRM() || s.netDevice()) {
+					return a.openBrief(s), true
+				}
+			}
+			return a.runBriefConns(c.Alias, true, []domain.Connection{c}), true
+		}
+		var conns []domain.Connection
+		for _, x := range v.hosts {
+			conns = append(conns, x.conn)
+		}
+		return a.runBriefConns(v.title, false, conns), true
+	case "z":
+		if v.single && len(v.hosts) == 1 && !v.hosts[0].aiBusy {
+			cmd := a.briefAI(0)
+			a.showBrief()
+			return cmd, true
+		}
+		return nil, true
+	case "o":
+		if v.single && len(v.hosts) == 1 {
+			return a.briefOpenPicker(0), true
+		}
+		return nil, true
+	case "h":
+		if !v.single {
+			return a.briefHostPicker(), true
+		}
+		return nil, false
+	}
+	return nil, false
+}
+
+func (a *App) briefHostPicker() tea.Cmd {
+	v := &a.brf
+	var items []pickItem
+	now := time.Now()
+	for i, x := range v.hosts {
+		it := pickItem{value: fmt.Sprint(i), label: x.conn.Alias}
+		if b := finishedBrief(x, now); b != nil {
+			it.detail = trunc(b.Purpose, 60)
+			h, w := b.RiskCount()
+			if h+w > 0 {
+				it.hint = fmt.Sprintf(i18n.T("%d Risiken"), h+w)
+			}
+		} else {
+			it.disabled = orDefault(x.err, i18n.T("läuft noch"))
+		}
+		items = append(items, it)
+	}
+	a.pick = newPicker(i18n.T("Steckbrief eines Hosts"), i18n.T("Host suchen …"), items, "", func(it pickItem) tea.Cmd {
+		var i int
+		fmt.Sscan(it.value, &i)
+		if i < 0 || i >= len(v.hosts) {
+			return nil
+		}
+		x := v.hosts[i]
+		ver, memo := v.ver, v.memo
+		*v = briefState{seq: v.seq + 1, title: x.conn.Alias, single: true, hosts: []briefHost{x}, ver: ver}
+		v.memo = memo
+		a.showBrief()
+		return nil
+	})
+	return nil
+}
+
+// briefOpenPicker: offene Punkte zum Bestätigen.
+func (a *App) briefOpenPicker(i int) tea.Cmd {
+	v := &a.brf
+	x := v.hosts[i]
+	b := finishedBrief(x, time.Now())
+	if b == nil {
+		return nil
+	}
+	var items []pickItem
+	for _, o := range b.Open {
+		items = append(items, pickItem{value: o.Key, label: o.Text, detail: trunc(o.Guess, 60)})
+	}
+	for k, t := range x.conn.Facts {
+		items = append(items, pickItem{value: k, label: "✓ " + factLabel(k), detail: trunc(t, 60), hint: i18n.T("bestätigt")})
+	}
+	if len(items) == 0 {
+		a.flashOK(i18n.T("Keine offenen Punkte"))
+		return nil
+	}
+	guess := map[string]string{}
+	for _, o := range b.Open {
+		guess[o.Key] = o.Guess
+		if o.Key == "purpose" {
+			guess[o.Key] = b.Purpose
+		}
+	}
+	connID := x.conn.ID
+	a.pick = newPicker(i18n.T("Offene Punkte bestätigen"), i18n.T("Punkt suchen …"), items, "", func(it pickItem) tea.Cmd {
+		cur := x.conn.Facts[it.value]
+		if cur == "" {
+			cur = guess[it.value]
+		}
+		a.modal = inputModal(it.label, i18n.T("Stimmt die Vermutung, ⏎. Sonst korrigieren. Leer lassen und ⏎ nimmt eine Bestätigung zurück. Geht mit dem Sync, nicht ins Team-Paket."),
+			cur, func(text string) tea.Cmd {
+				if err := a.setFact(connID, it.value, text); err != nil {
+					a.flashErr(err.Error())
+				}
+				a.showBrief()
+				return nil
+			})
+		a.modal.in.SetWidth(min(100, max(40, a.w-20)))
+		a.modal.in.Placeholder = ""
+		return nil
+	})
+	a.pick.help = i18n.T("⏎ bestätigen oder korrigieren · Esc zurück")
+	return nil
+}
+
+func factLabel(k string) string {
+	if k == "purpose" {
+		return i18n.T("Zweck der Maschine")
+	}
+	return k
+}
+
+// exportBrief: Markdown, HTML und PDF in den Export-Ordner.
+func (a *App) exportBrief() {
+	title, docs := a.briefDocs(time.Now())
+	if len(docs) == 0 {
+		a.flash(i18n.T("Noch kein Steckbrief zum Speichern"))
+		return
+	}
+	base := filepath.Join(exportDir(), "sshtermy-"+i18n.T("steckbrief")+"-"+unsafeName.ReplaceAllString(title, "_")+"-"+time.Now().Format("2006-01-02-1504"))
+	var md strings.Builder
+	for _, d := range docs {
+		md.WriteString(d.Markdown())
+		md.WriteString("\n")
+	}
+	err := errors.Join(
+		os.WriteFile(base+".md", []byte(md.String()), 0o600),
+		os.WriteFile(base+".html", []byte(brief.HTML(title, docs...)), 0o600),
+		os.WriteFile(base+".pdf", brief.PDF(title, docs...), 0o600),
+	)
+	if err != nil {
+		a.flash(err.Error())
+		return
+	}
+	a.flashOK(i18n.T("Gespeichert: ") + base + ".pdf (.md, .html)")
+}
+
+// ---------------------------------------------------------------- Manager
+
+// mgrBrief: letzter Steckbrief in der rechten Spalte des Managers.
+func (a *App) mgrBrief(rb *strings.Builder, c domain.Connection, w int, now time.Time) {
+	if !briefable(c) {
+		return
+	}
+	st := a.s
+	rec := a.briefRecord(c.ID)
+	head := "\n " + st.PanelTitle.Foreground(st.T.Accent).Render(i18n.T("Steckbrief")) + "  "
+	if rec == nil {
+		rb.WriteString(head + a.keyZone("p", st.Muted.Render(i18n.T("p = erstellen (nur lesend)"))) + "\n")
+		rb.WriteString(st.Muted.Render(i18n.T("  noch keiner · was macht die Maschine, wovon hängt sie ab, was fällt auf?")) + "\n")
+		return
+	}
+	b := rec.Brief
+	brief.Finish(&b, rec.AI, c.Facts, now)
+	rb.WriteString(head + st.Muted.Render(i18n.T("Stand ")+localTime(b.At)+" · ") + a.keyZone("p", st.Muted.Render(i18n.T("p = neu · ganz ansehen"))) + "\n")
+	label := detailLabel(st, w)
+	textW := max(10, w-2-label.GetWidth())
+	row := func(k, v string, style func(...string) string, maxLines int) {
+		if strings.TrimSpace(v) == "" {
+			return
+		}
+		for i, l := range strings.Split(ansi.Wrap(v, textW, " "), "\n") {
+			if i == maxLines {
+				break
+			}
+			if i > 0 {
+				k = ""
+			}
+			rb.WriteString(" " + label.Render(k) + style(strings.TrimRight(l, " ")) + "\n")
+		}
+	}
+	text := st.Text.Render
+	if b.Purpose != "" {
+		p := b.Purpose
+		if b.PurpSrc != brief.SrcFact {
+			p += " " + i18n.T("(unbestätigt)")
+		}
+		row(i18n.T("Zweck"), p, st.Text.Bold(true).Render, 3)
+	}
+	if b.Kind == brief.KindSwitch {
+		row(i18n.T("Modell"), strings.TrimSpace(b.Model+" · "+b.Firmware), text, 1)
+		if b.PortsAll > 0 {
+			row("Ports", fmt.Sprintf(i18n.T("%d von %d aktiv"), b.PortsUp, b.PortsAll)+" · "+fmt.Sprintf("%d VLANs", len(b.VLANs)), text, 1)
+		}
+		row("Uplinks", strings.Join(b.Uplinks, "; "), text, 2)
+	} else {
+		ip := b.IP
+		if b.DNSName != "" {
+			ip += " (" + b.DNSName + ")"
+		}
+		row("IP", ip, text, 1)
+		row(i18n.T("Plattform"), b.Platform(), text, 2)
+		osl := b.OS
+		if t := b.SupportText(now); t != "" {
+			osl += " – " + t
+		}
+		row("OS", osl, text, 2)
+		if !b.Boot.IsZero() {
+			row("Uptime", i18n.T("seit ")+b.Boot.Local().Format("02.01.2006"), text, 1)
+		}
+		row(i18n.T("Verwaltung"), strings.Join(b.Manage, ", "), text, 2)
+	}
+	for i, s := range b.Services {
+		if i == 8 {
+			row("", fmt.Sprintf(i18n.T("+%d weitere"), len(b.Services)-8), st.Muted.Render, 1)
+			break
+		}
+		k := ""
+		if i == 0 {
+			k = i18n.T("Dienste")
+		}
+		t := s.Name
+		if len(s.Ports) > 0 {
+			t += "  " + st.Muted.Render(strings.Join(s.Ports, ", "))
+		}
+		if s.Purpose != "" {
+			t += st.Muted.Render(" · " + s.Purpose)
+		}
+		rb.WriteString(" " + label.Render(k) + st.Text.Render(ansi.Truncate(t, textW, "…")) + "\n")
+	}
+	var deps []string
+	for _, d := range b.Deps {
+		deps = append(deps, d.Role+" "+d.Target)
+	}
+	row(i18n.T("Abhängig"), strings.Join(deps, " · "), text, 2)
+	for i, r := range b.Risks {
+		if i == 6 {
+			row("", fmt.Sprintf(i18n.T("+%d weitere"), len(b.Risks)-6), st.Muted.Render, 1)
+			break
+		}
+		k := ""
+		if i == 0 {
+			k = i18n.T("Risiken")
+		}
+		mark, style := "· ", st.Muted
+		switch r.Level {
+		case brief.LvHigh:
+			mark, style = ic("danger")+" ", st.Danger
+		case brief.LvWarn:
+			mark, style = "! ", st.Warn
+		}
+		rb.WriteString(" " + label.Render(k) + style.Render(ansi.Truncate(mark+r.Text, textW, "…")) + "\n")
+	}
+	if n := len(b.Open); n > 0 {
+		row(i18n.T("Offen"), plural(n, i18n.T("Punkt"), i18n.T("Punkte"))+i18n.T(" zu bestätigen (p, dann o)"), st.Muted.Render, 1)
+	}
+	if len(b.Changes) > 0 {
+		row(i18n.T("Geändert"), fmt.Sprintf(i18n.T("%d Änderungen seit %s"), len(b.Changes), localTime(b.PrevAt)), st.Warn.Render, 1)
+	}
+}
+
+// briefPurpose: Zweck aus dem letzten Steckbrief (bestätigt oder vermutet), kurz.
+func (a *App) briefPurpose(c domain.Connection) string {
+	v := &a.brf
+	if v.purposes == nil || v.purposesVer != v.ver {
+		v.purposes, v.purposesVer = map[string]string{}, v.ver
+	}
+	if p, ok := v.purposes[c.ID]; ok {
+		return p
+	}
+	p := c.Facts["purpose"]
+	if p == "" {
+		if raw := a.st.Brief(c.ID); len(raw) > 0 {
+			var r briefRecord
+			if json.Unmarshal(raw, &r) == nil {
+				b := r.Brief
+				brief.Finish(&b, r.AI, c.Facts, time.Now())
+				p = b.Purpose
+			}
+		}
+	}
+	v.purposes[c.ID] = p
+	return p
+}
+
+// mgrBriefKey: p im Manager (Verbindung: Steckbrief, Ordner: alle darin).
+func (a *App) mgrBriefKey(cur mgrRow) tea.Cmd {
+	if cur.isFolder() {
+		return a.runBriefFolder(cur.node.Path)
+	}
+	c := cur.conn
+	if !briefable(c) {
+		a.flash(i18n.T("Steckbrief geht über SSH, WinRM und bei Switches"))
+		return nil
+	}
+	// gespeicherten zuerst zeigen, dann frisch erfassen
+	for _, s := range a.sessions {
+		if s.conn.ID == c.ID && (s.client != nil || s.isWinRM() || s.netDevice()) {
+			return a.openBrief(s)
+		}
+	}
+	return a.runBriefConns(c.Alias, true, []domain.Connection{c})
+}

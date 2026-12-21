@@ -29,4 +29,4 @@
 ┃                                                                      └──────────────────────────────────────────────┘┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
- r aktualisieren  l Logs  s Sicherheit  h Härtung  a Schlüssel  i Inventar  c Container  g Grenzwerte  Esc Terminal
+ r aktualisieren  l Logs  s Sicherheit  h Härtung  a Schlüssel  i Inventar  p Steckbrief  c Container  Esc Terminal

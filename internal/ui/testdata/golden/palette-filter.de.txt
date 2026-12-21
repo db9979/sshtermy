@@ -8,8 +8,8 @@
 ▌    ○   web-01         deploy@10.0.0…  │  ○ switch-core     manager@192.…  ◌ wird geprüft …
 ▌    ○   web-02         deploy@10.0.0…  │
 ▌  ○   db-01┌─ ◆ Befehlspalette  2 Einträge ─────────────────────────────────────── × ─┐s Menü ·
- ○   nas    │ $ tunnel                                                                 │
- ○   spark  │ ──────────────────────────────────────────────────────────────────────── │
+ ○   nas    │ $ tunnel                                                                 │ erstellt
+ ○   spark  │ ──────────────────────────────────────────────────────────────────────── │send).
             │ ── MEINTEST DU ───────────────────────────────────────────────────────── │
             │ ▶   Farbschema wählen …  · Einstellungen › Aussehen       Dunkel (Nacht) │
             │     › 26 Farbschemas, hell und dunkel, mit Vorschau. ⏎ öffnet die        │

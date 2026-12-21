@@ -678,6 +678,11 @@ func (a *App) viewFolderDetails(n *domain.TreeNode, w int) string {
 			if rest := w - lipgloss.Width(line) - 3; rest >= 8 {
 				line += "  " + ansi.Truncate(a.reachText(c), rest, "…")
 			}
+			if p := a.briefPurpose(c); p != "" {
+				if rest := w - lipgloss.Width(line) - 5; rest >= 12 {
+					line += s.Muted.Render("  · " + ansi.Truncate(p, rest, "…"))
+				}
+			}
 			c := c
 			b.WriteString(a.z.Click(line, func(_ tea.Mouse, double bool) tea.Cmd {
 				if double {
@@ -687,7 +692,8 @@ func (a *App) viewFolderDetails(n *domain.TreeNode, w int) string {
 			}) + "\n")
 		}
 	}
-	hint := i18n.T("Doppelklick verbindet · Rechtsklick öffnet das Menü · Zeilen links lassen sich auf Ordner ziehen.")
+	hint := i18n.T("Doppelklick verbindet · Rechtsklick öffnet das Menü · Zeilen links lassen sich auf Ordner ziehen.") + " " +
+		i18n.T("p erstellt Steckbriefe aller Maschinen im Ordner (nur lesend).")
 	b.WriteString("\n" + lipgloss.NewStyle().Foreground(s.T.Muted).PaddingLeft(2).Width(max(20, w-1)).Render(hint) + "\n")
 	return b.String()
 }

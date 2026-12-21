@@ -490,6 +490,8 @@ func taskLabel(t string) string {
 		return i18n.T("Satz wird zum Befehl")
 	case agent.TaskRecheck:
 		return i18n.T("Befehl nachbessern")
+	case agent.TaskBrief:
+		return i18n.T("Steckbrief")
 	}
 	return t
 }

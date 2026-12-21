@@ -163,7 +163,7 @@ export const de = {
       ['n / e / d', 'neu / bearbeiten / löschen'],
     ]},
     { t: 'Host-Übersicht', ic: '▣', key: 'F6', rows: [
-      ['r / ⏎ · b', 'abfragen · Config sichern + prüfen'],
+      ['r / ⏎ · b · p', 'abfragen · Config sichern · Steckbrief'],
       ['↑ / ↓ · d · v', 'Stand wählen · Diff · ansehen'],
       ['c · g · t · z', 'Container · Grenzen · Zeitraum · groß'],
       ['c → l · d · X · M', 'Container: Logs · Details · aufräumen · Karte'],
@@ -355,7 +355,7 @@ export const en = {
       ['n / e / d', 'new / edit / delete'],
     ]},
     { t: 'Host overview', ic: '▣', key: 'F6', rows: [
-      ['r / ⏎ · b', 'query · back up config + check'],
+      ['r / ⏎ · b · p', 'query · back up config · machine profile'],
       ['↑ / ↓ · d · v', 'pick state · diff · view'],
       ['c · g · t · z · w', 'containers · limits · range · large · 7 days'],
       ['c → l · d · X · M', 'containers: logs · details · clean up · map'],
