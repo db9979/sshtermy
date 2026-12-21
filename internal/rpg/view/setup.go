@@ -66,7 +66,7 @@ func RenderSetup(s Setup, w, h int, p Palette, o Options) string {
 	if s.CanCancel {
 		keys += i18n.T(" · Esc zurück")
 	}
-	lines = append(lines, "", st.muted.Render(keys))
+	lines = append(lines, "", st.keys(st.muted, keys))
 	iw := 0
 	for _, l := range lines {
 		iw = max(iw, lipgloss.Width(l))

@@ -513,7 +513,7 @@ func (s Styles) helpSection(sec helpSection, ctx helpCtx) []string {
 	}
 	title := head.Render(sec.glyph() + i18n.T(sec.title))
 	if sec.key != "" {
-		title += " " + s.Muted.Render(relabelDefault(sec.key, sec.ctx))
+		title += " " + keyText(s.Muted, relabelDefault(sec.key, sec.ctx))
 	}
 	if sec.ctx != hcNone && sec.ctx == ctx {
 		title += " " + s.Badge.Render(i18n.T("hier"))
@@ -528,7 +528,7 @@ func (s Styles) helpSection(sec helpSection, ctx helpCtx) []string {
 	for _, r := range sortFKeys(rows, activeKeys.label(actPalette)) {
 		k := s.Key.Render(r[0])
 		k += strings.Repeat(" ", max(1, kw-lipgloss.Width(k)))
-		lines = append(lines, k+s.Text.Render(ansi.Truncate(i18n.T(r[1]), max(4, helpColW-lipgloss.Width(k)), "…")))
+		lines = append(lines, k+keyText(s.Text, ansi.Truncate(i18n.T(r[1]), max(4, helpColW-lipgloss.Width(k)), "…")))
 	}
 	return lines
 }
@@ -671,7 +671,7 @@ func (s Styles) helpBlock(sec helpSection, ctx helpCtx, cw int, filter string, h
 	}
 	title := head.Render(sec.glyph() + i18n.T(sec.title))
 	if sec.key != "" {
-		title += " " + s.Muted.Render(relabelDefault(sec.key, sec.ctx))
+		title += " " + keyText(s.Muted, relabelDefault(sec.key, sec.ctx))
 	}
 	if sec.ctx != hcNone && sec.ctx == ctx {
 		title += " " + s.Badge.Render(i18n.T("hier"))
@@ -715,9 +715,9 @@ func (s Styles) helpBlock(sec helpSection, ctx helpCtx, cw int, filter string, h
 		for i, l := range strings.Split(ansi.Wrap(r[1], dw, " "), "\n") {
 			var line string
 			if i == 0 {
-				line = k + strings.Repeat(" ", kw-lipgloss.Width(k)) + s.Text.Render(l) + badge
+				line = k + strings.Repeat(" ", kw-lipgloss.Width(k)) + keyText(s.Text, l) + badge
 			} else {
-				line = strings.Repeat(" ", kw) + s.Text.Render(l)
+				line = strings.Repeat(" ", kw) + keyText(s.Text, l)
 			}
 			if chosen {
 				bar := lipgloss.NewStyle().Background(s.T.Accent).Foreground(inkOn(s.T, s.T.Accent)).Bold(true)

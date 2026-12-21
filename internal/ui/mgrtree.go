@@ -694,7 +694,7 @@ func (a *App) viewFolderDetails(n *domain.TreeNode, w int) string {
 	}
 	hint := i18n.T("Doppelklick verbindet · Rechtsklick öffnet das Menü · Zeilen links lassen sich auf Ordner ziehen.") + " " +
 		i18n.T("p erstellt Steckbriefe aller Maschinen im Ordner (nur lesend).")
-	b.WriteString("\n" + lipgloss.NewStyle().Foreground(s.T.Muted).PaddingLeft(2).Width(max(20, w-1)).Render(hint) + "\n")
+	b.WriteString("\n" + keyText(lipgloss.NewStyle().Foreground(s.T.Muted).PaddingLeft(2).Width(max(20, w-1)), hint) + "\n")
 	return b.String()
 }
 

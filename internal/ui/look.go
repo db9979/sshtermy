@@ -239,11 +239,11 @@ func (a *App) viewKeys() string {
 		}
 		mark := ""
 		if _, ok := hereKeys[string(d.id)]; ok {
-			mark = s.Warn.Render(i18n.T(" ◆ nur hier")) + s.Muted.Render(i18n.T(" Standard: ")+keyLabel(d.def[0]))
+			mark = s.Warn.Render(i18n.T(" ◆ nur hier")) + s.Muted.Render(i18n.T(" Standard: ")) + keyCapStyle.Render(keyLabel(d.def[0]))
 		} else if _, ok := osKeys[string(d.id)]; ok {
-			mark = s.AI.Render(" ◇ "+domain.OSLabel(domain.ThisOS())) + s.Muted.Render(i18n.T(" Standard: ")+keyLabel(d.def[0]))
+			mark = s.AI.Render(" ◇ "+domain.OSLabel(domain.ThisOS())) + s.Muted.Render(i18n.T(" Standard: ")) + keyCapStyle.Render(keyLabel(d.def[0]))
 		} else if _, ok := a.keys.overrides()[string(d.id)]; ok {
-			mark = s.AI.Render(" ●") + s.Muted.Render(i18n.T(" Standard: ")+keyLabel(d.def[0]))
+			mark = s.AI.Render(" ●") + s.Muted.Render(i18n.T(" Standard: ")) + keyCapStyle.Render(keyLabel(d.def[0]))
 		}
 		if o, ok := conf[d.id]; ok {
 			mark += s.Danger.Render(i18n.T(" ▲ auch „") + i18n.T(defOf(o).label) + i18n.T("“"))

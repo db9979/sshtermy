@@ -1,12 +1,12 @@
  >_ sshTermy                                                                                             ● AI
- ▪ Customize shortcuts   ◆ new keys apply to this computer only · l all computers again
+ ▪ Customize shortcuts   ◆ new keys apply to this computer only ·  l  all computers again
 
  EVERYWHERE
  Command palette                                Ctrl+Space / Ctrl+@
  Help                                           F1
  Manager ↔ terminal                             F10
  About & update                                 F12
-▸Explain key bar on/off                         Alt+M  ◆ here only default: Shift+F9
+▸Explain key bar on/off                         Alt+M  ◆ here only default:  Shift+F9
  Quit                                           Ctrl+Q
  Open local shell                               Alt+L
  Open / resume Deimelis (role-playing game)     Alt+R
@@ -28,7 +28,7 @@
  close tab                                      Alt+W
  ↓ more
 
- Alt+⏎ is blocked: Windows Terminal uses it for full screen.
+  Alt+⏎  is blocked: Windows Terminal uses it for full screen.
  Font size: Ctrl + plus/minus in the terminal window (macOS: ⌘ + / −)
 
  ⏎ rebind  Del Default  l all computers  r reset all  Esc back

@@ -8,7 +8,7 @@
 ▌    ○   web-01┌─ ◆ Willkommen bei sshTermy  1/5 ─────────────────────────────── × ─┐prüft …
 ▌    ○   web-02│                                                                    │
 ▌  ○   db-01   │  ● ○ ○ ○ ○                                                         │ das Menü ·
- ○   nas       │                                                                    │. p erstellt
+ ○   nas       │                                                                    │.  p  erstellt
  ○   spark     │  Hier im Verbindungs-Manager legst du deine Server und Switches    │ lesend).
                │  an. Passwörter und Schlüssel liegen verschlüsselt auf deinem      │
                │  Rechner.                                                          │

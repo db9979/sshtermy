@@ -69,7 +69,7 @@ func (a *App) palHint(it palItem, armed bool) string {
 		}
 		return h
 	}
-	return st.Muted.Render(i18n.Keys(it.hint)) // Tastenbeschriftung (Strg → Ctrl)
+	return keyText(st.Muted, i18n.Keys(it.hint)) // Tastenbeschriftung (Strg → Ctrl)
 }
 
 // at: Position eines Durchschalt-Werts (i von n) für die Punkte.
@@ -295,9 +295,9 @@ func (a *App) palDetail(it palItem, w, h int) string {
 	add(lipgloss.NewStyle().Foreground(col).Bold(true).Width(w).Render(ansi.Strip(it.label)))
 	out = append(out, lipgloss.NewStyle().Foreground(t.Border).Render(strings.Repeat("─", w)))
 	if h := palHelp(it); h != "" {
-		add(wrap.Render(h))
+		add(keyText(wrap, h))
 	} else if it.sub != "" {
-		add(st.Muted.Width(w).Render(strings.TrimLeft(it.sub, " ·")))
+		add(keyText(st.Muted.Width(w), strings.TrimLeft(it.sub, " ·")))
 	}
 	switch {
 	case it.state == palOn || it.state == palOff || it.cycle != nil:

@@ -1,7 +1,7 @@
  >_ sshTermy                                                                                                       ● AI
 
      ┌─ » Broadcast  one command or runbook in parallel on several hosts ─────────────────────────────────────────┐
-     │   Hosts               1 of 6 selected   Space selects · g folder · a all                                   │
+     │   Hosts               1 of 6 selected    Space  selects ·  g  folder ·  a  all                             │
      │     GENERAL                                                                                                │
      │     [ ] nas                  admin@nas.local                                                               │
      │     [ ] spark                dominik@spark.lan                                                             │

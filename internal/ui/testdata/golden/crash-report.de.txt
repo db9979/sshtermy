@@ -8,7 +8,7 @@
 ▌    ○   web-01         deploy@10.0.0…  │  ○ switch-core     manager@192.…  ◌ wird geprüft …
 ▌    ○ ┌─ ▲ Absturzbericht ──────────────────────────────────────────────────────────── × ─┐
 ▌  ○   │                                                                                   │nü ·
- ○   na│  sshTermy ist beim letzten Mal abgestürzt. Das tut mir leid.                      │tellt
+ ○   na│  sshTermy ist beim letzten Mal abgestürzt. Das tut mir leid.                      │rstellt
  ○   sp│                                                                                   │).
        │  Meldung: runtime error: index out of range [3] with length 3                     │
        │  Bericht: /home/golden/.config/sshtermy/crash/sshtermy-crash-20261106-071500.txt  │

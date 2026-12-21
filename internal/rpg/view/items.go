@@ -455,7 +455,7 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	} else if g.InBattle() {
 		keys = i18n.T("↑↓ wählen · Enter benutzen (kostet den Zug) · Esc zurück zum Kampf")
 	}
-	lines = append(lines, st.muted.Render(ansi.Truncate(keys, iw, "…")))
+	lines = append(lines, st.keys(st.muted, ansi.Truncate(keys, iw, "…")))
 	box := frame(lines, iw, fmt.Sprintf(i18n.T("Inventar · i · Salz %d"), hero.Salt), st, o)
 	return box[:min(len(box), h)]
 }
@@ -533,7 +533,7 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	if len(extra) > 0 {
 		keys += " · " + strings.Join(extra, " · ")
 	}
-	lines = append(lines, "", st.muted.Render(t(keys+i18n.T(" · Esc zurück"), iw)))
+	lines = append(lines, "", st.keys(st.muted, t(keys+i18n.T(" · Esc zurück"), iw)))
 	box := frame(lines, iw, fmt.Sprintf(i18n.T("Händler · %s"), KindName(pl.Kind)), st, o)
 	return box[:min(len(box), h)]
 }

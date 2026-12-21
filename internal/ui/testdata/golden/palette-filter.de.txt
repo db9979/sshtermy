@@ -8,7 +8,7 @@
 ▌    ○   web-01         deploy@10.0.0…  │  ○ switch-core     manager@192.…  ◌ wird geprüft …
 ▌    ○   web-02         deploy@10.0.0…  │
 ▌  ○   db-01            postgres@10.0…  │  Doppelklick verbindet · Rechtsklick öffnet das Menü ·
- ○   nas    ┌─ ◆ Befehlspalette  3 Einträge ─────────────────────────────────────── × ─┐ erstellt
+ ○   nas    ┌─ ◆ Befehlspalette  3 Einträge ─────────────────────────────────────── × ─┐p  erstellt
  ○   spark  │ $ tunnel                                                                 │send).
             │ ──────────────────────────────────────────────────────────────────────── │
             │ ── TREFFER ───────────────────────────────────────────────────────────── │

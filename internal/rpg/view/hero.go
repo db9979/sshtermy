@@ -116,7 +116,7 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 	}
 	if hero.AttrPts > 0 {
-		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("%d Attributpunkt(e) frei: Enter erhöht den gewählten Wert."), hero.AttrPts))))
+		lines = append(lines, st.keys(st.gold, t(fmt.Sprintf(i18n.T("%d Attributpunkt(e) frei: Enter erhöht den gewählten Wert."), hero.AttrPts))))
 	} else {
 		lines = append(lines, st.muted.Render(t(i18n.T("Alle vier Stufen gibt es einen Attributpunkt."))))
 	}
@@ -137,7 +137,7 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 		lines = append(lines, "", st.accent.Render(i18n.T("Talente"))+" "+st.text.Render(t(strings.Join(names, ", "))))
 	}
-	lines = append(lines, "", st.muted.Render(t(i18n.T("↑↓ wählen · Enter Punkt ausgeben · t Talente · Esc zurück"))))
+	lines = append(lines, "", st.keys(st.muted, t(i18n.T("↑↓ wählen · Enter Punkt ausgeben · t Talente · Esc zurück"))))
 	box := frame(lines, iw, i18n.T("Held · c"), st, o)
 	return box[:min(len(box), h)]
 }
@@ -208,7 +208,7 @@ func talents(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	lines = append(lines, st.muted.Render(fmt.Sprintf(i18n.T("Talentpunkte frei: %d · alle fünf Stufen kommt einer dazu"), hero.TalentPts)),
 		st.muted.Render(i18n.T("●  gelernt   ◌  lernbar   ○  noch gesperrt")),
-		"", st.muted.Render(i18n.T("←→ Baum · ↑↓ Talent · Enter lernen · c Held · Esc zurück")))
+		"", st.keys(st.muted, i18n.T("←→ Baum · ↑↓ Talent · Enter lernen · c Held · Esc zurück")))
 	box := frame(lines, min(w-4, 110), fmt.Sprintf(i18n.T("Talente · %s"), cl.Name.S()), st, o)
 	return box[:min(len(box), h)]
 }

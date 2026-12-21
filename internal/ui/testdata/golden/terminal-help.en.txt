@@ -4,7 +4,7 @@
 ┃│                                                                                                                    │┃
 ┃│   Terminal   AI   Manager   Logs   Everywhere    type to filter                                                    │┃
 ┃│                                                                                                                    │┃
-┃│  ▸ Terminal  here                                         ▣ Host overview F6                                       │┃
+┃│  ▸ Terminal  here                                         ▣ Host overview  F6                                      │┃
 ┃│   F2             Goal mode (agent)                         r / ⏎       query                                       │┃
 ┃│   F3             Ask AI                                    b           back up switch config                       │┃
 ┃│   F4             Tunnel                                    c           Containers (Docker, Podman, k8s)            │┃
@@ -12,7 +12,7 @@
 ┃│   F6             Host overview                             s           security check · switch: firmware           │┃
 ┃│   F7 / F8        switch tab                                h / a       hardening check / key inventory             │┃
 ┃│   F9             Quick commands (list)                     u           tunnels: find, switch off                   │┃
-┃│   F9 → a         adopt a frequent command                  i           Inventory & changes (e = CSV)               │┃
+┃│   F9 → a         adopt a frequent command                  i           Inventory & changes ( e  CSV)               │┃
 ┃│   F10            to manager                                p           Machine profile: what does it do?           │┃
 ┃│   ⇧F1…F8         run quick command                         w           History 24 h / 7 days                       │┃
 ┃│   ⇧F10           Tab to own window (session stays open)    ↑ ↓         choose backup                               │┃
@@ -25,8 +25,8 @@
 ┃│                  all)                                      x           cancel query                                │┃
 ┃│   Ctrl+T         choose layout (1…7)                                                                               │┃
 ┃│                                                                                                                    │┃
-┃│   RED  Dangerous commands need ⏎ twice or Alt+1…4 twice. AI suggestions are only inserted, never run.              │┃
-┃│   Esc leads back to the terminal from every panel.                                                                 │┃
+┃│   RED  Dangerous commands need  ⏎  twice or Alt+1…4 twice. AI suggestions are only inserted, never run.            │┃
+┃│   Esc  leads back to the terminal from every panel.                                                                │┃
 ┃│                                                                                                                    │┃
 ┃│  ↓ more   ↑↓ select    ←/→ tab    ⏎ run    Esc close                                                               │┃
 ┃│                                                                                                                    │┃

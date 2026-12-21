@@ -8,7 +8,7 @@
 ▌    │        SSH terminal with AI copilot                                                    │
 ▌    │        Idea: Dominik Bornhäußer · MIT license                                          │
 ▌  ○ │                                                                                        │
- ○   │  ── Version ─────────────────────────────────────────────────────────────────────────  │es
+ ○   │  ── Version ─────────────────────────────────────────────────────────────────────────  │iles
  ○   │  Build       none                                                                      │
      │  System      linux/amd64                                                               │
      │  Source      github.com/db9979/sshtermy                                                │

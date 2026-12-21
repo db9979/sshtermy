@@ -231,8 +231,8 @@ func battleSide(g *game.Game, w int, st sty) []string {
 		}
 	}
 	out = append(out, "",
-		st.muted.Render(t(i18n.T("hjkl gehen · auf Gegner: angreifen"))),
-		st.muted.Render(t(i18n.T("f Fernangriff · Tab Ziel · . warten"))),
+		st.keys(st.muted, t(i18n.T("hjkl gehen · auf Gegner: angreifen"))),
+		st.keys(st.muted, t(i18n.T("f Fernangriff · Tab Ziel · . warten"))),
 		st.muted.Render(t(i18n.T("über den Rand: fliehen"))))
 	return out
 }

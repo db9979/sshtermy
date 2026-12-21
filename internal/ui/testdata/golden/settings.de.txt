@@ -17,10 +17,10 @@
      │   http mit API-Key       ○ aus                                                                   │
      │   Preis/1 Mio. Tokens                                                                            │
      │   Hausregeln                                                                                     │
-     │   Ersatz-Anbieter        keine · ⏎ einrichten ▾                                                  │
+     │   Ersatz-Anbieter        keine ·  ⏎  einrichten ▾                                                │
      │                                                                                                  │
      │ ──────────────────────────────────────────────────────────────────────────────────────────────── │
-     │  ← / → wählt; Adresse und Modell werden vorbelegt                                                │
+     │  ← / →  wählt; Adresse und Modell werden vorbelegt                                               │
      │                                                                                                  │
      │                                                                                                  │
      └──────────────────────────────────────────────────────────────────────────────────────────────────┘
