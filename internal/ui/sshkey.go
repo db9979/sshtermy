@@ -115,6 +115,14 @@ func (a *App) openSSHKeyForm(c domain.Connection) tea.Cmd {
 			return f.raw("pass") == ""
 		}
 	}
+	if c.Auth == domain.AuthKeyFile {
+		// eigener Key je Rechner: die anderen Rechner behalten ihren
+		_, readable := sshx.KeyFileBytes(c)
+		f.toggle("here", i18n.T("Nur dieser Rechner"), !readable && !c.KeyPEM.IsSet(),
+			i18n.T("eigener Key nur hier (andere Rechner behalten ihren) · ohne Passphrase; fehlt der Key hier, fragt sshTermy das Server-Passwort")).hidden = func(f *form) bool {
+			return f.sel("mode") == keyModeNew && f.sel("where") == keyWhereEmb
+		}
+	}
 	f.toggle("install", i18n.T("Auf Server kopieren"), true, i18n.T("wie ssh-copy-id: trägt den Key in ~/.ssh/authorized_keys ein"))
 	f.toggle("switch", i18n.T("Key benutzen"), true, i18n.T("erst nach geglückter Probe-Anmeldung mit dem Key: Anmeldung = Keyfile"))
 	a.returnToTerminal = a.scr == scrTerminal
@@ -134,6 +142,8 @@ type sshKeyJob struct {
 	keychain   bool
 	install    bool
 	switchAuth bool
+	here       bool // Key nur für diesen Rechner (Data.LocalKeys)
+	byPassword bool // Key fehlt hier: zum Übertragen mit dem Server-Passwort anmelden
 }
 
 type sshKeyDoneMsg struct {
@@ -189,6 +199,14 @@ func (a *App) startSSHKey() (tea.Cmd, error) {
 		if err := sshx.CheckKeyFile(j.full); err != nil {
 			return nil, err
 		}
+	}
+	if f.get("here") != nil && f.flag("here") && !j.embed {
+		if j.pass != "" {
+			return nil, errors.New(i18n.T("Ein Key nur für diesen Rechner geht nur ohne Passphrase (die Passphrase der Verbindung gilt auf allen Rechnern)"))
+		}
+		j.here, j.switchAuth = true, true
+		_, readable := sshx.KeyFileBytes(c)
+		j.byPassword = !readable && !c.KeyPEM.IsSet()
 	}
 	if !j.install && !j.switchAuth && !j.gen {
 		return nil, errors.New(i18n.T("Nichts zu tun: übertragen oder umstellen einschalten"))
@@ -263,7 +281,11 @@ func (a *App) sshKeyCmd(j sshKeyJob) tea.Cmd {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 		defer cancel()
 		if j.install {
-			cl, err := sshx.Dial(ctx, j.conn, opts)
+			login := j.conn
+			if j.byPassword {
+				login.Auth, login.Password, login.Keychain, login.KeyPEM = domain.AuthPassword, "", false, ""
+			}
+			cl, err := sshx.Dial(ctx, login, opts)
 			if err != nil {
 				return fail(i18n.T("Anmelden"), err)
 			}
@@ -329,7 +351,11 @@ func (a *App) sshKeyDone(m sshKeyDoneMsg) tea.Cmd {
 		if err := a.switchToKey(m); err != nil {
 			m.step, m.err = i18n.T("Verbindung umstellen"), err
 		} else {
-			ok(i18n.T("Probe-Anmeldung mit dem Key klappt: die Verbindung nutzt ihn ab jetzt"))
+			if j.here {
+				ok(i18n.T("Probe-Anmeldung mit dem Key klappt: dieser Rechner nutzt ihn ab jetzt, die anderen behalten ihren"))
+			} else {
+				ok(i18n.T("Probe-Anmeldung mit dem Key klappt: die Verbindung nutzt ihn ab jetzt"))
+			}
 			if j.keychain {
 				ok(i18n.F("Passphrase liegt %s", keychainIn()))
 			}
@@ -361,6 +387,14 @@ func (a *App) switchToKey(m sshKeyDoneMsg) error {
 	if !ok {
 		return errors.New(i18n.T("Verbindung nicht gefunden"))
 	}
+	if j.here {
+		// nur dieser Rechner: eigener Pfad, die Verbindung im Sync bleibt
+		if err := a.st.SetLocalKeyPath(c.ID, j.path); err != nil {
+			return err
+		}
+		a.refreshSessionsConn(c.ID)
+		return nil
+	}
 	wasKC := c.Keychain
 	c.Auth, c.Password = domain.AuthKeyFile, ""
 	c.KeyPath, c.KeyPEM = j.path, ""
@@ -383,14 +417,20 @@ func (a *App) switchToKey(m sshKeyDoneMsg) error {
 			sshx.ForgetKeychain(c.ID)
 		}
 	}
+	a.refreshSessionsConn(c.ID)
+	return nil
+}
+
+// refreshSessionsConn: offene Tabs der Verbindung nehmen den neuen Stand
+// (Auto-Reconnect nimmt dann schon den Key).
+func (a *App) refreshSessionsConn(id string) {
 	for _, s := range a.sessions {
-		if s.conn.ID == c.ID {
-			if fresh, ok := a.st.Connection(c.ID); ok {
-				s.conn = fresh // Auto-Reconnect nimmt schon den Key
+		if s.conn.ID == id {
+			if fresh, ok := a.st.Connection(id); ok {
+				s.conn = fresh
 			}
 		}
 	}
-	return nil
 }
 
 // ---------------------------------------------------------------- Schlüsselbund im Verbindungsformular

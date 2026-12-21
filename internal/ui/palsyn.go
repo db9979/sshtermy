@@ -29,8 +29,12 @@ var palSyn = map[string]string{
 	// Verbindungen & Daten
 	"Neue Verbindung": "neu new verbindung connection server host anlegen hinzufügen add ssh telnet seriell",
 	"SSH-Schlüssel erzeugen / auf den Server übertragen": "ssh key schlüssel keygen ssh-copy-id public private passwortlos login",
-	"Verbindungs-Manager":   "manager verbindungen liste server hosts übersicht connections",
-	"Jetzt synchronisieren": "sync synchronisieren abgleichen cloud rechner",
+	"Verbindungs-Manager":                   "manager verbindungen liste server hosts übersicht connections",
+	"Jetzt synchronisieren":                 "sync synchronisieren abgleichen cloud rechner",
+	"Tabs von anderem Rechner öffnen …":     "tabs other computer continue weiter laptop pc mac handoff fortsetzen",
+	"Rechnerprofil übernehmen …":            "profile machine computer copy settings vorlage neuer rechner",
+	"Neuen Rechner koppeln (Code zeigen) …": "pair new computer machine code sync einladen hinzufügen",
+	"Diesen Rechner mit dem Sync koppeln …": "pair join computer machine code sync neu einrichten",
 
 	// Mehrere Hosts & Netzwerk
 	"Broadcast: Befehl auf mehreren Hosts":      "broadcast mehrere alle hosts gleichzeitig parallel multi cluster ansible",
@@ -69,6 +73,8 @@ var palSyn = map[string]string{
 	"Fenster: Menüschrift Inter (proportional)":           "schrift font schriftart lesbar",
 	"Fenster: Schriftgröße nur für diesen Rechner":        "font size zoom machine local",
 	"Audit-Protokoll auf allen Rechnern im Sync":          "audit all machines everywhere",
+	"Sync: Schlüsseldateien mitnehmen":                    "sync key files embed take along",
+	"Sync: Passwörter aus dem Schlüsselbund mitnehmen":    "sync keychain passwords credentials",
 	"Sprache / Language":                                  "sprache language englisch english deutsch",
 	"Updates anbieten":                                    "updates aktualisieren upgrade version",
 	"Master-Passwort ändern …":                            "passwort kennwort password ändern master",

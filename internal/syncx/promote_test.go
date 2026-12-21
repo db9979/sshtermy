@@ -54,3 +54,31 @@ func TestOSValuesSynced(t *testing.T) {
 		t.Fatal("Tasten nur hier im Sync")
 	}
 }
+
+// Rechnerprofile: je Rechner das neuere, alte Profile verfallen.
+func TestProfilesMergePerDevice(t *testing.T) {
+	now := time.Now().UTC()
+	a := &Payload{Profiles: map[string]domain.MachineProfile{
+		"pc":  {At: now, OS: "windows", Settings: domain.LocalSettings{Editor: "notepad++"}},
+		"alt": {At: now.Add(-200 * 24 * time.Hour)},
+	}}
+	b := &Payload{Profiles: map[string]domain.MachineProfile{
+		"pc":  {At: now.Add(-time.Hour), OS: "windows"},
+		"mac": {At: now, OS: "darwin", Tabs: []domain.TabRef{{ConnID: "c1", Mux: "tmux"}}},
+	}}
+	m := Merge(a, b, now)
+	if m.Profiles["pc"].Settings.Editor != "notepad++" || len(m.Profiles["mac"].Tabs) != 1 {
+		t.Fatalf("%+v", m.Profiles)
+	}
+	if _, ok := m.Profiles["alt"]; ok {
+		t.Fatal("altes Profil nicht verfallen")
+	}
+	if !equalContent(m, Merge(b, a, now)) {
+		t.Fatal("Merge nicht kommutativ")
+	}
+	d := domain.NewData()
+	m.ApplyTo(d)
+	if len(d.Profiles) != 2 {
+		t.Fatalf("%+v", d.Profiles)
+	}
+}

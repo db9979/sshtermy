@@ -720,7 +720,8 @@ Windows-Anmeldung ──DPAPI CryptProtectData───────────�
 - Tunnel binden standardmäßig auf `127.0.0.1`. SOCKS5 löst Namen auf dem Server auf (keine lokalen DNS-Leaks).
 - **SSH-Schlüssel (`c` im Manager):** erzeugt ed25519- oder RSA-4096-Keys (wie `ssh-keygen`, wahlweise mit
   Passphrase, als Datei in `~/.ssh` oder eingebettet), trägt sie wie `ssh-copy-id` in `~/.ssh/authorized_keys`
-  ein und stellt die Verbindung erst nach einer geglückten Probe-Anmeldung mit dem Key um.
+  ein und stellt die Verbindung erst nach einer geglückten Probe-Anmeldung mit dem Key um. „Nur dieser Rechner“
+  merkt einen eigenen Key nur hier, die anderen Rechner im Sync behalten ihren.
 - **Schlüsselbund:** Passwort oder Key-Passphrase können statt im Store im macOS-Schlüsselbund, in der
   Windows-Anmeldeinformationsverwaltung oder im Secret Service (Linux, `secret-tool`) liegen. Jeder Rechner
   hat seinen eigenen Eintrag; fehlt er nach dem Sync, fragt sshTermy einmal und merkt sich die Antwort dort.
@@ -947,6 +948,13 @@ sudo systemctl enable --now sshtermy-anker
 3. In sshTermy: Strg+Leertaste → „Vermittler koppeln / verwalten“, Zeile einfügen. „Systeme über Vermittler“ zeigt
    alle Server mit Online-Punkt, ⏎ legt die Verbindung an oder verbindet.
 
+Mit dem Sync kennen deine anderen Rechner den Vermittler (Adresse, Name, Zertifikat), aber nicht seinen
+Geräteschlüssel: Jeder Rechner koppelt sich selbst und bleibt beim Vermittler einzeln sperrbar. Unter „Vermittler
+koppeln / verwalten“ steht er dort als „Koppeln (anderer Rechner holt den Code)“: Ein Rechner mit Verwaltungsrecht holt
+beim nächsten Abgleich eine Kopplungszeile und legt sie verschlüsselt in den Sync, danach koppelt sich der anfragende
+Rechner von selbst (beide müssen dafür laufen). Gesyncte Verbindungen über den Vermittler funktionieren danach ohne
+Nacharbeit, weil der Vermittler überall dieselbe Kennung hat.
+
 Der Vermittler reicht nur verschlüsselte Bytes durch. Den Host-Key meldet der Anker; passt er nicht, bricht sshTermy
 ab. Ohne Vermittler ändert sich nichts.
 
@@ -991,9 +999,16 @@ Handy-Meldungen schickt nur der Rechner, auf dem sie eingerichtet wurden (umscha
 „Audit-Protokoll auf allen Rechnern im Sync“ schaltet das Audit überall ein; ein Sync schaltet es nie still ab.
 Den MCP-Zugriff schaltet der Sync nie selbst ein: die anderen Rechner bieten ihn einmal per Meldung an.
 Nur rechnerspezifische Dinge bleiben lokal: DPAPI, die Sync-Einstellungen selbst, Schlüsseldatei-Pfade, gekoppelte
-Vermittler, Team-Ordner-Pfade, der Schalter „Maus“ (hängt vom Terminalprogramm ab), Debug-Protokoll, MCP-Server,
-Panel-Lage, Kopfzeilen-Befehl und alles, was auf „nur dieser Rechner“ steht. Passwörter im Schlüsselbund des Betriebssystems bleiben auf jedem Rechner; nur der Schalter wandert
-mit, jeder Rechner fragt einmal. Nerd-Font-Symbole gehen ebenfalls mit, schalten sich auf einem anderen Rechner aber
+Vermittler, Team-Ordner-Pfade und der MCP-Server; Debug-Protokoll, Maus-Schalter, Panel-Lage, Kopfzeilen-Befehl und
+alles, was auf „nur dieser Rechner“ steht, wirken nur hier, liegen aber im Rechnerprofil (siehe unten). Passwörter im Schlüsselbund des Betriebssystems bleiben auf jedem Rechner; nur der Schalter wandert
+mit, jeder Rechner fragt einmal.
+**Geheimnisse nur auf Wunsch** (Sync-Assistent, beide Standard aus, gelten für alle Rechner): „Schlüsseldateien“
+bettet vor jedem Abgleich die SSH-Keys ein, die auf einem Rechner als Datei liegen; ein anderer Rechner nimmt seine
+eigene Datei, wenn es sie gibt, sonst den mitgenommenen Key. Abschalten nimmt die Keys beim nächsten Abgleich überall
+wieder heraus, der Pfad bleibt. „Schlüsselbund“ nimmt Passwörter und Passphrasen aus dem Schlüsselbund verschlüsselt
+mit und legt sie auf jedem Rechner in dessen Schlüsselbund. Statt einen Key mitzunehmen, geht auch ein **eigener Key je
+Rechner**: fehlt die Schlüsseldatei hier, bietet die Abfrage „neuen Key für diesen Rechner“ an (oder `c` mit „Nur
+dieser Rechner“); sshTermy erzeugt ihn, meldet sich mit dem Server-Passwort an, trägt ihn ein und merkt ihn nur hier. Nerd-Font-Symbole gehen ebenfalls mit, schalten sich auf einem anderen Rechner aber
 erst nach der Probe ein, weil die Schrift dort fehlen kann. Zeitpläne gehen pro Eintrag mit und laufen nur auf ihrem
 Rechner. Mit „Befehlsverlauf“ (Standard an) zählen die Favoriten-Vorschläge (F9) die Befehle aller Rechner; jeder
 Rechner schreibt nur seine eigene Zählung. Unter dem Formular zeigt der Assistent die Rechner im Sync mit ihrem
@@ -1005,7 +1020,23 @@ Sync-Datei, eine verschlüsselte Datei je Sicherung bzw. Protokoll (Schlüssel a
 Dateiname verrät nur Art und Tag, keine Hostnamen). Jede Datei wird nur einmal geschrieben, deshalb gibt es keine
 Konflikte. „Aufbewahren“ (30, 90 oder 365 Tage) legt fest, wie lange Einträge im Archiv bleiben; lokale Kopien bleiben
 erhalten. Ein gelöschtes Protokoll verschwindet auch auf den anderen Rechnern. Laufende Sitzungen kommen erst nach dem
-Ende ins Archiv; in der Protokollansicht steht, von welchem Rechner ein Protokoll stammt.
+Ende ins Archiv; in der Protokollansicht steht, von welchem Rechner ein Protokoll stammt. Zwei weitere Schalter nehmen auch den
+**Zielverlauf** (frühere Ziele aus Ziel-, Agent- und Plan-Modus) und **Aufnahmen** (`sshtermy-*.cast` im
+Download-Ordner, bis 20 MB) mit; beide sind standardmäßig aus.
+
+**Rechnerprofil:** Was nur auf einem Rechner gilt (Tasten und Werte „nur dieser Rechner“, Panel-Lage, Kopfzeile,
+eigene Key-Pfade, gemerkte Ordner, offene Tabs), legt jeder Rechner unter seinem Namen verschlüsselt in die Sync-Datei
+(Schalter „Rechnerprofil“ im Assistenten, Standard an). Wirken tut es nur dort: Wird ein Rechner neu aufgesetzt und
+heißt wieder gleich, kommt sein Profil beim ersten Abgleich automatisch zurück. Palette „Rechnerprofil übernehmen …“
+nimmt das Profil eines anderen Rechners als Vorlage (ohne Key-Pfade, Schnittstellen, gemerkte Ordner und Syslog).
+**Neuen Rechner per Code koppeln:** Am Rechner mit Sync Palette „Neuen Rechner koppeln (Code zeigen) …“, am neuen
+Rechner „Diesen Rechner mit dem Sync koppeln …“ und den Code (z. B. `42-taube-kompass-ofen`) eintippen. Beide finden
+sich im lokalen Netz; aus dem Code leiten sie mit CPace (PAKE) einen Schlüssel ab, über den Ort, Zugang und
+Sync-Schlüssel verschlüsselt hinüber gehen. Der Code gilt 10 Minuten und für genau einen Versuch. Der neue Rechner
+öffnet damit den Sync-Assistenten: Ort prüfen (anderes Betriebssystem, anderer Cloud-Pfad), Strg+S, fertig, ohne
+Sync-Passwort.
+**Weiter am anderen Rechner:** Palette „Tabs von anderem Rechner öffnen …“ öffnet hier die Verbindungen, die dort
+zuletzt offen waren, und hängt tmux/screen wieder an.
 
 Zum Ausprobieren ohne NAS: `go run ./tools/dev/devdav` (http auf Port 5005) oder `go run ./tools/dev/devdav -tls -addr 127.0.0.1:5006`
 (selbstsigniert), Benutzer `dominik`, Passwort `nas-pw`.
@@ -1036,7 +1067,11 @@ hier. Eigene Passwörter, Keys und Benutzernamen bleiben. Ein Paket nimmt nie Sc
 Gerätetyp „Netzwerkgerät“ bleibt, auch wenn der Absender ihn entfernt hat. Geänderte Schnellbefehle zeigen beim ersten
 Druck nur den Befehl und laufen erst beim zweiten; neue oder geänderte Runbooks warten, bevor ein Zeitplan sie
 ausführt; Tunnel aus dem Team starten nie von selbst. Strg+Leertaste → „Team-Ordner“ zeigt den Stand, gleicht
-sofort ab oder beendet ein Abo (die Verbindungen bleiben dann). Team-Ordner sind rein lokal und gehen nicht in den Sync.
+sofort ab oder beendet ein Abo (die Verbindungen bleiben dann). Team-Ordner gehen mit dem Sync (samt Team-Passwort,
+verschlüsselt): Abos laufen dann auf allen deinen Rechnern, veröffentlichen tut nur der Rechner, auf dem du es
+eingerichtet hast („Ab jetzt hier veröffentlichen“ übernimmt es). Liegt der gemeinsame Ordner auf einem anderen
+Betriebssystem woanders (OneDrive unter Windows und macOS), setzt „Ort auf diesem Betriebssystem …“ den Pfad für alle
+Rechner mit diesem System; Pfade unter dem Benutzerordner gelten als `~/…` ohnehin überall.
 
 ## Lizenz
 

@@ -250,9 +250,17 @@ func autoMethods(c domain.Connection, o Options) []ssh.AuthMethod {
 
 func loadSigner(c domain.Connection, o Options) (ssh.Signer, error) {
 	var pem []byte
-	if c.KeyPEM.IsSet() {
+	if c.KeyAuto && c.KeyPath != "" {
+		// mitgenommener Key (EmbedKeys): liegt die Datei hier, gilt sie
+		if b, err := readKeyFile(c); err == nil {
+			pem = b
+		}
+	}
+	switch {
+	case pem != nil:
+	case c.KeyPEM.IsSet():
 		pem = []byte(c.KeyPEM.Reveal())
-	} else {
+	default:
 		b, err := readKeyFile(c)
 		if err != nil {
 			return nil, err
@@ -321,6 +329,23 @@ func readKeyFile(c domain.Connection) ([]byte, error) {
 		first = os.ErrNotExist
 	}
 	return nil, &KeyMissingError{ConnID: c.ID, Alias: c.Alias, Path: c.KeyPath, Err: first}
+}
+
+// KeyFileBytes liest die Schlüsseldatei der Verbindung, wie dieser Rechner
+// sie sieht (für „Schlüsseldateien mitnehmen“). ok = false, wenn es sie hier
+// nicht gibt oder sie kein privater Key ist.
+func KeyFileBytes(c domain.Connection) ([]byte, bool) {
+	b, err := readKeyFile(c)
+	if err != nil || len(b) > 64<<10 {
+		return nil, false
+	}
+	if _, err := parseKey(b, nil); err != nil {
+		var missing *ssh.PassphraseMissingError
+		if !errors.As(err, &missing) && !IsSKKey(b) {
+			return nil, false
+		}
+	}
+	return b, true
 }
 
 // CheckKeyFile prüft, ob unter p ein privater SSH-Key liegt (verschlüsselt

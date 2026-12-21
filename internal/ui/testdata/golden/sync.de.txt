@@ -8,7 +8,10 @@
   │   Ordner                                                                                     │
   │   Sync-Passwort                                                                              │
   │   Host-Keys              ● an                                                                │
+  │   Schlüsseldateien       ○ aus                                                               │
+  │   Schlüsselbund          ○ aus                                                               │
   │   Archiv                 ○ aus                                                               │
+  │   Rechnerprofil          ● an                                                                │
   │   Befehlsverlauf         ● an                                                                │
   │   Automatisch            ● an                                                                │
   │                                                                                              │
@@ -20,9 +23,6 @@
   │ startet automatisch, sobald die Angaben vollständig sind (oder Strg+T)                       │
   │                                                                                              │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
-
-
-
 
 
 

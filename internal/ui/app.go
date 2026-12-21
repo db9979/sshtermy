@@ -154,6 +154,8 @@ type App struct {
 	menuHook      func([]appmenu.Menu) // Mac-Menüleiste neu setzen (macmenu.go)
 	fontHook      func(float64)        // Schriftgröße des eigenen Fensters setzen (syncscope.go)
 	fontSent      float64              // zuletzt ans Fenster gegebene Größe
+	relayAskBusy  map[string]bool      // Kopplungs-Anfragen über den Sync in Arbeit (relaysync.go)
+	relayPairID   string               // Kopplungsformular für einen Vermittler aus dem Sync
 	menuSig       string               // zuletzt gesetzte Menüleiste
 	inputLog      *os.File             // nur mit SSHTERMY_DEBUG=1
 	audit         *audit.Log           // audit.go

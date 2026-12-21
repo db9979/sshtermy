@@ -99,6 +99,8 @@ func (a *App) runSync() tea.Cmd {
 		return nil
 	}
 	a.claimSchedules()
+	a.claimTeamLinks() // Team-Ordner: wer veröffentlicht (teamlink.go)
+	a.claimSecrets()   // Keys/Schlüsselbund nur auf Wunsch (secretsync.go)
 	d, rev, err := a.st.Snapshot()
 	if err != nil {
 		return nil
@@ -114,6 +116,14 @@ func (a *App) runSync() tea.Cmd {
 		}
 	}
 	local.CmdSets = a.syncCmdSets() // eigene Befehlssätze (Dateien)
+	// Rechnerprofil (machineprofile.go): erst nach dem ersten Abgleich, sonst
+	// verdrängte ein leeres Profil das gemerkte eines neu aufgesetzten Rechners.
+	if !cfg.NoProfile && !cfg.LastSync.IsZero() {
+		if local.Profiles == nil {
+			local.Profiles = map[string]domain.MachineProfile{}
+		}
+		local.Profiles[deviceName()] = a.ownProfile(d)
+	}
 	var book *sessionlog.Book
 	if cfg.Archive {
 		book, _ = a.logBook() // gesperrt/Fehler: nur Sicherungen
@@ -138,7 +148,7 @@ func (a *App) runSync() tea.Cmd {
 		if err == nil && cfg.Archive {
 			actx, acancel := context.WithTimeout(context.Background(), 5*time.Minute)
 			defer acancel()
-			done.arch = runArchive(actx, b, k, st, book, m.Deleted, cfg.ArchiveDays)
+			done.arch = runArchive(actx, b, k, st, book, m.Deleted, cfg)
 		}
 		if err == nil && playSync {
 			gctx, gcancel := context.WithTimeout(context.Background(), 2*time.Minute)
@@ -169,6 +179,10 @@ func (a *App) syncMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return a.wizCheckDone(m), true
 	case syncSetupMsg:
 		return a.wizSetupDone(m), true
+	case pairHostDoneMsg:
+		return a.pairHostDone(m), true
+	case pairGuestDoneMsg:
+		return a.pairGuestDone(m), true
 	}
 	return nil, false
 }
@@ -216,7 +230,10 @@ func (a *App) syncDone(m syncDoneMsg) tea.Cmd {
 		_, _ = a.hostKeys.AddLines(m.merged.KnownHosts)
 	}
 	a.applySyncCmdSets(m.merged)
+	a.restoreOwnProfile(cfg.LastSync.IsZero() && !cfg.NoProfile)
 	a.afterSyncSettings()
+	a.applySecrets()
+	askCmd := a.relayAskStep() // Vermittler über den Sync koppeln (relaysync.go)
 	if n := len(a.st.Connections()); a.mgr.sel >= n {
 		a.mgr.sel = max(0, n-1)
 	}
@@ -248,9 +265,9 @@ func (a *App) syncDone(m syncDoneMsg) tea.Cmd {
 	}
 	a.wizFirstSync(m)
 	if changed {
-		return a.scheduleSync(syncDebounce)
+		return tea.Batch(askCmd, a.scheduleSync(syncDebounce))
 	}
-	return nil
+	return askCmd
 }
 
 func (a *App) syncTick() tea.Cmd {
@@ -317,6 +334,7 @@ type syncWizard struct {
 	first     *syncx.Step // Ergebnis des ersten Abgleichs nach dem Speichern
 	awaitSync bool
 	cfg       domain.SyncConfig // Stand beim Öffnen
+	paired    bool              // cfg kam per Code von einem anderen Rechner
 }
 
 type syncCheckMsg struct {
@@ -330,9 +348,13 @@ type syncSetupMsg struct {
 	err error
 }
 
-func (a *App) openSync() tea.Cmd {
-	cfg := a.st.SyncConfig()
-	w := &syncWizard{cfg: cfg, pin: cfg.CertPin}
+func (a *App) openSync() tea.Cmd { return a.openSyncWith(a.st.SyncConfig(), false) }
+
+// openSyncWith öffnet den Assistenten mit cfg; paired = Einstellungen kamen
+// per Code von einem anderen Rechner (pairsync.go), der Sync-Schlüssel gilt
+// dann auch bei anderem Ordner.
+func (a *App) openSyncWith(cfg domain.SyncConfig, paired bool) tea.Cmd {
+	w := &syncWizard{cfg: cfg, pin: cfg.CertPin, paired: paired}
 	f := &form{}
 	mode := modeFolder
 	switch {
@@ -373,6 +395,9 @@ func (a *App) openSync() tea.Cmd {
 		return off(f) || w.rep == nil || !w.rep.OK() || w.rep.RemoteExists || (w.keepKey() && f.raw("spw") == "")
 	}
 	f.toggle("hostkeys", i18n.T("Host-Keys"), cfg.HostKeys || !cfg.Enabled(), i18n.T("bekannte Server-Fingerprints mitnehmen (weniger Rückfragen)")).hidden = off
+	set := a.st.Settings()
+	f.toggle("embedkeys", i18n.T("Schlüsseldateien"), set.EmbedKeys, i18n.T("SSH-Keys verschlüsselt mitnehmen, dann braucht kein Rechner die Datei (gilt für alle Rechner, Standard aus)")).hidden = off
+	f.toggle("synckeychain", i18n.T("Schlüsselbund"), set.SyncKeychain, i18n.F("Passwörter %s verschlüsselt mitnehmen (gilt für alle Rechner, Standard aus)", keychainIn())).hidden = off
 	f.toggle("archive", i18n.T("Archiv"), cfg.Archive, i18n.T("Config-Sicherungen und Sitzungsprotokolle mitnehmen (verschlüsselt, eigener Unterordner)")).hidden = off
 	days := cfg.ArchiveDays
 	if days <= 0 {
@@ -385,6 +410,13 @@ func (a *App) openSync() tea.Cmd {
 	f.choice("archivedays", i18n.T("Aufbewahren"), dayLabels, archiveDaysLabel(days), i18n.T("so lange bleiben Einträge im Archiv; lokale Kopien bleiben")).hidden = func(f *form) bool {
 		return off(f) || !f.flag("archive")
 	}
+	f.toggle("archivegoals", i18n.T("Zielverlauf"), cfg.ArchiveGoals, i18n.T("frühere Ziele aus Ziel-, Agent- und Plan-Modus mitnehmen (mit Befehlen und Ergebnis)")).hidden = func(f *form) bool {
+		return off(f) || !f.flag("archive")
+	}
+	f.toggle("archivecasts", i18n.T("Aufnahmen"), cfg.ArchiveCasts, i18n.T("Aufnahmen (sshtermy-*.cast im Download-Ordner, bis 20 MB) mitnehmen")).hidden = func(f *form) bool {
+		return off(f) || !f.flag("archive")
+	}
+	f.toggle("profile", i18n.T("Rechnerprofil"), !cfg.NoProfile, i18n.T("Werte „nur hier“, Panel-Lage, Key-Pfade und offene Tabs dieses Rechners ablegen: nach Neuinstallation zurück, Tabs am anderen Rechner öffnen")).hidden = off
 	f.toggle("cmdstats", i18n.T("Befehlsverlauf"), cfg.ShareCmdStats(), i18n.T("Zählung der Befehle je Verbindung mitnehmen: Favoriten-Vorschläge (F9) kommen dann von allen Rechnern")).hidden = off
 	f.toggle("game", "Deimelis", cfg.SyncGame(), i18n.T("Spielstand und Hallen des Rollenspiels mitnehmen (verschlüsselt, nie im Team-Paket)")).hidden = func(f *form) bool { return off(f) || !rpgAvailable() }
 	f.toggle("auto", i18n.T("Automatisch"), cfg.Auto || !cfg.Enabled(), i18n.T("beim Start, nach Änderungen und alle 5 Minuten")).hidden = off
@@ -436,7 +468,7 @@ func (w *syncWizard) keepKey() bool {
 	f := w.f
 	switch f.sel("mode") {
 	case modeFolder:
-		return c.Backend == domain.SyncFolder && syncx.ExpandHome(c.Folder) == syncx.ExpandHome(f.str("folder"))
+		return c.Backend == domain.SyncFolder && (w.paired || syncx.ExpandHome(c.Folder) == syncx.ExpandHome(f.str("folder")))
 	case modeNAS:
 		return c.Backend == domain.SyncWebDAV && w.rep != nil && w.rep.URL == c.URL
 	}
@@ -613,6 +645,15 @@ func (a *App) wizSave() tea.Cmd {
 	nc := cfg
 	nc.Preset, nc.HostKeys, nc.Auto = w.presetKey(), f.flag("hostkeys"), f.flag("auto")
 	nc.Archive = f.flag("archive")
+	nc.ArchiveGoals, nc.ArchiveCasts = nc.Archive && f.flag("archivegoals"), nc.Archive && f.flag("archivecasts")
+	nc.NoProfile = !f.flag("profile")
+	if set := a.st.Settings(); set.EmbedKeys != f.flag("embedkeys") {
+		a.toggleEmbedKeys()
+	}
+	if set := a.st.Settings(); set.SyncKeychain != f.flag("synckeychain") {
+		a.toggleSyncKeychain()
+		nc.KeychainSeen = a.st.SyncConfig().KeychainSeen
+	}
 	share := f.flag("cmdstats")
 	nc.CmdStats = &share
 	if rpgAvailable() {
@@ -803,7 +844,7 @@ func (a *App) viewSyncOverview(width int) string {
 		b.WriteString(" " + s.OK.Render("●") + " " + s.Text.Render(lipgloss.NewStyle().Width(24).Render(trunc(n, 23))) + s.Muted.Render(ago(devs[n])) + mark + "\n")
 	}
 	wrap := lipgloss.NewStyle().PaddingLeft(1).Width(width)
-	b.WriteString(wrap.Render(s.OK.Render(i18n.T("Geht mit: "))+s.Muted.Render(i18n.T("Verbindungen, Ordner, Tunnel, Runbooks, Arbeitsplätze, Zeitpläne (laufen nur auf ihrem Rechner), KI samt Hausregeln, alle Einstellungen und Tasten, Shell/Tasten/Editor/Schriftgröße je Betriebssystem, Audit für alle, Handy-Meldungen, Sicherheitscheck."))) + "\n")
-	b.WriteString(wrap.Render(s.Warn.Render(i18n.T("Bleibt hier: "))+s.Muted.Render(i18n.T("Sync-Ort, eigene Key-Pfade, Werte „nur dieser Rechner“, Passwörter im Schlüsselbund, Team-Ordner, Vermittler, Debug, MCP (wird den anderen angeboten)."))) + "\n")
+	b.WriteString(wrap.Render(s.OK.Render(i18n.T("Geht mit: "))+s.Muted.Render(i18n.T("Verbindungen, Ordner, Tunnel, Runbooks, Arbeitsplätze, Zeitpläne (laufen nur auf ihrem Rechner), KI samt Hausregeln, alle Einstellungen und Tasten, Shell/Tasten/Editor/Schriftgröße je Betriebssystem, Audit für alle, Handy-Meldungen, Sicherheitscheck, Team-Ordner, Vermittler-Adressen."))) + "\n")
+	b.WriteString(wrap.Render(s.Warn.Render(i18n.T("Bleibt hier: "))+s.Muted.Render(i18n.T("Sync-Ort, Geräteschlüssel der Vermittler (jeder Rechner koppelt sich selbst), MCP (wird den anderen angeboten). Schlüsseldateien und Passwörter im Schlüsselbund nur mit den Schaltern oben. Werte „nur dieser Rechner“, Key-Pfade und offene Tabs liegen im Rechnerprofil und wirken nur hier."))) + "\n")
 	return b.String()
 }
