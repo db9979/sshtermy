@@ -463,7 +463,7 @@ func finishSwitch(b *Brief) {
 
 func (b *Brief) manage() {
 	var m []string
-	for _, x := range append(append([]string(nil), b.Running...), b.Procs...) {
+	for _, x := range append(append(append([]string(nil), b.Running...), b.Procs...), b.ProcAgents...) {
 		if p, ok := lookup(x); ok && p.Manage {
 			m = addUniq(m, p.Name)
 		}

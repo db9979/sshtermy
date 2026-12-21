@@ -425,7 +425,11 @@ func writeDurable(path string, raw []byte) error {
 
 // WriteDurable: wie writeDurable, für andere Pakete (known_hosts,
 // Befehlssätze). Datei bekommt 0600.
-func WriteDurable(path string, raw []byte) error {
+func WriteDurable(path string, raw []byte) error { return WriteDurableMode(path, raw, 0o600) }
+
+// WriteDurableMode: wie WriteDurable mit eigenen Rechten (z. B. 0644 für
+// ein Team-Paket, das Kollegen lesen).
+func WriteDurableMode(path string, raw []byte, mode os.FileMode) error {
 	dir := filepath.Dir(path)
 	f, err := os.CreateTemp(dir, filepath.Base(path)+".*.tmp")
 	if err != nil {
@@ -437,7 +441,7 @@ func WriteDurable(path string, raw []byte) error {
 		os.Remove(tmp)
 		return err
 	}
-	if err := f.Chmod(0o600); err != nil && runtime.GOOS != "windows" {
+	if err := f.Chmod(mode); err != nil && runtime.GOOS != "windows" {
 		return fail(err)
 	}
 	if _, err := f.Write(raw); err != nil {

@@ -61,6 +61,11 @@ type Store struct {
 	// Ordner schreibgeschützt). Viele Aufrufer verwerfen den Fehler; über
 	// diesen Haken erfährt es der Nutzer trotzdem.
 	OnSaveError func(error)
+	// OnSideFileError: eine Nebendatei (brief.enc, metrics.enc,
+	// inventory.enc) lässt sich nicht lesen oder entschlüsseln; solange
+	// wird sie nicht überschrieben, Neues dort also nicht gespeichert.
+	// Einmal je Datei, bis sie wieder lesbar ist. Kann aus jedem Läufer kommen.
+	OnSideFileError func(path string, err error)
 	// OnReload: ein anderes sshTermy hat gespeichert, die Daten sind neu
 	// geladen (Fresh).
 	OnReload func()
@@ -83,6 +88,11 @@ type Store struct {
 	metrics encMap   // Messverlauf je Verbindung (encmap.go), nur lokal
 	inv     encMap   // Inventar-Stand je Verbindung (encmap.go), nur lokal
 	brief   encMap   // letzter Steckbrief je Verbindung (encmap.go), nur lokal
+
+	// trashed: gelöschte Verbindungen, die „Rückgängig“ noch zurückholen
+	// kann (trash.go); ihre Nebendaten bleiben bis Purge.
+	tmu     sync.Mutex
+	trashed map[string]bool
 }
 
 type connCache struct {
@@ -195,6 +205,7 @@ func (s *Store) AfterUnlock() error {
 	s.data = d
 	s.mu.Unlock()
 	s.changed()
+	s.SweepSide()
 	return nil
 }
 
@@ -603,8 +614,17 @@ func (s *Store) AddConnections(cs []domain.Connection) ([]domain.Connection, err
 // NewID: neue, zufällige ID für einen Datensatz.
 func NewID() string { return newID() }
 
-// DeleteConnection entfernt auch die Tunnel dieser Verbindung.
+// DeleteConnection entfernt auch die Tunnel dieser Verbindung, endgültig:
+// Steckbrief, Messverlauf und Inventar gehen mit (ohne Papierkorb).
 func (s *Store) DeleteConnection(id string) error {
+	err := s.deleteConnection(id)
+	if err == nil {
+		s.purgeSide(id)
+	}
+	return err
+}
+
+func (s *Store) deleteConnection(id string) error {
 	s.Fresh()
 	s.mu.Lock()
 	cs := s.data.Connections[:0]
@@ -821,9 +841,13 @@ func (s *Store) UpdateSettings(f func(*domain.Settings)) error {
 		return vault.ErrLocked
 	}
 	before, _ := json.Marshal(s.data.Settings.SyncedPart())
+	beforeF := syncx.SettingsFields(s.data.Settings)
 	f(&s.data.Settings)
 	if after, _ := json.Marshal(s.data.Settings.SyncedPart()); !bytes.Equal(before, after) {
-		s.data.SettingsUpdatedAt = time.Now().UTC() // Sync: neuere Einstellungen gewinnen
+		now := time.Now().UTC()
+		// Sync: pro Feld gewinnt die neuere Änderung (syncx/settingsmerge.go)
+		s.data.SettingsFieldAt = syncx.StampSettings(s.data.SettingsFieldAt, s.data.SettingsUpdatedAt, beforeF, syncx.SettingsFields(s.data.Settings), now)
+		s.data.SettingsUpdatedAt = now
 	}
 	s.mu.Unlock()
 	return s.save()

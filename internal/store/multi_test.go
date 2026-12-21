@@ -59,17 +59,20 @@ func TestEncMapTwoInstances(t *testing.T) {
 	dir := t.TempDir()
 	a := openAt(t, dir, true)
 	b := openAt(t, dir, false)
+	// echte Verbindungen: verwaiste Einträge räumt das Entsperren weg
+	c1, _ := a.UpsertConnection(domain.Connection{Alias: "c1", Host: "h", Username: "u"})
+	c2, _ := b.UpsertConnection(domain.Connection{Alias: "c2", Host: "h", Username: "u"})
 	if a.Metrics("x") != nil || b.Metrics("x") != nil { // beide laden
 		t.Fatal("leer erwartet")
 	}
-	if err := a.SetMetrics("c1", json.RawMessage(`1`)); err != nil {
+	if err := a.SetMetrics(c1.ID, json.RawMessage(`1`)); err != nil {
 		t.Fatal(err)
 	}
-	if err := b.SetMetrics("c2", json.RawMessage(`2`)); err != nil {
+	if err := b.SetMetrics(c2.ID, json.RawMessage(`2`)); err != nil {
 		t.Fatal(err)
 	}
 	c := openAt(t, dir, false)
-	if c.Metrics("c1") == nil || c.Metrics("c2") == nil {
-		t.Fatalf("c1=%s c2=%s", c.Metrics("c1"), c.Metrics("c2"))
+	if c.Metrics(c1.ID) == nil || c.Metrics(c2.ID) == nil {
+		t.Fatalf("c1=%s c2=%s", c.Metrics(c1.ID), c.Metrics(c2.ID))
 	}
 }
