@@ -424,7 +424,7 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if len(g.S.Quests) > 0 {
 		legend = append(legend, st.gold.Render("! ")+st.text.Render(t(i18n.T("Ziel eines Auftrags"))))
 	}
-	legend = append(legend, "", st.keys(st.muted, t(i18n.T("i Inventar · q Aufträge · r Ruf · m Übersicht · F1 Hilfe"))))
+	legend = append(legend, "", t(st.keys(st.muted, i18n.T("i Inventar · q Aufträge · r Ruf · m Übersicht · F1 Hilfe"))))
 	for _, l := range legend {
 		if len(out) < h {
 			out = append(out, l)

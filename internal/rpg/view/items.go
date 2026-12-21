@@ -477,7 +477,7 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 			keys = i18n.T("↑↓ wählen · Enter benutzen (kostet den Zug) · Esc zurück zum Kampf")
 		}
 	}
-	foot = append(foot, st.keys(st.muted, ansi.Truncate(keys, iw, "…")))
+	foot = append(foot, ansi.Truncate(st.keys(st.muted, keys), iw, "…"))
 	return frame(steady(lines, foot, h-2), iw, fmt.Sprintf(i18n.T("Inventar · i · Salz %d"), hero.Salt), st, o)
 }
 

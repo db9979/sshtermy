@@ -225,6 +225,9 @@ func ktListContext(s string, i, j int, start bool) bool {
 	}
 	w := strings.TrimLeft(after, " ")
 	r, _ := utf8.DecodeRuneInString(w)
+	if strings.HasSuffix(t, "·") && unicode.IsLetter(r) {
+		return true // „· Tab Filter“: Tastenliste, Nomen dahinter
+	}
 	if !unicode.IsLower(r) {
 		return false
 	}
