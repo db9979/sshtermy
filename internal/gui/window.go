@@ -266,6 +266,8 @@ type window struct {
 
 	ticks       int  // Aufrufe von Update seit dem Start
 	pendingFull bool // Vollbild beim Start noch offen (geometry.go)
+
+	bar titleBarState // Fensterleiste in Theme-Farben (titlebar.go)
 }
 
 type glyphKey struct {
@@ -368,6 +370,7 @@ func (w *window) Update() error {
 	}
 	w.ticks++
 	w.pendingFullscreen()
+	w.syncTitleBar()
 	w.logStart()
 	if w.script != nil {
 		w.script.step(w)
