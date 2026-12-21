@@ -1,0 +1,609 @@
+package view
+
+import (
+	"fmt"
+	"image/color"
+	"strings"
+
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/game"
+)
+
+// Beute: Inventar (i), Händler (e) und Namen der Gegenstände. Seltenheit
+// steht immer dreifach da: Farbe, Zeichen und Wort.
+
+var unknownAdj = content.Affix{Name: content.Text{De: "unbekannt", En: "Unknown"}}
+
+// ItemName: Name eines Gegenstands in der Sprache. Höchstens eine
+// Vorsilbe und ein Nachsatz (die übrigen Affixe stehen in der Beschreibung).
+func ItemName(it game.Item) string {
+	c := content.Get()
+	b := it.BaseOf()
+	name := b.Name.S()
+	switch {
+	case it.Unknown:
+		name = unknownAdj.Adjective(b.G) + " " + name
+	case it.Uniq != "":
+		if u, ok := c.Unique(it.Uniq); ok {
+			name = u.Name.S()
+		}
+	default:
+		pre, suf := "", ""
+		for _, a := range it.Aff {
+			x, ok := c.Affix(a.ID)
+			switch {
+			case !ok:
+			case x.Pre && pre == "":
+				pre = x.Adjective(b.G) + " "
+			case !x.Pre && suf == "":
+				suf = " " + x.Name.S()
+			}
+		}
+		name = pre + name + suf
+	}
+	if it.Count() > 1 {
+		name = fmt.Sprintf("%d× %s", it.Count(), name)
+	}
+	return name
+}
+
+// rarity colors: fest für episch und Set (das Theme hat dafür keine Farbe).
+var (
+	epicFg = lipgloss.Color("#b48cff")
+	setFg  = lipgloss.Color("#4fc8a8")
+)
+
+func rarityStyle(r int, st sty) lipgloss.Style {
+	switch r {
+	case content.RarUncommon:
+		return st.ok
+	case content.RarRare:
+		return st.accent
+	case content.RarEpic:
+		return lipgloss.NewStyle().Foreground(epicFg).Bold(true)
+	case content.RarLegendary, content.RarUnique:
+		return st.gold
+	case content.RarSet:
+		return lipgloss.NewStyle().Foreground(setFg).Bold(true)
+	}
+	return st.text
+}
+
+// RarityColor: Farbe einer Seltenheit (für Tests der Lesbarkeit).
+func RarityColor(r int) color.Color {
+	switch r {
+	case content.RarEpic:
+		return epicFg
+	case content.RarSet:
+		return setFg
+	}
+	return nil
+}
+
+// itemLabel: Zeichen + Name in Farbe der Seltenheit.
+func itemLabel(it game.Item, st sty) string {
+	r := content.Get().Rarity(it.Rar)
+	s := rarityStyle(it.Rar, st).Render(r.Glyph + " " + ItemName(it))
+	if it.Broken() {
+		s += st.danger.Render(i18n.T(" (zerbrochen)"))
+	}
+	return s
+}
+
+// SlotName: Ausrüstungsplatz.
+func SlotName(s int) string {
+	return [...]string{i18n.T("Waffe"), i18n.T("Nebenhand"), i18n.T("Kopf"), i18n.T("Körper"), i18n.T("Hände"),
+		i18n.T("Füße"), i18n.T("Hals"), i18n.T("Ring"), i18n.T("Ring")}[s]
+}
+
+func filterName(f int) string {
+	return [...]string{i18n.T("Alle"), i18n.T("Waffen"), i18n.T("Rüstung"), i18n.T("Schmuck"), i18n.T("Verbrauch")}[f]
+}
+
+func kindName(b content.ItemBase) string {
+	switch b.Kind {
+	case "melee":
+		return i18n.T("Nahkampfwaffe")
+	case "staff":
+		return i18n.T("Stab")
+	case "bow":
+		return i18n.T("Fernwaffe")
+	case "shield":
+		return i18n.T("Schild")
+	case "focus":
+		return i18n.T("Fokus")
+	case "jewel":
+		return i18n.T("Schmuck")
+	case "potion":
+		return i18n.T("Trank")
+	case "throw":
+		return i18n.T("Wurfgeschoss")
+	case "scroll":
+		return i18n.T("Schriftrolle")
+	case "tool":
+		return i18n.T("Werkzeug")
+	}
+	return i18n.T("Rüstung")
+}
+
+// EffectName: Wirkung mit Namen.
+func EffectName(k string) string {
+	for i, a := range content.Attrs {
+		if a == k {
+			return AttrName(i)
+		}
+	}
+	switch k {
+	case "hp":
+		return i18n.T("Lebenspunkte")
+	case "mp":
+		return i18n.T("Mana")
+	case "sp":
+		return i18n.T("Ausdauer")
+	case "ac":
+		return i18n.T("Rüstung")
+	case "hit":
+		return i18n.T("Treffer")
+	case "hit_ranged":
+		return i18n.T("Treffer im Fernkampf")
+	case "dmg":
+		return i18n.T("Schaden")
+	case "spell_dmg":
+		return i18n.T("Zauberschaden")
+	case "crit":
+		return i18n.T("Kritisch (Schwelle)")
+	case "leech":
+		return i18n.T("Lebensraub %")
+	case "travel":
+		return i18n.T("Reisetempo %")
+	case "sight":
+		return i18n.T("Sicht")
+	case "night_sight":
+		return i18n.T("Nachtsicht")
+	case "initiative":
+		return i18n.T("Initiative")
+	case "range":
+		return i18n.T("Reichweite")
+	case "fire_res":
+		return i18n.T("Feuerschutz")
+	case "cold_res":
+		return i18n.T("Kälteschutz")
+	case "lightning_res":
+		return i18n.T("Blitzschutz")
+	case "dmg_reduce":
+		return i18n.T("Schaden weniger")
+	case "forest_walk":
+		return i18n.T("Waldläufer")
+	case "melee":
+		return i18n.T("Nahkampf Ø")
+	case "ranged":
+		return i18n.T("Fernkampf Ø")
+	}
+	return k
+}
+
+// effectText: „+2 Stärke“; Schutz und Fähigkeiten ohne Zahl.
+func effectText(k string, v int) string {
+	switch k {
+	case "fire_res", "cold_res", "lightning_res":
+		return EffectName(k) + i18n.T(" (halber Schaden)")
+	case "forest_walk":
+		return EffectName(k) + i18n.T(" (Wald kostet keine Zeit)")
+	}
+	return signed(v) + " " + EffectName(k)
+}
+
+func kg(w int) string {
+	s := fmt.Sprintf("%d.%d", w/10, w%10)
+	if !i18n.English() {
+		s = strings.Replace(s, ".", ",", 1)
+	}
+	return s
+}
+
+// itemDetail: Beschreibung eines Gegenstands.
+func itemDetail(it game.Item, w int, st sty) []string {
+	c := content.Get()
+	b := it.BaseOf()
+	r := c.Rarity(it.Rar)
+	t := func(s string) string { return ansi.Truncate(s, w, "…") }
+	out := []string{rarityStyle(it.Rar, st).Render(t(r.Glyph + " " + ItemName(it)))}
+	head := r.Name.S() + " · " + kindName(b)
+	if !b.IsUse() {
+		head += fmt.Sprintf(i18n.T(" · Stufe %d"), it.Lvl)
+	}
+	out = append(out, st.muted.Render(t(head)))
+	if b.Die > 0 {
+		a := strings.ToUpper(b.Attr)
+		switch b.Attr {
+		case "str":
+			a = AttrShort(0)
+		case "dex":
+			a = AttrShort(1)
+		case "finesse":
+			a = AttrShort(0) + "/" + AttrShort(1)
+		}
+		s := fmt.Sprintf(i18n.T("Schaden %dW%d + %s"), b.N, b.Die, a)
+		if b.Range > 0 {
+			s += fmt.Sprintf(i18n.T(" · Reichweite %d"), b.Range)
+		}
+		if b.Two {
+			s += i18n.T(" · zweihändig")
+		}
+		out = append(out, st.text.Render(t(s)))
+	}
+	if u := b.Use; u != nil {
+		switch u.Kind {
+		case "heal":
+			out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("heilt %dW%d+%d Lebenspunkte"), u.N, u.Die, u.Bonus))))
+		case "mana":
+			out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("gibt %dW%d+%d Mana"), u.N, u.Die, u.Bonus))))
+		case "throw":
+			out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("im Kampf aufs Ziel: %dW%d %s, Reichweite %d"), u.N, u.Die, elementName(u.Element), u.Range))))
+		case "identify":
+			out = append(out, st.text.Render(t(i18n.T("erkennt einen unbekannten Gegenstand"))))
+		case "repair":
+			out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("+%d Haltbarkeit für die Waffe"), u.Bonus))))
+		}
+	}
+	for _, k := range it.EffectKeys(false) {
+		if v := it.Effect(k); v != 0 || it.Broken() {
+			sty := st.ok
+			if v < 0 {
+				sty = st.danger
+			}
+			out = append(out, sty.Render(t(effectText(k, v))))
+		}
+	}
+	if it.Unknown {
+		out = append(out, st.muted.Render(t(i18n.T("? Weitere Kräfte unbekannt: Rolle des Erkennens, Händler oder einen Sieg lang tragen."))))
+	}
+	if u, ok := c.Unique(it.Uniq); ok && !it.Unknown {
+		if d := u.Desc.S(); d != "" {
+			out = append(out, st.muted.Render(t("„"+d+"“")))
+		}
+		if set, ok := c.ItemSet(u.Set); ok {
+			out = append(out, rarityStyle(content.RarSet, st).Render(t(fmt.Sprintf(i18n.T("Set: %s (%d Teile)"), set.Name.S(), len(c.SetPieces(set.ID))))))
+			for _, need := range []string{"2", "3", "4"} {
+				if eff, ok := set.Bonus[need]; ok {
+					var parts []string
+					for _, k := range sortedKeys(eff) {
+						parts = append(parts, effectText(k, eff[k]))
+					}
+					out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("  ab %s: %s"), need, strings.Join(parts, ", ")))))
+				}
+			}
+		}
+	}
+	if it.MaxDur > 0 {
+		s := st.muted
+		if it.Dur*4 <= it.MaxDur {
+			s = st.danger
+		}
+		out = append(out, s.Render(t(fmt.Sprintf(i18n.T("Haltbarkeit %d/%d"), it.Dur, it.MaxDur))))
+	}
+	out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Gewicht %s kg · Wert %d Salz"), kg(it.Weight()), it.Value()))))
+	return out
+}
+
+func sortedKeys(m map[string]int) []string {
+	var keys []string
+	for k := range m {
+		keys = append(keys, k)
+	}
+	for i := 1; i < len(keys); i++ {
+		for j := i; j > 0 && keys[j] < keys[j-1]; j-- {
+			keys[j], keys[j-1] = keys[j-1], keys[j]
+		}
+	}
+	return keys
+}
+
+// compareLines: ▲▼ absolut und in Prozent gegen das, was jetzt da ist.
+func compareLines(g *game.Game, idx int, w int, st sty) []string {
+	stats := g.Compare(idx)
+	if len(stats) == 0 {
+		return nil
+	}
+	it := g.S.Hero.Inv[idx]
+	t := func(s string) string { return ansi.Truncate(s, w, "…") }
+	var cur string
+	s := -1
+	for i, name := range game.EquipSlot {
+		if name == it.BaseOf().Slot {
+			s = i
+			break
+		}
+	}
+	if s >= 0 && g.S.Hero.Equip[s] != nil {
+		cur = ItemName(*g.S.Hero.Equip[s])
+	} else {
+		cur = i18n.T("nichts")
+	}
+	out := []string{st.accent.Render(t(fmt.Sprintf(i18n.T("Angelegt statt %s:"), cur)))}
+	for _, x := range stats {
+		d := x.After - x.Before
+		mark, sty := "=", st.muted
+		switch {
+		case d > 0.001:
+			mark, sty = "▲", st.ok
+		case d < -0.001:
+			mark, sty = "▼", st.danger
+		}
+		delta := ""
+		if mark != "=" {
+			delta = " " + signedF(d)
+			if x.Before != 0 {
+				delta += fmt.Sprintf(" (%+.0f %%)", d*100/abs(x.Before))
+			}
+		}
+		name := EffectName(x.Key)
+		row := fmt.Sprintf("%-18s %5s → %-5s %s%s", name, num(x.Before), num(x.After), mark, delta)
+		if w < 46 { // schmal: nur die Änderung
+			row = fmt.Sprintf("%-13s %s%s", ansi.Truncate(name, 13, "…"), mark, delta)
+		}
+		out = append(out, sty.Render(t(row)))
+	}
+	return out
+}
+
+func abs(f float64) float64 {
+	if f < 0 {
+		return -f
+	}
+	return f
+}
+
+func num(f float64) string {
+	if f == float64(int(f)) {
+		return fmt.Sprintf("%d", int(f))
+	}
+	s := fmt.Sprintf("%.1f", f)
+	if !i18n.English() {
+		s = strings.Replace(s, ".", ",", 1)
+	}
+	return s
+}
+
+func signedF(f float64) string {
+	if f >= 0 {
+		return "+" + num(f)
+	}
+	return "−" + num(-f)
+}
+
+// buildLine: Überblick über den Helden mit dieser Ausrüstung.
+func buildLine(g *game.Game) string {
+	h := &g.S.Hero
+	return fmt.Sprintf(i18n.T("Nahkampf Ø %s (%s) · Fernkampf Ø %s (%s) · Rüstung %d · Gewicht %s/%s kg · Plätze %d/%d"),
+		num(h.AvgMelee()), signed(g.MeleeBonus()), num(h.AvgRanged()), signed(g.RangedBonus()), h.AC(),
+		kg(h.Load()), kg(h.Carry()), len(h.Inv), game.MaxInv)
+}
+
+// ---------------------------------------------------------------- Inventar
+
+func inventory(g *game.Game, w, h int, st sty, o Options) []string {
+	hero := &g.S.Hero
+	iw := min(w-4, 140)
+	leftW := min(46, max(28, iw/2-2))
+	rightW := max(20, iw-leftW-3)
+	var tabs []string
+	for f := range game.NumFilters {
+		if f == g.S.UI.Filter {
+			tabs = append(tabs, st.accent.Render("["+filterName(f)+"]"))
+		} else {
+			tabs = append(tabs, st.muted.Render(filterName(f)))
+		}
+	}
+	head := strings.Join(tabs, "  ")
+	if g.InBattle() {
+		head = st.danger.Render(i18n.T("Im Kampf: ein Trank oder Wurf kostet den Zug."))
+	}
+	rows := g.InvRows()
+	sel := min(max(g.S.UI.Sel, 0), max(0, len(rows)-1))
+	listH := max(3, h-8)
+	first := max(0, min(sel-listH/2, len(rows)-listH))
+	var left []string
+	for i := first; i < len(rows) && len(left) < listH; i++ {
+		r := rows[i]
+		mark := "  "
+		if i == sel {
+			mark = st.accent.Render("▶ ")
+		}
+		var line string
+		if r.Slot >= 0 {
+			lab := st.muted.Render(fmt.Sprintf("%-9s ", ansi.Truncate(SlotName(r.Slot), 9, "")))
+			if it := hero.Equip[r.Slot]; it != nil {
+				line = lab + itemLabel(*it, st)
+			} else {
+				line = lab + st.border.Render(i18n.T("— leer —"))
+			}
+		} else {
+			line = itemLabel(hero.Inv[r.Idx], st)
+			if r.Slot < 0 && i > 0 && rows[i-1].Slot >= 0 {
+				_, _, _, _, hz, _ := corners(o)
+				left = append(left, st.border.Render(strings.Repeat(hz, leftW-2)))
+			}
+		}
+		left = append(left, ansi.Truncate(mark+line, leftW, "…"))
+	}
+	if len(rows) == 0 {
+		left = append(left, st.muted.Render(i18n.T("Nichts dabei.")))
+	}
+	var right []string
+	it, r := g.SelItem()
+	if it != nil {
+		right = itemDetail(*it, rightW, st)
+		if r.Idx >= 0 && !it.BaseOf().IsUse() {
+			right = append(right, "")
+			right = append(right, compareLines(g, r.Idx, rightW, st)...)
+		}
+	}
+	lines := []string{head, ""}
+	lines = append(lines, joinH(left, right, 3)...)
+	lines = append(lines, "", st.muted.Render(ansi.Truncate(buildLine(g), iw, "…")))
+	if hero.Overloaded() {
+		lines = append(lines, st.danger.Render(ansi.Truncate(i18n.T("Zu schwer beladen: jeder Schritt dauert doppelt so lang."), iw, "…")))
+	}
+	keys := i18n.T("↑↓ wählen · Enter anlegen, ablegen, benutzen · d wegwerfen · Tab Filter · Esc zurück")
+	if g.S.UI.Confirm == "drop" {
+		keys = i18n.T("Noch einmal d: wirklich wegwerfen? Andere Taste bricht ab.")
+	} else if g.InBattle() {
+		keys = i18n.T("↑↓ wählen · Enter benutzen (kostet den Zug) · Esc zurück zum Kampf")
+	}
+	lines = append(lines, st.muted.Render(ansi.Truncate(keys, iw, "…")))
+	box := frame(lines, iw, fmt.Sprintf(i18n.T("Inventar · i · Salz %d"), hero.Salt), st, o)
+	return box[:min(len(box), h)]
+}
+
+// ---------------------------------------------------------------- Händler
+
+func shop(g *game.Game, w, h int, st sty, o Options) []string {
+	hero := &g.S.Hero
+	s := g.S.Shop
+	if s == nil {
+		return nil
+	}
+	iw := min(w-4, 140)
+	colW := max(24, (iw-3)/2)
+	t := func(x string, n int) string { return ansi.Truncate(x, n, "…") }
+	list := func(items []game.Item, side int, price func(game.Item) int, title string) []string {
+		out := []string{st.accent.Render(t(title, colW))}
+		if g.S.UI.Side != side {
+			out[0] = st.muted.Render(t(title, colW))
+		}
+		listH := max(3, h-12)
+		sel := g.S.UI.Sel
+		first := 0
+		if g.S.UI.Side == side {
+			first = max(0, min(sel-listH/2, len(items)-listH))
+		}
+		for i := first; i < len(items) && len(out) <= listH; i++ {
+			mark := "  "
+			if g.S.UI.Side == side && i == sel {
+				mark = st.accent.Render("▶ ")
+			}
+			p := fmt.Sprintf(" %d", price(items[i]))
+			name := ansi.Truncate(itemLabel(items[i], st), max(4, colW-2-len(p)-1), "…")
+			gap := max(1, colW-2-lipgloss.Width(name)-len(p))
+			out = append(out, mark+name+strings.Repeat(" ", gap)+st.gold.Render(p))
+		}
+		if len(items) == 0 {
+			out = append(out, st.muted.Render(i18n.T("  leer")))
+		}
+		return out
+	}
+	pl := g.W.Places[s.Place]
+	left := list(s.Stock, 0, g.BuyPrice, fmt.Sprintf(i18n.T("Ware von %s"), pl.Name))
+	right := list(hero.Inv, 1, g.SellPrice, i18n.T("Dein Gepäck (Verkauf)"))
+	deal := ""
+	switch hc := g.HaggleChance(); {
+	case hc >= 0:
+		deal = fmt.Sprintf(i18n.T("Feilschen (f): Chance %d %%"), hc)
+	case s.Deal > 0:
+		deal = fmt.Sprintf(i18n.T("Heute %d %% günstiger"), s.Deal)
+	default:
+		deal = fmt.Sprintf(i18n.T("Heute %d %% teurer: der Händler ist verstimmt"), -s.Deal)
+	}
+	lines := []string{st.gold.Render(fmt.Sprintf(i18n.T("Salz %d"), hero.Salt)) + st.muted.Render("  ·  "+deal), ""}
+	lines = append(lines, joinH(left, right, 3)...)
+	var sel *game.Item
+	if g.S.UI.Side == 0 && g.S.UI.Sel < len(s.Stock) {
+		sel = &s.Stock[g.S.UI.Sel]
+	} else if g.S.UI.Side == 1 && g.S.UI.Sel < len(hero.Inv) {
+		sel = &hero.Inv[g.S.UI.Sel]
+	}
+	if sel != nil {
+		lines = append(lines, "")
+		d := itemDetail(*sel, iw, st)
+		lines = append(lines, d[:min(len(d), 5)]...)
+	}
+	extra := []string{}
+	if c := g.RepairCost(); c > 0 {
+		extra = append(extra, fmt.Sprintf(i18n.T("r reparieren (%d Salz)"), c))
+	}
+	if n := g.Unknowns(); n > 0 {
+		extra = append(extra, fmt.Sprintf(i18n.T("E erkennen (%d Salz)"), n*game.IdentifyCost))
+	}
+	keys := i18n.T("Tab Seite · ↑↓ wählen · Enter kaufen bzw. verkaufen")
+	if len(extra) > 0 {
+		keys += " · " + strings.Join(extra, " · ")
+	}
+	lines = append(lines, "", st.muted.Render(t(keys+i18n.T(" · Esc zurück"), iw)))
+	box := frame(lines, iw, fmt.Sprintf(i18n.T("Händler · %s"), KindName(pl.Kind)), st, o)
+	return box[:min(len(box), h)]
+}
+
+// ---------------------------------------------------------------- Protokoll
+
+func itemArg(s string) string {
+	if it, ok := game.ItemOfKey(s); ok {
+		return ItemName(it)
+	}
+	return "?"
+}
+
+func lootEntry(e game.Entry) string {
+	switch e.Kind {
+	case game.EvLoot:
+		return fmt.Sprintf(i18n.T("Beute: %s."), itemArg(e.Arg))
+	case game.EvLootLost:
+		return fmt.Sprintf(i18n.T("Kein Platz mehr: %s bleibt liegen."), itemArg(e.Arg))
+	case game.EvChest:
+		return fmt.Sprintf(i18n.T("In %s steht eine alte Truhe."), e.Arg)
+	case game.EvIdent:
+		return fmt.Sprintf(i18n.T("Erkannt: %s."), itemArg(e.Arg))
+	case game.EvBroken:
+		return fmt.Sprintf(i18n.T("%s ist zerbrochen. Ein Händler kann es reparieren."), itemArg(e.Arg))
+	case game.EvDrop:
+		return fmt.Sprintf(i18n.T("Weggeworfen: %s."), itemArg(e.Arg))
+	case game.EvEquip:
+		return fmt.Sprintf(i18n.T("Angelegt: %s."), itemArg(e.Arg))
+	case game.EvUnequip:
+		return fmt.Sprintf(i18n.T("Abgelegt: %s."), itemArg(e.Arg))
+	case game.EvInvFull:
+		return i18n.T("Das Gepäck ist voll (oder zu schwer).")
+	case game.EvUse:
+		return fmt.Sprintf(i18n.T("%s benutzt: +%s."), itemArg(e.Arg), e.Arg2)
+	case game.EvUseNo:
+		switch e.Arg2 {
+		case "full":
+			return i18n.T("Das brauchst du gerade nicht.")
+		case "battle":
+			return i18n.T("Das wirft man im Kampf.")
+		}
+		return i18n.T("Dafür gibt es gerade nichts zu tun.")
+	case game.EvThrow:
+		return fmt.Sprintf(i18n.T("Du wirfst %s."), itemArg(e.Arg))
+	case game.EvNoShop:
+		return i18n.T("Hier ist kein Händler. Händler gibt es in Dörfern und Städten (e).")
+	case game.EvNoSalt:
+		return fmt.Sprintf(i18n.T("Zu wenig Salz (%s nötig)."), e.Arg)
+	case game.EvBuy:
+		return fmt.Sprintf(i18n.T("Gekauft: %s für %s Salz."), itemArg(e.Arg), e.Arg2)
+	case game.EvSell:
+		return fmt.Sprintf(i18n.T("Verkauft: %s für %s Salz."), itemArg(e.Arg), e.Arg2)
+	case game.EvRepair:
+		if e.Arg == "0" {
+			return i18n.T("Alles ist heil.")
+		}
+		return fmt.Sprintf(i18n.T("Repariert für %s Salz."), e.Arg)
+	case game.EvHaggle:
+		switch e.Arg {
+		case "ok":
+			return fmt.Sprintf(i18n.T("Gefeilscht (Wurf %s): heute 10 %% günstiger."), e.Arg2)
+		case "fail":
+			return fmt.Sprintf(i18n.T("Gefeilscht (Wurf %s): der Händler ist verstimmt, heute 10 %% teurer."), e.Arg2)
+		}
+		return i18n.T("Heute wurde schon gefeilscht.")
+	case game.EvGraveItems:
+		return fmt.Sprintf(i18n.T("Aus dem Grab von %s: %s Gegenstände geborgen, etwas angerostet."), e.Arg, e.Arg2)
+	case game.EvOverload:
+		return i18n.T("Zu schwer beladen: du kommst nur langsam voran.")
+	}
+	return ""
+}

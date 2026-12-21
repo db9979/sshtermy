@@ -83,7 +83,7 @@ func modeDesc(m game.Mode) string {
 	case game.Iron:
 		return i18n.T("Der Tod beendet den Lauf. Kein Zurückspulen, kein Laden. Die Welt bleibt, der Held nicht.")
 	}
-	return i18n.T("Nach dem Tod zurück in die letzte Siedlung, das Salz bleibt am Grab und wartet dort.")
+	return i18n.T("Nach dem Tod zurück in die letzte Siedlung; Salz und Ausrüstung bleiben am Grab und warten dort.")
 }
 
 // RenderCreate: Bildschirm „Held erschaffen“.

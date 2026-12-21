@@ -54,6 +54,7 @@ type Class struct {
 	Hybrid  bool     `json:"hybrid"`
 	Trees   []string `json:"trees"`
 	Attack  Attack   `json:"attack"`
+	Kit     []string `json:"kit"` // Startausrüstung (Grundgegenstände)
 }
 
 // Attack: Grundangriffe einer Klasse, solange es noch keine Waffen gibt.
@@ -151,6 +152,7 @@ type Set struct {
 	Trees       []Tree
 	Talents     []Talent
 	Enemies     []Enemy
+	Items       Items
 }
 
 var (
@@ -188,7 +190,7 @@ func load() (*Set, error) {
 	for _, f := range []struct {
 		name string
 		v    any
-	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}} {
+	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}, {"gegenstaende.json", &s.Items}} {
 		if err := read(f.name, f.v); err != nil {
 			return nil, err
 		}

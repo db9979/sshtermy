@@ -58,6 +58,10 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, sheet(g, w, h-1, st, o)...)
 	case g.S.UI.Screen == game.ScrTalents:
 		lines = append(lines, talents(g, w, h-1, st, o)...)
+	case g.S.UI.Screen == game.ScrInv && !g.NeedsHero():
+		lines = append(lines, inventory(g, w, h-1, st, o)...)
+	case g.S.UI.Screen == game.ScrShop && g.S.Shop != nil:
+		lines = append(lines, shop(g, w, h-1, st, o)...)
 	default:
 		lines = append(lines, region(g, w, h-1, p, st, o)...)
 	}
@@ -307,6 +311,9 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if l := graveLine(g, w, st); l != "" {
 		out = append(out, l)
 	}
+	if !g.NeedsHero() && g.ShopHere() >= 0 {
+		out = append(out, st.gold.Render(t(i18n.T("e Händler: kaufen und verkaufen"))))
+	}
 	out = append(out, "",
 		st.text.Render(t(clock(g))),
 		st.muted.Render(t(fmt.Sprintf(i18n.T("Schritt %d Min. · Sicht %d"), g.StepCost(c.Biome), g.SightRange()))),
@@ -324,7 +331,7 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if len(g.S.World.Graves) > 0 {
 		legend = append(legend, st.muted.Render("† ")+st.text.Render(t(i18n.T("Grab"))))
 	}
-	legend = append(legend, "", st.muted.Render(t(i18n.T("m Übersicht · H Hallen · F1 Hilfe"))))
+	legend = append(legend, "", st.muted.Render(t(i18n.T("i Inventar · m Übersicht · H Hallen · F1 Hilfe"))))
 	for _, l := range legend {
 		if len(out) < h {
 			out = append(out, l)
@@ -478,6 +485,9 @@ func entryText(e game.Entry) string {
 	if s := battleEntry(e); s != "" {
 		return s
 	}
+	if s := lootEntry(e); s != "" {
+		return s
+	}
 	return "…"
 }
 
@@ -504,6 +514,8 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"m", i18n.T("Übersicht der ganzen Welt")},
 		{"c", i18n.T("Heldenbogen, Attributpunkte ausgeben")},
 		{"t", i18n.T("Talente lernen")},
+		{"i", i18n.T("Inventar: anlegen, vergleichen, Tränke (auch im Kampf)")},
+		{"e", i18n.T("in Dorf oder Stadt: Händler (kaufen, verkaufen, feilschen, reparieren)")},
 		{"H", i18n.T("Hallen der Gefallenen: beendete Läufe")},
 		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},
@@ -524,7 +536,8 @@ func helpBox(w, h int, st sty, o Options) []string {
 		st.muted.Render(i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie.")),
 		st.muted.Render(i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung.")),
 		st.muted.Render(i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Kälte friert Wasser, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt.")),
-		st.muted.Render(i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz bleibt am Grab). Eisen beendet den Lauf.")),
+		st.muted.Render(i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst.")),
+		st.muted.Render(i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf.")),
 		st.muted.Render(i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz.")))
 	box := frame(lines, min(w-4, 110), i18n.T("Hilfe · Deimelis"), st, o)
 	return box[:min(len(box), h)]

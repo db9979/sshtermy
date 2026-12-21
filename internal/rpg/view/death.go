@@ -181,6 +181,9 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		lines = append(lines, st.ok.Render(t(fmt.Sprintf(i18n.T("Du erwachst in %s. Verloren: %d Salz, %d Erfahrung."), orDash(r.Home), r.LostSalt, r.LostXP))))
 	default:
 		lines = append(lines, st.ok.Render(t(fmt.Sprintf(i18n.T("Du erwachst in %s. Dein Salz (%d) liegt am Grab und wartet auf dich."), orDash(r.Home), r.LostSalt))))
+		if r.LostItems > 0 {
+			lines = append(lines, st.ok.Render(t(fmt.Sprintf(i18n.T("Auch deine Ausrüstung (%d Gegenstände) liegt dort. Hol sie, bevor sie rostet."), r.LostItems))))
+		}
 	}
 	keys := i18n.T("Enter weiter · H Hallen")
 	if r.Mode != game.Iron && r.End == game.EndDeath && !g.NeedsHero() {
@@ -298,6 +301,9 @@ func graveLine(g *game.Game, w int, st sty) string {
 			s := fmt.Sprintf(i18n.T("† Grab von %s"), gr.Name)
 			if gr.Salt > 0 {
 				s += fmt.Sprintf(i18n.T(" · %d Salz"), gr.Salt)
+			}
+			if len(gr.Items) > 0 {
+				s += fmt.Sprintf(i18n.T(" · %d Gegenstände"), len(gr.Items))
 			}
 			return st.muted.Render(ansi.Truncate(s, w, "…"))
 		}

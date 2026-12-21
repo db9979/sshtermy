@@ -33,7 +33,14 @@
     "element": "",
     "cost": 0
    }
-  }
+  },
+  "kit": [
+   "langschwert",
+   "holzschild",
+   "gambeson",
+   "heiltrank",
+   "heiltrank"
+  ]
  },
  {
   "id": "waldlaeufer",
@@ -69,7 +76,14 @@
     "element": "",
     "cost": 0
    }
-  }
+  },
+  "kit": [
+   "kurzbogen",
+   "lederruestung",
+   "lederstiefel",
+   "heiltrank",
+   "heiltrank"
+  ]
  },
  {
   "id": "schurke",
@@ -105,7 +119,14 @@
     "element": "",
     "cost": 0
    }
-  }
+  },
+  "kit": [
+   "dolch",
+   "lederruestung",
+   "lederhandschuhe",
+   "heiltrank",
+   "heiltrank"
+  ]
  },
  {
   "id": "magier",
@@ -140,7 +161,13 @@
     "element": "fire",
     "cost": 2
    }
-  }
+  },
+  "kit": [
+   "kampfstab",
+   "robe",
+   "heiltrank",
+   "heiltrank"
+  ]
  },
  {
   "id": "priester",
@@ -175,7 +202,14 @@
     "element": "radiant",
     "cost": 2
    }
-  }
+  },
+  "kit": [
+   "morgenstern",
+   "holzschild",
+   "gambeson",
+   "heiltrank",
+   "heiltrank"
+  ]
  },
  {
   "id": "druide",
@@ -211,7 +245,14 @@
     "element": "lightning",
     "cost": 2
    }
-  }
+  },
+  "kit": [
+   "sichel",
+   "lederruestung",
+   "fokuskristall",
+   "heiltrank",
+   "heiltrank"
+  ]
  },
  {
   "id": "barde",
@@ -246,7 +287,13 @@
     "element": "sonic",
     "cost": 1
    }
-  }
+  },
+  "kit": [
+   "kurzschwert",
+   "lederruestung",
+   "heiltrank",
+   "heiltrank"
+  ]
  },
  {
   "id": "eidritter",
@@ -282,7 +329,14 @@
     "element": "radiant",
     "cost": 2
    }
-  }
+  },
+  "kit": [
+   "langschwert",
+   "holzschild",
+   "gambeson",
+   "heiltrank",
+   "heiltrank"
+  ]
  },
  {
   "id": "faustmoench",
@@ -318,7 +372,14 @@
     "element": "",
     "cost": 0
    }
-  }
+  },
+  "kit": [
+   "lederhandschuhe",
+   "lederstiefel",
+   "robe",
+   "heiltrank",
+   "heiltrank"
+  ]
  },
  {
   "id": "paktierer",
@@ -354,7 +415,14 @@
     "element": "cold",
     "cost": 2
    }
-  }
+  },
+  "kit": [
+   "dolch",
+   "robe",
+   "fokuskristall",
+   "heiltrank",
+   "heiltrank"
+  ]
  },
  {
   "id": "wildmagier",
@@ -389,7 +457,13 @@
     "element": "wild",
     "cost": 2
    }
-  }
+  },
+  "kit": [
+   "kampfstab",
+   "robe",
+   "heiltrank",
+   "heiltrank"
+  ]
  },
  {
   "id": "berserker",
@@ -425,7 +499,13 @@
     "element": "",
     "cost": 0
    }
-  }
+  },
+  "kit": [
+   "streitaxt",
+   "gambeson",
+   "heiltrank",
+   "heiltrank"
+  ]
  },
  {
   "id": "runenschmied",
@@ -461,7 +541,13 @@
     "element": "fire",
     "cost": 2
    }
-  }
+  },
+  "kit": [
+   "kriegshammer",
+   "gambeson",
+   "heiltrank",
+   "heiltrank"
+  ]
  },
  {
   "id": "klingensturm",
@@ -497,6 +583,12 @@
     "element": "",
     "cost": 0
    }
-  }
+  },
+  "kit": [
+   "saebel",
+   "lederruestung",
+   "heiltrank",
+   "heiltrank"
+  ]
  }
 ]

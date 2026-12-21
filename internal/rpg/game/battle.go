@@ -75,6 +75,7 @@ type Battle struct {
 	Target int       `json:"target"` // Ziel für f (Index in Units)
 	XP     int64     `json:"xp,omitempty"`
 	Salt   int       `json:"salt,omitempty"`
+	Loot   []Item    `json:"loot,omitempty"` // Beute der Besiegten, kommt beim Sieg ins Gepäck
 }
 
 // At: Gelände eines Feldes (außerhalb: Fels).
@@ -434,18 +435,19 @@ func (b *Battle) UnitAC(i int, ranged bool) int {
 // MeleeBonus und RangedBonus: Trefferbonus des Helden.
 func (g *Game) MeleeBonus() int {
 	h := &g.S.Hero
-	return h.prof() + h.mod(h.class().Attack.Melee.Attr) + h.Effect("hit")
+	_, _, attr := h.MeleeDice()
+	return h.prof() + h.mod(attr) + h.Effect("hit")
 }
 
 func (g *Game) RangedBonus() int {
 	h := &g.S.Hero
-	r := h.class().Attack.Ranged
+	r := h.Ranged()
 	return h.prof() + h.mod(r.Attr) + h.Effect("hit") + h.Effect("hit_ranged")
 }
 
 // RangedReach: Reichweite von f.
 func (g *Game) RangedReach() int {
-	return g.S.Hero.class().Attack.Ranged.Range + g.S.Hero.Effect("range")
+	return g.S.Hero.Ranged().Range + g.S.Hero.Effect("range")
 }
 
 // Chance: Trefferchance in Prozent gegen Figur i (Nahkampf, wenn daneben).
@@ -483,6 +485,9 @@ func (g *Game) battleKey(k string) bool {
 		return false
 	case "f":
 		return g.heroRanged()
+	case "i":
+		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Filter = ScrInv, 0, 0
+		return true
 	case ".", "5", "space":
 		g.log(EvWait, "", "")
 		g.endHeroTurn()
@@ -532,17 +537,18 @@ func (g *Game) heroMove(d Point) bool {
 func (g *Game) heroMelee(i int) {
 	b := g.S.Battle
 	h := &g.S.Hero
-	a := h.class().Attack.Melee
+	n, die, attr := h.MeleeDice()
 	ac := b.UnitAC(i, false)
 	r := dice.Check(g.rng, g.MeleeBonus(), ac, dice.Plain)
 	if !r.OK {
 		g.log(EvMiss, b.Units[i].Enemy, strconv.Itoa(r.Total())+"/"+strconv.Itoa(ac))
 		return
 	}
-	dmg := dice.D(g.rng, a.Die) + h.mod(a.Attr) + h.Effect("dmg")
+	dmg := dice.Roll(g.rng, n, die) + h.mod(attr) + h.Effect("dmg")
 	if g.crit(r) {
-		dmg += dice.D(g.rng, a.Die)
+		dmg += dice.Roll(g.rng, n, die)
 	}
+	g.wear(EqWeapon, 6)
 	g.damageUnit(i, max(1, dmg), "", r, ac)
 }
 
@@ -558,7 +564,7 @@ func (g *Game) heroRanged() bool {
 		g.log(EvNoTarget, "", "")
 		return true
 	}
-	ra := h.class().Attack.Ranged
+	ra := h.Ranged()
 	from, to := b.Units[0].pos(), b.Units[i].pos()
 	if Dist(from, to) > g.RangedReach() {
 		g.log(EvNoRange, strconv.Itoa(g.RangedReach()), "")
@@ -580,14 +586,17 @@ func (g *Game) heroRanged() bool {
 	ac := b.UnitAC(i, true)
 	r := dice.Check(g.rng, g.RangedBonus(), ac, dice.Plain)
 	if r.OK {
-		dmg := dice.D(g.rng, ra.Die) + h.mod(ra.Attr)
+		dmg := dice.Roll(g.rng, ra.N, ra.Die) + h.mod(ra.Attr)
 		if ra.Kind == "spell" {
 			dmg += h.Effect("spell_dmg")
 		} else {
 			dmg += h.Effect("dmg")
 		}
 		if g.crit(r) {
-			dmg += dice.D(g.rng, ra.Die)
+			dmg += dice.Roll(g.rng, ra.N, ra.Die)
+		}
+		if ra.Kind == "bow" {
+			g.wear(EqWeapon, 6)
 		}
 		g.damageUnit(i, max(1, dmg), el, r, ac)
 	} else {
@@ -634,6 +643,7 @@ func (g *Game) kill(i int) {
 	e := enemyOf(*u)
 	b.XP += e.XP
 	b.Salt += e.Salt
+	g.dropFrom(e)
 	g.S.Hero.Stats.Kills++
 	g.log(EvKill, u.Enemy, "")
 	for _, o := range b.Units[1:] {
@@ -763,10 +773,13 @@ func (b *Battle) waterFrom(at Point) []bool {
 // hurtHero: Schaden am Helden (Talente mindern), Tod beendet den Kampf.
 func (g *Game) hurtHero(dmg int, by, el string) {
 	h := &g.S.Hero
-	if el == "fire" && h.Effect("fire_res") > 0 {
+	if el != "" && h.Effect(el+"_res") > 0 {
 		dmg = max(1, dmg/2)
 	}
 	dmg = max(1, dmg-h.Effect("dmg_reduce"))
+	if by != "" {
+		g.wearArmor()
+	}
 	h.HP -= dmg
 	if by != "" {
 		g.log(EvHurt, by, strconv.Itoa(dmg))
@@ -1064,6 +1077,10 @@ func (g *Game) endBattle(won bool) {
 		if ups := g.S.Hero.GainXP(b.XP); ups > 0 {
 			g.log(EvLevel, strconv.Itoa(g.S.Hero.Level), "")
 		}
+		for _, it := range b.Loot {
+			g.gain(it)
+		}
+		g.identifyWorn()
 	}
 }
 
@@ -1101,6 +1118,13 @@ func (b *Battle) valid() bool {
 			return false
 		}
 	}
+	loot := b.Loot[:0:0]
+	for _, it := range b.Loot {
+		if it.valid() {
+			loot = append(loot, it)
+		}
+	}
+	b.Loot = loot
 	seen := map[int]bool{}
 	for _, o := range b.Order {
 		if o < 0 || o >= len(b.Units) || seen[o] {

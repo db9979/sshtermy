@@ -11,24 +11,27 @@ import (
 // Hero: der eine Held dieses Laufs. Gespeichert werden nur Kennungen und
 // Zahlen; Namen und Texte kommen aus content in der eingestellten Sprache.
 type Hero struct {
-	Name       string   `json:"name"`
-	Race       string   `json:"race"`
-	Class      string   `json:"class"`
-	Background string   `json:"background"`
-	Base       [6]int   `json:"base"`  // Punktekauf (8 … 15)
-	Spent      [6]int   `json:"spent"` // Attributpunkte aus Stufenaufstiegen
-	Level      int      `json:"level"`
-	XP         int64    `json:"xp"`
-	HP         int      `json:"hp"`
-	MP         int      `json:"mp"`
-	SP         int      `json:"sp"`
-	Talents    []string `json:"talents,omitempty"`
-	TalentPts  int      `json:"talent_pts"`
-	AttrPts    int      `json:"attr_pts"`
-	Salt       int      `json:"salt"`
-	Run        string   `json:"run,omitempty"`   // Kennung dieses Laufs (Hallen, Sync)
-	Scars      int      `json:"scars,omitempty"` // überlebte Tode (nachsichtig/normal)
-	Stats      Stats    `json:"stats"`
+	Name       string          `json:"name"`
+	Race       string          `json:"race"`
+	Class      string          `json:"class"`
+	Background string          `json:"background"`
+	Base       [6]int          `json:"base"`  // Punktekauf (8 … 15)
+	Spent      [6]int          `json:"spent"` // Attributpunkte aus Stufenaufstiegen
+	Level      int             `json:"level"`
+	XP         int64           `json:"xp"`
+	HP         int             `json:"hp"`
+	MP         int             `json:"mp"`
+	SP         int             `json:"sp"`
+	Talents    []string        `json:"talents,omitempty"`
+	TalentPts  int             `json:"talent_pts"`
+	AttrPts    int             `json:"attr_pts"`
+	Salt       int             `json:"salt"`
+	Run        string          `json:"run,omitempty"`   // Kennung dieses Laufs (Hallen, Sync)
+	Scars      int             `json:"scars,omitempty"` // überlebte Tode (nachsichtig/normal)
+	Stats      Stats           `json:"stats"`
+	Equip      [NumEquip]*Item `json:"equip"`
+	Inv        []Item          `json:"inv,omitempty"`
+	Kit        bool            `json:"kit,omitempty"` // Startausrüstung bekommen
 }
 
 // Stats: Taten des Helden, für Todesbericht und Hallen.
@@ -112,7 +115,7 @@ func (h *Hero) Effect(k string) int {
 			t += x.Effects[k]
 		}
 	}
-	return t
+	return t + h.gearEffect(k)
 }
 
 // Attr: Endwert eines Attributs (0 = STÄ … 5 = CHA).
@@ -165,7 +168,7 @@ func (h *Hero) MaxMP() int {
 // MaxSP: Ausdauer.
 func (h *Hero) MaxSP() int { return max(1, 10+h.mod("con")+h.Level+h.Effect("sp")) }
 
-// AC: Rüstung ohne Ausrüstung (Ausrüstung folgt mit der Beute).
+// AC: Rüstung mit Ausrüstung (Effect enthält Rüstung, Schild und Affixe).
 func (h *Hero) AC() int { return 10 + h.mod("dex") + h.Effect("ac") }
 
 // Restore: alles voll (neuer Held, Stufenaufstieg, Rast im Dorf).
@@ -301,6 +304,7 @@ func (h *Hero) sanitize() {
 		}
 	}
 	h.Talents = kept
+	h.sanitizeGear()
 	h.HP = min(max(h.HP, 0), h.MaxHP())
 	h.MP = min(max(h.MP, 0), h.MaxMP())
 	h.SP = min(max(h.SP, 0), h.MaxSP())

@@ -1,0 +1,2210 @@
+{
+ "rarities": [
+  {
+   "id": "gewoehnlich",
+   "name": {
+    "de": "gewöhnlich",
+    "en": "common"
+   },
+   "glyph": "·",
+   "affixes": 0,
+   "weight": 550,
+   "minlvl": 1
+  },
+  {
+   "id": "ungewoehnlich",
+   "name": {
+    "de": "ungewöhnlich",
+    "en": "uncommon"
+   },
+   "glyph": "○",
+   "affixes": 1,
+   "weight": 280,
+   "minlvl": 1
+  },
+  {
+   "id": "selten",
+   "name": {
+    "de": "selten",
+    "en": "rare"
+   },
+   "glyph": "◇",
+   "affixes": 2,
+   "weight": 120,
+   "minlvl": 1
+  },
+  {
+   "id": "episch",
+   "name": {
+    "de": "episch",
+    "en": "epic"
+   },
+   "glyph": "◆",
+   "affixes": 3,
+   "weight": 40,
+   "minlvl": 3
+  },
+  {
+   "id": "legendaer",
+   "name": {
+    "de": "legendär",
+    "en": "legendary"
+   },
+   "glyph": "♦",
+   "affixes": 4,
+   "weight": 10,
+   "minlvl": 6
+  },
+  {
+   "id": "einzigartig",
+   "name": {
+    "de": "einzigartig",
+    "en": "unique"
+   },
+   "glyph": "◉",
+   "affixes": 0,
+   "weight": 5,
+   "minlvl": 4
+  },
+  {
+   "id": "set",
+   "name": {
+    "de": "Set",
+    "en": "set"
+   },
+   "glyph": "◈",
+   "affixes": 0,
+   "weight": 7,
+   "minlvl": 4
+  }
+ ],
+ "items": [
+  {
+   "id": "dolch",
+   "name": {
+    "de": "Dolch",
+    "en": "Dagger"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 1,
+   "weight": 5,
+   "value": 6,
+   "die": 4,
+   "n": 1,
+   "attr": "finesse",
+   "dur": 40
+  },
+  {
+   "id": "sichel",
+   "name": {
+    "de": "Sichel",
+    "en": "Sickle"
+   },
+   "g": "f",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 1,
+   "weight": 6,
+   "value": 5,
+   "die": 4,
+   "n": 1,
+   "attr": "finesse",
+   "dur": 40
+  },
+  {
+   "id": "kurzschwert",
+   "name": {
+    "de": "Kurzschwert",
+    "en": "Shortsword"
+   },
+   "g": "n",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 1,
+   "weight": 10,
+   "value": 12,
+   "die": 6,
+   "n": 1,
+   "attr": "finesse",
+   "dur": 40
+  },
+  {
+   "id": "speer",
+   "name": {
+    "de": "Speer",
+    "en": "Spear"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 1,
+   "weight": 15,
+   "value": 8,
+   "die": 6,
+   "n": 1,
+   "attr": "str",
+   "dur": 40
+  },
+  {
+   "id": "knueppel",
+   "name": {
+    "de": "Knüppel",
+    "en": "Club"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 1,
+   "weight": 10,
+   "value": 2,
+   "die": 4,
+   "n": 1,
+   "attr": "str",
+   "dur": 40
+  },
+  {
+   "id": "langschwert",
+   "name": {
+    "de": "Langschwert",
+    "en": "Longsword"
+   },
+   "g": "n",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 1,
+   "weight": 15,
+   "value": 18,
+   "die": 8,
+   "n": 1,
+   "attr": "str",
+   "dur": 40
+  },
+  {
+   "id": "streitaxt",
+   "name": {
+    "de": "Streitaxt",
+    "en": "Battleaxe"
+   },
+   "g": "f",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 2,
+   "weight": 20,
+   "value": 16,
+   "die": 8,
+   "n": 1,
+   "attr": "str",
+   "dur": 40
+  },
+  {
+   "id": "kriegshammer",
+   "name": {
+    "de": "Kriegshammer",
+    "en": "Warhammer"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 2,
+   "weight": 25,
+   "value": 18,
+   "die": 8,
+   "n": 1,
+   "attr": "str",
+   "dur": 40
+  },
+  {
+   "id": "morgenstern",
+   "name": {
+    "de": "Morgenstern",
+    "en": "Morningstar"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 3,
+   "weight": 20,
+   "value": 20,
+   "die": 8,
+   "n": 1,
+   "attr": "str",
+   "dur": 40
+  },
+  {
+   "id": "saebel",
+   "name": {
+    "de": "Säbel",
+    "en": "Sabre"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 3,
+   "weight": 15,
+   "value": 22,
+   "die": 6,
+   "n": 1,
+   "attr": "finesse",
+   "dur": 40
+  },
+  {
+   "id": "rapier",
+   "name": {
+    "de": "Rapier",
+    "en": "Rapier"
+   },
+   "g": "n",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 6,
+   "weight": 10,
+   "value": 40,
+   "die": 8,
+   "n": 1,
+   "attr": "finesse",
+   "dur": 40
+  },
+  {
+   "id": "bastardschwert",
+   "name": {
+    "de": "Bastardschwert",
+    "en": "Bastard Sword"
+   },
+   "g": "n",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 8,
+   "weight": 30,
+   "value": 55,
+   "die": 10,
+   "n": 1,
+   "attr": "str",
+   "dur": 40
+  },
+  {
+   "id": "flegel",
+   "name": {
+    "de": "Flegel",
+    "en": "Flail"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 5,
+   "weight": 25,
+   "value": 30,
+   "die": 8,
+   "n": 1,
+   "attr": "str",
+   "dur": 40
+  },
+  {
+   "id": "hellebarde",
+   "name": {
+    "de": "Hellebarde",
+    "en": "Halberd"
+   },
+   "g": "f",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 7,
+   "weight": 35,
+   "value": 50,
+   "die": 10,
+   "n": 1,
+   "attr": "str",
+   "dur": 40
+  },
+  {
+   "id": "zweihaender",
+   "name": {
+    "de": "Zweihänder",
+    "en": "Greatsword"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 5,
+   "weight": 60,
+   "value": 50,
+   "die": 6,
+   "n": 2,
+   "attr": "str",
+   "two": true,
+   "dur": 45
+  },
+  {
+   "id": "grossaxt",
+   "name": {
+    "de": "Großaxt",
+    "en": "Greataxe"
+   },
+   "g": "f",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 5,
+   "weight": 70,
+   "value": 45,
+   "die": 12,
+   "n": 1,
+   "attr": "str",
+   "two": true,
+   "dur": 45
+  },
+  {
+   "id": "kriegssense",
+   "name": {
+    "de": "Kriegssense",
+    "en": "War Scythe"
+   },
+   "g": "f",
+   "slot": "weapon",
+   "kind": "melee",
+   "level": 10,
+   "weight": 55,
+   "value": 80,
+   "die": 8,
+   "n": 2,
+   "attr": "str",
+   "two": true,
+   "dur": 45
+  },
+  {
+   "id": "kampfstab",
+   "name": {
+    "de": "Kampfstab",
+    "en": "Quarterstaff"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "staff",
+   "level": 1,
+   "weight": 40,
+   "value": 8,
+   "die": 6,
+   "n": 1,
+   "attr": "str",
+   "two": true,
+   "dur": 40,
+   "effects": {
+    "spell_dmg": 1
+   }
+  },
+  {
+   "id": "runenstab",
+   "name": {
+    "de": "Runenstab",
+    "en": "Runestaff"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "staff",
+   "level": 6,
+   "weight": 40,
+   "value": 45,
+   "die": 6,
+   "n": 1,
+   "attr": "str",
+   "two": true,
+   "dur": 40,
+   "effects": {
+    "spell_dmg": 2,
+    "mp": 3
+   }
+  },
+  {
+   "id": "sternenstab",
+   "name": {
+    "de": "Sternenstab",
+    "en": "Starstaff"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "staff",
+   "level": 12,
+   "weight": 40,
+   "value": 110,
+   "die": 8,
+   "n": 1,
+   "attr": "str",
+   "two": true,
+   "dur": 45,
+   "effects": {
+    "spell_dmg": 3,
+    "mp": 6
+   }
+  },
+  {
+   "id": "schleuder",
+   "name": {
+    "de": "Schleuder",
+    "en": "Sling"
+   },
+   "g": "f",
+   "slot": "weapon",
+   "kind": "bow",
+   "level": 1,
+   "weight": 2,
+   "value": 3,
+   "die": 4,
+   "n": 1,
+   "attr": "dex",
+   "range": 5,
+   "dur": 30
+  },
+  {
+   "id": "kurzbogen",
+   "name": {
+    "de": "Kurzbogen",
+    "en": "Shortbow"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "bow",
+   "level": 1,
+   "weight": 10,
+   "value": 15,
+   "die": 6,
+   "n": 1,
+   "attr": "dex",
+   "range": 6,
+   "two": true,
+   "dur": 35
+  },
+  {
+   "id": "langbogen",
+   "name": {
+    "de": "Langbogen",
+    "en": "Longbow"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "bow",
+   "level": 4,
+   "weight": 15,
+   "value": 35,
+   "die": 8,
+   "n": 1,
+   "attr": "dex",
+   "range": 8,
+   "two": true,
+   "dur": 35
+  },
+  {
+   "id": "armbrust",
+   "name": {
+    "de": "Armbrust",
+    "en": "Crossbow"
+   },
+   "g": "f",
+   "slot": "weapon",
+   "kind": "bow",
+   "level": 6,
+   "weight": 40,
+   "value": 50,
+   "die": 10,
+   "n": 1,
+   "attr": "dex",
+   "range": 7,
+   "two": true,
+   "dur": 40
+  },
+  {
+   "id": "kompositbogen",
+   "name": {
+    "de": "Kompositbogen",
+    "en": "Composite Bow"
+   },
+   "g": "m",
+   "slot": "weapon",
+   "kind": "bow",
+   "level": 10,
+   "weight": 15,
+   "value": 90,
+   "die": 8,
+   "n": 1,
+   "attr": "dex",
+   "range": 9,
+   "two": true,
+   "dur": 40,
+   "effects": {
+    "hit_ranged": 1
+   }
+  },
+  {
+   "id": "holzschild",
+   "name": {
+    "de": "Holzschild",
+    "en": "Wooden Shield"
+   },
+   "g": "m",
+   "slot": "offhand",
+   "kind": "shield",
+   "level": 1,
+   "weight": 40,
+   "value": 6,
+   "dur": 40,
+   "effects": {
+    "ac": 1
+   }
+  },
+  {
+   "id": "rundschild",
+   "name": {
+    "de": "Rundschild",
+    "en": "Round Shield"
+   },
+   "g": "m",
+   "slot": "offhand",
+   "kind": "shield",
+   "level": 3,
+   "weight": 50,
+   "value": 20,
+   "dur": 50,
+   "effects": {
+    "ac": 2
+   }
+  },
+  {
+   "id": "turmschild",
+   "name": {
+    "de": "Turmschild",
+    "en": "Tower Shield"
+   },
+   "g": "m",
+   "slot": "offhand",
+   "kind": "shield",
+   "level": 8,
+   "weight": 120,
+   "value": 60,
+   "dur": 60,
+   "effects": {
+    "ac": 3
+   }
+  },
+  {
+   "id": "fokuskristall",
+   "name": {
+    "de": "Fokuskristall",
+    "en": "Focus Crystal"
+   },
+   "g": "m",
+   "slot": "offhand",
+   "kind": "focus",
+   "level": 1,
+   "weight": 5,
+   "value": 15,
+   "dur": 30,
+   "effects": {
+    "spell_dmg": 1,
+    "mp": 2
+   }
+  },
+  {
+   "id": "zauberbuch",
+   "name": {
+    "de": "Zauberbuch",
+    "en": "Spellbook"
+   },
+   "g": "n",
+   "slot": "offhand",
+   "kind": "focus",
+   "level": 4,
+   "weight": 15,
+   "value": 35,
+   "dur": 30,
+   "effects": {
+    "spell_dmg": 1,
+    "mp": 5
+   }
+  },
+  {
+   "id": "laterne",
+   "name": {
+    "de": "Laterne",
+    "en": "Lantern"
+   },
+   "g": "f",
+   "slot": "offhand",
+   "kind": "focus",
+   "level": 2,
+   "weight": 10,
+   "value": 12,
+   "dur": 30,
+   "effects": {
+    "sight": 1
+   }
+  },
+  {
+   "id": "kapuze",
+   "name": {
+    "de": "Kapuze",
+    "en": "Hood"
+   },
+   "g": "f",
+   "slot": "head",
+   "kind": "armor",
+   "level": 1,
+   "weight": 3,
+   "value": 3,
+   "dur": 30
+  },
+  {
+   "id": "lederkappe",
+   "name": {
+    "de": "Lederkappe",
+    "en": "Leather Cap"
+   },
+   "g": "f",
+   "slot": "head",
+   "kind": "armor",
+   "level": 1,
+   "weight": 5,
+   "value": 6,
+   "dur": 35,
+   "effects": {
+    "ac": 1
+   }
+  },
+  {
+   "id": "eisenhelm",
+   "name": {
+    "de": "Eisenhelm",
+    "en": "Iron Helm"
+   },
+   "g": "m",
+   "slot": "head",
+   "kind": "armor",
+   "level": 4,
+   "weight": 20,
+   "value": 25,
+   "dur": 50,
+   "effects": {
+    "ac": 1,
+    "hp": 3
+   }
+  },
+  {
+   "id": "visierhelm",
+   "name": {
+    "de": "Visierhelm",
+    "en": "Visored Helm"
+   },
+   "g": "m",
+   "slot": "head",
+   "kind": "armor",
+   "level": 9,
+   "weight": 30,
+   "value": 60,
+   "dur": 60,
+   "effects": {
+    "ac": 2
+   }
+  },
+  {
+   "id": "stirnreif",
+   "name": {
+    "de": "Stirnreif",
+    "en": "Circlet"
+   },
+   "g": "m",
+   "slot": "head",
+   "kind": "armor",
+   "level": 6,
+   "weight": 3,
+   "value": 40,
+   "dur": 40,
+   "effects": {
+    "mp": 3
+   }
+  },
+  {
+   "id": "robe",
+   "name": {
+    "de": "Robe",
+    "en": "Robe"
+   },
+   "g": "f",
+   "slot": "body",
+   "kind": "armor",
+   "level": 1,
+   "weight": 15,
+   "value": 8,
+   "dur": 30,
+   "effects": {
+    "mp": 3
+   }
+  },
+  {
+   "id": "gambeson",
+   "name": {
+    "de": "Gambeson",
+    "en": "Gambeson"
+   },
+   "g": "m",
+   "slot": "body",
+   "kind": "armor",
+   "level": 1,
+   "weight": 40,
+   "value": 10,
+   "dur": 40,
+   "effects": {
+    "ac": 1
+   }
+  },
+  {
+   "id": "lederruestung",
+   "name": {
+    "de": "Lederrüstung",
+    "en": "Leather Armor"
+   },
+   "g": "f",
+   "slot": "body",
+   "kind": "armor",
+   "level": 1,
+   "weight": 50,
+   "value": 15,
+   "dur": 45,
+   "effects": {
+    "ac": 2
+   }
+  },
+  {
+   "id": "beschlagenes_leder",
+   "name": {
+    "de": "Beschlagene Lederrüstung",
+    "en": "Studded Leather"
+   },
+   "g": "f",
+   "slot": "body",
+   "kind": "armor",
+   "level": 3,
+   "weight": 60,
+   "value": 30,
+   "dur": 50,
+   "effects": {
+    "ac": 3
+   }
+  },
+  {
+   "id": "kettenhemd",
+   "name": {
+    "de": "Kettenhemd",
+    "en": "Chain Shirt"
+   },
+   "g": "n",
+   "slot": "body",
+   "kind": "armor",
+   "level": 5,
+   "weight": 100,
+   "value": 50,
+   "dur": 60,
+   "effects": {
+    "ac": 4
+   }
+  },
+  {
+   "id": "schuppenpanzer",
+   "name": {
+    "de": "Schuppenpanzer",
+    "en": "Scale Mail"
+   },
+   "g": "m",
+   "slot": "body",
+   "kind": "armor",
+   "level": 8,
+   "weight": 140,
+   "value": 80,
+   "dur": 65,
+   "effects": {
+    "ac": 5
+   }
+  },
+  {
+   "id": "plattenruestung",
+   "name": {
+    "de": "Plattenrüstung",
+    "en": "Plate Armor"
+   },
+   "g": "f",
+   "slot": "body",
+   "kind": "armor",
+   "level": 12,
+   "weight": 180,
+   "value": 150,
+   "dur": 80,
+   "effects": {
+    "ac": 7
+   }
+  },
+  {
+   "id": "magierrobe",
+   "name": {
+    "de": "Magierrobe",
+    "en": "Mage Robe"
+   },
+   "g": "f",
+   "slot": "body",
+   "kind": "armor",
+   "level": 6,
+   "weight": 15,
+   "value": 45,
+   "dur": 35,
+   "effects": {
+    "mp": 6,
+    "ac": 1
+   }
+  },
+  {
+   "id": "lederhandschuhe",
+   "name": {
+    "de": "Lederhandschuhe",
+    "en": "Leather Gloves"
+   },
+   "g": "p",
+   "slot": "hands",
+   "kind": "armor",
+   "level": 1,
+   "weight": 3,
+   "value": 5,
+   "dur": 30
+  },
+  {
+   "id": "panzerhandschuhe",
+   "name": {
+    "de": "Panzerhandschuhe",
+    "en": "Gauntlets"
+   },
+   "g": "p",
+   "slot": "hands",
+   "kind": "armor",
+   "level": 5,
+   "weight": 15,
+   "value": 30,
+   "dur": 50,
+   "effects": {
+    "ac": 1
+   }
+  },
+  {
+   "id": "lederstiefel",
+   "name": {
+    "de": "Lederstiefel",
+    "en": "Leather Boots"
+   },
+   "g": "p",
+   "slot": "feet",
+   "kind": "armor",
+   "level": 1,
+   "weight": 10,
+   "value": 6,
+   "dur": 35,
+   "effects": {
+    "travel": 5
+   }
+  },
+  {
+   "id": "reisestiefel",
+   "name": {
+    "de": "Reisestiefel",
+    "en": "Travel Boots"
+   },
+   "g": "p",
+   "slot": "feet",
+   "kind": "armor",
+   "level": 4,
+   "weight": 10,
+   "value": 30,
+   "dur": 40,
+   "effects": {
+    "travel": 10
+   }
+  },
+  {
+   "id": "eisenstiefel",
+   "name": {
+    "de": "Eisenstiefel",
+    "en": "Iron Boots"
+   },
+   "g": "p",
+   "slot": "feet",
+   "kind": "armor",
+   "level": 6,
+   "weight": 30,
+   "value": 35,
+   "dur": 55,
+   "effects": {
+    "ac": 1
+   }
+  },
+  {
+   "id": "amulett",
+   "name": {
+    "de": "Amulett",
+    "en": "Amulet"
+   },
+   "g": "n",
+   "slot": "neck",
+   "kind": "jewel",
+   "level": 1,
+   "weight": 1,
+   "value": 20
+  },
+  {
+   "id": "talisman",
+   "name": {
+    "de": "Talisman",
+    "en": "Talisman"
+   },
+   "g": "m",
+   "slot": "neck",
+   "kind": "jewel",
+   "level": 4,
+   "weight": 1,
+   "value": 30,
+   "effects": {
+    "hp": 2
+   }
+  },
+  {
+   "id": "ring",
+   "name": {
+    "de": "Ring",
+    "en": "Ring"
+   },
+   "g": "m",
+   "slot": "ring",
+   "kind": "jewel",
+   "level": 1,
+   "weight": 1,
+   "value": 15
+  },
+  {
+   "id": "siegelring",
+   "name": {
+    "de": "Siegelring",
+    "en": "Signet Ring"
+   },
+   "g": "m",
+   "slot": "ring",
+   "kind": "jewel",
+   "level": 3,
+   "weight": 1,
+   "value": 25,
+   "effects": {
+    "cha": 1
+   }
+  },
+  {
+   "id": "heiltrank",
+   "name": {
+    "de": "Heiltrank",
+    "en": "Healing Potion"
+   },
+   "g": "m",
+   "slot": "use",
+   "kind": "potion",
+   "level": 1,
+   "weight": 5,
+   "value": 10,
+   "use": {
+    "kind": "heal",
+    "die": 4,
+    "n": 2,
+    "bonus": 2
+   }
+  },
+  {
+   "id": "grosser_heiltrank",
+   "name": {
+    "de": "Großer Heiltrank",
+    "en": "Greater Healing Potion"
+   },
+   "g": "m",
+   "slot": "use",
+   "kind": "potion",
+   "level": 6,
+   "weight": 5,
+   "value": 30,
+   "use": {
+    "kind": "heal",
+    "die": 4,
+    "n": 4,
+    "bonus": 4
+   }
+  },
+  {
+   "id": "manatrank",
+   "name": {
+    "de": "Manatrank",
+    "en": "Mana Potion"
+   },
+   "g": "m",
+   "slot": "use",
+   "kind": "potion",
+   "level": 1,
+   "weight": 5,
+   "value": 12,
+   "use": {
+    "kind": "mana",
+    "die": 4,
+    "n": 2,
+    "bonus": 2
+   }
+  },
+  {
+   "id": "feuerflasche",
+   "name": {
+    "de": "Feuerflasche",
+    "en": "Fire Flask"
+   },
+   "g": "f",
+   "slot": "use",
+   "kind": "throw",
+   "level": 2,
+   "weight": 5,
+   "value": 15,
+   "use": {
+    "kind": "throw",
+    "die": 6,
+    "n": 2,
+    "bonus": 0,
+    "element": "fire",
+    "range": 5
+   }
+  },
+  {
+   "id": "eisphiole",
+   "name": {
+    "de": "Eisphiole",
+    "en": "Frost Vial"
+   },
+   "g": "f",
+   "slot": "use",
+   "kind": "throw",
+   "level": 3,
+   "weight": 5,
+   "value": 15,
+   "use": {
+    "kind": "throw",
+    "die": 6,
+    "n": 2,
+    "bonus": 0,
+    "element": "cold",
+    "range": 5
+   }
+  },
+  {
+   "id": "donnerkugel",
+   "name": {
+    "de": "Donnerkugel",
+    "en": "Thunder Orb"
+   },
+   "g": "f",
+   "slot": "use",
+   "kind": "throw",
+   "level": 5,
+   "weight": 5,
+   "value": 20,
+   "use": {
+    "kind": "throw",
+    "die": 6,
+    "n": 2,
+    "bonus": 0,
+    "element": "lightning",
+    "range": 5
+   }
+  },
+  {
+   "id": "rolle_erkennen",
+   "name": {
+    "de": "Rolle des Erkennens",
+    "en": "Scroll of Knowing"
+   },
+   "g": "f",
+   "slot": "use",
+   "kind": "scroll",
+   "level": 1,
+   "weight": 1,
+   "value": 20,
+   "use": {
+    "kind": "identify"
+   }
+  },
+  {
+   "id": "wetzstein",
+   "name": {
+    "de": "Wetzstein",
+    "en": "Whetstone"
+   },
+   "g": "m",
+   "slot": "use",
+   "kind": "tool",
+   "level": 1,
+   "weight": 5,
+   "value": 8,
+   "use": {
+    "kind": "repair",
+    "bonus": 15
+   }
+  }
+ ],
+ "affixes": [
+  {
+   "id": "baer",
+   "group": "str",
+   "pre": false,
+   "name": {
+    "de": "des Bären",
+    "en": "of the Bear"
+   },
+   "key": "str",
+   "slots": [
+    "weapon",
+    "head",
+    "body",
+    "hands",
+    "feet",
+    "offhand",
+    "neck",
+    "ring"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     6,
+     1,
+     2
+    ],
+    [
+     12,
+     2,
+     3
+    ],
+    [
+     20,
+     3,
+     4
+    ],
+    [
+     35,
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "id": "luchs",
+   "group": "dex",
+   "pre": false,
+   "name": {
+    "de": "des Luchses",
+    "en": "of the Lynx"
+   },
+   "key": "dex",
+   "slots": [
+    "weapon",
+    "head",
+    "body",
+    "hands",
+    "feet",
+    "offhand",
+    "neck",
+    "ring"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     6,
+     1,
+     2
+    ],
+    [
+     12,
+     2,
+     3
+    ],
+    [
+     20,
+     3,
+     4
+    ],
+    [
+     35,
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "id": "eiche",
+   "group": "con",
+   "pre": false,
+   "name": {
+    "de": "der Eiche",
+    "en": "of the Oak"
+   },
+   "key": "con",
+   "slots": [
+    "weapon",
+    "head",
+    "body",
+    "hands",
+    "feet",
+    "offhand",
+    "neck",
+    "ring"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     6,
+     1,
+     2
+    ],
+    [
+     12,
+     2,
+     3
+    ],
+    [
+     20,
+     3,
+     4
+    ],
+    [
+     35,
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "id": "eule",
+   "group": "int",
+   "pre": false,
+   "name": {
+    "de": "der Eule",
+    "en": "of the Owl"
+   },
+   "key": "int",
+   "slots": [
+    "weapon",
+    "head",
+    "body",
+    "hands",
+    "feet",
+    "offhand",
+    "neck",
+    "ring"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     6,
+     1,
+     2
+    ],
+    [
+     12,
+     2,
+     3
+    ],
+    [
+     20,
+     3,
+     4
+    ],
+    [
+     35,
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "id": "rabe",
+   "group": "wis",
+   "pre": false,
+   "name": {
+    "de": "des Raben",
+    "en": "of the Raven"
+   },
+   "key": "wis",
+   "slots": [
+    "weapon",
+    "head",
+    "body",
+    "hands",
+    "feet",
+    "offhand",
+    "neck",
+    "ring"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     6,
+     1,
+     2
+    ],
+    [
+     12,
+     2,
+     3
+    ],
+    [
+     20,
+     3,
+     4
+    ],
+    [
+     35,
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "id": "fuchs",
+   "group": "cha",
+   "pre": false,
+   "name": {
+    "de": "des Fuchses",
+    "en": "of the Fox"
+   },
+   "key": "cha",
+   "slots": [
+    "neck",
+    "ring",
+    "head",
+    "hands"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     6,
+     1,
+     2
+    ],
+    [
+     12,
+     2,
+     3
+    ],
+    [
+     20,
+     3,
+     4
+    ],
+    [
+     35,
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "id": "kraeftig",
+   "group": "hp",
+   "pre": true,
+   "name": {
+    "de": "kräftig",
+    "en": "Hearty"
+   },
+   "key": "hp",
+   "slots": [
+    "head",
+    "body",
+    "hands",
+    "feet",
+    "offhand",
+    "neck",
+    "ring"
+   ],
+   "tiers": [
+    [
+     1,
+     2,
+     4
+    ],
+    [
+     5,
+     4,
+     8
+    ],
+    [
+     10,
+     8,
+     14
+    ],
+    [
+     20,
+     14,
+     22
+    ],
+    [
+     35,
+     22,
+     32
+    ]
+   ]
+  },
+  {
+   "id": "funkelnd",
+   "group": "mp",
+   "pre": true,
+   "name": {
+    "de": "funkelnd",
+    "en": "Glimmering"
+   },
+   "key": "mp",
+   "slots": [
+    "offhand",
+    "head",
+    "body",
+    "neck",
+    "ring",
+    "weapon"
+   ],
+   "tiers": [
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     5,
+     3,
+     6
+    ],
+    [
+     10,
+     6,
+     10
+    ],
+    [
+     20,
+     10,
+     15
+    ],
+    [
+     35,
+     15,
+     22
+    ]
+   ]
+  },
+  {
+   "id": "gehaertet",
+   "group": "schutz",
+   "pre": true,
+   "name": {
+    "de": "gehärtet",
+    "en": "Hardened"
+   },
+   "key": "ac",
+   "slots": [
+    "head",
+    "body",
+    "hands",
+    "feet",
+    "offhand",
+    "ring"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     8,
+     1,
+     2
+    ],
+    [
+     18,
+     2,
+     3
+    ],
+    [
+     30,
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "genau",
+   "group": "hit",
+   "pre": true,
+   "name": {
+    "de": "genau",
+    "en": "Accurate"
+   },
+   "key": "hit",
+   "slots": [
+    "weapon",
+    "hands",
+    "ring"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     7,
+     1,
+     2
+    ],
+    [
+     16,
+     2,
+     3
+    ],
+    [
+     30,
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "grausam",
+   "group": "dmg",
+   "pre": true,
+   "name": {
+    "de": "grausam",
+    "en": "Cruel"
+   },
+   "key": "dmg",
+   "slots": [
+    "weapon",
+    "hands"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     5,
+     1,
+     2
+    ],
+    [
+     12,
+     2,
+     3
+    ],
+    [
+     22,
+     3,
+     5
+    ],
+    [
+     35,
+     5,
+     7
+    ]
+   ]
+  },
+  {
+   "id": "mystisch",
+   "group": "spell",
+   "pre": true,
+   "name": {
+    "de": "mystisch",
+    "en": "Arcane"
+   },
+   "key": "spell_dmg",
+   "slots": [
+    "weapon",
+    "offhand",
+    "neck",
+    "ring"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     6,
+     1,
+     2
+    ],
+    [
+     14,
+     2,
+     3
+    ],
+    [
+     25,
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "id": "salamander",
+   "group": "schutz",
+   "pre": false,
+   "name": {
+    "de": "des Salamanders",
+    "en": "of the Salamander"
+   },
+   "key": "fire_res",
+   "slots": [
+    "head",
+    "body",
+    "hands",
+    "feet",
+    "offhand",
+    "neck",
+    "ring"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "winter",
+   "group": "schutz",
+   "pre": false,
+   "name": {
+    "de": "des Winters",
+    "en": "of Winter"
+   },
+   "key": "cold_res",
+   "slots": [
+    "head",
+    "body",
+    "hands",
+    "feet",
+    "offhand",
+    "neck",
+    "ring"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "gewitter",
+   "group": "schutz",
+   "pre": false,
+   "name": {
+    "de": "des Gewitters",
+    "en": "of the Storm"
+   },
+   "key": "lightning_res",
+   "slots": [
+    "head",
+    "body",
+    "hands",
+    "feet",
+    "offhand",
+    "neck",
+    "ring"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "henker",
+   "group": "waffe",
+   "pre": false,
+   "name": {
+    "de": "des Henkers",
+    "en": "of the Headsman"
+   },
+   "key": "crit",
+   "slots": [
+    "weapon"
+   ],
+   "tiers": [
+    [
+     4,
+     1,
+     1
+    ],
+    [
+     20,
+     2,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "blutegel",
+   "group": "waffe",
+   "pre": false,
+   "name": {
+    "de": "des Blutegels",
+    "en": "of the Leech"
+   },
+   "key": "leech",
+   "slots": [
+    "weapon"
+   ],
+   "tiers": [
+    [
+     3,
+     5,
+     8
+    ],
+    [
+     12,
+     8,
+     12
+    ],
+    [
+     25,
+     12,
+     18
+    ]
+   ]
+  },
+  {
+   "id": "wanderer",
+   "group": "reise",
+   "pre": false,
+   "name": {
+    "de": "des Wanderers",
+    "en": "of the Wanderer"
+   },
+   "key": "travel",
+   "slots": [
+    "feet",
+    "neck"
+   ],
+   "tiers": [
+    [
+     1,
+     5,
+     8
+    ],
+    [
+     8,
+     8,
+     12
+    ],
+    [
+     18,
+     12,
+     18
+    ]
+   ]
+  },
+  {
+   "id": "spaeher",
+   "group": "reise",
+   "pre": false,
+   "name": {
+    "de": "des Spähers",
+    "en": "of the Scout"
+   },
+   "key": "sight",
+   "slots": [
+    "head",
+    "neck"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     12,
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "flink",
+   "group": "reise",
+   "pre": true,
+   "name": {
+    "de": "flink",
+    "en": "Swift"
+   },
+   "key": "initiative",
+   "slots": [
+    "feet",
+    "hands",
+    "ring"
+   ],
+   "tiers": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     8,
+     1,
+     2
+    ],
+    [
+     18,
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "weit",
+   "group": "waffe",
+   "pre": true,
+   "name": {
+    "de": "weitreichend",
+    "en": "Far-reaching"
+   },
+   "key": "range",
+   "slots": [
+    "weapon"
+   ],
+   "tiers": [
+    [
+     4,
+     1,
+     1
+    ],
+    [
+     16,
+     1,
+     2
+    ]
+   ]
+  }
+ ],
+ "uniques": [
+  {
+   "id": "salzbrecher",
+   "name": {
+    "de": "Salzbrecher",
+    "en": "Saltbreaker"
+   },
+   "base": "kriegshammer",
+   "level": 6,
+   "effects": {
+    "str": 2,
+    "dmg": 2,
+    "crit": 1
+   },
+   "desc": {
+    "de": "Ein Hammer aus einer alten Saline. Er riecht noch nach Meer.",
+    "en": "A hammer from an old saltworks. It still smells of the sea."
+   }
+  },
+  {
+   "id": "moorlicht",
+   "name": {
+    "de": "Moorlicht",
+    "en": "Bog Light"
+   },
+   "base": "laterne",
+   "level": 5,
+   "effects": {
+    "sight": 2,
+    "night_sight": 2,
+    "spell_dmg": 1
+   },
+   "desc": {
+    "de": "Das Licht flackert grün, wenn Gefahr nah ist.",
+    "en": "The light flickers green when danger is near."
+   }
+  },
+  {
+   "id": "fahlbergs_zorn",
+   "name": {
+    "de": "Fahlbergs Zorn",
+    "en": "Fahlberg's Wrath"
+   },
+   "base": "langbogen",
+   "level": 8,
+   "effects": {
+    "dmg": 3,
+    "range": 2,
+    "hit_ranged": 1
+   },
+   "desc": {
+    "de": "Ein Jäger schwor, nie wieder zu fehlen.",
+    "en": "A hunter swore never to miss again."
+   }
+  },
+  {
+   "id": "stiller_gast",
+   "name": {
+    "de": "Der stille Gast",
+    "en": "The Quiet Guest"
+   },
+   "base": "dolch",
+   "level": 4,
+   "effects": {
+    "dex": 2,
+    "crit": 2,
+    "leech": 10
+   },
+   "desc": {
+    "de": "Niemand hat ihn kommen sehen.",
+    "en": "No one saw it coming."
+   }
+  },
+  {
+   "id": "eschenrinde",
+   "name": {
+    "de": "Eschenrinde",
+    "en": "Ashbark"
+   },
+   "base": "lederruestung",
+   "level": 5,
+   "effects": {
+    "ac": 2,
+    "con": 2,
+    "forest_walk": 1
+   },
+   "desc": {
+    "de": "Im Wald knarrt sie wie ein Baum im Wind.",
+    "en": "In the forest it creaks like a tree in the wind."
+   }
+  },
+  {
+   "id": "gezeitenkrone",
+   "name": {
+    "de": "Gezeitenkrone",
+    "en": "Crown of Tides"
+   },
+   "base": "stirnreif",
+   "level": 10,
+   "effects": {
+    "wis": 2,
+    "cold_res": 1,
+    "mp": 6
+   },
+   "desc": {
+    "de": "Sie wird schwer, wenn die Flut steigt.",
+    "en": "It grows heavy when the tide comes in."
+   }
+  },
+  {
+   "id": "letzte_rast",
+   "name": {
+    "de": "Ring der letzten Rast",
+    "en": "Ring of the Last Rest"
+   },
+   "base": "ring",
+   "level": 7,
+   "effects": {
+    "hp": 10,
+    "dmg_reduce": 1
+   },
+   "desc": {
+    "de": "Innen steht ein Name, den keiner mehr kennt.",
+    "en": "Inside is a name no one remembers."
+   }
+  },
+  {
+   "id": "rabenfeder",
+   "name": {
+    "de": "Rabenfeder",
+    "en": "Raven Quill"
+   },
+   "base": "amulett",
+   "level": 9,
+   "effects": {
+    "int": 2,
+    "spell_dmg": 2,
+    "travel": 10
+   },
+   "desc": {
+    "de": "Eine Feder, die nie nass wird.",
+    "en": "A feather that never gets wet."
+   }
+  },
+  {
+   "id": "ww_helm",
+   "name": {
+    "de": "Helm des Wegwächters",
+    "en": "Warden's Helm"
+   },
+   "base": "eisenhelm",
+   "level": 4,
+   "set": "wegwaechter",
+   "effects": {
+    "hp": 4
+   },
+   "desc": {
+    "de": "",
+    "en": ""
+   }
+  },
+  {
+   "id": "ww_hemd",
+   "name": {
+    "de": "Kettenhemd des Wegwächters",
+    "en": "Warden's Chain"
+   },
+   "base": "kettenhemd",
+   "level": 5,
+   "set": "wegwaechter",
+   "effects": {
+    "con": 1
+   },
+   "desc": {
+    "de": "",
+    "en": ""
+   }
+  },
+  {
+   "id": "ww_schild",
+   "name": {
+    "de": "Schild des Wegwächters",
+    "en": "Warden's Shield"
+   },
+   "base": "rundschild",
+   "level": 4,
+   "set": "wegwaechter",
+   "effects": {
+    "ac": 1
+   },
+   "desc": {
+    "de": "",
+    "en": ""
+   }
+  },
+  {
+   "id": "ss_robe",
+   "name": {
+    "de": "Robe der Sternseherin",
+    "en": "Stargazer's Robe"
+   },
+   "base": "magierrobe",
+   "level": 6,
+   "set": "sternseherin",
+   "effects": {
+    "int": 1
+   },
+   "desc": {
+    "de": "",
+    "en": ""
+   }
+  },
+  {
+   "id": "ss_kristall",
+   "name": {
+    "de": "Kristall der Sternseherin",
+    "en": "Stargazer's Crystal"
+   },
+   "base": "fokuskristall",
+   "level": 6,
+   "set": "sternseherin",
+   "effects": {
+    "mp": 4
+   },
+   "desc": {
+    "de": "",
+    "en": ""
+   }
+  },
+  {
+   "id": "ss_amulett",
+   "name": {
+    "de": "Amulett der Sternseherin",
+    "en": "Stargazer's Amulet"
+   },
+   "base": "amulett",
+   "level": 6,
+   "set": "sternseherin",
+   "effects": {
+    "wis": 1
+   },
+   "desc": {
+    "de": "",
+    "en": ""
+   }
+  }
+ ],
+ "sets": [
+  {
+   "id": "wegwaechter",
+   "name": {
+    "de": "Rüstzeug des Wegwächters",
+    "en": "Warden's Gear"
+   },
+   "bonus": {
+    "2": {
+     "ac": 1,
+     "hp": 8
+    },
+    "3": {
+     "dmg_reduce": 1,
+     "con": 2
+    }
+   }
+  },
+  {
+   "id": "sternseherin",
+   "name": {
+    "de": "Gewand der Sternseherin",
+    "en": "Stargazer's Garb"
+   },
+   "bonus": {
+    "2": {
+     "mp": 6
+    },
+    "3": {
+     "spell_dmg": 2,
+     "int": 2
+    }
+   }
+  }
+ ]
+}

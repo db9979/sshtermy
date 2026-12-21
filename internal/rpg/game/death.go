@@ -88,7 +88,8 @@ type Report struct {
 	Last       []Entry   `json:"last,omitempty"`
 	LostSalt   int       `json:"lost_salt,omitempty"`
 	LostXP     int64     `json:"lost_xp,omitempty"`
-	Device     string    `json:"device,omitempty"` // Rechner (setzt die Oberfläche)
+	LostItems  int       `json:"lost_items,omitempty"` // Gegenstände im Grab
+	Device     string    `json:"device,omitempty"`     // Rechner (setzt die Oberfläche)
 	At         time.Time `json:"at"`
 }
 
@@ -100,6 +101,9 @@ type Grave struct {
 	Run  string `json:"run"`
 	Day  int    `json:"day"`
 	Salt int    `json:"salt,omitempty"`
+	// Items: Ausrüstung und Gepäck des Toten (normal und Eisen). Jeder
+	// Held darf sie bergen; sie rosten mit jedem Tag im Grab.
+	Items []Item `json:"items,omitempty"`
 }
 
 // worldID: Kennung einer Welt (Seed und Anlegezeit), gleich auf allen Rechnern.
@@ -195,11 +199,14 @@ func (g *Game) die(cause, arg string, roll, dc int) {
 		h.XP -= r.LostXP
 		g.respawn(&r)
 	case Normal:
-		g.S.World.Graves = append(g.S.World.Graves, Grave{X: g.S.Pos.X, Y: g.S.Pos.Y, Name: h.Name, Run: h.Run, Day: g.Day(), Salt: h.Salt})
-		r.LostSalt, h.Salt = h.Salt, 0
+		items := h.stripGear()
+		g.S.World.Graves = append(g.S.World.Graves, Grave{X: g.S.Pos.X, Y: g.S.Pos.Y, Name: h.Name, Run: h.Run, Day: g.Day(), Salt: h.Salt, Items: items})
+		r.LostSalt, r.LostItems, h.Salt = h.Salt, len(items), 0
 		g.respawn(&r)
 	default: // Eisen
-		g.S.World.Graves = append(g.S.World.Graves, Grave{X: g.S.Pos.X, Y: g.S.Pos.Y, Name: h.Name, Run: h.Run, Day: g.Day(), Salt: h.Salt})
+		items := h.stripGear()
+		g.S.World.Graves = append(g.S.World.Graves, Grave{X: g.S.Pos.X, Y: g.S.Pos.Y, Name: h.Name, Run: h.Run, Day: g.Day(), Salt: h.Salt, Items: items})
+		r.LostItems = len(items)
 		g.endRun(r)
 	}
 	g.S.Death = &r
@@ -290,14 +297,52 @@ func (g *Game) takeGrave() {
 		return
 	}
 	gr := &g.S.World.Graves[i]
-	if gr.Salt <= 0 {
+	if gr.Salt <= 0 && len(gr.Items) == 0 {
 		g.log(EvGrave, gr.Name, "")
 		return
 	}
-	g.S.Hero.Salt += gr.Salt
-	g.S.Hero.Stats.Graves++
-	g.log(EvGraveSalt, gr.Name, strconv.Itoa(gr.Salt))
-	gr.Salt = 0
+	if gr.Salt > 0 {
+		g.S.Hero.Salt += gr.Salt
+		g.S.Hero.Stats.Graves++
+		g.log(EvGraveSalt, gr.Name, strconv.Itoa(gr.Salt))
+		gr.Salt = 0
+	}
+	// Rost: jeder Tag im Grab kostet zwei Punkte Haltbarkeit (nie ganz kaputt)
+	rust := 2 * max(0, g.Day()-gr.Day)
+	left := gr.Items[:0:0]
+	took := 0
+	for _, it := range gr.Items {
+		if it.MaxDur > 0 {
+			it.Dur = max(1, it.Dur-rust)
+		}
+		if g.S.Hero.addItem(it) {
+			took++
+			continue
+		}
+		left = append(left, it)
+	}
+	gr.Items, gr.Day = left, g.Day()
+	if took > 0 {
+		g.log(EvGraveItems, gr.Name, strconv.Itoa(took))
+	}
+	if len(left) > 0 {
+		g.log(EvInvFull, "", "")
+	}
+}
+
+// stripGear: Ausrüstung und Gepäck abnehmen (für das Grab).
+func (h *Hero) stripGear() []Item {
+	var out []Item
+	for s, it := range h.Equip {
+		if it != nil {
+			out = append(out, *it)
+			h.Equip[s] = nil
+		}
+	}
+	out = append(out, h.Inv...)
+	h.Inv = nil
+	h.HP, h.MP, h.SP = min(h.HP, h.MaxHP()), min(h.MP, h.MaxMP()), min(h.SP, h.MaxSP())
+	return out
 }
 
 // Meta: Kopfdaten eines Spielstands, ohne die Welt zu erzeugen (Sync,
