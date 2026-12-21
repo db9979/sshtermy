@@ -463,6 +463,596 @@
   "salt": 12
  },
  {
+  "id": "wildhund",
+  "name": {
+   "de": "Wildhund",
+   "en": "Feral Dog"
+  },
+  "glyph": "j",
+  "level": 1,
+  "hp": 6,
+  "ac": 12,
+  "hit": 2,
+  "dmg": {
+   "die": 4,
+   "n": 1,
+   "bonus": 0
+  },
+  "range": 1,
+  "speed": 3,
+  "biomes": [
+   "wiese",
+   "heide",
+   "wald",
+   "huegel"
+  ],
+  "behavior": "melee",
+  "xp": 25,
+  "salt": 2,
+  "vuln": [
+   "fire"
+  ]
+ },
+ {
+  "id": "schleuderkobold",
+  "name": {
+   "de": "Schleuderkobold",
+   "en": "Slinger Kobold"
+  },
+  "glyph": "y",
+  "level": 1,
+  "hp": 5,
+  "ac": 12,
+  "hit": 2,
+  "dmg": {
+   "die": 4,
+   "n": 1,
+   "bonus": 0
+  },
+  "range": 5,
+  "speed": 1,
+  "biomes": [
+   "heide",
+   "huegel",
+   "fels",
+   "sand"
+  ],
+  "behavior": "ranged",
+  "xp": 25,
+  "salt": 2
+ },
+ {
+  "id": "sumpfnatter",
+  "name": {
+   "de": "Sumpfnatter",
+   "en": "Bog Adder"
+  },
+  "glyph": "v",
+  "level": 2,
+  "hp": 9,
+  "ac": 13,
+  "hit": 3,
+  "dmg": {
+   "die": 4,
+   "n": 2,
+   "bonus": 0
+  },
+  "range": 1,
+  "speed": 2,
+  "biomes": [
+   "moor",
+   "wald"
+  ],
+  "behavior": "melee",
+  "xp": 60,
+  "salt": 4,
+  "swim": true,
+  "vuln": [
+   "cold"
+  ]
+ },
+ {
+  "id": "frostfuchs",
+  "name": {
+   "de": "Frostfuchs",
+   "en": "Frost Fox"
+  },
+  "glyph": "o",
+  "level": 2,
+  "hp": 9,
+  "ac": 13,
+  "hit": 3,
+  "dmg": {
+   "die": 6,
+   "n": 1,
+   "bonus": 0
+  },
+  "range": 1,
+  "speed": 3,
+  "biomes": [
+   "schnee"
+  ],
+  "behavior": "melee",
+  "xp": 60,
+  "salt": 4,
+  "element": "cold",
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "fire"
+  ]
+ },
+ {
+  "id": "frostwolf",
+  "name": {
+   "de": "Frostwolf",
+   "en": "Frost Wolf"
+  },
+  "glyph": "L",
+  "level": 3,
+  "hp": 16,
+  "ac": 13,
+  "hit": 4,
+  "dmg": {
+   "die": 6,
+   "n": 1,
+   "bonus": 2
+  },
+  "range": 1,
+  "speed": 2,
+  "biomes": [
+   "schnee",
+   "wald"
+  ],
+  "behavior": "melee",
+  "xp": 105,
+  "salt": 6,
+  "element": "cold",
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "fire"
+  ]
+ },
+ {
+  "id": "kraehenschwarm",
+  "name": {
+   "de": "Krähenschwarm",
+   "en": "Crow Swarm"
+  },
+  "glyph": "q",
+  "level": 4,
+  "hp": 14,
+  "ac": 14,
+  "hit": 5,
+  "dmg": {
+   "die": 4,
+   "n": 2,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 3,
+  "biomes": [
+   "heide",
+   "wiese",
+   "fels",
+   "schnee"
+  ],
+  "behavior": "melee",
+  "xp": 160,
+  "salt": 8,
+  "vuln": [
+   "fire",
+   "sonic"
+  ]
+ },
+ {
+  "id": "eisgeist",
+  "name": {
+   "de": "Eisgeist",
+   "en": "Ice Wraith"
+  },
+  "glyph": "e",
+  "level": 5,
+  "hp": 20,
+  "ac": 14,
+  "hit": 6,
+  "dmg": {
+   "die": 8,
+   "n": 1,
+   "bonus": 2
+  },
+  "range": 5,
+  "speed": 1,
+  "biomes": [
+   "schnee",
+   "fels"
+  ],
+  "behavior": "ranged",
+  "xp": 225,
+  "salt": 10,
+  "night": true,
+  "element": "cold",
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "fire",
+   "radiant"
+  ]
+ },
+ {
+  "id": "raubritter",
+  "name": {
+   "de": "Raubritter",
+   "en": "Robber Knight"
+  },
+  "glyph": "B",
+  "level": 7,
+  "hp": 44,
+  "ac": 16,
+  "hit": 7,
+  "dmg": {
+   "die": 10,
+   "n": 1,
+   "bonus": 3
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "wiese",
+   "heide",
+   "huegel"
+  ],
+  "behavior": "melee",
+  "xp": 380,
+  "salt": 14,
+  "telegraph": {
+   "name": {
+    "de": "Lanzenstoß",
+    "en": "Lance Thrust"
+   },
+   "die": 8,
+   "n": 2,
+   "shape": "line",
+   "len": 3
+  }
+ },
+ {
+  "id": "schneetroll",
+  "name": {
+   "de": "Schneetroll",
+   "en": "Snow Troll"
+  },
+  "glyph": "t",
+  "level": 7,
+  "hp": 52,
+  "ac": 13,
+  "hit": 7,
+  "dmg": {
+   "die": 8,
+   "n": 2,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "schnee"
+  ],
+  "behavior": "melee",
+  "xp": 380,
+  "salt": 14,
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "fire"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Lawinenhieb",
+    "en": "Avalanche Blow"
+   },
+   "die": 6,
+   "n": 3,
+   "shape": "ring",
+   "len": 1
+  }
+ },
+ {
+  "id": "werwolf",
+  "name": {
+   "de": "Werwolf",
+   "en": "Werewolf"
+  },
+  "glyph": "V",
+  "level": 8,
+  "hp": 50,
+  "ac": 14,
+  "hit": 8,
+  "dmg": {
+   "die": 8,
+   "n": 2,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 2,
+  "biomes": [
+   "wald",
+   "heide",
+   "wiese"
+  ],
+  "behavior": "melee",
+  "xp": 480,
+  "salt": 18,
+  "night": true,
+  "vuln": [
+   "radiant"
+  ]
+ },
+ {
+  "id": "sturmadler",
+  "name": {
+   "de": "Sturmadler",
+   "en": "Storm Eagle"
+  },
+  "glyph": "A",
+  "level": 8,
+  "hp": 36,
+  "ac": 15,
+  "hit": 8,
+  "dmg": {
+   "die": 6,
+   "n": 2,
+   "bonus": 2
+  },
+  "range": 1,
+  "speed": 3,
+  "biomes": [
+   "fels",
+   "huegel",
+   "schnee"
+  ],
+  "behavior": "melee",
+  "xp": 480,
+  "salt": 18,
+  "element": "lightning",
+  "resist": [
+   "lightning"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Sturzflug",
+    "en": "Dive"
+   },
+   "die": 10,
+   "n": 2,
+   "shape": "line",
+   "len": 4
+  }
+ },
+ {
+  "id": "moorkoloss",
+  "name": {
+   "de": "Moorkoloss",
+   "en": "Bog Colossus"
+  },
+  "glyph": "M",
+  "level": 9,
+  "hp": 66,
+  "ac": 13,
+  "hit": 8,
+  "dmg": {
+   "die": 10,
+   "n": 2,
+   "bonus": 2
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "moor"
+  ],
+  "behavior": "melee",
+  "xp": 590,
+  "salt": 20,
+  "swim": true,
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "fire"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Schlammwoge",
+    "en": "Mud Surge"
+   },
+   "die": 6,
+   "n": 3,
+   "shape": "ring",
+   "len": 2
+  }
+ },
+ {
+  "id": "salzgolem",
+  "name": {
+   "de": "Salzgolem",
+   "en": "Salt Golem"
+  },
+  "glyph": "G",
+  "level": 10,
+  "hp": 72,
+  "ac": 17,
+  "hit": 9,
+  "dmg": {
+   "die": 10,
+   "n": 2,
+   "bonus": 2
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "sand",
+   "fels"
+  ],
+  "behavior": "melee",
+  "xp": 700,
+  "salt": 22,
+  "resist": [
+   "fire",
+   "cold"
+  ],
+  "vuln": [
+   "lightning"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Kristallsplitter",
+    "en": "Crystal Shards"
+   },
+   "die": 8,
+   "n": 3,
+   "shape": "cone",
+   "len": 3
+  }
+ },
+ {
+  "id": "lindwurm",
+  "name": {
+   "de": "Lindwurm",
+   "en": "Wyrm"
+  },
+  "glyph": "D",
+  "level": 12,
+  "hp": 86,
+  "ac": 16,
+  "hit": 10,
+  "dmg": {
+   "die": 10,
+   "n": 2,
+   "bonus": 3
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "fels",
+   "huegel",
+   "schnee"
+  ],
+  "behavior": "melee",
+  "xp": 950,
+  "salt": 26,
+  "element": "fire",
+  "resist": [
+   "fire"
+  ],
+  "vuln": [
+   "cold"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Glutatem",
+    "en": "Ember Breath"
+   },
+   "die": 8,
+   "n": 3,
+   "shape": "cone",
+   "len": 4
+  }
+ },
+ {
+  "id": "schwarzer_reiter",
+  "name": {
+   "de": "Schwarzer Reiter",
+   "en": "Black Rider"
+  },
+  "glyph": "N",
+  "level": 13,
+  "hp": 90,
+  "ac": 17,
+  "hit": 10,
+  "dmg": {
+   "die": 10,
+   "n": 2,
+   "bonus": 3
+  },
+  "range": 1,
+  "speed": 2,
+  "biomes": [
+   "wiese",
+   "heide",
+   "wald",
+   "huegel",
+   "moor",
+   "sand"
+  ],
+  "behavior": "melee",
+  "xp": 1080,
+  "salt": 28,
+  "night": true,
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "radiant"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Todesritt",
+    "en": "Death Charge"
+   },
+   "die": 8,
+   "n": 3,
+   "shape": "line",
+   "len": 5
+  }
+ },
+ {
+  "id": "frostriese",
+  "name": {
+   "de": "Frostriese",
+   "en": "Frost Giant"
+  },
+  "glyph": "H",
+  "level": 14,
+  "hp": 100,
+  "ac": 16,
+  "hit": 11,
+  "dmg": {
+   "die": 12,
+   "n": 2,
+   "bonus": 3
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [
+   "schnee",
+   "fels"
+  ],
+  "behavior": "melee",
+  "xp": 1220,
+  "salt": 30,
+  "element": "cold",
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "fire"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Eisstampfer",
+    "en": "Ice Stomp"
+   },
+   "die": 8,
+   "n": 3,
+   "shape": "ring",
+   "len": 2
+  }
+ },
+ {
   "id": "knochenwaechter",
   "name": {
    "de": "Knochenwächter",

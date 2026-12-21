@@ -328,6 +328,8 @@ func battleEntry(e game.Entry) string {
 			return fmt.Sprintf(i18n.T("Begegnung: %s× %s!"), e.Arg2, EnemyName(e.Arg))
 		}
 		return fmt.Sprintf(i18n.T("Begegnung: %s!"), EnemyName(e.Arg))
+	case game.EvAmbush:
+		return i18n.T("Hinterhalt! Sie stehen schon dicht vor dir.")
 	case game.EvHit:
 		dmg, roll, _ := strings.Cut(e.Arg2, "|")
 		return fmt.Sprintf(i18n.T("Treffer gegen %s: %s Schaden (%s)."), EnemyName(e.Arg), dmg, rollText(roll))

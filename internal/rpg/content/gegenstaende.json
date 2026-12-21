@@ -2202,6 +2202,395 @@
     "de": "",
     "en": ""
    }
+  },
+  {
+   "id": "frostbiss",
+   "name": {
+    "de": "Frostbiss",
+    "en": "Frostbite"
+   },
+   "base": "langschwert",
+   "level": 8,
+   "effects": {
+    "dmg": 2,
+    "cold_res": 1,
+    "crit": 1
+   },
+   "desc": {
+    "de": "Die Klinge ist immer kalt, auch im Feuer.",
+    "en": "The blade is always cold, even in fire."
+   }
+  },
+  {
+   "id": "schaeferstab",
+   "name": {
+    "de": "Hirtenstab der Alten",
+    "en": "Elder's Crook"
+   },
+   "base": "kampfstab",
+   "level": 3,
+   "effects": {
+    "wis": 1,
+    "heal": 1,
+    "sight": 1
+   },
+   "desc": {
+    "de": "Er hat tausend Schafe heimgeführt.",
+    "en": "It has led a thousand sheep home."
+   }
+  },
+  {
+   "id": "koboldfluch",
+   "name": {
+    "de": "Kobolds Rache",
+    "en": "Kobold's Revenge"
+   },
+   "base": "schleuder",
+   "level": 2,
+   "effects": {
+    "dex": 1,
+    "hit_ranged": 1,
+    "crit": 1
+   },
+   "desc": {
+    "de": "Mit Kerben für jeden Treffer.",
+    "en": "Notched for every hit."
+   }
+  },
+  {
+   "id": "schwurhand",
+   "name": {
+    "de": "Schwurhand",
+    "en": "Oathhand"
+   },
+   "base": "panzerhandschuhe",
+   "level": 6,
+   "effects": {
+    "str": 1,
+    "hit": 1,
+    "ac": 1
+   },
+   "desc": {
+    "de": "Wer sie trägt, bricht kein Wort.",
+    "en": "Whoever wears them breaks no word."
+   }
+  },
+  {
+   "id": "nebelgaenger",
+   "name": {
+    "de": "Nebelgänger",
+    "en": "Mistwalker"
+   },
+   "base": "reisestiefel",
+   "level": 5,
+   "effects": {
+    "dex": 1,
+    "stealth": 1,
+    "travel": 10
+   },
+   "desc": {
+    "de": "Sie hinterlassen keine Spuren im Tau.",
+    "en": "They leave no tracks in the dew."
+   }
+  },
+  {
+   "id": "glutherz",
+   "name": {
+    "de": "Glutherz",
+    "en": "Emberheart"
+   },
+   "base": "talisman",
+   "level": 7,
+   "effects": {
+    "spell_dmg": 2,
+    "fire_res": 1
+   },
+   "desc": {
+    "de": "Er pocht, wenn man ihn hält.",
+    "en": "It beats when held."
+   }
+  },
+  {
+   "id": "eulenkappe",
+   "name": {
+    "de": "Eulenkappe",
+    "en": "Owl Hood"
+   },
+   "base": "kapuze",
+   "level": 4,
+   "effects": {
+    "wis": 1,
+    "night_sight": 2,
+    "sight": 1
+   },
+   "desc": {
+    "de": "Federn so weich wie ein Flüstern.",
+    "en": "Feathers soft as a whisper."
+   }
+  },
+  {
+   "id": "riesentoeter",
+   "name": {
+    "de": "Riesentöter",
+    "en": "Giantsbane"
+   },
+   "base": "zweihaender",
+   "level": 12,
+   "effects": {
+    "str": 2,
+    "dmg": 3,
+    "crit": 1
+   },
+   "desc": {
+    "de": "Zu groß für einen Menschen. Genau richtig für Riesen.",
+    "en": "Too large for a person. Just right for giants."
+   }
+  },
+  {
+   "id": "wurmschuppe",
+   "name": {
+    "de": "Wurmschuppe",
+    "en": "Wyrmscale"
+   },
+   "base": "schuppenpanzer",
+   "level": 11,
+   "effects": {
+    "ac": 2,
+    "fire_res": 1,
+    "hp": 8
+   },
+   "desc": {
+    "de": "Noch warm vom Atem ihres Trägers.",
+    "en": "Still warm from its owner's breath."
+   }
+  },
+  {
+   "id": "sturmsaite",
+   "name": {
+    "de": "Sturmsaite",
+    "en": "Stormstring"
+   },
+   "base": "kompositbogen",
+   "level": 9,
+   "effects": {
+    "dmg": 2,
+    "range": 1,
+    "lightning_res": 1
+   },
+   "desc": {
+    "de": "Die Sehne summt vor dem Gewitter.",
+    "en": "The string hums before the storm."
+   }
+  },
+  {
+   "id": "werwolfzahn",
+   "name": {
+    "de": "Werwolfzahn",
+    "en": "Werewolf Fang"
+   },
+   "base": "dolch",
+   "level": 8,
+   "effects": {
+    "crit": 2,
+    "leech": 10,
+    "initiative": 2
+   },
+   "desc": {
+    "de": "Er wird bei Vollmond länger.",
+    "en": "It grows longer at full moon."
+   }
+  },
+  {
+   "id": "salzwacht",
+   "name": {
+    "de": "Salzwacht",
+    "en": "Saltwatch"
+   },
+   "base": "turmschild",
+   "level": 10,
+   "effects": {
+    "ac": 2,
+    "dmg_reduce": 1,
+    "cold_res": 1
+   },
+   "desc": {
+    "de": "In den Rand sind Gräbernamen geritzt.",
+    "en": "Grave names are scratched into the rim."
+   }
+  },
+  {
+   "id": "reiterkrone",
+   "name": {
+    "de": "Krone des Reiters",
+    "en": "Rider's Crown"
+   },
+   "base": "stirnreif",
+   "level": 13,
+   "effects": {
+    "cha": 2,
+    "mp": 6,
+    "spell_dmg": 1
+   },
+   "desc": {
+    "de": "Schwarz, schwer und nie ganz still.",
+    "en": "Black, heavy and never quite still."
+   }
+  },
+  {
+   "id": "hirschgeweih",
+   "name": {
+    "de": "Hirschgeweih",
+    "en": "Antler Charm"
+   },
+   "base": "amulett",
+   "level": 6,
+   "effects": {
+    "con": 1,
+    "hp": 6,
+    "forest_walk": 1
+   },
+   "desc": {
+    "de": "Ein Geschenk des Waldes, sagen die Haintreuen.",
+    "en": "A gift of the forest, say the Grovewardens."
+   }
+  },
+  {
+   "id": "seefahrerring",
+   "name": {
+    "de": "Ring des Seefahrers",
+    "en": "Sailor's Ring"
+   },
+   "base": "ring",
+   "level": 5,
+   "effects": {
+    "dex": 1,
+    "cold_res": 1,
+    "travel": 10
+   },
+   "desc": {
+    "de": "Salzig. Immer ein wenig salzig.",
+    "en": "Salty. Always a little salty."
+   }
+  },
+  {
+   "id": "frostrieses_faust",
+   "name": {
+    "de": "Faust des Frostriesen",
+    "en": "Frost Giant's Fist"
+   },
+   "base": "kriegshammer",
+   "level": 14,
+   "effects": {
+    "str": 2,
+    "dmg": 3,
+    "cold_res": 1
+   },
+   "desc": {
+    "de": "Ein Hammer, der eigentlich ein Fingerknöchel war.",
+    "en": "A hammer that was once a knuckle."
+   }
+  },
+  {
+   "id": "jg_kappe",
+   "name": {
+    "de": "Kappe des Jägers",
+    "en": "Hunter's Cap"
+   },
+   "base": "lederkappe",
+   "level": 3,
+   "set": "jaeger",
+   "effects": {
+    "sight": 1
+   },
+   "desc": {
+    "de": "",
+    "en": ""
+   }
+  },
+  {
+   "id": "jg_wams",
+   "name": {
+    "de": "Wams des Jägers",
+    "en": "Hunter's Jerkin"
+   },
+   "base": "lederruestung",
+   "level": 4,
+   "set": "jaeger",
+   "effects": {
+    "dex": 1
+   },
+   "desc": {
+    "de": "",
+    "en": ""
+   }
+  },
+  {
+   "id": "jg_stiefel",
+   "name": {
+    "de": "Stiefel des Jägers",
+    "en": "Hunter's Boots"
+   },
+   "base": "lederstiefel",
+   "level": 3,
+   "set": "jaeger",
+   "effects": {
+    "travel": 5
+   },
+   "desc": {
+    "de": "",
+    "en": ""
+   }
+  },
+  {
+   "id": "ew_helm",
+   "name": {
+    "de": "Visier der Eisenwacht",
+    "en": "Ironwatch Visor"
+   },
+   "base": "visierhelm",
+   "level": 9,
+   "set": "eisenwacht",
+   "effects": {
+    "hp": 6
+   },
+   "desc": {
+    "de": "",
+    "en": ""
+   }
+  },
+  {
+   "id": "ew_platte",
+   "name": {
+    "de": "Platte der Eisenwacht",
+    "en": "Ironwatch Plate"
+   },
+   "base": "plattenruestung",
+   "level": 10,
+   "set": "eisenwacht",
+   "effects": {
+    "con": 1
+   },
+   "desc": {
+    "de": "",
+    "en": ""
+   }
+  },
+  {
+   "id": "ew_handschuhe",
+   "name": {
+    "de": "Handschuhe der Eisenwacht",
+    "en": "Ironwatch Gauntlets"
+   },
+   "base": "panzerhandschuhe",
+   "level": 9,
+   "set": "eisenwacht",
+   "effects": {
+    "ac": 1
+   },
+   "desc": {
+    "de": "",
+    "en": ""
+   }
   }
  ],
  "sets": [
@@ -2235,6 +2624,40 @@
     "3": {
      "spell_dmg": 2,
      "int": 2
+    }
+   }
+  },
+  {
+   "id": "jaeger",
+   "name": {
+    "de": "Pelz des Jägers",
+    "en": "Hunter's Pelts"
+   },
+   "bonus": {
+    "2": {
+     "hit_ranged": 1,
+     "sight": 1
+    },
+    "3": {
+     "crit": 1,
+     "dex": 2
+    }
+   }
+  },
+  {
+   "id": "eisenwacht",
+   "name": {
+    "de": "Rüstzeug der Eisenwacht",
+    "en": "Ironwatch Gear"
+   },
+   "bonus": {
+    "2": {
+     "ac": 1,
+     "hp": 10
+    },
+    "3": {
+     "dmg_reduce": 2,
+     "str": 1
     }
    }
   }

@@ -85,6 +85,7 @@ type Battle struct {
 	Shield  int            `json:"shield,omitempty"`   // Rüstung durch einen Schildzauber
 	ShieldT int            `json:"shield_t,omitempty"` // Restrunden des Schilds
 	Cool    map[string]int `json:"cool,omitempty"`     // Abklingzeit je Zauber in Runden
+	Ambush  bool           `json:"ambush,omitempty"`   // Hinterhalt: Gegner stehen schon nah
 }
 
 // At: Gelände eines Feldes (außerhalb: Fels).
@@ -217,6 +218,7 @@ func (u Unit) pos() Point { return Point{X: u.X, Y: u.Y} }
 // Ereignisse im Kampf.
 const (
 	EvEncounter = "encounter" // Arg: Gegner, Arg2: Anzahl
+	EvAmbush    = "ambush"    // Arg: Gegner
 	EvHit       = "hit"       // Arg: Ziel, Arg2: Schaden; Wurf in roll
 	EvMiss      = "miss"      // Arg: Ziel, Arg2: "Wurf/RK"
 	EvHurt      = "hurt"      // Arg: Gegner, Arg2: Schaden
@@ -310,6 +312,7 @@ func (g *Game) startBattle(b world.Biome) bool {
 		return true
 	}
 	e := cs[pick(g.rng, len(cs))]
+	g.ambushNext = g.rollAmbush(bk)
 	n := 1
 	if e.Level < g.S.Hero.Level {
 		n += pick(g.rng, 2)
@@ -358,6 +361,17 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 		}
 		bt.Units = append(bt.Units, Unit{Enemy: e.ID, N: i + 1, X: p.X, Y: p.Y, HP: e.HP})
 	}
+	if g.ambushNext {
+		g.ambushNext = false
+		bt.Ambush = true
+		for i := 1; i < len(bt.Units); i++ {
+			u := &bt.Units[i]
+			u.X -= AmbushShift
+			if t := bt.At(u.X, u.Y); t == TRock || t == TTree || t == TWater && !e.Swim {
+				bt.set(u.X, u.Y, TFloor, 0)
+			}
+		}
+	}
 	// Wasser trägt nur Schwimmer: der Held braucht zu jedem Gegner eine
 	// Furt (Schlamm auf der geraden Linie), sonst stünde man getrennt
 	for _, u := range bt.Units[1:] {
@@ -384,6 +398,9 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	bt.Round = 1
 	g.S.Battle = bt
 	g.log(EvEncounter, e.ID, strconv.Itoa(n))
+	if bt.Ambush {
+		g.log(EvAmbush, e.ID, "")
+	}
 	g.advance()
 	return true
 }

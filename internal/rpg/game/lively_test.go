@@ -158,3 +158,40 @@ func TestWars(t *testing.T) {
 		t.Fatal("sanitize")
 	}
 }
+
+// TestAmbush: im Hinterhalt stehen die Gegner nah; nachts, im Nebel und im
+// Wald kommt das öfter vor, wachsame Spurenleser halbieren es.
+func TestAmbush(t *testing.T) {
+	g := classGame(t, "magier", 3)
+	w, _ := content.Get().Enemy("wolf")
+	g.ambushNext = true
+	if !g.battleWith("wiese", w, 1) {
+		t.Fatal("kein Kampf")
+	}
+	b := g.S.Battle
+	if !b.Ambush || b.Units[1].X != ArenaW-2-AmbushShift {
+		t.Fatalf("Hinterhalt: %v, Gegner bei %d", b.Ambush, b.Units[1].X)
+	}
+	if g.ambushNext {
+		t.Fatal("Hinterhalt bleibt hängen")
+	}
+	g.S.Battle = nil
+	count := func(bk string, night bool) int {
+		n := 0
+		for i := range 2000 {
+			g.S.Turn = uint64(i)
+			g.S.Minute = 12 * 60 // Mittag
+			if night {
+				g.S.Minute = 23 * 60
+			}
+			if g.rollAmbush(bk) {
+				n++
+			}
+		}
+		return n
+	}
+	day, night, forest := count("wiese", false), count("wiese", true), count("wald", false)
+	if day < 250 || day > 600 || night <= day || forest <= day {
+		t.Fatalf("Hinterhalte je 2000: Tag %d, Nacht %d, Wald %d", day, night, forest)
+	}
+}

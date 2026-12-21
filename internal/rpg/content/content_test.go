@@ -110,7 +110,7 @@ func TestEnemies(t *testing.T) {
 			t.Errorf("Ansage von %q unvollständig", e.ID)
 		}
 	}
-	for _, b := range []string{"sand", "wiese", "heide", "wald", "moor", "huegel", "fels"} {
+	for _, b := range []string{"sand", "wiese", "heide", "wald", "moor", "huegel", "fels", "schnee"} {
 		if !biomes[b] {
 			t.Errorf("keine Gegner in %s", b)
 		}
@@ -308,6 +308,51 @@ func TestSprites(t *testing.T) {
 			if len(col) != 7 || col[0] != '#' {
 				t.Errorf("%s: Farbe %s=%q", id, k, col)
 			}
+		}
+	}
+}
+
+// TestEnemyCurve: Gegner der Oberwelt wachsen gleichmäßig mit ihrer Stufe
+// (Leben 3–9 je Stufe, Trefferbonus höchstens Stufe+3), und bis Stufe 14
+// fehlt nie mehr als eine Stufe, damit es auch später Ebenbürtiges gibt.
+func TestEnemyCurve(t *testing.T) {
+	lv := map[int]bool{}
+	for _, e := range Get().Enemies {
+		if e.Boss {
+			continue
+		}
+		lv[e.Level] = true
+		if e.HP < 3*e.Level || e.HP > 9*e.Level+6 || e.Hit > e.Level+3 {
+			t.Errorf("%s (Stufe %d): Leben %d, Treffer +%d außerhalb der Kurve", e.ID, e.Level, e.HP, e.Hit)
+		}
+		avg := float64(e.Dmg.N*(e.Dmg.Die+1))/2 + float64(e.Dmg.Bonus)
+		if avg > float64(2*e.Level+8) {
+			t.Errorf("%s (Stufe %d): Schaden Ø %.1f zu hoch", e.ID, e.Level, avg)
+		}
+	}
+	for l := 1; l < 14; l++ {
+		if !lv[l] && !lv[l+1] {
+			t.Errorf("keine Gegner der Stufen %d und %d", l, l+1)
+		}
+	}
+}
+
+// TestUniqueBudget: Einzigartige sind stark, aber nicht stärker als ihre
+// Stufe erlaubt (Punkte: Attribut/Schaden/Rüstung 1, Leben 1/4, Mana 1/3,
+// Reisetempo und Lebensraub 1/5).
+func TestUniqueBudget(t *testing.T) {
+	w := map[string]float64{"travel": 5, "leech": 5, "hp": 4, "mp": 3}
+	for _, u := range Get().Items.Uniques {
+		p := 0.0
+		for k, v := range u.Effects {
+			d := w[k]
+			if d == 0 {
+				d = 1
+			}
+			p += float64(v) / d
+		}
+		if budget := 4 + float64(u.Level)/2; p > budget {
+			t.Errorf("%s (Stufe %d): %.1f Punkte, erlaubt %.1f", u.ID, u.Level, p, budget)
 		}
 	}
 }

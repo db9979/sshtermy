@@ -256,3 +256,30 @@ func EnemyOf(u Unit) content.Enemy { return enemyOf(u) }
 
 // WeatherHit: Abzug für Fernangriffe bei Wetter w (für die Anzeige).
 func WeatherHit(w string) int { return weatherHit(w) }
+
+// ---------------------------------------------------------------- Hinterhalt
+
+// AmbushShift: so viele Felder näher stehen Gegner im Hinterhalt. Aus der
+// Ferne hat man dann nur ein, zwei Schüsse, bevor sie heran sind; das nimmt
+// den Zauberklassen den Vorsprung der ersten Stufen.
+const AmbushShift = 6
+
+// rollAmbush: Hinterhalt in Gelände bk? Promille: 200 Grundwert, mehr bei
+// Nacht, Nebel und dichtem Bewuchs (eigener Zufall).
+func (g *Game) rollAmbush(bk string) bool {
+	p := 200
+	if g.Night() {
+		p += 100
+	}
+	if g.Weather() == WFog {
+		p += 150
+	}
+	switch bk {
+	case "wald", "moor":
+		p += 100
+	}
+	if h := &g.S.Hero; h.Effect("traps")+h.Effect("stealth") > 0 { // wachsame Spurenleser
+		p /= 2
+	}
+	return int(g.nemesisRng(0xa3b).Uint64()%1000) < p
+}
