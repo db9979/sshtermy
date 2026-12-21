@@ -71,6 +71,9 @@ type shapes struct {
 	// je Zelle: 0 normal, skipGlyph = Zeichen nicht zeichnen,
 	// skipBorder = Randzelle eines Rahmens (Hintergrund von außen)
 	flag []uint8
+	// edgeBg: Grund außen an einer Rahmenkante (Rahmen, Kante 0 oben,
+	// 1 unten, 2 links, 3 rechts), einmal je Bild bestimmt (borderBg).
+	edgeBg map[[2]int]color.RGBA
 }
 
 const (
