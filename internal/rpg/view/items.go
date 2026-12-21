@@ -45,6 +45,9 @@ func ItemName(it game.Item) string {
 		}
 		name = pre + name + suf
 	}
+	if it.Spell != "" {
+		name += ": " + SpellName(it.Spell)
+	}
 	if it.Count() > 1 {
 		name = fmt.Sprintf("%d× %s", it.Count(), name)
 	}
@@ -248,6 +251,11 @@ func itemDetail(it game.Item, w int, st sty) []string {
 			out = append(out, st.text.Render(t(i18n.T("erkennt einen unbekannten Gegenstand"))))
 		case "repair":
 			out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("+%d Haltbarkeit für die Waffe"), u.Bonus))))
+		case "spell":
+			out = append(out, st.text.Render(t(i18n.T("im Kampf: wirkt einmal, ohne Kosten"))))
+			out = append(out, st.text.Render(t(i18n.T("unterwegs: lernen mit einer Probe (eigene Schule)"))))
+		case "learn":
+			out = append(out, st.text.Render(t(i18n.T("lehrt den Zauber sicher (eigene Schule)"))))
 		}
 	}
 	for _, k := range it.EffectKeys(false) {
@@ -380,8 +388,8 @@ func signedF(f float64) string {
 func buildLine(g *game.Game) string {
 	h := &g.S.Hero
 	ranged := fmt.Sprintf(i18n.T("Fernkampf Ø %s (%s)"), num(h.AvgRanged()), signed(g.RangedBonus()))
-	if r := h.Ranged(); r.Kind == "spell" {
-		ranged = fmt.Sprintf(i18n.T("Zauber Ø %s (%s) · %d Mana"), num(h.AvgRanged()), signed(g.RangedBonus()), r.Cost)
+	if sp, ok := h.ActiveSpell(); ok {
+		ranged = fmt.Sprintf(i18n.T("%s Ø %s (%s) · %d Mana"), SpellName(sp.ID), num(h.SpellAvg(sp)), signed(h.SpellHit(sp)), sp.Cost)
 	}
 	return fmt.Sprintf(i18n.T("Nahkampf Ø %s (%s) · %s · Rüstung %d · Gewicht %s/%s kg · Plätze %d/%d"),
 		num(h.AvgMelee()), signed(g.MeleeBonus()), ranged, h.AC(),
@@ -442,6 +450,7 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	it, r := g.SelItem()
 	if it != nil {
 		right = itemDetail(*it, rightW, st)
+		right = append(right, scrollFacts(g, *it, rightW, st)...)
 		if r.Idx >= 0 && !it.BaseOf().IsUse() {
 			right = append(right, "")
 			right = append(right, compareLines(g, r.Idx, rightW, st)...)
@@ -524,6 +533,9 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 		lines = append(lines, "")
 		d := itemDetail(*sel, iw, st)
 		lines = append(lines, d[:min(len(d), 5)]...)
+		if sel.Spell != "" {
+			lines = append(lines, scrollStatus(g, *sel, iw, st))
+		}
 	}
 	extra := []string{}
 	if c := g.RepairCost(); c > 0 {

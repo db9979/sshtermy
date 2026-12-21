@@ -134,6 +134,7 @@ const (
 	ScrShop    = "shop"   // Händler (e in der Siedlung)
 	ScrQuests  = "quests" // Aufträge (q)
 	ScrRep     = "rep"    // Ruf bei den Fraktionen (r)
+	ScrSpells  = "spells" // Zauberbuch (z)
 )
 
 // UIState: Ansicht beim Parken, damit Fortsetzen genau dort weitermacht.
@@ -188,6 +189,7 @@ type State struct {
 	Calm        int        `json:"calm,omitempty"` // Schritte ohne Begegnung
 	Shop        *Shop      `json:"shop,omitempty"`
 	Crypt       *Crypt     `json:"crypt,omitempty"` // Held in einer Gruft
+	Light       int        `json:"light,omitempty"` // Züge mit Fackellicht
 	Quests      []Quest    `json:"quests,omitempty"`
 	QuestsDone  []Quest    `json:"quests_done,omitempty"` // zuletzt erledigt oder aufgegeben
 	Board       *Board     `json:"board,omitempty"`
@@ -323,7 +325,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -558,6 +560,9 @@ func (g *Game) Key(k string) (changed bool) {
 	case "r":
 		g.S.UI.Screen, g.S.UI.Sel = ScrRep, 0
 		return true
+	case "z":
+		g.S.UI.Screen, g.S.UI.Sel = ScrSpells, g.activeIndex()
+		return true
 	case "s":
 		return g.shareSalt()
 	case ">", "enter":
@@ -722,6 +727,9 @@ func (g *Game) xp(n int64, why string) {
 	g.log(EvXP, strconv.FormatInt(n, 10), why)
 	if ups := g.S.Hero.GainXP(n); ups > 0 {
 		g.log(EvLevel, strconv.Itoa(g.S.Hero.Level), "")
+		for range ups {
+			g.learnOnLevel()
+		}
 	}
 }
 
@@ -764,6 +772,8 @@ func (g *Game) screenKey(k string) bool {
 	case ScrQuests:
 		ui.Confirm = confirm
 		return g.questKey(k)
+	case ScrSpells:
+		return g.bookKey(k)
 	case ScrRep:
 		switch k {
 		case "esc", "q", "r":

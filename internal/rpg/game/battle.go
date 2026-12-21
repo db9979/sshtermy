@@ -59,6 +59,8 @@ type Unit struct {
 	Area   []Point `json:"area,omitempty"`   // Felder der Ansage
 	Cool   int     `json:"cool,omitempty"`   // Runden bis zur nächsten Ansage
 	Called bool    `json:"called,omitempty"` // Boss hat Hilfe gerufen
+	Weak   int     `json:"weak,omitempty"`   // Rüstung weniger (Zauber)
+	WeakT  int     `json:"weak_t,omitempty"` // Restrunden davon
 }
 
 // Alive: Figur lebt noch (der Held: Lebenspunkte im Helden).
@@ -66,17 +68,20 @@ func (u Unit) Alive() bool { return u.Enemy == "" || u.HP > 0 }
 
 // Battle: laufender Kampf (wird mitgespeichert, Parken mitten im Kampf geht).
 type Battle struct {
-	Biome  string    `json:"biome"`
-	Cells  []Terrain `json:"cells"`
-	Timer  []uint8   `json:"timer"` // Restrunden für Feuer und Eis
-	Units  []Unit    `json:"units"`
-	Order  []int     `json:"order"` // Indizes in Units nach Initiative
-	Cur    int       `json:"cur"`   // wer gerade dran ist (Index in Order)
-	Round  int       `json:"round"`
-	Target int       `json:"target"` // Ziel für f (Index in Units)
-	XP     int64     `json:"xp,omitempty"`
-	Salt   int       `json:"salt,omitempty"`
-	Loot   []Item    `json:"loot,omitempty"` // Beute der Besiegten, kommt beim Sieg ins Gepäck
+	Biome   string         `json:"biome"`
+	Cells   []Terrain      `json:"cells"`
+	Timer   []uint8        `json:"timer"` // Restrunden für Feuer und Eis
+	Units   []Unit         `json:"units"`
+	Order   []int          `json:"order"` // Indizes in Units nach Initiative
+	Cur     int            `json:"cur"`   // wer gerade dran ist (Index in Order)
+	Round   int            `json:"round"`
+	Target  int            `json:"target"` // Ziel für f (Index in Units)
+	XP      int64          `json:"xp,omitempty"`
+	Salt    int            `json:"salt,omitempty"`
+	Loot    []Item         `json:"loot,omitempty"`     // Beute der Besiegten, kommt beim Sieg ins Gepäck
+	Shield  int            `json:"shield,omitempty"`   // Rüstung durch einen Schildzauber
+	ShieldT int            `json:"shield_t,omitempty"` // Restrunden des Schilds
+	Cool    map[string]int `json:"cool,omitempty"`     // Abklingzeit je Zauber in Runden
 }
 
 // At: Gelände eines Feldes (außerhalb: Fels).
@@ -482,6 +487,9 @@ func (g *Game) HeroAC(ranged bool) int {
 	ac := g.S.Hero.AC()
 	if b != nil {
 		ac += terrainAC(b.At(b.Units[0].X, b.Units[0].Y), ranged)
+		if b.ShieldT > 0 {
+			ac += b.Shield
+		}
 	}
 	return ac
 }
@@ -502,6 +510,9 @@ func (b *Battle) UnitAC(i int, ranged bool) int {
 	ac := enemyOf(u).AC + terrainAC(b.At(u.X, u.Y), ranged)
 	if u.Frozen > 0 {
 		ac -= 2
+	}
+	if u.WeakT > 0 {
+		ac -= u.Weak
 	}
 	return ac
 }
@@ -558,7 +569,17 @@ func (g *Game) battleKey(k string) bool {
 		}
 		return false
 	case "f":
+		if sp, ok := g.S.Hero.ActiveSpell(); ok {
+			return g.Cast(sp.ID)
+		}
 		return g.heroRanged()
+	case "z":
+		g.S.UI.Screen, g.S.UI.Sel = ScrSpells, g.activeIndex()
+		return true
+	case "w":
+		return g.CycleSpell(1)
+	case "W":
+		return g.CycleSpell(-1)
 	case "i":
 		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Filter = ScrInv, 0, 0
 		return true
@@ -979,6 +1000,19 @@ func (g *Game) tickTerrain() {
 		if b.Units[i].Cool > 0 {
 			b.Units[i].Cool--
 		}
+		if b.Units[i].WeakT > 0 {
+			b.Units[i].WeakT--
+		}
+	}
+	if b.ShieldT > 0 {
+		b.ShieldT--
+	}
+	for id, n := range b.Cool {
+		if n <= 1 {
+			delete(b.Cool, id)
+		} else {
+			b.Cool[id] = n - 1
+		}
 	}
 }
 
@@ -1164,6 +1198,9 @@ func (g *Game) endBattle(won bool) {
 		g.log(EvVictory, strconv.FormatInt(b.XP, 10), strconv.Itoa(b.Salt))
 		if ups := g.S.Hero.GainXP(b.XP); ups > 0 {
 			g.log(EvLevel, strconv.Itoa(g.S.Hero.Level), "")
+			for range ups {
+				g.learnOnLevel()
+			}
 		}
 		for _, it := range b.Loot {
 			g.gain(it)

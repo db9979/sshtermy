@@ -71,6 +71,12 @@ func (g *Game) stock(place, week int) []Item {
 	for range n {
 		out = append(out, rollItem(r, lvl+pick(r, 2), 0, content.RarRare))
 	}
+	for range 1 + pick(r, 2) {
+		out = append(out, scrollItem(r, lvl+1, false, g.S.Hero.Class))
+	}
+	if g.W.Places[place].Kind == world.Town {
+		out = append(out, scrollItem(r, lvl+2, true, g.S.Hero.Class))
+	}
 	for _, id := range []string{"heiltrank", "manatrank", "rolle_erkennen", "wetzstein", "feuerflasche", "grosser_heiltrank", "eisphiole"}[:uses+min(lvl/5, 3)] {
 		it := newItem(id, 0, lvl)
 		it.N = 5

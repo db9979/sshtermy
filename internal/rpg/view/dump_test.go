@@ -88,5 +88,30 @@ func TestDumpShots(t *testing.T) {
 	vr.Cause, vr.CauseArg, vr.Last = "salzloser_koenig", "", []game.Entry{{Kind: game.EvBossDown, Arg: "salzloser_koenig", Arg2: "Graufurt"}}
 	cg.S.Death, cg.S.UI.Screen = &vr, game.ScrDeath
 	_ = os.WriteFile(dir+"/sieg.ans", []byte(Render(cg, 132, 40, pal, Options{})), 0o644)
+	zg := lootGame()
+	zg.S.Hero.Spells = append(zg.S.Hero.Spells, "funkenregen", "eishauch", "kettenblitz", "reifpanzer", "feuerball", "frostnova")
+	zg.S.Hero.Level = 10
+	zg.S.Hero.Inv = append(zg.S.Hero.Inv, game.Item{Base: "zauberrolle", Lvl: 8, N: 1, Spell: "frostnova"})
+	zg.Key("z")
+	for i, sp := range zg.BookRows() {
+		if sp.ID == "feuerball" {
+			zg.S.UI.Sel = i
+		}
+	}
+	_ = os.WriteFile(dir+"/zauberbuch.ans", []byte(Render(zg, 132, 40, pal, Options{})), 0o644)
+	_ = os.WriteFile(dir+"/zauberbuch80.ans", []byte(Render(zg, 80, 24, pal, Options{})), 0o644)
+	zg.Key("enter")
+	zg.S.UI.Screen = game.ScrInv
+	for i, r := range zg.InvRows() {
+		if r.Idx == len(zg.S.Hero.Inv)-1 {
+			zg.S.UI.Sel = i
+		}
+	}
+	_ = os.WriteFile(dir+"/rolle.ans", []byte(Render(zg, 132, 40, pal, Options{})), 0o644)
+	zg.S.UI.Screen = ""
+	zg.S.Calm = 0
+	if zg.Fight() {
+		_ = os.WriteFile(dir+"/zauberkampf.ans", []byte(Render(zg, 132, 40, pal, Options{})), 0o644)
+	}
 	_ = os.WriteFile(dir+"/setup.ans", []byte(RenderSetup(Setup{Seed: "moos-rabe-137-mond", Size: "mittel", CanCancel: true}, 132, 40, pal, Options{})), 0o644)
 }

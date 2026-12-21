@@ -69,6 +69,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(quests(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrRep:
 		lines = append(lines, place(repScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrSpells && !g.NeedsHero():
+		lines = append(lines, place(book(g, w, dlgH(h-1), st, o), w, h-1)...)
 	default:
 		lines = append(lines, region(g, w, h-1, p, st, o)...)
 	}
@@ -550,6 +552,9 @@ func entryText(e game.Entry) string {
 	if s := cryptEntry(e); s != "" {
 		return s
 	}
+	if s := spellEntry(e); s != "" {
+		return s
+	}
 	return "…"
 }
 
@@ -583,7 +588,9 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"s", i18n.T("in einer Siedlung: Salz teilen (Ruf und ein Geheimnis, einmal je Woche)")},
 		{"> <", i18n.T("an Ruine oder Turm: Gewölbe betreten, Treppen hinab und hinauf")},
 		{"H", i18n.T("Hallen der Gefallenen: beendete Läufe")},
+		{"z", i18n.T("Zauberbuch bzw. Kniffe: alle Zauber mit Reichweite, Kosten und Wirkung")},
 		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
+		{"w", i18n.T("im Kampf: nächsten Zauber auf f legen")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},
 		{"[ ]", i18n.T("im Protokoll blättern")},
 		{"Strg+N", i18n.T("neue Welt")},
@@ -601,6 +608,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst."),
 		i18n.T("Fraktionen: jede Siedlung gehört einer. Aufträge und geteiltes Salz bringen Ruf, erschlagene Mitglieder kosten ihn. Guter Ruf senkt die Preise, ab feindselig bleiben Laden und Herberge zu."),
 		i18n.T("Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Der fernste Turm gehört dem Salzlosen König: wer ihn besiegt, gewinnt den Lauf."),
+		i18n.T("Zauber: neue kommen mit dem Stufenaufstieg, aus Zauberrollen (Probe, eigene Schule; fremde Rollen wirken einmal) und Zauberfibeln (sicher). Kämpfer lernen statt Zaubern Kniffe, die Ausdauer kosten."),
 		i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf."),
 		i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz."),
 	}

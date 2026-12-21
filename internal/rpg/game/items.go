@@ -56,6 +56,7 @@ type Item struct {
 	MaxDur  int    `json:"md,omitempty"`
 	Unknown bool   `json:"x,omitempty"` // noch nicht erkannt
 	N       int    `json:"n,omitempty"` // Stapel (Verbrauchsgüter)
+	Spell   string `json:"s,omitempty"` // Zauberrolle, Zauberbuch
 }
 
 // BaseOf: Grundgegenstand.
@@ -86,6 +87,13 @@ func (it *Item) valid() bool {
 		if _, ok := c.Affix(a.ID); !ok {
 			return false
 		}
+	}
+	if u := b.Use; u != nil && (u.Kind == "spell" || u.Kind == "learn") {
+		if _, ok := c.Spell(it.Spell); !ok {
+			return false
+		}
+	} else {
+		it.Spell = ""
 	}
 	it.Lvl = min(max(it.Lvl, 1), MaxLevel)
 	it.MaxDur = max(it.MaxDur, 0)
@@ -323,7 +331,7 @@ func (h *Hero) addItem(it Item) bool {
 	}
 	if it.BaseOf().IsUse() {
 		for i := range h.Inv {
-			if h.Inv[i].Base == it.Base && h.Inv[i].Count()+it.Count() <= maxStack {
+			if h.Inv[i].Base == it.Base && h.Inv[i].Spell == it.Spell && h.Inv[i].Count()+it.Count() <= maxStack {
 				h.Inv[i].N = h.Inv[i].Count() + it.Count()
 				return true
 			}
@@ -510,8 +518,11 @@ func rollItem(r *rand.PCG, lvl, minRar, maxRar int) Item {
 // rollUse: Verbrauchsgut der Stufe lvl.
 func rollUse(r *rand.PCG, lvl int) Item {
 	var bs []content.ItemBase
+	if pick(r, 8) == 0 {
+		return scrollItem(r, lvl+1, false, "")
+	}
 	for _, b := range content.Get().Items.Bases {
-		if b.IsUse() && b.Level <= lvl {
+		if b.IsUse() && b.Level <= lvl && b.Use.Kind != "spell" && b.Use.Kind != "learn" {
 			bs = append(bs, b)
 		}
 	}
@@ -840,6 +851,8 @@ func (g *Game) Use(i int) bool {
 		g.log(EvUse, h.takeOne(i).Key(), strconv.Itoa(u.Bonus))
 	case "throw":
 		return g.throw(i, u, roll)
+	case "spell", "learn":
+		return g.readScroll(i, u.Kind == "learn")
 	default:
 		return false
 	}

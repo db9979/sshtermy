@@ -312,14 +312,22 @@ func (g *Game) MobAt(x, y int) int {
 	return g.mobAt(Point{X: x, Y: y})
 }
 
-// CryptLight: Sichtweite in der Gruft (Fackel).
-const CryptLight = 6
+// cryptTorch: Sichtweite in der Gruft mit der Fackel.
+const cryptTorch = 6
+
+// CryptLight: Sichtweite in der Gruft (Fackel, Fackellicht reicht weiter).
+func (g *Game) CryptLight() int {
+	if g.S.Light > 0 {
+		return cryptTorch + lightBonus
+	}
+	return cryptTorch
+}
 
 // CryptVisible: Feld gerade im Licht (Wände halten es auf).
 func (g *Game) CryptVisible(x, y int) bool {
 	c := g.S.Crypt
 	p := Point{X: x, Y: y}
-	if c == nil || Dist(c.Pos, p) > CryptLight {
+	if c == nil || Dist(c.Pos, p) > g.CryptLight() {
 		return false
 	}
 	for _, q := range Line(c.Pos, p) {
@@ -335,8 +343,8 @@ func (g *Game) CryptVisible(x, y int) bool {
 
 func (g *Game) cryptLook() {
 	c := g.S.Crypt
-	for y := c.Pos.Y - CryptLight; y <= c.Pos.Y+CryptLight; y++ {
-		for x := c.Pos.X - CryptLight; x <= c.Pos.X+CryptLight; x++ {
+	for y := c.Pos.Y - g.CryptLight(); y <= c.Pos.Y+g.CryptLight(); y++ {
+		for x := c.Pos.X - g.CryptLight(); x <= c.Pos.X+g.CryptLight(); x++ {
 			if x >= 0 && y >= 0 && x < CryptW && y < CryptH && g.CryptVisible(x, y) {
 				c.Seen[y*CryptW+x] = true
 			}
@@ -365,6 +373,7 @@ func (g *Game) cryptKey(k string) (bool, bool) {
 	switch k {
 	case ".", "5", "space":
 		g.S.Turn++
+		g.S.Light = max(0, g.S.Light-1)
 		g.pass(1)
 		g.cryptMobs()
 		return true, true
@@ -392,6 +401,7 @@ func (g *Game) cryptStep(d Point) bool {
 	}
 	c.Pos = n
 	g.S.Turn++
+	g.S.Light = max(0, g.S.Light-1)
 	g.S.Hero.Stats.Steps++
 	g.pass(1)
 	switch t {
@@ -441,6 +451,9 @@ func (g *Game) openChest() {
 	g.gain(rollItem(g.rng, lvl, content.RarUncommon, content.RarSet))
 	if pick(g.rng, 2) == 0 {
 		g.gain(rollUse(g.rng, lvl))
+	}
+	if pick(g.rng, 3) == 0 {
+		g.gain(scrollItem(g.rng, lvl, false, g.S.Hero.Class))
 	}
 }
 
@@ -516,6 +529,7 @@ func (g *Game) cryptBattleOver(won bool) {
 	g.chronicle(EvBossDown, e.ID, g.S.Hero.Name)
 	lvl := g.S.Hero.Level + 2
 	g.gain(rollItem(g.rng, lvl, content.RarLegendary, content.RarSet))
+	g.gain(scrollItem(g.rng, lvl+2, true, g.S.Hero.Class)) // jeder Herr hütet ein Zauberbuch
 	if e.Final {
 		g.victory(e)
 	}
