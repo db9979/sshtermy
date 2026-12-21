@@ -34,6 +34,9 @@ func shots(t *testing.T) []shot {
 	}
 	put("gegend", Render(g, 132, 40, pal, Options{}))
 	put("gegend80", Render(g, 80, 24, pal, Options{}))
+	put("gegend96", Render(g, 96, 24, pal, Options{}))
+	put("gegend-hoch", Render(g, 110, 64, pal, Options{}))
+	put("gegend-breit-hoch", Render(g, 150, 56, pal, Options{}))
 	g.S.UI.Zoom = 1
 	put("gegend-zoom1", Render(g, 132, 40, pal, Options{}))
 	g.S.UI.Zoom = 2

@@ -528,7 +528,7 @@ tunnels and broadcast need SSH.
 
 **Deimelis:** Alt+R opens the role-playing game (also palette → “Deimelis”), from the manager or a terminal. You
 create a hero (people, class, background, mode Lenient, Normal or Iron) and walk a world that is generated from a seed;
-hjkl or the arrow keys move, `?` shows all keys in the game. The mouse works too: a click on the map walks there,
+hjkl or the arrow keys move, `?` shows all keys in the game, and the side panel lists everything you can do right now under “Actions”. The mouse works too: a click on the map walks there,
 every key shown as a button in the picture can be clicked, + and − (or the mouse wheel) zoom the map. Red × marks fresh
 tracks (more fights, with the creature named in the “Here” box), a short tour shows the first steps. Fights run on a small grid: Tab picks a target, `f` attacks
 from a distance (or click an enemy), hits show their damage, terrain matters (fire, ice, water, trees). In Normal mode a death leaves a grave with your salt behind,

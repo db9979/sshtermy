@@ -85,15 +85,15 @@ func heroLines(g *game.Game, w int, st sty) []string {
 	}
 	switch {
 	case h.TalentPts == 1:
-		out = append(out, st.pointsLine(i18n.T("1 Talentpunkt frei"), "t", w))
+		out = append(out, st.pointsLine(i18n.T("1 Talentpunkt frei"), "t", w)...)
 	case h.TalentPts > 1:
-		out = append(out, st.pointsLine(fmt.Sprintf(i18n.T("%d Talentpunkte frei"), h.TalentPts), "t", w))
+		out = append(out, st.pointsLine(fmt.Sprintf(i18n.T("%d Talentpunkte frei"), h.TalentPts), "t", w)...)
 	}
 	switch {
 	case h.AttrPts == 1:
-		out = append(out, st.pointsLine(i18n.T("1 Attributpunkt frei"), "c", w))
+		out = append(out, st.pointsLine(i18n.T("1 Attributpunkt frei"), "c", w)...)
 	case h.AttrPts > 1:
-		out = append(out, st.pointsLine(fmt.Sprintf(i18n.T("%d Attributpunkte frei"), h.AttrPts), "c", w))
+		out = append(out, st.pointsLine(fmt.Sprintf(i18n.T("%d Attributpunkte frei"), h.AttrPts), "c", w)...)
 	}
 	return out
 }

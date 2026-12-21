@@ -114,13 +114,33 @@ func (st sty) press(s, key string) string {
 
 // pointsLine: freie Punkte als pulsierender Knopf, ein Klick öffnet den
 // Bildschirm zum Ausgeben.
-func (st sty) pointsLine(text, key string, w int) string {
+func (st sty) pointsLine(text, key string, w int) []string {
 	s := st.pts
 	if st.o.Pulse {
 		s = st.pts2
 	}
-	label := ansi.Truncate(" ▲ "+text+" ", max(1, w-len(key)-3), "…")
-	return st.press(s.Render(label)+" "+st.key.Render(key), key)
+	chip := " " + st.key.Render(key)
+	room := max(1, w-lipgloss.Width(chip))
+	if lipgloss.Width(" ▲ "+text+" ") <= room {
+		return []string{st.press(s.Render(" ▲ "+text+" ")+chip, key)}
+	}
+	// schmal: „frei“ weglassen, der pulsierende Knopf sagt es schon
+	for _, free := range []string{" frei", " free"} {
+		if short := strings.TrimSuffix(text, free); short != text && lipgloss.Width(" ▲ "+short+" ") <= room {
+			return []string{st.press(s.Render(" ▲ "+short+" ")+chip, key)}
+		}
+	}
+	// zu schmal: umbrechen, der Knopf steht hinter der letzten Zeile
+	ls := wrap("▲ "+text, max(4, room-2))
+	out := make([]string, len(ls))
+	for i, l := range ls {
+		l = s.Render(ansi.Truncate(" "+l+" ", room, "…"))
+		if i == len(ls)-1 {
+			l += chip
+		}
+		out[i] = st.press(l, key)
+	}
+	return out
 }
 
 // keys: Text mit Tasten als Knöpfe (wie in sshTermy). Tastenzeilen
@@ -450,7 +470,6 @@ func zoomed(wg [][]mcell, cw, ch, iw, ih int, base rgb) [][]mcell {
 	return grid
 }
 
-
 // mapRowsRaw: Kartenzeilen ohne Mausmarken, dazu der Ausschnitt.
 func mapRowsRaw(g *game.Game, iw, ih int, base rgb) ([]string, Grid) {
 	cw, ch := mapZoom(g.S.UI.Zoom)
@@ -549,7 +568,9 @@ func mapRowsRaw(g *game.Game, iw, ih int, base rgb) ([]string, Grid) {
 	return out, Grid{Plane: "welt", X0: x0, Y0: y0, CW: cw, CH: ch}
 }
 
-func hereLines(g *game.Game, w, h int, st sty) []string {
+// hereParts: Inhalt des Kastens „Hier“ nach Wichtigkeit: Ort und Ziele
+// (immer), Zeit und Welt, Zeichenerklärung, Aktionen (immer ganz).
+func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) {
 	c := g.W.At(g.S.Pos.X, g.S.Pos.Y)
 	t := func(s string) string { return ansi.Truncate(s, w, "…") }
 	// wr: umbrechen statt abschneiden, Folgezeilen eingerückt
@@ -638,37 +659,176 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 			out = append(out, st.muted.Render("  "+l))
 		}
 	}
-	out = append(out, "")
-	out = append(out, wr(st.text, clock(g))...)
-	out = append(out, wr(st.muted, fmt.Sprintf(i18n.T("Schritt %d Min. · Sicht %d"), g.StepCost(c.Biome), g.SightRange()))...)
-	out = append(out, wr(st.muted, fmt.Sprintf(i18n.T("Orte entdeckt: %d von %d"), len(g.S.World.Found), len(g.W.Places)))...)
-	out = append(out, wr(st.muted, fmt.Sprintf(i18n.T("Welt: %s"), sizeName(g.W.Size)))...)
+	core = out
+	info = append(info, "")
+	info = append(info, wr(st.text, clock(g))...)
+	info = append(info, wr(st.muted, fmt.Sprintf(i18n.T("Schritt %d Min. · Sicht %d"), g.StepCost(c.Biome), g.SightRange()))...)
+	info = append(info, wr(st.muted, fmt.Sprintf(i18n.T("Orte entdeckt: %d von %d"), len(g.S.World.Found), len(g.W.Places)))...)
+	info = append(info, wr(st.muted, fmt.Sprintf(i18n.T("Welt: %s"), sizeName(g.W.Size)))...)
 	if g.Night() {
-		out = append(out, wr(st.danger, i18n.T("Nacht: Sicht kürzer"))...)
+		info = append(info, wr(st.danger, i18n.T("Nacht: Sicht kürzer"))...)
 	}
-	legend := []string{"", st.accent.Render(t(i18n.T("Zeichen"))) + st.keys(st.muted, i18n.T("  o einklappen"))}
-	// Zeichen in denselben Farben wie auf der Karte
-	legend = append(legend, lipgloss.NewStyle().Foreground(lipgloss.Color(heroFg.hex())).Background(lipgloss.Color(heroBg.hex())).Bold(true).Render("@")+" "+st.text.Render(t(i18n.T("du"))))
-	for _, k := range []world.PlaceKind{world.Village, world.Town, world.Ruin, world.Tower, world.Shrine} {
-		legend = append(legend, placeColor(k).fg().Render(string(placeGlyph(k)))+" "+st.text.Render(t(KindName(k))))
-	}
-	legend = append(legend, trackFg.fg().Bold(true).Render("×")+" "+st.text.Render(t(i18n.T("Spuren: hier lauert etwas"))))
-	if len(g.S.World.Graves) > 0 {
-		legend = append(legend, graveFg.fg().Render("†")+" "+st.text.Render(t(i18n.T("Grab"))))
-	}
-	if len(g.S.Quests) > 0 {
-		legend = append(legend, st.gold.Render("! ")+st.text.Render(t(i18n.T("Ziel eines Auftrags"))))
-	}
-	if !g.LegendShown() {
-		// eingeklappt: Platz für Auftrag, Ziel und Wetter
-		legend = []string{"", st.keys(st.muted, t(i18n.T("o Zeichen zeigen")))}
-	}
-	legend = append(legend, "")
-	legend = append(legend, st.keyRows(st.muted, i18n.T("i Inventar · q Aufträge · r Ruf · m Übersicht · F1 Hilfe"), w)...)
-	for _, l := range legend {
-		if len(out) < h {
-			out = append(out, l)
+	if g.LegendShown() {
+		// Zeichen in denselben Farben wie auf der Karte
+		row := func(glyph, text string) {
+			for i, l := range wrap(text, max(4, w-2)) {
+				pre := "  "
+				if i == 0 {
+					pre = glyph + " "
+				}
+				legend = append(legend, pre+st.text.Render(t(l)))
+			}
 		}
+		legend = []string{"", st.accent.Render(t(i18n.T("Zeichen"))) + st.keys(st.muted, i18n.T("  o einklappen"))}
+		row(lipgloss.NewStyle().Foreground(lipgloss.Color(heroFg.hex())).Background(lipgloss.Color(heroBg.hex())).Bold(true).Render("@"), i18n.T("du"))
+		for _, k := range []world.PlaceKind{world.Village, world.Town, world.Ruin, world.Tower, world.Shrine} {
+			row(placeColor(k).fg().Render(string(placeGlyph(k))), KindName(k))
+		}
+		row(trackFg.fg().Bold(true).Render("×"), i18n.T("Spuren: hier lauert etwas"))
+		if len(g.S.World.Graves) > 0 {
+			row(graveFg.fg().Render("†"), i18n.T("Grab"))
+		}
+		if len(g.S.Quests) > 0 {
+			row(st.gold.Render("!"), i18n.T("Ziel eines Auftrags"))
+		}
+	}
+	return core, info, legend, actionLines(g, w, st)
+}
+
+// hereLines: Kasten „Hier“ mit h Zeilen. Die Aktionen stehen immer ganz
+// unten und vollständig; fehlt Platz, fällt zuerst die Zeichenerklärung
+// weg, dann Zeit und Welt (stehen auch oben), dann rücken die Aktionen
+// in Zeilen zusammen.
+func hereLines(g *game.Game, w, h int, st sty) []string {
+	core, info, legend, acts := hereParts(g, w, st)
+	need := func() int { return len(core) + len(info) + len(legend) + 1 + len(acts) }
+	if need() > h {
+		// lieber die Zeichen als Zeit und Welt (stehen auch oben)
+		if len(core)+len(legend)+1+len(acts) <= h {
+			info = nil
+		} else {
+			legend = nil
+		}
+	}
+	if need() > h {
+		info = nil
+	}
+	return st.withActions(g, append(append(core, info...), legend...), w, h)
+}
+
+// withActions: Inhalt oben, alle Aktionen unten verankert und vollständig.
+// Wird es eng, rücken die Aktionen in Zeilen zusammen, dann bleiben nur
+// die Knöpfe, zuletzt wird der Inhalt oben gekürzt.
+func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
+	acts := actionLines(g, w, st)
+	if len(top)+1+len(acts) > h {
+		acts = st.actionRows(g, w)
+	}
+	if len(top)+1+len(acts) > h {
+		acts = st.chipRows(g, w) // nur Knöpfe, Bedeutung in der Hilfe
+	}
+	gap := 1
+	if len(top)+1+len(acts) > h {
+		gap = 0
+		top = top[:min(len(top), max(1, h-len(acts)))]
+	}
+	out := top
+	if free := h - len(out) - gap - len(acts); free > 0 {
+		out = append(out, make([]string, free)...)
+	}
+	if gap > 0 {
+		out = append(out, "")
+	}
+	return append(out, acts...)
+}
+
+// worldActions: alle Tasten der Gegend mit Bezeichnung, in Lesereihenfolge.
+// Als ganze Liste übersetzt, damit kurze Wörter nicht mit anderen Stellen
+// kollidieren.
+func worldActions(g *game.Game) [][2]string {
+	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · m Übersicht · . Rasten · + Näher · - Weiter · o Legende · F1 Hilfe")
+	if g.InCrypt() {
+		// Gruft: Zoom passt sich selbst an, keine Zeichenerklärung
+		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · m Übersicht · . Rasten · F1 Hilfe")
+	}
+	if g.S.UI.Tour > 0 {
+		list += " · " + i18n.T("Esc Tipps aus")
+	}
+	var acts [][2]string
+	for _, seg := range strings.Split(list, " · ") {
+		k, rest, _ := strings.Cut(seg, " ")
+		acts = append(acts, [2]string{k, rest})
+	}
+	return acts
+}
+
+// actionRows: Aktionen in Zeilen hintereinander (wenig Platz).
+func (st sty) actionRows(g *game.Game, w int) []string {
+	var rows []string
+	cur := ""
+	sep := st.muted.Render(" · ")
+	for _, a := range worldActions(g) {
+		c := st.key.Render(a[0]) + " " + st.muted.Render(a[1])
+		if cur != "" && lipgloss.Width(cur+sep+c) > w {
+			rows = append(rows, cur)
+			cur = ""
+		}
+		if cur != "" {
+			cur += sep
+		}
+		cur += c
+	}
+	return append(rows, cur)
+}
+
+// chipRows: alle Aktionen nur als Knöpfe, so dicht wie möglich.
+func (st sty) chipRows(g *game.Game, w int) []string {
+	var rows []string
+	cur := ""
+	for _, a := range worldActions(g) {
+		c := st.key.Render(a[0])
+		if cur != "" && lipgloss.Width(cur)+1+lipgloss.Width(c) > w {
+			rows = append(rows, cur)
+			cur = ""
+		}
+		if cur != "" {
+			cur += " "
+		}
+		cur += c
+	}
+	return append(rows, cur)
+}
+
+// actionLines: Überschrift und alle Aktionen als Knöpfe in Spalten.
+func actionLines(g *game.Game, w int, st sty) []string {
+	acts := worldActions(g)
+	cols := 1
+	if w >= 28 {
+		cols = 2
+	}
+	cw := (w - (cols - 1)) / cols
+	out := []string{st.accent.Render(i18n.T("Aktionen"))}
+	cell := func(a [2]string, cw int) string {
+		k := st.key.Render(a[0])
+		rest := max(1, cw-lipgloss.Width(k)-1)
+		return k + " " + st.text.Render(ansi.Truncate(a[1], rest, "…"))
+	}
+	for i := 0; i < len(acts); i += cols {
+		row := ""
+		for j := range cols {
+			if i+j >= len(acts) {
+				break
+			}
+			c := cell(acts[i+j], cw)
+			if j == 0 && i+1 >= len(acts) {
+				c = cell(acts[i], w) // allein in der Zeile: volle Breite
+			}
+			if j < cols-1 && i+j+1 < len(acts) {
+				c += strings.Repeat(" ", max(0, cw-lipgloss.Width(c)+1))
+			}
+			row += c
+		}
+		out = append(out, row)
 	}
 	return out
 }
