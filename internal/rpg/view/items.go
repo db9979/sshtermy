@@ -45,6 +45,9 @@ func ItemName(it game.Item) string {
 		}
 		name = pre + name + suf
 	}
+	if it.Spell != "" {
+		name += ": " + SpellName(it.Spell)
+	}
 	if it.Count() > 1 {
 		name = fmt.Sprintf("%d× %s", it.Count(), name)
 	}
@@ -248,6 +251,11 @@ func itemDetail(it game.Item, w int, st sty) []string {
 			out = append(out, st.text.Render(t(i18n.T("erkennt einen unbekannten Gegenstand"))))
 		case "repair":
 			out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("+%d Haltbarkeit für die Waffe"), u.Bonus))))
+		case "spell":
+			out = append(out, st.text.Render(t(i18n.T("im Kampf: wirkt einmal, ohne Kosten"))))
+			out = append(out, st.text.Render(t(i18n.T("unterwegs: lernen mit einer Probe (eigene Schule)"))))
+		case "learn":
+			out = append(out, st.text.Render(t(i18n.T("lehrt den Zauber sicher (eigene Schule)"))))
 		}
 	}
 	for _, k := range it.EffectKeys(false) {
@@ -279,6 +287,7 @@ func itemDetail(it game.Item, w int, st sty) []string {
 			}
 		}
 	}
+	out = append(out, socketDetail(it, w, st)...)
 	if it.MaxDur > 0 {
 		s := st.muted
 		if it.Dur*4 <= it.MaxDur {
@@ -379,8 +388,12 @@ func signedF(f float64) string {
 // buildLine: Überblick über den Helden mit dieser Ausrüstung.
 func buildLine(g *game.Game) string {
 	h := &g.S.Hero
-	return fmt.Sprintf(i18n.T("Nahkampf Ø %s (%s) · Fernkampf Ø %s (%s) · Rüstung %d · Gewicht %s/%s kg · Plätze %d/%d"),
-		num(h.AvgMelee()), signed(g.MeleeBonus()), num(h.AvgRanged()), signed(g.RangedBonus()), h.AC(),
+	ranged := fmt.Sprintf(i18n.T("Fernkampf Ø %s (%s)"), num(h.AvgRanged()), signed(g.RangedBonus()))
+	if sp, ok := h.ActiveSpell(); ok {
+		ranged = fmt.Sprintf(i18n.T("%s Ø %s (%s) · %d Mana"), SpellName(sp.ID), num(h.SpellAvg(sp)), signed(h.SpellHit(sp)), sp.Cost)
+	}
+	return fmt.Sprintf(i18n.T("Nahkampf Ø %s (%s) · %s · Rüstung %d · Gewicht %s/%s kg · Plätze %d/%d"),
+		num(h.AvgMelee()), signed(g.MeleeBonus()), ranged, h.AC(),
 		kg(h.Load()), kg(h.Carry()), len(h.Inv), game.MaxInv)
 }
 
@@ -388,7 +401,7 @@ func buildLine(g *game.Game) string {
 
 func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	hero := &g.S.Hero
-	iw := min(w-4, 140)
+	iw := min(w-4, 116)
 	leftW := min(46, max(28, iw/2-2))
 	rightW := max(20, iw-leftW-3)
 	var tabs []string
@@ -438,6 +451,10 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	it, r := g.SelItem()
 	if it != nil {
 		right = itemDetail(*it, rightW, st)
+		if p := spriteLines("i/"+it.Base, st.base); p != nil && h >= 34 && rightW >= SpriteCols {
+			right = append(append(right[:1:1], p...), right[1:]...)
+		}
+		right = append(right, scrollFacts(g, *it, rightW, st)...)
 		if r.Idx >= 0 && !it.BaseOf().IsUse() {
 			right = append(right, "")
 			right = append(right, compareLines(g, r.Idx, rightW, st)...)
@@ -445,19 +462,23 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	lines := []string{head, ""}
 	lines = append(lines, joinH(left, right, 3)...)
-	lines = append(lines, "", st.muted.Render(ansi.Truncate(buildLine(g), iw, "…")))
+	foot := []string{"", st.muted.Render(ansi.Truncate(buildLine(g), iw, "…")), ""}
 	if hero.Overloaded() {
-		lines = append(lines, st.danger.Render(ansi.Truncate(i18n.T("Zu schwer beladen: jeder Schritt dauert doppelt so lang."), iw, "…")))
+		foot[2] = st.danger.Render(ansi.Truncate(i18n.T("Zu schwer beladen: jeder Schritt dauert doppelt so lang."), iw, "…"))
 	}
-	keys := i18n.T("↑↓ wählen · Enter anlegen, ablegen, benutzen · d wegwerfen · Tab Filter · Esc zurück")
-	if g.S.UI.Confirm == "drop" {
+	keys := i18n.T("↑↓ wählen · Enter anlegen, benutzen · x zerlegen · d wegwerfen · Tab Filter · Esc")
+	switch g.S.UI.Confirm {
+	case "drop":
 		keys = i18n.T("Noch einmal d: wirklich wegwerfen? Andere Taste bricht ab.")
-	} else if g.InBattle() {
-		keys = i18n.T("↑↓ wählen · Enter benutzen (kostet den Zug) · Esc zurück zum Kampf")
+	case "salvage":
+		keys = i18n.T("Noch einmal x: zerlegen (Werkstoffe in den Beutel)? Andere Taste bricht ab.")
+	default:
+		if g.InBattle() {
+			keys = i18n.T("↑↓ wählen · Enter benutzen (kostet den Zug) · Esc zurück zum Kampf")
+		}
 	}
-	lines = append(lines, st.keys(st.muted, ansi.Truncate(keys, iw, "…")))
-	box := frame(lines, iw, fmt.Sprintf(i18n.T("Inventar · i · Salz %d"), hero.Salt), st, o)
-	return box[:min(len(box), h)]
+	foot = append(foot, st.keys(st.muted, ansi.Truncate(keys, iw, "…")))
+	return frame(steady(lines, foot, h-2), iw, fmt.Sprintf(i18n.T("Inventar · i · Salz %d"), hero.Salt), st, o)
 }
 
 // ---------------------------------------------------------------- Händler
@@ -468,7 +489,7 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	if s == nil {
 		return nil
 	}
-	iw := min(w-4, 140)
+	iw := min(w-4, 116)
 	colW := max(24, (iw-3)/2)
 	t := func(x string, n int) string { return ansi.Truncate(x, n, "…") }
 	list := func(items []game.Item, side int, price func(game.Item) int, title string) []string {
@@ -519,8 +540,16 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	if sel != nil {
 		lines = append(lines, "")
-		d := itemDetail(*sel, iw, st)
-		lines = append(lines, d[:min(len(d), 5)]...)
+		if p := spriteLines("i/"+sel.Base, st.base); p != nil && h >= 34 && iw >= SpriteCols+30 {
+			d := itemDetail(*sel, iw-SpriteCols-3, st)
+			lines = append(lines, joinH(p, d[:min(len(d), SpriteRows)], 3)...)
+		} else {
+			d := itemDetail(*sel, iw, st)
+			lines = append(lines, d[:min(len(d), 5)]...)
+		}
+		if sel.Spell != "" {
+			lines = append(lines, scrollStatus(g, *sel, iw, st))
+		}
 	}
 	extra := []string{}
 	if c := g.RepairCost(); c > 0 {
@@ -533,9 +562,8 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	if len(extra) > 0 {
 		keys += " · " + strings.Join(extra, " · ")
 	}
-	lines = append(lines, "", st.keys(st.muted, t(keys+i18n.T(" · Esc zurück"), iw)))
-	box := frame(lines, iw, fmt.Sprintf(i18n.T("Händler · %s"), KindName(pl.Kind)), st, o)
-	return box[:min(len(box), h)]
+	foot := []string{"", st.keys(st.muted, t(keys+i18n.T(" · Esc zurück"), iw))}
+	return frame(steady(lines, foot, h-2), iw, fmt.Sprintf(i18n.T("Händler · %s"), KindName(pl.Kind)), st, o)
 }
 
 // ---------------------------------------------------------------- Protokoll

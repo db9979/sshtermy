@@ -97,6 +97,31 @@ const (
 	EvHaggle     = "haggle"      // Arg: ok, fail, again; Arg2: Wurf
 	EvGraveItems = "grave_items" // Arg: Name, Arg2: Zahl
 	EvOverload   = "overload"
+	// Fraktionen und Aufträge (Arg: Auftrags-ID)
+	EvRitual     = "ritual"    // Arg: Fraktion, Arg2: Salz
+	EvRitualNo   = "ritual_no" // Arg: place, week
+	EvSecret     = "secret"    // Arg: Ort, Arg2: Richtung|Felder
+	EvQuestTake  = "quest_take"
+	EvQuestStep  = "quest_step" // Arg2: n/N
+	EvQuestReady = "quest_ready"
+	EvQuestDone  = "quest_done" // Arg2: EP|Salz
+	EvQuestDrop  = "quest_drop"
+	EvQuestFull  = "quest_full"
+	EvRelic      = "relic" // Arg2: Ort
+	EvShunned    = "shunned"
+	EvNoRest     = "no_rest"
+	// Meilenstein 8: Grüfte und Bosse
+	EvCryptIn     = "crypt_in"     // Arg: Ort, Arg2: Ebenen
+	EvCryptOut    = "crypt_out"    // Arg: Ort
+	EvCryptNo     = "crypt_no"     // hier gibt es keine Gruft
+	EvCryptFloor  = "crypt_floor"  // Arg: Ebene, Arg2: Ebenen
+	EvCryptStairs = "crypt_stairs" // hier ist keine Treppe
+	EvCryptChest  = "crypt_chest"  // Arg: Salz
+	EvBossSeen    = "boss_seen"    // Arg: Gegner
+	EvBossFight   = "boss_fight"   // Arg: Gegner
+	EvBossDown    = "boss_down"    // Arg: Gegner, Arg2: Ort bzw. Held (Chronik)
+	EvSummon      = "summon"       // Arg: Boss, Arg2: Zahl
+	EvVictoryRun  = "victory_run"  // Arg: Held, Arg2: Endgegner
 )
 
 // Ansichten im Spiel (UIState.Screen).
@@ -104,9 +129,13 @@ const (
 	ScrMap     = "map"
 	ScrSheet   = "sheet"
 	ScrTalents = "talents"
-	ScrDeath   = "death" // Todesbericht bzw. Ruhestand
-	ScrInv     = "inv"   // Inventar (i)
-	ScrShop    = "shop"  // Händler (e in der Siedlung)
+	ScrDeath   = "death"  // Todesbericht bzw. Ruhestand
+	ScrInv     = "inv"    // Inventar (i)
+	ScrShop    = "shop"   // Händler (e in der Siedlung)
+	ScrQuests  = "quests" // Aufträge (q)
+	ScrRep     = "rep"    // Ruf bei den Fraktionen (r)
+	ScrSpells  = "spells" // Zauberbuch (z)
+	ScrStory   = "story"  // Hauptgeschichte (g)
 )
 
 // UIState: Ansicht beim Parken, damit Fortsetzen genau dort weitermacht.
@@ -119,17 +148,28 @@ type UIState struct {
 	Confirm   string `json:"confirm,omitempty"` // wartet auf Bestätigung (gefährlicher Aufstieg, Ruhestand)
 	Side      int    `json:"side,omitempty"`    // Händler: 0 Ware, 1 Gepäck
 	Filter    int    `json:"filter,omitempty"`  // Inventar-Filter
+	Pick      int    `json:"pick,omitempty"`    // Werkbank: gewählter Stein
 }
 
 // WorldState: die Welt im Spielstand.
 type WorldState struct {
-	Size    world.Size    `json:"size"`
-	Start   Point         `json:"start"`
-	Places  []world.Place `json:"places,omitempty"`
-	Seen    []byte        `json:"seen,omitempty"`    // erkundete Felder, ein Bit je Feld
-	Found   []int         `json:"found,omitempty"`   // entdeckte Orte (Index in Places)
-	Visited []int         `json:"visited,omitempty"` // betretene Orte
-	Graves  []Grave       `json:"graves,omitempty"`
+	Size     world.Size     `json:"size"`
+	Start    Point          `json:"start"`
+	Places   []world.Place  `json:"places,omitempty"`
+	Seen     []byte         `json:"seen,omitempty"`    // erkundete Felder, ein Bit je Feld
+	Found    []int          `json:"found,omitempty"`   // entdeckte Orte (Index in Places)
+	Visited  []int          `json:"visited,omitempty"` // betretene Orte
+	Graves   []Grave        `json:"graves,omitempty"`
+	Rep      map[string]int `json:"rep,omitempty"`       // Ruf je Fraktion (bleibt über Läufe, halbiert)
+	Rituals  map[string]int `json:"rituals,omitempty"`   // Siedlung → Woche des letzten Salzteilens
+	Bosses   []int          `json:"bosses,omitempty"`    // Orte, deren Herr besiegt ist
+	BossSeen []int          `json:"boss_seen,omitempty"` // Orte, deren Herr man gesehen hat
+	Talked   map[string]int `json:"talked,omitempty"`    // Gespräche: Person bzw. Chronik → Tag bzw. Woche
+	Nemesis  *Nemesis       `json:"nemesis,omitempty"`   // Erzfeind mit Gedächtnis
+	Power    map[string]int `json:"power,omitempty"`     // Macht der Fraktionen (Kriege)
+	WarWeek  int            `json:"war_week,omitempty"`  // zuletzt nachgerechnete Woche
+	Chests   []string       `json:"chests,omitempty"`    // geöffnete Gruft-Truhen (Ort:Ebene)
+	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
 }
 
 // State: alles, was gespeichert wird.
@@ -155,7 +195,14 @@ type State struct {
 	Battle      *Battle    `json:"battle,omitempty"`
 	Calm        int        `json:"calm,omitempty"` // Schritte ohne Begegnung
 	Shop        *Shop      `json:"shop,omitempty"`
+	Crypt       *Crypt     `json:"crypt,omitempty"` // Held in einer Gruft
+	Light       int        `json:"light,omitempty"` // Züge mit Fackellicht
+	Quests      []Quest    `json:"quests,omitempty"`
+	QuestsDone  []Quest    `json:"quests_done,omitempty"` // zuletzt erledigt oder aufgegeben
+	Board       *Board     `json:"board,omitempty"`
+	StoryDone   []string   `json:"story_done,omitempty"` // erzählte Aufträge dieser Welt
 	UI          UIState    `json:"ui"`
+	Town        *TownVisit `json:"town,omitempty"` // im Ortsplan einer Siedlung
 	// Desecrated: Datei wurde einmal von außen verändert. Bleibt für immer.
 	Desecrated bool `json:"desecrated,omitempty"`
 }
@@ -166,7 +213,9 @@ type Game struct {
 	W   *world.World
 	rng *rand.PCG
 
-	lastRoll, lastAC int // letzter Treffer am Helden (für den Todesbericht)
+	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
+	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
+	ambushNext       bool              // nächster Kampf beginnt als Hinterhalt
 }
 
 // ErrState: gespeicherter Zustand ist unbrauchbar.
@@ -286,7 +335,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -302,6 +351,11 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		}
 		s.Stock = stock
 	}
+	g.sanitizeQuests()
+	g.sanitizeCrypt()
+	g.sanitizeStory()
+	g.sanitizeTown()
+	g.sanitizeLively()
 	g.S.UI.Filter = min(max(g.S.UI.Filter, 0), NumFilters-1)
 	g.S.UI.Side = min(max(g.S.UI.Side, 0), 1)
 	if b := g.S.Battle; b != nil && !b.valid() {
@@ -351,7 +405,9 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	}
 	g.log(EvHero, h.Name, "")
 	g.chronicle(EvHero, h.Name, h.Class)
-	g.look() // Sicht des Volkes
+	g.look()                  // Sicht des Volkes
+	g.S.World.Story.Told = "" // jeder neue Held hört, wo die Geschichte steht
+	g.storyCheck()
 	return true
 }
 
@@ -392,6 +448,9 @@ func (g *Game) Night() bool { h := g.Hour(); return h >= 21 || h < 5 }
 // zählt doppelt, weil Zeichen doppelt so hoch wie breit sind).
 func (g *Game) SightRange() int {
 	r := world.Sight(g.W.At(g.S.Pos.X, g.S.Pos.Y).Biome) + g.S.Hero.Effect("sight")
+	if g.Weather() == WFog {
+		r = max(2, r-2)
+	}
 	if g.Night() {
 		r = max(2, r-max(0, 3-g.S.Hero.Effect("night_sight")))
 	}
@@ -470,8 +529,22 @@ func (g *Game) Key(k string) (changed bool) {
 	if g.S.Battle != nil {
 		return g.battleKey(k)
 	}
+	if g.InCrypt() {
+		if ok, changed := g.cryptKey(k); ok {
+			return changed
+		}
+		switch k {
+		case "e", "s":
+			return false
+		}
+	}
 	confirm := g.S.UI.Confirm
 	g.S.UI.Confirm = ""
+	if g.S.Town != nil {
+		if ok, changed := g.townKey(k); ok {
+			return changed
+		}
+	}
 	if d, ok := dirs[k]; ok {
 		return g.step(d, confirm != "" && confirm == keyOf(d))
 	}
@@ -484,6 +557,7 @@ func (g *Game) Key(k string) (changed bool) {
 			g.S.Log = g.S.Log[:last] // langes Rasten: eine Zeile, nicht hundert
 		}
 		g.log(EvWait, "", "")
+		g.gather()
 		h := &g.S.Hero
 		h.HP, h.MP, h.SP = min(h.HP+1, h.MaxHP()), min(h.MP+1, h.MaxMP()), min(h.SP+2, h.MaxSP())
 		return true
@@ -501,6 +575,31 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "e":
 		return g.openShop()
+	case "q":
+		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Side = ScrQuests, 0, 0
+		if g.CurrentBoard() != nil && len(g.S.Quests) == 0 {
+			g.S.UI.Side = 1 // in der Siedlung ohne Aufträge gleich den Anschlag
+		}
+		return true
+	case "r":
+		g.S.UI.Screen, g.S.UI.Sel = ScrRep, 0
+		return true
+	case "z":
+		g.S.UI.Screen, g.S.UI.Sel = ScrSpells, g.activeIndex()
+		return true
+	case "g":
+		g.S.UI.Screen, g.S.UI.Sel = ScrStory, 0
+		return true
+	case "w":
+		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Side, g.S.UI.Pick = ScrCraft, 0, 0, 0
+		return true
+	case "s":
+		return g.shareSalt()
+	case ">", "enter":
+		if k == "enter" && g.CryptDepth(g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y)) == 0 {
+			return g.enterTown() || confirm != ""
+		}
+		return g.enterCrypt()
 	case "[":
 		if g.S.UI.LogScroll < len(g.S.Log)-1 {
 			g.S.UI.LogScroll++
@@ -526,6 +625,7 @@ func (g *Game) tick() {
 func (g *Game) pass(minutes int) {
 	before := g.Night()
 	g.S.Minute += int64(minutes)
+	g.warTick()
 	switch after := g.Night(); {
 	case after && !before:
 		g.log(EvDusk, "", "")
@@ -600,11 +700,16 @@ func (g *Game) step(d Point, confirmed bool) bool {
 			g.xp(xp, string(pl.Kind))
 			g.chest(pl)
 		}
+		g.questArrive(i)
 		if pl.Kind == world.Village || pl.Kind == world.Town {
-			g.S.Hero.Restore() // Herberge: ausgeruht weiter
-			g.S.Home = n
 			g.S.Snap = true
 			g.S.Calm = calmAfter
+			if g.Shunned(i) {
+				g.log(EvNoRest, g.PlaceFaction(i), "")
+			} else {
+				g.S.Hero.Restore() // Herberge: ausgeruht weiter
+				g.S.Home = n
+			}
 		}
 	}
 	return true
@@ -653,6 +758,9 @@ func (g *Game) xp(n int64, why string) {
 	g.log(EvXP, strconv.FormatInt(n, 10), why)
 	if ups := g.S.Hero.GainXP(n); ups > 0 {
 		g.log(EvLevel, strconv.Itoa(g.S.Hero.Level), "")
+		for range ups {
+			g.learnOnLevel()
+		}
 	}
 }
 
@@ -692,6 +800,29 @@ func (g *Game) screenKey(k string) bool {
 		return g.invKey(k)
 	case ScrShop:
 		return g.shopKey(k)
+	case ScrQuests:
+		ui.Confirm = confirm
+		return g.questKey(k)
+	case ScrSpells:
+		return g.bookKey(k)
+	case ScrStory:
+		ui.Confirm = confirm
+		return g.storyKey(k)
+	case ScrCraft:
+		return g.craftKey(k, confirm)
+	case ScrRep:
+		switch k {
+		case "esc", "q", "r":
+			ui.Screen = ""
+			return true
+		case "up", "k":
+			ui.Sel = max(0, ui.Sel-1)
+			return true
+		case "down", "j":
+			ui.Sel = min(len(content.Get().Quests.Factions)-1, ui.Sel+1)
+			return true
+		}
+		return false
 	}
 	switch k {
 	case "esc", "q":

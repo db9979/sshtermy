@@ -169,3 +169,27 @@ func TestSheetAndTalentsShowHero(t *testing.T) {
 		t.Fatal("Talente unvollständig")
 	}
 }
+
+// TestPortraits: Titelbild, Volk und Klasse beim Erschaffen, im Heldenbogen,
+// Wappen beim Ruf und der Grabstein erscheinen, wenn Platz ist, und fallen
+// bei kleinen Fenstern weg.
+func TestPortraits(t *testing.T) {
+	has := func(s string) bool { return strings.Contains(s, "▀") || strings.Contains(s, "▄") }
+	c := Create{Focus: CrRace, Name: "Ilsa", Base: [6]int{15, 14, 13, 12, 10, 8}}
+	if !has(RenderCreate(c, 120, 40, pal, Options{})) || has(RenderCreate(c, 80, 24, pal, Options{})) {
+		t.Error("Erschaffen: Bilder bei 120×40, keine bei 80×24")
+	}
+	s := Setup{Seed: "moos", Size: world.Small}
+	if !has(RenderSetup(s, 120, 40, pal, Options{})) || has(RenderSetup(s, 80, 24, pal, Options{})) {
+		t.Error("Titelbild")
+	}
+	g := testGame()
+	g.S.UI.Screen = game.ScrSheet
+	if !has(Render(g, 120, 40, pal, Options{})) {
+		t.Error("Heldenbogen ohne Bilder")
+	}
+	g.S.UI.Screen = game.ScrRep
+	if !has(Render(g, 120, 40, pal, Options{})) {
+		t.Error("Ruf ohne Wappen")
+	}
+}

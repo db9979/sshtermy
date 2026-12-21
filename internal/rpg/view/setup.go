@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"charm.land/lipgloss/v2"
-
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
@@ -48,7 +46,7 @@ func RenderSetup(s Setup, w, h int, p Palette, o Options) string {
 	lines := []string{
 		st.text.Render(i18n.T("Der Seed beschreibt die Welt. Gleicher Seed, gleiche Welt, auch auf Englisch.")),
 		"",
-		st.accent.Render(fmt.Sprintf("%-8s", i18n.T("Seed"))) + st.gold.Render(" "+s.Seed+"▏") + st.muted.Render(i18n.T("   Tab würfelt neu")),
+		st.accent.Render(fmt.Sprintf("%-8s", i18n.T("Seed"))) + st.keys(st.gold, " "+s.Seed+"▏") + st.muted.Render(i18n.T("   Tab würfelt neu")),
 		"",
 		st.accent.Render(fmt.Sprintf("%-8s", i18n.T("Größe"))) + " " + strings.Join(sizes, "  "),
 		st.muted.Render(fmt.Sprintf("%-8s ", "") + fmt.Sprintf(i18n.T("%d × %d Felder, %s"), ww, wh, sizeHint(s.Size))),
@@ -67,19 +65,11 @@ func RenderSetup(s Setup, w, h int, p Palette, o Options) string {
 		keys += i18n.T(" · Esc zurück")
 	}
 	lines = append(lines, "", st.keys(st.muted, keys))
-	iw := 0
-	for _, l := range lines {
-		iw = max(iw, lipgloss.Width(l))
+	// feste Breite: Tippen am Seed oder eine Fehlermeldung verschiebt den
+	// Kasten nicht
+	iw := min(w-4, 84)
+	if pic := spriteLines("x/titel", st.base); pic != nil && h >= 26 {
+		lines = append(append(centered(pic, iw), ""), lines...)
 	}
-	iw = min(iw, w-4)
-	box := frame(lines, iw, i18n.T("Neue Welt · Deimelis"), st, o)
-	pad := strings.Repeat(" ", max(0, (w-iw-4)/2))
-	out := make([]string, 0, h)
-	for range max(0, (h-len(box))/2) {
-		out = append(out, "")
-	}
-	for _, l := range box {
-		out = append(out, pad+l)
-	}
-	return fit(out, w, h)
+	return fit(center(frame(lines, iw, i18n.T("Neue Welt · Deimelis"), st, o), iw, w, h), w, h)
 }

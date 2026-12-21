@@ -54,6 +54,9 @@ func causeText(r game.Report) string {
 	if r.End == game.EndRetire {
 		return i18n.T("Hat sich zur Ruhe gesetzt.")
 	}
+	if r.End == game.EndVictory {
+		return fmt.Sprintf(i18n.T("Hat %s besiegt. Die Gräber dieser Welt behalten ihr Salz."), EnemyName(r.Cause))
+	}
 	switch r.Cause {
 	case game.CauseCombat:
 		switch r.CauseArg {
@@ -96,13 +99,18 @@ func deedText(d game.Deed) string {
 		return fmt.Sprintf(i18n.T("überlebte %d Tode"), d.N)
 	case game.DeedKills:
 		return fmt.Sprintf(i18n.T("besiegte %d Gegner"), d.N)
+	case game.DeedBosses:
+		return fmt.Sprintf(i18n.T("bezwang %d Herren der Grüfte"), d.N)
 	}
 	return ""
 }
 
 func endName(r game.Report) string {
-	if r.End == game.EndRetire {
+	switch r.End {
+	case game.EndRetire:
 		return i18n.T("Ruhestand")
+	case game.EndVictory:
+		return i18n.T("Sieg")
 	}
 	return i18n.T("Tod")
 }
@@ -115,33 +123,25 @@ func reportTitle(r game.Report) string {
 }
 
 // center: Kasten mittig in w × h.
-func center(box []string, iw, w, h int) []string {
-	pad := strings.Repeat(" ", max(0, (w-iw-4)/2))
-	out := make([]string, 0, h)
-	for range max(0, (h-len(box))/2) {
-		out = append(out, "")
-	}
-	for _, l := range box {
-		out = append(out, pad+l)
-	}
-	return out
-}
+func center(box []string, _, w, h int) []string { return place(box, w, h) }
 
 // reportLines: Inhalt des Berichts (Todesbericht und Hallen).
 func reportLines(r game.Report, iw int, st sty, withLog bool) []string {
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	var lines []string
-	if r.End == game.EndRetire {
+	switch r.End {
+	case game.EndRetire:
 		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("%s setzt sich zur Ruhe"), r.Name))))
-	} else {
+	case game.EndVictory:
+		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("Ruhm für %s"), r.Name))))
+	default:
 		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("Hier ruht %s"), r.Name))))
 	}
-	lines = append(lines,
-		st.muted.Render(t(reportTitle(r))),
-		st.text.Render(t("„"+epitaph(r.Epitaph)+"“")),
-		"",
-		st.text.Render(t(causeText(r))),
-	)
+	lines = append(lines, st.muted.Render(t(reportTitle(r))))
+	if r.End != game.EndVictory {
+		lines = append(lines, st.text.Render(t("„"+epitaph(r.Epitaph)+"“")))
+	}
+	lines = append(lines, "", st.text.Render(t(causeText(r))))
 	where := fmt.Sprintf(i18n.T("Tag %d, %02d:%02d"), r.Day, r.Minute/60%24, r.Minute%60)
 	if r.Place != "" {
 		where += fmt.Sprintf(i18n.T(", nahe %s"), r.Place)
@@ -171,10 +171,22 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	iw := max(10, min(w-4, 76))
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	lines := reportLines(*r, iw, st, h >= 30)
+	if pic := spriteLines("x/grab", st.base); pic != nil && r.End == game.EndDeath && h >= 34 {
+		lines = append(append(centered(pic, iw), ""), lines...)
+	}
 	lines = append(lines, "")
 	switch {
 	case r.End == game.EndRetire:
 		lines = append(lines, st.ok.Render(t(i18n.T("Der Lauf ist zu Ende und steht in den Hallen. Die Welt bleibt: ein neuer Held kann hier anfangen."))))
+	case r.End == game.EndVictory:
+		if sd, ok := content.Get().Side(r.CauseArg); ok {
+			lines = append(lines, st.accent.Render(t(sd.Ending.S())))
+			for _, l := range wrap(sd.EndText.S(), iw) {
+				lines = append(lines, st.text.Render(l))
+			}
+			lines = append(lines, "")
+		}
+		lines = append(lines, st.gold.Render(t(i18n.T("Sieg! Der Lauf steht in den Hallen. Hybridklassen sind jetzt frei."))))
 	case r.Mode == game.Iron:
 		lines = append(lines, st.danger.Render(t(i18n.T("Eisen: der Lauf ist zu Ende. Die Welt bleibt mit deinem Grab, ein neuer Held kann hier anfangen."))))
 	case r.Mode == game.Lenient:
@@ -191,8 +203,11 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	lines = append(lines, "", st.keys(st.muted, t(keys)))
 	title := i18n.T("Todesbericht")
-	if r.End == game.EndRetire {
+	switch r.End {
+	case game.EndRetire:
 		title = i18n.T("Ruhestand")
+	case game.EndVictory:
+		title = i18n.T("Sieg")
 	}
 	box := frame(lines, iw, title, st, o)
 	return center(box, iw, w, h)
@@ -211,6 +226,8 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 	if w < 20 || h < 6 {
 		return fit([]string{i18n.T("Fenster zu klein für Deimelis")}, w, h)
 	}
+	full := h
+	h = dlgH(h)
 	iw := max(10, min(w-4, 110))
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	var lines []string
@@ -241,8 +258,8 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 		lines = append(lines, reportLines(hs.List[hs.Sel], iw, st, false)...)
 	}
 	title := fmt.Sprintf(i18n.T("Hallen der Gefallenen · %d"), len(hs.List))
-	box := frame(lines, iw, title, st, o)
-	return fit(box[:min(len(box), h)], w, h)
+	// feste Höhe: der Rahmen bleibt, wenn ein kürzerer Bericht gewählt wird
+	return fit(place(frame(steady(lines, nil, h-2), iw, title, st, o), w, full), w, full)
 }
 
 // RenderRewind: frühere Stände zur Auswahl.

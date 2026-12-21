@@ -110,7 +110,7 @@ func TestEnemies(t *testing.T) {
 			t.Errorf("Ansage von %q unvollständig", e.ID)
 		}
 	}
-	for _, b := range []string{"sand", "wiese", "heide", "wald", "moor", "huegel", "fels"} {
+	for _, b := range []string{"sand", "wiese", "heide", "wald", "moor", "huegel", "fels", "schnee"} {
 		if !biomes[b] {
 			t.Errorf("keine Gegner in %s", b)
 		}
@@ -205,6 +205,169 @@ func TestAdjective(t *testing.T) {
 	for g, want := range map[string]string{"m": "Flammender", "f": "Flammende", "n": "Flammendes", "p": "Flammende"} {
 		if got := a.Adjective(g); got != want {
 			t.Errorf("%s: %q, erwartet %q", g, got, want)
+		}
+	}
+}
+
+// TestFactionsAndQuests: jede Fraktion und jeder Auftrag vollständig,
+// jeder Gegner gehört zu einer Fraktion, Bezüge stimmen.
+func TestFactionsAndQuests(t *testing.T) {
+	c := Get()
+	q := c.Quests
+	ids := map[string]bool{}
+	settled := 0
+	for _, f := range q.Factions {
+		both(t, "Fraktion "+f.ID, f.Name)
+		both(t, "Fraktion "+f.ID, f.Desc)
+		if ids[f.ID] {
+			t.Errorf("Fraktion %q doppelt", f.ID)
+		}
+		ids[f.ID] = true
+		if f.Settled {
+			settled++
+		}
+	}
+	if len(q.Factions) != 8 || settled < 5 {
+		t.Errorf("%d Fraktionen, %d mit Dörfern", len(q.Factions), settled)
+	}
+	for _, f := range q.Factions {
+		for _, o := range append(append([]string{}, f.Allies...), f.Foes...) {
+			if !ids[o] || o == f.ID {
+				t.Errorf("%s: Bezug %q", f.ID, o)
+			}
+		}
+	}
+	for _, e := range c.Enemies {
+		if !ids[c.EnemyFaction(e.ID)] {
+			t.Errorf("Gegner %s ohne Fraktion", e.ID)
+		}
+	}
+	for _, k := range []string{"bounty", "hunt", "courier", "explore", "offering", "fetch"} {
+		tp, ok := q.Templates[k]
+		if !ok {
+			t.Errorf("Auftragsart %s fehlt", k)
+			continue
+		}
+		both(t, "Auftragsart "+k, tp.Name)
+		both(t, "Auftragsart "+k, tp.Text)
+	}
+	seen := map[string]bool{}
+	for _, s := range q.Stories {
+		both(t, "Auftrag "+s.ID, s.Name)
+		both(t, "Auftrag "+s.ID, s.Intro)
+		both(t, "Auftrag "+s.ID, s.Done)
+		f, ok := c.Faction(s.Giver)
+		if seen[s.ID] || !ok || !f.Settled {
+			t.Errorf("Auftrag %s: Geber %q", s.ID, s.Giver)
+		}
+		seen[s.ID] = true
+		if _, ok := q.Templates[s.Tpl]; !ok {
+			t.Errorf("Auftrag %s: Art %q", s.ID, s.Tpl)
+		}
+		switch s.Tpl {
+		case "bounty":
+			if !ids[s.Faction] || s.N <= 0 {
+				t.Errorf("Auftrag %s: Kopfgeld ohne Ziel", s.ID)
+			}
+		case "hunt":
+			if _, ok := c.Enemy(s.Target); !ok || s.N <= 0 {
+				t.Errorf("Auftrag %s: Jagd ohne Ziel", s.ID)
+			}
+		case "offering":
+			if s.N <= 0 {
+				t.Errorf("Auftrag %s: Opfer ohne Salz", s.ID)
+			}
+		}
+	}
+}
+
+// TestSprites: jeder Gegner hat ein Bild, jedes Bild hat 16×12 Pixel und nur
+// Farben aus seiner Palette.
+func TestSprites(t *testing.T) {
+	c := Get()
+	for _, e := range c.Enemies {
+		if _, ok := c.Sprite(e.ID); !ok {
+			t.Errorf("Gegner %s ohne Bild", e.ID)
+		}
+	}
+	need := []string{"x/grab", "x/titel"}
+	for _, r := range c.Races {
+		need = append(need, "v/"+r.ID)
+	}
+	for _, k := range c.Classes {
+		need = append(need, "k/"+k.ID)
+	}
+	for _, f := range c.Quests.Factions {
+		need = append(need, "f/"+f.ID)
+	}
+	for _, id := range need {
+		if _, ok := c.Sprite(id); !ok {
+			t.Errorf("Bild %s fehlt", id)
+		}
+	}
+	for id, sp := range c.Sprites {
+		if len(sp.Px) != SpriteH {
+			t.Errorf("%s: %d Zeilen", id, len(sp.Px))
+		}
+		for _, row := range sp.Px {
+			if len(row) != SpriteW {
+				t.Errorf("%s: Zeile %q", id, row)
+			}
+			for _, ch := range row {
+				if _, ok := sp.Pal[string(ch)]; ch != '.' && !ok {
+					t.Errorf("%s: Farbe %q fehlt", id, ch)
+				}
+			}
+		}
+		for k, col := range sp.Pal {
+			if len(col) != 7 || col[0] != '#' {
+				t.Errorf("%s: Farbe %s=%q", id, k, col)
+			}
+		}
+	}
+}
+
+// TestEnemyCurve: Gegner der Oberwelt wachsen gleichmäßig mit ihrer Stufe
+// (Leben 3–9 je Stufe, Trefferbonus höchstens Stufe+3), und bis Stufe 14
+// fehlt nie mehr als eine Stufe, damit es auch später Ebenbürtiges gibt.
+func TestEnemyCurve(t *testing.T) {
+	lv := map[int]bool{}
+	for _, e := range Get().Enemies {
+		if e.Boss {
+			continue
+		}
+		lv[e.Level] = true
+		if e.HP < 3*e.Level || e.HP > 9*e.Level+6 || e.Hit > e.Level+3 {
+			t.Errorf("%s (Stufe %d): Leben %d, Treffer +%d außerhalb der Kurve", e.ID, e.Level, e.HP, e.Hit)
+		}
+		avg := float64(e.Dmg.N*(e.Dmg.Die+1))/2 + float64(e.Dmg.Bonus)
+		if avg > float64(2*e.Level+8) {
+			t.Errorf("%s (Stufe %d): Schaden Ø %.1f zu hoch", e.ID, e.Level, avg)
+		}
+	}
+	for l := 1; l < 14; l++ {
+		if !lv[l] && !lv[l+1] {
+			t.Errorf("keine Gegner der Stufen %d und %d", l, l+1)
+		}
+	}
+}
+
+// TestUniqueBudget: Einzigartige sind stark, aber nicht stärker als ihre
+// Stufe erlaubt (Punkte: Attribut/Schaden/Rüstung 1, Leben 1/4, Mana 1/3,
+// Reisetempo und Lebensraub 1/5).
+func TestUniqueBudget(t *testing.T) {
+	w := map[string]float64{"travel": 5, "leech": 5, "hp": 4, "mp": 3}
+	for _, u := range Get().Items.Uniques {
+		p := 0.0
+		for k, v := range u.Effects {
+			d := w[k]
+			if d == 0 {
+				d = 1
+			}
+			p += float64(v) / d
+		}
+		if budget := 4 + float64(u.Level)/2; p > budget {
+			t.Errorf("%s (Stufe %d): %.1f Punkte, erlaubt %.1f", u.ID, u.Level, p, budget)
 		}
 	}
 }

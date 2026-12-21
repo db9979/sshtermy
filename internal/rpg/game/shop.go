@@ -47,6 +47,10 @@ func (g *Game) openShop() bool {
 		g.log(EvNoShop, "", "")
 		return true
 	}
+	if g.Shunned(i) {
+		g.log(EvShunned, g.PlaceFaction(i), "")
+		return true
+	}
 	week := (g.Day() - 1) / 7
 	if s := g.S.Shop; s == nil || s.Place != i || s.Week != week {
 		g.S.Shop = &Shop{Place: i, Week: week, Stock: g.stock(i, week)}
@@ -67,6 +71,12 @@ func (g *Game) stock(place, week int) []Item {
 	for range n {
 		out = append(out, rollItem(r, lvl+pick(r, 2), 0, content.RarRare))
 	}
+	for range 1 + pick(r, 2) {
+		out = append(out, scrollItem(r, lvl+1, false, g.S.Hero.Class))
+	}
+	if g.W.Places[place].Kind == world.Town {
+		out = append(out, scrollItem(r, lvl+2, true, g.S.Hero.Class))
+	}
 	for _, id := range []string{"heiltrank", "manatrank", "rolle_erkennen", "wetzstein", "feuerflasche", "grosser_heiltrank", "eisphiole"}[:uses+min(lvl/5, 3)] {
 		it := newItem(id, 0, lvl)
 		it.N = 5
@@ -85,13 +95,13 @@ func (g *Game) deal() int {
 // BuyPrice: Preis beim Händler für ein Stück.
 func (g *Game) BuyPrice(it Item) int {
 	it.N = 1
-	return max(1, it.Value()*(115-4*g.S.Hero.mod("cha")-g.deal())/100)
+	return max(1, it.Value()*(115-4*g.S.Hero.mod("cha")-g.deal()-g.repDeal())/100)
 }
 
 // SellPrice: was der Händler für ein Stück zahlt.
 func (g *Game) SellPrice(it Item) int {
 	it.N = 1
-	return max(1, it.Value()*(35+3*g.S.Hero.mod("cha")+g.deal()/2)/100)
+	return max(1, it.Value()*(35+3*g.S.Hero.mod("cha")+(g.deal()+g.repDeal())/2)/100)
 }
 
 // RepairCost: Salz, um alles Angelegte und das Gepäck heil zu machen.

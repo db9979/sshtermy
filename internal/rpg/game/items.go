@@ -47,15 +47,18 @@ type Aff struct {
 
 // Item: Gegenstand im Spielstand (nur Kennungen und Zahlen).
 type Item struct {
-	Base    string `json:"b"`
-	Rar     int    `json:"r,omitempty"`
-	Lvl     int    `json:"l,omitempty"`
-	Aff     []Aff  `json:"a,omitempty"`
-	Uniq    string `json:"u,omitempty"` // einzigartig oder Set-Teil
-	Dur     int    `json:"d,omitempty"`
-	MaxDur  int    `json:"md,omitempty"`
-	Unknown bool   `json:"x,omitempty"` // noch nicht erkannt
-	N       int    `json:"n,omitempty"` // Stapel (Verbrauchsgüter)
+	Base    string   `json:"b"`
+	Rar     int      `json:"r,omitempty"`
+	Lvl     int      `json:"l,omitempty"`
+	Aff     []Aff    `json:"a,omitempty"`
+	Uniq    string   `json:"u,omitempty"` // einzigartig oder Set-Teil
+	Dur     int      `json:"d,omitempty"`
+	MaxDur  int      `json:"md,omitempty"`
+	Unknown bool     `json:"x,omitempty"`  // noch nicht erkannt
+	N       int      `json:"n,omitempty"`  // Stapel (Verbrauchsgüter)
+	Spell   string   `json:"s,omitempty"`  // Zauberrolle, Zauberbuch
+	Sock    int      `json:"k,omitempty"`  // Sockel (Handwerk)
+	Gems    []string `json:"gm,omitempty"` // eingesetzte Steine ("rubin_2")
 }
 
 // BaseOf: Grundgegenstand.
@@ -87,6 +90,21 @@ func (it *Item) valid() bool {
 			return false
 		}
 	}
+	if u := b.Use; u != nil && (u.Kind == "spell" || u.Kind == "learn") {
+		if _, ok := c.Spell(it.Spell); !ok {
+			return false
+		}
+	} else {
+		it.Spell = ""
+	}
+	it.Sock = min(max(it.Sock, 0), MaxSockets(b))
+	gems := it.Gems[:0:0]
+	for _, gm := range it.Gems {
+		if _, _, ok := c.GemOf(gm); ok && len(gems) < it.Sock {
+			gems = append(gems, gm)
+		}
+	}
+	it.Gems = gems
 	it.Lvl = min(max(it.Lvl, 1), MaxLevel)
 	it.MaxDur = max(it.MaxDur, 0)
 	it.Dur = min(max(it.Dur, 0), it.MaxDur)
@@ -108,7 +126,7 @@ func (it Item) Effect(k string) int {
 	b := it.BaseOf()
 	v := b.Effects[k]
 	if it.Unknown {
-		return v
+		return v + it.gemEffect(k)
 	}
 	for _, a := range it.Aff {
 		if x, ok := c.Affix(a.ID); ok && x.Key == k {
@@ -118,7 +136,7 @@ func (it Item) Effect(k string) int {
 	if u, ok := c.Unique(it.Uniq); ok {
 		v += u.Effects[k]
 	}
-	return v
+	return v + it.gemEffect(k)
 }
 
 // EffectKeys: alle Wirkungen (für Anzeige und Vergleich), unbekannte Affixe
@@ -145,6 +163,11 @@ func (it Item) EffectKeys(known bool) []string {
 	}
 	if u, ok := c.Unique(it.Uniq); ok {
 		for _, k := range sortedKeys(u.Effects) {
+			add(k)
+		}
+	}
+	for _, gm := range it.Gems {
+		if k, _ := GemEffect(gm, b.Slot); k != "" {
 			add(k)
 		}
 	}
@@ -323,7 +346,7 @@ func (h *Hero) addItem(it Item) bool {
 	}
 	if it.BaseOf().IsUse() {
 		for i := range h.Inv {
-			if h.Inv[i].Base == it.Base && h.Inv[i].Count()+it.Count() <= maxStack {
+			if h.Inv[i].Base == it.Base && h.Inv[i].Spell == it.Spell && h.Inv[i].Count()+it.Count() <= maxStack {
 				h.Inv[i].N = h.Inv[i].Count() + it.Count()
 				return true
 			}
@@ -487,31 +510,49 @@ func rollItem(r *rand.PCG, lvl, minRar, maxRar int) Item {
 	}
 	b := bases[pick(r, len(bases))]
 	it := newItem(b.ID, rar, lvl)
-	used := map[string]bool{}
 	for range c.Rarity(rar).Affixes {
-		var cand []content.Affix
-		for _, a := range c.Items.Affixes {
-			if !used[a.Group] && a.Fits(b.Slot) && a.TierFor(lvl) >= 0 {
-				cand = append(cand, a)
-			}
-		}
-		if len(cand) == 0 {
+		if !it.addAffix(r) {
 			break
 		}
-		a := cand[pick(r, len(cand))]
-		used[a.Group] = true
-		t := a.Tiers[a.TierFor(lvl)]
-		it.Aff = append(it.Aff, Aff{ID: a.ID, V: t[1] + pick(r, t[2]-t[1]+1)})
 	}
 	it.Unknown = rar >= content.RarEpic
+	it.Sock = rollSockets(it)
 	return it
+}
+
+// addAffix: ein weiteres Affix aus einer noch freien Gruppe (false: keins passt).
+func (it *Item) addAffix(r *rand.PCG) bool {
+	c := content.Get()
+	b := it.BaseOf()
+	used := map[string]bool{}
+	for _, a := range it.Aff {
+		if x, ok := c.Affix(a.ID); ok {
+			used[x.Group] = true
+		}
+	}
+	var cand []content.Affix
+	for _, a := range c.Items.Affixes {
+		if !used[a.Group] && a.Fits(b.Slot) && a.TierFor(it.Lvl) >= 0 {
+			cand = append(cand, a)
+		}
+	}
+	if len(cand) == 0 {
+		return false
+	}
+	a := cand[pick(r, len(cand))]
+	t := a.Tiers[a.TierFor(it.Lvl)]
+	it.Aff = append(it.Aff, Aff{ID: a.ID, V: t[1] + pick(r, t[2]-t[1]+1)})
+	return true
 }
 
 // rollUse: Verbrauchsgut der Stufe lvl.
 func rollUse(r *rand.PCG, lvl int) Item {
 	var bs []content.ItemBase
+	if pick(r, 8) == 0 {
+		return scrollItem(r, lvl+1, false, "")
+	}
 	for _, b := range content.Get().Items.Bases {
-		if b.IsUse() && b.Level <= lvl {
+		if b.IsUse() && b.Level <= lvl && b.Use.Kind != "spell" && b.Use.Kind != "learn" {
 			bs = append(bs, b)
 		}
 	}
@@ -707,6 +748,16 @@ func (g *Game) invKey(k string) bool {
 			return g.Use(r.Idx) || confirm != ""
 		}
 		return g.Equip(r.Idx) || confirm != ""
+	case "x":
+		it, r := g.SelItem()
+		if it == nil || r.Idx < 0 || g.S.Battle != nil {
+			return confirm != ""
+		}
+		if confirm != "salvage" {
+			ui.Confirm = "salvage"
+			return true
+		}
+		return g.Salvage(r.Idx)
 	case "d":
 		it, r := g.SelItem()
 		if it == nil || r.Idx < 0 || g.S.Battle != nil {
@@ -840,6 +891,8 @@ func (g *Game) Use(i int) bool {
 		g.log(EvUse, h.takeOne(i).Key(), strconv.Itoa(u.Bonus))
 	case "throw":
 		return g.throw(i, u, roll)
+	case "spell", "learn":
+		return g.readScroll(i, u.Kind == "learn")
 	default:
 		return false
 	}

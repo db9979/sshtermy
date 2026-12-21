@@ -1,0 +1,189 @@
+package view
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/game"
+)
+
+// storyFg: Farbe der Hauptgeschichte (Marke auf der Karte, Ziel-Zeile).
+var storyFg = hexc("#e0b84a")
+
+// actTitle, actText: Akt mit eingesetzten Namen.
+func actTitle(id string) string {
+	if a, ok := content.Get().Act(id); ok {
+		return a.Title.S()
+	}
+	return id
+}
+
+func actText(g *game.Game, id string) string {
+	a, ok := content.Get().Act(id)
+	if !ok {
+		return ""
+	}
+	if id == "finale" {
+		return fmt.Sprintf(a.Text.S(), g.KingName())
+	}
+	return a.Text.S()
+}
+
+// StoryGoalText: das Hauptziel als Satz (mit Weg, wenn der Ort bekannt ist).
+func StoryGoalText(g *game.Game) string {
+	id := g.Act()
+	a, ok := content.Get().Act(id)
+	if !ok {
+		return ""
+	}
+	goal := g.StoryGoal()
+	name := "—"
+	if goal >= 0 {
+		name = g.W.Places[goal].Name
+	}
+	var s string
+	switch id {
+	case "auftakt", "finale":
+		s = fmt.Sprintf(a.Goal.S(), name)
+	case "spur", "siegel":
+		s = fmt.Sprintf(a.Goal.S(), g.Seals(), min(game.SealsNeeded, g.SealsTotal()), name)
+	default:
+		s = a.Goal.S()
+	}
+	if goal >= 0 {
+		pl := g.W.Places[goal]
+		dx, dy := pl.X-g.S.Pos.X, pl.Y-g.S.Pos.Y
+		if d := game.Dist(g.S.Pos, game.Point{X: pl.X, Y: pl.Y}); d > 0 {
+			s += " " + fmt.Sprintf(i18n.T("(%d Felder nach %s)"), d, DirName(game.DirKey(dx, dy)))
+		}
+	}
+	return s
+}
+
+// pageText: Chronikseite mit eingesetzten Namen.
+func pageText(g *game.Game, i int) string {
+	f := g.Figure()
+	if i < 0 || i >= len(f.Pages) {
+		return ""
+	}
+	tower := "—"
+	if t := g.FinalTower(); t >= 0 {
+		tower = g.W.Places[t].Name
+	}
+	return strings.NewReplacer("{name}", g.KingName(), "{home}", g.KingHome(), "{tower}", tower).Replace(f.Pages[i].S())
+}
+
+// sealBar: ◆◆◇◇ für die Siegel.
+func sealBar(g *game.Game, o Options) string {
+	need := min(game.SealsNeeded, g.SealsTotal())
+	full, empty := "◆", "◇"
+	if o.Plain {
+		full, empty = "#", "-"
+	}
+	n := min(g.Seals(), need)
+	return strings.Repeat(full, n) + strings.Repeat(empty, need-n)
+}
+
+// storyScreen: Geschichte (g). Links Akt, Ziel und gegebenenfalls die Wahl,
+// rechts die Chronik des Königs.
+func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
+	iw := min(w-4, 116)
+	leftW := min(58, max(24, iw/2))
+	rightW := max(20, iw-leftW-3)
+	act := g.Act()
+	gold := lipgloss.NewStyle().Foreground(lipgloss.Color(storyFg.hex())).Bold(true)
+	t := func(s string) string { return ansi.Truncate(s, leftW, "…") }
+	var left []string
+	if pic := spriteLines("g/"+act, st.base); pic != nil && h >= 30 {
+		left = append(left, pic...)
+		left = append(left, "")
+	}
+	left = append(left, gold.Render(t(actTitle(act))))
+	for _, l := range wrap(actText(g, act), leftW) {
+		left = append(left, st.text.Render(l))
+	}
+	left = append(left, "")
+	for i, l := range wrap(StoryGoalText(g), leftW-2) {
+		pre := "  "
+		if i == 0 {
+			pre = gold.Render("◎ ")
+		}
+		left = append(left, pre+st.text.Render(l))
+	}
+	left = append(left, st.muted.Render(t(fmt.Sprintf(i18n.T("Siegel %s %d von %d · %d Herren in dieser Welt"), sealBar(g, o), g.Seals(), min(game.SealsNeeded, g.SealsTotal()), g.SealsTotal()))))
+	if sd, ok := content.Get().Side(g.S.World.Story.Side); ok {
+		left = append(left, st.ok.Render(t(fmt.Sprintf(i18n.T("Die Siegel gehören: %s · %s"), FactionName(sd.Faction), sd.Ending.S()))))
+	}
+	if act == "wahl" {
+		left = append(left, "", st.accent.Render(t(i18n.T("Wem vertraust du die Siegel an?"))))
+		sel := min(max(g.S.UI.Sel, 0), len(content.Get().Saga.Sides)-1)
+		for i, sd := range content.Get().Saga.Sides {
+			mark := "  "
+			if i == sel {
+				mark = st.accent.Render("▶ ")
+			}
+			left = append(left, mark+st.gold.Render(t(fmt.Sprintf("%s · %s", FactionName(sd.Faction), sd.Ending.S()))))
+			if i == sel {
+				for _, l := range wrap(sd.Pitch.S(), leftW-2) {
+					left = append(left, "  "+st.muted.Render(l))
+				}
+			}
+		}
+	}
+	// Chronik des Königs
+	rt := func(s string) string { return ansi.Truncate(s, rightW, "…") }
+	f := g.Figure()
+	right := []string{st.accent.Render(rt(i18n.T("Chronik: Wer war der König?")))}
+	pages := g.S.World.Story.Pages
+	if len(pages) == 0 {
+		for _, l := range wrap(i18n.T("Noch keine Seite gefunden. Sie liegen in den Truhen der Grüfte, und jeder Herr trägt eine bei sich."), rightW) {
+			right = append(right, st.muted.Render(l))
+		}
+	} else {
+		right = append(right, st.gold.Render(rt(fmt.Sprintf(i18n.T("%s, %s"), g.KingName(), f.Title.S()))))
+	}
+	for i := range content.StoryPages {
+		right = append(right, "")
+		if i < len(pages) {
+			for _, l := range wrap(pageText(g, i), rightW) {
+				right = append(right, st.text.Render(l))
+			}
+		} else {
+			right = append(right, st.border.Render(rt(fmt.Sprintf(i18n.T("· · · Seite %d fehlt"), i+1))))
+		}
+	}
+	lines := joinH(left, right, 3)
+	keys := i18n.T("Esc zurück")
+	switch {
+	case act == "wahl" && g.S.UI.Confirm == "side":
+		keys = i18n.T("Noch einmal Enter: endgültig entscheiden. Andere Taste bricht ab.")
+	case act == "wahl":
+		keys = i18n.T("↑↓ wählen · Enter entscheiden (für immer) · Esc später")
+	}
+	foot := []string{"", st.keys(st.muted, ansi.Truncate(keys, iw, "…"))}
+	return frame(steady(lines, foot, h-2), iw, i18n.T("Das verlorene Salz · g"), st, o)
+}
+
+// storyEntry: Protokolltexte der Hauptgeschichte.
+func storyEntry(e game.Entry) string {
+	switch e.Kind {
+	case game.EvAct:
+		return fmt.Sprintf(i18n.T("Die Geschichte geht weiter: %s (g)."), actTitle(e.Arg))
+	case game.EvPage:
+		n, _ := strconv.Atoi(e.Arg)
+		return fmt.Sprintf(i18n.T("Eine Chronikseite (%d von %d). Wer war der König? (g)"), n+1, content.StoryPages)
+	case game.EvSide:
+		return fmt.Sprintf(i18n.T("Die Siegel gehören jetzt %s."), FactionName(e.Arg))
+	case game.EvGateShut:
+		return fmt.Sprintf(i18n.T("Das Tor des Turms bleibt zu. Es braucht %s Siegel, du hast %s."), e.Arg2, e.Arg)
+	case game.EvSeal:
+		return fmt.Sprintf(i18n.T("Ein Salzsiegel: %s von %s."), e.Arg, e.Arg2)
+	}
+	return ""
+}

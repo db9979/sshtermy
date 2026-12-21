@@ -184,7 +184,7 @@ func (a *App) rpgUse(g *game.Game) {
 	case g == nil:
 		r.setup = newSetup(false) // noch keine Welt: zuerst „Neue Welt“
 	case g.NeedsHero() && g.S.Death == nil:
-		r.g, r.pending, r.create = nil, g, newCreate() // Welt ohne Held
+		r.g, r.pending, r.create = nil, g, newCreate(r.st) // Welt ohne Held
 	}
 }
 
@@ -388,7 +388,7 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		a.rpgSubmit() // Journal nach jedem Zug, in jedem Modus
 		if r.g.NeedsHero() && r.g.S.Death == nil {
 			// Lauf zu Ende und Bericht gelesen: neuer Held in derselben Welt
-			r.pending, r.g, r.create = r.g, nil, newCreate()
+			r.pending, r.g, r.create = r.g, nil, newCreate(r.st)
 		}
 	}
 	return nil
@@ -520,11 +520,30 @@ func (a *App) rpgKeys() [][2]string {
 		case r.rewind != nil:
 			return [][2]string{{"⏎", i18n.T("zurückspulen")}, {"↑/↓", i18n.T("auswählen")}, {"Esc", i18n.T("zurück")}}
 		case r.g != nil && r.g.S.Battle != nil && r.g.S.UI.Screen == "" && !r.g.S.UI.Help:
-			return [][2]string{{"hjkl", i18n.T("gehen/angreifen")}, {"f", i18n.T("Fernangriff")}, {"Tab", i18n.T("Ziel")}, {"i", i18n.T("Trank")}, {".", i18n.T("warten")}, {a.keys.label(actManager), i18n.T("parken")}}
+			if r.g.S.Hero.IsCaster() {
+				return [][2]string{{"hjkl", i18n.T("gehen/angreifen")}, {"f", i18n.T("zaubern")}, {"w", i18n.T("Zauber wechseln")}, {"z", i18n.T("Zauberbuch")}, {"Tab", i18n.T("Ziel")}, {a.keys.label(actManager), i18n.T("parken")}}
+			}
+			return [][2]string{{"hjkl", i18n.T("gehen/angreifen")}, {"f", i18n.T("Fernangriff")}, {"z", i18n.T("Kniffe")}, {"Tab", i18n.T("Ziel")}, {"i", i18n.T("Trank")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrInv && !r.g.S.UI.Help:
-			return [][2]string{{"⏎", i18n.T("anlegen/benutzen")}, {"Tab", i18n.T("Filter")}, {"d", i18n.T("wegwerfen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+			return [][2]string{{"⏎", i18n.T("anlegen/benutzen")}, {"Tab", i18n.T("Filter")}, {"x", i18n.T("zerlegen")}, {"d", i18n.T("wegwerfen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrShop && !r.g.S.UI.Help:
 			return [][2]string{{"⏎", i18n.T("kaufen/verkaufen")}, {"Tab", i18n.T("Seite")}, {"f", i18n.T("feilschen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.InCrypt() && r.g.S.UI.Screen == "" && r.g.S.Battle == nil && !r.g.S.UI.Help:
+			return [][2]string{{"hjkl", i18n.T("gehen")}, {"<", i18n.T("hinauf")}, {">", i18n.T("hinab")}, {"i", i18n.T("Inventar")}, {".", i18n.T("warten")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrQuests && !r.g.S.UI.Help:
+			return [][2]string{{"⏎", i18n.T("annehmen")}, {"Tab", i18n.T("Seite")}, {"d", i18n.T("aufgeben")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrSpells && !r.g.S.UI.Help:
+			return [][2]string{{"⏎", i18n.T("wirken/auf f")}, {"Tab", i18n.T("Schule")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.InTown() && r.g.S.Town.NPC >= 0 && !r.g.S.UI.Help:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("sagen")}, {"Esc", i18n.T("Gespräch beenden")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.InTown() && !r.g.S.UI.Help:
+			return [][2]string{{"hjkl", i18n.T("gehen")}, {"⏎", i18n.T("ansprechen")}, {"Esc", i18n.T("hinaus")}, {"i", i18n.T("Inventar")}, {"w", i18n.T("Werkbank")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrCraft && !r.g.S.UI.Help:
+			return [][2]string{{"⏎", i18n.T("herstellen/einsetzen")}, {"Tab", i18n.T("Seite")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrStory && !r.g.S.UI.Help:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("entscheiden")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrRep && !r.g.S.UI.Help:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrDeath:
 			keys := [][2]string{{"⏎", i18n.T("weiter")}, {"H", i18n.T("Hallen")}}
 			if r.g.S.Mode != game.Iron && !r.g.NeedsHero() {
@@ -542,7 +561,7 @@ func (a *App) rpgKeys() [][2]string {
 	if a.rpg != nil && a.rpg.g != nil && a.rpg.g.S.UI.Screen == game.ScrMap {
 		return [][2]string{{"m/Esc", i18n.T("zurück")}, {"F1", i18n.T("Hilfe")}, {a.keys.label(actManager), i18n.T("parken")}}
 	}
-	return [][2]string{{a.keys.label(actManager), i18n.T("parken")}, {"F1", i18n.T("Hilfe")}, {"hjkl", i18n.T("gehen")}, {"i", i18n.T("Inventar")}, {"m", i18n.T("Übersicht")}, {".", i18n.T("rasten")}}
+	return [][2]string{{a.keys.label(actManager), i18n.T("parken")}, {"F1", i18n.T("Hilfe")}, {"hjkl", i18n.T("gehen")}, {"i", i18n.T("Inventar")}, {"z", i18n.T("Zauber")}, {"q", i18n.T("Aufträge")}, {"g", i18n.T("Geschichte")}, {"m", i18n.T("Übersicht")}}
 }
 
 // rpgChip: Marke „Deimelis“ in der Kopfzeile, wie ein eigener Tab. Aktiv
@@ -625,7 +644,7 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 		s.Busy, s.Err = true, ""
 		r.pending = nil
 		if r.create == nil {
-			r.create = newCreate() // Held erschaffen, während die Welt entsteht
+			r.create = newCreate(r.st) // Held erschaffen, während die Welt entsteht
 		}
 		return func() tea.Msg {
 			g, err := game.New(ctx, sd, mode, size, time.Now())
@@ -676,8 +695,16 @@ func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 // ---------------------------------------------------------------- Held erschaffen
 
-func newCreate() *view.Create {
+func newCreate(st *save.Store) *view.Create {
 	c := &view.Create{Mode: 1, Name: game.SuggestName(rand.Uint64(), rand.Uint64())}
+	// Hybridklassen schaltet ein Sieg frei, dauerhaft (Hallen gehen mit dem Sync)
+	if st != nil {
+		for _, rep := range rpgHalls(st) {
+			if rep.End == game.EndVictory {
+				c.Hybrids = true
+			}
+		}
+	}
 	c.Base = autoBase(c.Classes()[0])
 	return c
 }

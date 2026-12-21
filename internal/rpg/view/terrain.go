@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	"charm.land/lipgloss/v2"
+
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
 
@@ -15,6 +17,14 @@ func hexc(s string) rgb {
 	var c rgb
 	_, _ = fmt.Sscanf(s, "#%02x%02x%02x", &c.r, &c.g, &c.b)
 	return c
+}
+
+func (c rgb) hex() string { return fmt.Sprintf("#%02x%02x%02x", c.r, c.g, c.b) }
+
+// fg: Zeichen in dieser Farbe auf dem dunklen Schildgrund der Karte, so
+// sieht die Legende aus wie die Karte und bleibt auch in hellen Themes lesbar.
+func (c rgb) fg() lipgloss.Style {
+	return lipgloss.NewStyle().Foreground(lipgloss.Color(c.hex())).Background(lipgloss.Color(labelBg.hex())).Bold(true)
 }
 
 func (c rgb) mix(o rgb, t float64) rgb {
@@ -129,18 +139,25 @@ func placeGlyph(k world.PlaceKind) rune {
 
 var (
 	placeGold  = hexc("#e0c068")
+	placeTown  = hexc("#ff9e64")
 	placeStone = hexc("#d0d0d8")
+	placeTower = hexc("#bb9af7")
 	placeHoly  = hexc("#9fd8ff")
 	labelBg    = hexc("#11121a")
 	heroBg     = hexc("#e0c068")
 	heroFg     = hexc("#1a1b26")
 	graveFg    = hexc("#e8e4dc")
+	questFg    = hexc("#ffd75f")
 )
 
 func placeColor(k world.PlaceKind) rgb {
 	switch k {
-	case world.Ruin, world.Tower:
+	case world.Town:
+		return placeTown
+	case world.Ruin:
 		return placeStone
+	case world.Tower:
+		return placeTower
 	case world.Shrine:
 		return placeHoly
 	}

@@ -27,8 +27,9 @@ import (
 
 // Enden eines Laufs.
 const (
-	EndDeath  = "tod"
-	EndRetire = "ruhestand"
+	EndDeath   = "tod"
+	EndRetire  = "ruhestand"
+	EndVictory = "sieg"
 )
 
 // Todesursachen (Report.Cause).
@@ -59,6 +60,7 @@ const (
 	DeedGraves  = "graves"
 	DeedScars   = "scars"
 	DeedKills   = "kills"
+	DeedBosses  = "bosses"
 )
 
 // Report: Todesbericht bzw. Abschluss eines Laufs; so steht er auch in den
@@ -163,8 +165,9 @@ func (g *Game) report(end, cause, arg string, roll, dc int) Report {
 		{DeedLevel, int64(h.Level)}, {DeedVisited, int64(h.Stats.Visited)}, {DeedFound, int64(h.Stats.Found)},
 		{DeedClimbs, int64(h.Stats.Climbs)}, {DeedGraves, int64(h.Stats.Graves)}, {DeedScars, int64(h.Scars)},
 		{DeedSteps, h.Stats.Steps}, {DeedDays, int64(g.Day())}, {DeedKills, int64(h.Stats.Kills)},
+		{DeedBosses, int64(h.Stats.Bosses)},
 	}
-	weight := map[string]int64{DeedLevel: 40, DeedVisited: 12, DeedFound: 8, DeedClimbs: 10, DeedGraves: 25, DeedScars: 15, DeedSteps: 0, DeedDays: 3, DeedKills: 6}
+	weight := map[string]int64{DeedLevel: 40, DeedVisited: 12, DeedFound: 8, DeedClimbs: 10, DeedGraves: 25, DeedScars: 15, DeedSteps: 0, DeedDays: 3, DeedKills: 6, DeedBosses: 60}
 	score := func(d Deed) int64 {
 		if d.Kind == DeedLevel && d.N <= 1 {
 			return 0
@@ -191,6 +194,7 @@ func (g *Game) die(cause, arg string, roll, dc int) {
 	h.HP = 0
 	g.log(EvDeath, cause, arg)
 	r := g.report(EndDeath, cause, arg, roll, dc)
+	g.S.Crypt = nil // man erwacht draußen bzw. die Gruft bleibt ohne einen
 	g.chronicle(EvDeath, h.Name, cause)
 	switch g.S.Mode {
 	case Lenient:
@@ -239,7 +243,12 @@ func (g *Game) endRun(r Report) {
 	g.S.Pos, g.S.Home = g.W.Start, g.W.Start
 	clear(g.S.World.Seen)
 	g.S.World.Found, g.S.World.Visited = nil, nil
-	g.S.Snap, g.S.Battle = false, nil
+	g.S.Snap, g.S.Battle, g.S.Crypt = false, nil, nil
+	// Die Welt erinnert sich, aber nur halb; Aufträge gehen mit dem Helden
+	g.S.Quests, g.S.Board, g.S.Shop = nil, nil, nil
+	for f, v := range g.S.World.Rep {
+		g.S.World.Rep[f] = v / 2
+	}
 }
 
 // chronicle: dauerhafter Eintrag (bleibt über Läufe hinweg).

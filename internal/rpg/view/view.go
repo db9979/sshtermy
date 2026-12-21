@@ -7,6 +7,7 @@ package view
 import (
 	"fmt"
 	"image/color"
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -48,21 +49,35 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 	lines := []string{statusLine(g, w, st, o)}
 	switch {
 	case g.S.UI.Help:
-		lines = append(lines, helpBox(w, h-1, st, o)...)
+		lines = append(lines, place(helpBox(w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrDeath && g.S.Death != nil:
 		lines = append(lines, deathScreen(g, w, h-1, st, o)...)
 	case g.S.Battle != nil && g.S.UI.Screen == "":
 		lines = append(lines, battle(g, w, h-1, st, o)...)
+	case g.InTown() && !g.NeedsHero():
+		lines = append(lines, place(townScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.InCrypt() && g.S.UI.Screen == "":
+		lines = append(lines, cryptView(g, w, h-1, st, o)...)
 	case g.S.UI.Screen == game.ScrMap:
 		lines = append(lines, overview(g, w, h-1, p, st, o)...)
 	case g.S.UI.Screen == game.ScrSheet:
-		lines = append(lines, sheet(g, w, h-1, st, o)...)
+		lines = append(lines, place(sheet(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrTalents:
-		lines = append(lines, talents(g, w, h-1, st, o)...)
+		lines = append(lines, place(talents(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrInv && !g.NeedsHero():
-		lines = append(lines, inventory(g, w, h-1, st, o)...)
+		lines = append(lines, place(inventory(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrShop && g.S.Shop != nil:
-		lines = append(lines, shop(g, w, h-1, st, o)...)
+		lines = append(lines, place(shop(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrQuests && !g.NeedsHero():
+		lines = append(lines, place(quests(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrRep:
+		lines = append(lines, place(repScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrStory && !g.NeedsHero():
+		lines = append(lines, place(storyScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrCraft && !g.NeedsHero():
+		lines = append(lines, place(craftScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrSpells && !g.NeedsHero():
+		lines = append(lines, place(book(g, w, dlgH(h-1), st, o), w, h-1)...)
 	default:
 		lines = append(lines, region(g, w, h-1, p, st, o)...)
 	}
@@ -71,6 +86,7 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 
 type sty struct {
 	text, muted, accent, gold, danger, ok, border, bar lipgloss.Style
+	base                                               rgb            // Grund für Pixelbilder
 	key                                                lipgloss.Style // Tasten im Text (keytext)
 }
 
@@ -83,7 +99,8 @@ func styles(p Palette) sty {
 		text: n.Foreground(p.Text), muted: n.Foreground(p.Muted), accent: n.Foreground(p.Accent).Bold(true),
 		gold: n.Foreground(p.Gold).Bold(true), danger: n.Foreground(p.Danger).Bold(true), ok: n.Foreground(p.OK),
 		border: n.Foreground(p.Border), bar: n.Background(p.Surface).Foreground(p.Text),
-		key: n.Background(p.Surface).Foreground(p.Accent).Bold(true).Padding(0, 1),
+		base: toRGB(p.Bg),
+		key:  n.Background(p.Surface).Foreground(p.Accent).Bold(true).Padding(0, 1),
 	}
 }
 
@@ -120,6 +137,9 @@ func statusLine(g *game.Game, w int, st sty, o Options) string {
 	night := ""
 	if g.Night() {
 		night = i18n.T(" · Nacht")
+	}
+	if wt := g.Weather(); wt != game.WClear && !g.InCrypt() {
+		night += " · " + WeatherName(wt)
 	}
 	opts := []string{
 		fmt.Sprintf(i18n.T("%s%s · Zug %d · Spielzeit %s · Seed %s "), clock(g), night, g.S.Turn, playTime(g.S.PlaySeconds), g.S.Seed.Text(o.English)),
@@ -212,11 +232,18 @@ func region(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	}
 	box := tightFrame(mapRows(g, iw, ih, toRGB(p.Bg)), iw, title, st, o)
 	if side > 0 {
+		// beide Kästen mit fester Höhe: „Hier“ reicht immer bis zum
+		// Kartenrand, der Held hat Platz für alle Zeilen, die kommen können
 		var col []string
 		if !g.NeedsHero() {
-			col = frame(heroLines(g, side-4, st), side-4, i18n.T("Held · c"), st, o)
+			hl := heroLines(g, side-4, st)
+			if heroH := min(14, (mapH-4)/2); heroH > 0 {
+				hl = steady(hl, nil, heroH)
+			}
+			col = frame(hl, side-4, i18n.T("Held · c"), st, o)
 		}
-		col = append(col, frame(hereLines(g, side-4, max(1, mapH-2-len(col)), st), side-4, i18n.T("Hier"), st, o)...)
+		hereH := max(1, mapH-2-len(col))
+		col = append(col, frame(steady(hereLines(g, side-4, hereH, st), nil, hereH), side-4, i18n.T("Hier"), st, o)...)
 		box = joinH(box, col, 1)
 	}
 	if logH > 0 {
@@ -277,6 +304,24 @@ func mapRows(g *game.Game, iw, ih int, base rgb) []string {
 		}
 		grid[r][c] = mcell{'†', graveFg, grid[r][c].bg, true}
 	}
+	// Ziele der Aufträge
+	for _, q := range g.S.Quests {
+		p := q.QuestGoal()
+		if p < 0 || p >= len(g.W.Places) || !g.Found(p) {
+			continue
+		}
+		c, r := g.W.Places[p].X-x0, g.W.Places[p].Y-y0
+		if c > 0 && r >= 0 && c <= iw && r < ih {
+			grid[r][c-1] = mcell{'!', questFg, grid[r][c-1].bg, true}
+		}
+	}
+	// Hauptziel
+	if p := g.StoryGoal(); !g.NeedsHero() && p >= 0 && g.Found(p) {
+		c, r := g.W.Places[p].X-x0, g.W.Places[p].Y-y0
+		if c+1 >= 0 && r >= 0 && c+1 < iw && r < ih {
+			grid[r][c+1] = mcell{'◎', storyFg, grid[r][c+1].bg, true}
+		}
+	}
 	hc, hr := g.S.Pos.X-x0, g.S.Pos.Y-y0
 	if hc >= 0 && hr >= 0 && hc < iw && hr < ih {
 		grid[hr][hc] = mcell{'@', heroFg, heroBg, true}
@@ -303,6 +348,19 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	} else if i, d := g.W.Nearest(g.S.Pos.X, g.S.Pos.Y); i >= 0 && g.Found(i) {
 		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("%d Felder bis %s"), d, g.W.Places[i].Name))))
 	}
+	if !g.NeedsHero() {
+		gold := storyFg.fg().UnsetBackground()
+		for i, l := range wrap(StoryGoalText(g), w-2) {
+			if i == 2 {
+				break
+			}
+			pre := "  "
+			if i == 0 {
+				pre = gold.Render("◎ ")
+			}
+			out = append(out, pre+st.muted.Render(l))
+		}
+	}
 	if !g.NeedsHero() && c.Biome != world.Mount {
 		for _, d := range [8][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
 			if g.W.At(g.S.Pos.X+d[0], g.S.Pos.Y+d[1]).Biome == world.Mount {
@@ -317,8 +375,33 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if l := graveLine(g, w, st); l != "" {
 		out = append(out, l)
 	}
-	if !g.NeedsHero() && g.ShopHere() >= 0 {
-		out = append(out, st.gold.Render(t(i18n.T("e Händler: kaufen und verkaufen"))))
+	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); !g.NeedsHero() && g.CryptDepth(i) > 0 {
+		out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("> Gewölbe betreten (%d Ebenen)"), g.CryptDepth(i)))))
+		if b, ok := g.BossOf(i); ok && g.BossDown(i) {
+			out = append(out, st.ok.Render(t(fmt.Sprintf(i18n.T("%s ist besiegt"), b.Name.S()))))
+		} else if ok && containsInt(g.S.World.BossSeen, i) {
+			out = append(out, st.danger.Render(t(fmt.Sprintf(i18n.T("Herr: %s, Stufe %d"), b.Name.S(), b.Level))))
+		}
+	}
+	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); !g.NeedsHero() && g.PlaceFaction(i) != "" {
+		f := g.PlaceFaction(i)
+		tier := game.RepTier(g.Rep(f))
+		out = append(out, st.muted.Render(t(FactionName(f)+" · "))+tierStyle(tier, st).Render(t(TierName(tier))))
+		if g.Shunned(i) {
+			out = append(out, st.danger.Render(t(i18n.T("Hier bist du nicht willkommen"))))
+		} else {
+			out = append(out, st.gold.Render(t(i18n.T("e Händler · q Aufträge"))))
+			if !g.RitualDone(i) {
+				out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("s Salz teilen (%d)"), g.RitualCost()))))
+			}
+		}
+	}
+	if !g.NeedsHero() && len(g.S.Quests) > 0 {
+		q := g.S.Quests[0]
+		out = append(out, st.accent.Render(t("! "+QuestName(g, q))))
+		for _, l := range wrap(questState(g, q), max(4, w-2)) {
+			out = append(out, st.muted.Render("  "+l))
+		}
 	}
 	out = append(out, "",
 		st.text.Render(t(clock(g))),
@@ -330,14 +413,18 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 		out = append(out, st.danger.Render(t(i18n.T("Nacht: Sicht kürzer"))))
 	}
 	legend := []string{"", st.accent.Render(t(i18n.T("Zeichen")))}
-	legend = append(legend, st.gold.Render("@ ")+st.text.Render(t(i18n.T("du"))))
+	// Zeichen in denselben Farben wie auf der Karte
+	legend = append(legend, lipgloss.NewStyle().Foreground(lipgloss.Color(heroFg.hex())).Background(lipgloss.Color(heroBg.hex())).Bold(true).Render("@")+" "+st.text.Render(t(i18n.T("du"))))
 	for _, k := range []world.PlaceKind{world.Village, world.Town, world.Ruin, world.Tower, world.Shrine} {
-		legend = append(legend, st.gold.Render(string(placeGlyph(k))+" ")+st.text.Render(t(KindName(k))))
+		legend = append(legend, placeColor(k).fg().Render(string(placeGlyph(k)))+" "+st.text.Render(t(KindName(k))))
 	}
 	if len(g.S.World.Graves) > 0 {
-		legend = append(legend, st.muted.Render("† ")+st.text.Render(t(i18n.T("Grab"))))
+		legend = append(legend, graveFg.fg().Render("†")+" "+st.text.Render(t(i18n.T("Grab"))))
 	}
-	legend = append(legend, "", st.keys(st.muted, t(i18n.T("i Inventar · m Übersicht · H Hallen · F1 Hilfe"))))
+	if len(g.S.Quests) > 0 {
+		legend = append(legend, st.gold.Render("! ")+st.text.Render(t(i18n.T("Ziel eines Auftrags"))))
+	}
+	legend = append(legend, "", st.keys(st.muted, t(i18n.T("i Inventar · q Aufträge · r Ruf · m Übersicht · F1 Hilfe"))))
 	for _, l := range legend {
 		if len(out) < h {
 			out = append(out, l)
@@ -494,6 +581,27 @@ func entryText(e game.Entry) string {
 	if s := lootEntry(e); s != "" {
 		return s
 	}
+	if s := questEntry(e); s != "" {
+		return s
+	}
+	if s := cryptEntry(e); s != "" {
+		return s
+	}
+	if s := spellEntry(e); s != "" {
+		return s
+	}
+	if s := storyEntry(e); s != "" {
+		return s
+	}
+	if s := craftEntry(e); s != "" {
+		return s
+	}
+	if s := townEntry(e); s != "" {
+		return s
+	}
+	if s := livelyEntry(e); s != "" {
+		return s
+	}
 	return "…"
 }
 
@@ -522,8 +630,17 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"t", i18n.T("Talente lernen")},
 		{"i", i18n.T("Inventar: anlegen, vergleichen, Tränke (auch im Kampf)")},
 		{"e", i18n.T("in Dorf oder Stadt: Händler (kaufen, verkaufen, feilschen, reparieren)")},
+		{"q", i18n.T("Aufträge: angenommene und, in einer Siedlung, der Anschlag")},
+		{"r", i18n.T("Ruf bei den Fraktionen")},
+		{"s", i18n.T("in einer Siedlung: Salz teilen (Ruf und ein Geheimnis, einmal je Woche)")},
+		{"> <", i18n.T("an Ruine oder Turm: Gewölbe betreten, Treppen hinab und hinauf")},
 		{"H", i18n.T("Hallen der Gefallenen: beendete Läufe")},
+		{"z", i18n.T("Zauberbuch bzw. Kniffe: alle Zauber mit Reichweite, Kosten und Wirkung")},
+		{"g", i18n.T("Geschichte: Akt, Hauptziel, Siegel, Chronik des Königs")},
+		{"Enter", i18n.T("in Dorf oder Stadt: hineingehen, Leute ansprechen (Gerüchte, Dienste, der König)")},
+		{"w", i18n.T("Werkbank: Rezepte, Steine sockeln, Beutel (am Amboss in Siedlungen auch Ausrüstung)")},
 		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
+		{"w", i18n.T("im Kampf: nächsten Zauber auf f legen")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},
 		{"[ ]", i18n.T("im Protokoll blättern")},
 		{"Strg+N", i18n.T("neue Welt")},
@@ -533,20 +650,63 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"F10 F10", i18n.T("zweimal schnell: Spiel schließen und Speicher freigeben")},
 		{"Alt+R", i18n.T("Deimelis öffnen oder fortsetzen")},
 	}
-	var lines []string
-	for _, r := range rows {
-		lines = append(lines, st.accent.Render(fmt.Sprintf("%-10s", r[0]))+st.text.Render(r[1]))
+	notes := []string{
+		i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit."),
+		i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie."),
+		i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung."),
+		i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Wasser trägt nur Schwimmer, Kälte friert es zu Eis, das alle trägt, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt. Ein einzelner Treffer tötet nie aus mehr als halbem Leben."),
+		i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst."),
+		i18n.T("Fraktionen: jede Siedlung gehört einer. Aufträge und geteiltes Salz bringen Ruf, erschlagene Mitglieder kosten ihn. Guter Ruf senkt die Preise, ab feindselig bleiben Laden und Herberge zu."),
+		i18n.T("Das verlorene Salz: jeder besiegte Herr gibt ein Siegel. Vier öffnen den Turm des Salzlosen Königs. Vorher entscheidest du, wem die Siegel gehören, und damit, wie die Geschichte endet. Das Hauptziel steht mit ◎ auf der Karte."),
+		i18n.T("Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Der fernste Turm gehört dem Salzlosen König: wer ihn besiegt, gewinnt den Lauf."),
+		i18n.T("Siedlungen: Enter führt hinein. Wer Leute anspricht, hört Gerüchte über unbekannte Orte und Gewölbe (Probe auf Charisma, einmal am Tag je Person), erfährt etwas über den König und bekommt ihre Dienste: Zimmer und Würfeln beim Wirt, Amboss beim Schmied, Fibeln bei der Zauberlehrerin, Chronikseiten beim Gelehrten. Nachts sind nur Wache, Wirt, Barde und Hehler draußen."),
+		i18n.T("Lebendige Welt: wer einen Helden erschlägt, bekommt einen Namen, wird stärker und taucht wieder auf; besiegt lässt er reiche Beute. Das Wetter wechselt alle sechs Stunden: Nebel kürzt die Sicht, Sturm und Nebel stören Fernangriffe, im Regen brennt kein Gras. Jede Woche ringen verfeindete Fraktionen miteinander; die Stärkeren haben bessere Preise. Nachts, im Nebel und in Wald und Moor gibt es öfter Hinterhalte: dann stehen die Gegner schon nah."),
+		i18n.T("Handwerk: x im Inventar zerlegt in Werkstoffe und lehrt manchmal ein Rezept. Beim Rasten im Grünen findest du Heilkraut, Gegner lassen Werkstoffe, Herren Seelensplitter und Steine. Drei gleiche Steine ergeben die nächste Güte. Steine setzt du überall ein, Sockel bohrt, löst und verbessert der Schmied."),
+		i18n.T("Zauber: neue kommen mit dem Stufenaufstieg, aus Zauberrollen (Probe, eigene Schule; fremde Rollen wirken einmal) und Zauberfibeln (sicher). Kämpfer lernen statt Zaubern Kniffe, die Ausdauer kosten."),
+		i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf."),
+		i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz."),
 	}
-	lines = append(lines, "",
-		st.muted.Render(i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit.")),
-		st.muted.Render(i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie.")),
-		st.muted.Render(i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung.")),
-		st.muted.Render(i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Kälte friert Wasser, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt.")),
-		st.muted.Render(i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst.")),
-		st.muted.Render(i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf.")),
-		st.muted.Render(i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz.")))
-	box := frame(lines, min(w-4, 110), i18n.T("Hilfe · Deimelis"), st, o)
-	return box[:min(len(box), h)]
+	// Breite und Spalten nach Platz: breit = Tasten links, Erklärungen
+	// rechts; schmal = untereinander. Text wird umbrochen, nie abgeschnitten.
+	iw := max(10, min(w-4, 150))
+	keyCol := func(width int) []string {
+		var out []string
+		for _, r := range rows {
+			for k, l := range wrap(r[1], max(4, width-11)) {
+				key := ""
+				if k == 0 {
+					key = r[0]
+				}
+				out = append(out, st.accent.Render(fmt.Sprintf("%-10s ", key))+st.text.Render(l))
+			}
+		}
+		return out
+	}
+	noteCol := func(width int) []string {
+		var out []string
+		for i, n := range notes {
+			if i > 0 {
+				out = append(out, "")
+			}
+			for _, l := range wrap(n, width) {
+				out = append(out, st.muted.Render(l))
+			}
+		}
+		return out
+	}
+	var lines []string
+	if iw >= 120 {
+		left := (iw - 3) / 2
+		lines = joinH(keyCol(left), noteCol(iw-left-3), 3)
+	} else {
+		lines = append(keyCol(iw), "")
+		lines = append(lines, noteCol(iw)...)
+		if len(lines) > h-2 { // eng: ohne Leerzeilen zwischen den Absätzen
+			lines = slices.DeleteFunc(lines[:len(lines):len(lines)], func(l string) bool { return l == "" })
+		}
+	}
+	// fester Inhalt: so hoch wie nötig, mehr nicht
+	return frame(lines[:min(len(lines), max(0, h-2))], iw, i18n.T("Hilfe · Deimelis"), st, o)
 }
 
 // ---------------------------------------------------------------- Rahmen
@@ -604,6 +764,45 @@ func joinH(a, b []string, gap int) []string {
 		out[i] = l + strings.Repeat(" ", wa-lipgloss.Width(l)+gap) + r
 	}
 	return out
+}
+
+// dlgH: Außenhöhe der Spielfenster (Inventar, Händler, Hilfe …). Hängt nur
+// von der Fenstergröße ab; auf großen Bildschirmen nicht höher als 34 Zeilen,
+// damit das Fenster nicht leer wirkt.
+func dlgH(h int) int { return max(3, min(h, 34)) }
+
+// place: Kasten mittig in w×h (waagrecht und senkrecht).
+func place(box []string, w, h int) []string {
+	bw := 0
+	for _, l := range box {
+		bw = max(bw, lipgloss.Width(l))
+	}
+	pad := strings.Repeat(" ", max(0, (w-bw)/2))
+	out := make([]string, 0, h)
+	for range max(0, (h-len(box))/2) {
+		out = append(out, "")
+	}
+	for _, l := range box {
+		out = append(out, pad+l)
+	}
+	return out
+}
+
+// steady: Inhalt auf genau n Zeilen, die Fußzeilen stehen unten. So bleibt
+// ein Spielfenster gleich groß und an derselben Stelle, egal was gerade
+// gewählt ist (wie Palette und F1 im Hauptprogramm). Zu langer Inhalt wird
+// unten gekürzt, die Fußzeilen bleiben sichtbar.
+func steady(body, foot []string, n int) []string {
+	if n <= len(foot) {
+		return append(body[:0:0], foot[max(0, len(foot)-max(n, 0)):]...)
+	}
+	room := n - len(foot)
+	out := make([]string, 0, n)
+	out = append(out, body[:min(len(body), room)]...)
+	for len(out) < room {
+		out = append(out, "")
+	}
+	return append(out, foot...)
 }
 
 // fit: genau h Zeilen, keine breiter als w.

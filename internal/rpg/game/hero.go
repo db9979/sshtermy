@@ -31,17 +31,25 @@ type Hero struct {
 	Stats      Stats           `json:"stats"`
 	Equip      [NumEquip]*Item `json:"equip"`
 	Inv        []Item          `json:"inv,omitempty"`
-	Kit        bool            `json:"kit,omitempty"` // Startausrüstung bekommen
+	Kit        bool            `json:"kit,omitempty"`     // Startausrüstung bekommen
+	Spells     []string        `json:"spells,omitempty"`  // bekannte Zauber bzw. Kniffe
+	Active     string          `json:"active,omitempty"`  // Zauber auf f
+	Mats       map[string]int  `json:"mats,omitempty"`    // Beutel: Werkstoffe und Steine
+	Recipes    []string        `json:"recipes,omitempty"` // gelernte Rezepte (ohne Grundrezepte)
 }
 
 // Stats: Taten des Helden, für Todesbericht und Hallen.
 type Stats struct {
-	Steps   int64 `json:"steps,omitempty"`
-	Climbs  int   `json:"climbs,omitempty"`
-	Found   int   `json:"found,omitempty"`
-	Visited int   `json:"visited,omitempty"`
-	Graves  int   `json:"graves,omitempty"` // Salz aus Gräbern geholt
-	Kills   int   `json:"kills,omitempty"`
+	Steps    int64 `json:"steps,omitempty"`
+	Climbs   int   `json:"climbs,omitempty"`
+	Found    int   `json:"found,omitempty"`
+	Visited  int   `json:"visited,omitempty"`
+	Graves   int   `json:"graves,omitempty"` // Salz aus Gräbern geholt
+	Kills    int   `json:"kills,omitempty"`
+	Quests   int   `json:"quests,omitempty"`
+	Bosses   int   `json:"bosses,omitempty"`
+	Salvaged int   `json:"salvaged,omitempty"`
+	Crafted  int   `json:"crafted,omitempty"`
 }
 
 // Punktekauf: Kosten je Wert, 27 Punkte.
@@ -85,6 +93,7 @@ func NewHero(name, race, class, background string, base [6]int, hybrids bool) (H
 	h.TalentPts += h.raceEffect("talent_pts")
 	bg, _ := c.Background(background)
 	h.Salt = bg.Salt + h.Effect("salt")
+	h.learnStart()
 	h.Restore()
 	return h, nil
 }
@@ -305,6 +314,8 @@ func (h *Hero) sanitize() {
 	}
 	h.Talents = kept
 	h.sanitizeGear()
+	h.sanitizeSpells()
+	h.sanitizeCraft()
 	h.HP = min(max(h.HP, 0), h.MaxHP())
 	h.MP = min(max(h.MP, 0), h.MaxMP())
 	h.SP = min(max(h.SP, 0), h.MaxSP())
