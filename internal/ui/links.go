@@ -237,7 +237,7 @@ type menuItem struct {
 
 func (a *App) openURL(u string) tea.Cmd {
 	if err := sshx.OpenBrowser(u); err != nil {
-		a.flashErr(i18n.T("Browser ließ sich nicht öffnen: ") + err.Error())
+		a.flashErr(i18n.T("Browser ließ sich nicht öffnen: ") + humanErr(err))
 	} else {
 		a.flash(i18n.T("Öffne im Browser: ") + trunc(u, 60))
 	}
@@ -256,7 +256,7 @@ func (a *App) linkMenu(s *session, l link, x, y int) *modal {
 	}
 	title := trunc(l.text, 40)
 	if l.kind == lkURL {
-		items = append(items, menuItem{label: i18n.T("Im Browser öffnen"), hint: "Strg+Klick", run: func() tea.Cmd { return a.openURL(l.text) }}, copyIt(l.text))
+		items = append(items, menuItem{label: i18n.T("Im Browser öffnen"), hint: i18n.T("Strg+Klick"), run: func() tea.Cmd { return a.openURL(l.text) }}, copyIt(l.text))
 	} else {
 		target := l.host
 		if l.port != 0 {

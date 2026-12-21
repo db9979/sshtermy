@@ -93,6 +93,7 @@ var known = map[string]product{
 	"bacula-dir":               {"Bacula", "Datensicherung", false, false},
 	"veeamservice":             {"Veeam", "Datensicherung", false, false},
 	"proxmox-backup":           {"Proxmox Backup", "Datensicherung", false, false},
+	"tailscaled":               {"Tailscale", "VPN (Tailscale)", true, true},
 	"ollama":                   {"Ollama", "KI-Modelle", false, false},
 	"llama-server":             {"llama.cpp", "KI-Modelle", false, false},
 	"vllm":                     {"vLLM", "KI-Modelle", false, false},
@@ -199,8 +200,13 @@ func imageProduct(image string) (product, string, bool) {
 	if i := strings.IndexByte(img, '@'); i >= 0 {
 		img = img[:i]
 	}
-	base := img[strings.LastIndexByte(img, '/')+1:]
-	for _, cand := range []string{base, strings.TrimSuffix(base, "-oss"), strings.Split(base, "-")[0]} {
+	parts := strings.Split(img, "/")
+	base := parts[len(parts)-1]
+	cands := []string{base, strings.TrimSuffix(base, "-oss"), strings.Split(base, "-")[0]}
+	if len(parts) >= 2 { // portainer/agent → portainer
+		cands = append(cands, parts[len(parts)-2])
+	}
+	for _, cand := range cands {
 		if p, ok := known[cand]; ok {
 			return p, ver, true
 		}

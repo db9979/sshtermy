@@ -69,7 +69,7 @@ func (a *App) fileJobDone(m fileJobMsg) tea.Cmd {
 	case m.err != nil:
 		f.last = a.s.Danger.Render("× " + m.job.what + ": " + m.err.Error())
 		if !f.open {
-			a.flashErr(m.job.what + ": " + m.err.Error())
+			a.flashErr(m.job.what + ": " + humanErr(m.err))
 		}
 	}
 	for _, p := range f.panes {

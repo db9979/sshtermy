@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/db9979/sshtermy/internal/domain"
 )
 
@@ -134,5 +136,29 @@ func TestFmtDuration(t *testing.T) {
 	}
 	if got := fmtDuration(3723 * time.Second); got != "1:02:03" {
 		t.Error(got)
+	}
+}
+
+// bhStream: Shell-Attrappe, merkt sich das Schließen.
+type bhStream struct{ closed bool }
+
+func (b *bhStream) Write(p []byte) (int, error) { return len(p), nil }
+func (b *bhStream) Resize(int, int) error       { return nil }
+func (b *bhStream) Close() error                { b.closed = true; return nil }
+
+// Tab beim Verbinden geschlossen: die später fertige Shell wird geschlossen
+// statt offen liegen zu bleiben.
+func TestConnectedAfterTabClosedCloses(t *testing.T) {
+	a := vulnTestApp(t)
+	a.connect(domain.Connection{ID: "s", Alias: "konsole", Protocol: domain.ProtoSerial})
+	s := a.current()
+	a.connectingKey(s, tea.KeyPressMsg{Code: tea.KeyEscape})
+	if a.byID(s.id) != nil {
+		t.Fatal("Esc hat den Tab nicht geschlossen")
+	}
+	sh := &bhStream{}
+	a.Update(connectedMsg{sid: s.id, shell: sh})
+	if !sh.closed {
+		t.Fatal("Shell des geschlossenen Tabs bleibt offen")
 	}
 }

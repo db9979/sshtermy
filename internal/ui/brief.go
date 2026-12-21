@@ -7,10 +7,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/brief"
@@ -34,6 +37,9 @@ type briefHost struct {
 	done   bool
 	aiBusy bool
 	aiNote string // warum ohne KI
+	// KI-Tiefenanalyse (t, brief_deep.go)
+	deepBusy bool
+	deepNote string
 }
 
 type briefState struct {
@@ -52,6 +58,9 @@ type briefState struct {
 	// purposes: Zweck je Verbindung für die Ordnerliste im Manager
 	purposes    map[string]string
 	purposesVer int
+	// names: Adresse → Alias für „Namen statt IPs“ (brief_deep.go)
+	names    map[string]string
+	namesVer int
 }
 
 // briefRecord: was in brief.enc steht.
@@ -103,8 +112,10 @@ func (a *App) briefQuiet(ctx context.Context, c domain.Connection) (*brief.Brief
 		if err != nil {
 			return nil, err
 		}
-		out, err := psremote.Run(ctx, winrmConfig(c, pw), brief.WindowsScript)
-		if err != nil && strings.TrimSpace(out) == "" {
+		out, err := briefWindows(func(script string) (string, error) {
+			return psremote.Run(ctx, winrmConfig(c, pw), script)
+		})
+		if err != nil {
 			return nil, winrmError(err, c)
 		}
 		return brief.ParseWindows(out, time.Now()), nil
@@ -119,14 +130,24 @@ func (a *App) briefQuiet(ctx context.Context, c domain.Connection) (*brief.Brief
 	rctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
 	if connWindows(c) {
-		res, err := ex.Exec(rctx, psremote.CommandLine(brief.WindowsScript))
-		if err != nil && len(res.Output) == 0 {
+		out, err := briefWindows(func(script string) (string, error) {
+			res, err := ex.Exec(rctx, psremote.CommandLine(script))
+			return string(res.Output), err
+		})
+		if err != nil {
 			return nil, err
 		}
-		return brief.ParseWindows(string(res.Output), time.Now()), nil
+		return brief.ParseWindows(out, time.Now()), nil
 	}
 	if ex.NetDevice() {
 		return a.briefSwitch(c, nil)
+	}
+	if r, ok := ex.(stdinRunner); ok {
+		out, err := briefLinux(rctx, r, c)
+		if out == "" {
+			return nil, err
+		}
+		return brief.ParseLinux(out, time.Now()), err
 	}
 	res, err := ex.Exec(rctx, "sh -c "+shQuote(brief.LinuxScript()))
 	if err != nil && len(res.Output) == 0 {
@@ -178,11 +199,12 @@ func (a *App) openBrief(s *session) tea.Cmd {
 	case s.netDevice():
 		b, err := a.briefSwitch(c, s)
 		v := a.briefStart(c.Alias, true, []domain.Connection{c})
+		a.showBrief() // sonst zeigt F6 p im Switch-Tab nichts
 		return a.briefMsgs1(briefMsg{seq: v.seq, b: b, err: err})
 	case s.isWinRM():
 		run = func(ctx context.Context) (*brief.Brief, error) {
-			out, err := a.winrmRun(ctx, s, brief.WindowsScript)
-			if err != nil && strings.TrimSpace(out) == "" {
+			out, err := briefWindows(func(script string) (string, error) { return a.winrmRun(ctx, s, script) })
+			if err != nil {
 				return nil, err
 			}
 			return brief.ParseWindows(out, time.Now()), nil
@@ -190,20 +212,23 @@ func (a *App) openBrief(s *session) tea.Cmd {
 	case s.client != nil && s.prof.Family == domain.FamilyWindows:
 		cl := s.client
 		run = func(ctx context.Context) (*brief.Brief, error) {
-			res, err := cl.Exec(ctx, psremote.CommandLine(brief.WindowsScript))
-			if err != nil && len(res.Output) == 0 {
+			out, err := briefWindows(func(script string) (string, error) {
+				res, err := cl.Exec(ctx, psremote.CommandLine(script))
+				return string(res.Output), err
+			})
+			if err != nil {
 				return nil, err
 			}
-			return brief.ParseWindows(string(res.Output), time.Now()), nil
+			return brief.ParseWindows(out, time.Now()), nil
 		}
 	case s.client != nil:
 		cl := s.client
 		run = func(ctx context.Context) (*brief.Brief, error) {
-			out, err := cl.RunScript(ctx, brief.LinuxScript())
-			if err != nil && strings.TrimSpace(out) == "" {
+			out, err := briefLinux(ctx, cl, c)
+			if out == "" {
 				return nil, err
 			}
-			return brief.ParseLinux(out, time.Now()), nil
+			return brief.ParseLinux(out, time.Now()), err
 		}
 	default:
 		s.host.err = i18n.T("Steckbrief geht über SSH, WinRM und bei Switches")
@@ -219,6 +244,11 @@ func (a *App) openBrief(s *session) tea.Cmd {
 		b, err := run(ctx)
 		return briefMsg{seq: seq, b: b, err: err}
 	}
+}
+
+// briefLive: Tab kann selbst einen Steckbrief erfassen (SSH nur verbunden).
+func (s *session) briefLive() bool {
+	return (s.client != nil && s.state == stConnected) || s.isWinRM() || s.netDevice()
 }
 
 func (a *App) briefStart(title string, single bool, conns []domain.Connection) *briefState {
@@ -352,6 +382,9 @@ func (a *App) briefMsgs(msg tea.Msg) (tea.Cmd, bool) {
 	switch m := msg.(type) {
 	case briefMsg:
 		return a.briefMsgs1(m), true
+	case briefDeepMsg:
+		a.briefDeepMsg(m)
+		return nil, true
 	case briefAIMsg:
 		v := &a.brf
 		if m.seq != v.seq || m.i >= len(v.hosts) {
@@ -396,6 +429,10 @@ func (a *App) briefMsgs1(m briefMsg) tea.Cmd {
 				b.Changes, b.PrevAt = prev.Brief.Changes, prev.Brief.PrevAt // kurz danach noch einmal: alte Liste behalten
 			}
 			x.ai = prev.AI
+			brief.MergeHistory(&prev.Brief, b, b.At)
+			if b.Deep == nil {
+				b.Deep = prev.Brief.Deep
+			}
 		}
 		x.b = b
 		a.saveBrief(x.conn.ID, b, x.ai)
@@ -424,7 +461,7 @@ func (a *App) briefAI(i int) tea.Cmd {
 		return nil
 	}
 	x.aiBusy, x.aiNote = true, ""
-	material, seq := x.b.Material(), v.seq
+	material, seq := a.finishedBrief(*x, time.Now()).Material(), v.seq // ausgewertet: mit Diensten und Abhängigkeiten
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
@@ -445,11 +482,12 @@ func (a *App) refreshBrief() {
 // ---------------------------------------------------------------- Ansicht
 
 // finished: ausgewerteter Steckbrief eines Hosts (Kopie, Sprache aktuell).
-func finishedBrief(x briefHost, now time.Time) *brief.Brief {
+func (a *App) finishedBrief(x briefHost, now time.Time) *brief.Brief {
 	if x.b == nil {
 		return nil
 	}
 	b := *x.b
+	b.Names = a.briefNames()
 	brief.Finish(&b, x.ai, x.conn.Facts, now)
 	return &b
 }
@@ -460,7 +498,7 @@ func (a *App) briefDocs(now time.Time) (string, []brief.Doc) {
 	var briefs []*brief.Brief
 	failed := map[string]string{}
 	for _, x := range v.hosts {
-		if b := finishedBrief(x, now); b != nil {
+		if b := a.finishedBrief(x, now); b != nil {
 			briefs = append(briefs, b)
 			docs = append(docs, b.Document(now, brief.Notes(b, x.conn.Facts)))
 		} else if x.done {
@@ -505,6 +543,12 @@ func (a *App) showBrief() {
 		case x.aiNote != "":
 			lines = append(lines, st.Muted.Render(trunc(x.aiNote, width)), "")
 		}
+		switch {
+		case x.deepBusy:
+			lines = append(lines, st.AI.Render(spinGlyph(now)+" "+x.deepNote), "")
+		case x.deepNote != "":
+			lines = append(lines, st.Muted.Render(trunc(x.deepNote, width)), "")
+		}
 	}
 	for i, d := range docs {
 		if i > 0 {
@@ -515,7 +559,11 @@ func (a *App) showBrief() {
 	if !v.single && !v.busy {
 		lines = append(lines, "", st.Muted.Render(i18n.T("h Steckbrief eines Hosts · e alle als Markdown/HTML/PDF · c kopieren")))
 	} else if v.single {
-		lines = append(lines, "", st.Muted.Render(i18n.T("o offene Punkte bestätigen · z Zweck neu (KI) · r neu erfassen · e Markdown/HTML/PDF · c kopieren")))
+		hint := i18n.T("o offene Punkte bestätigen · z Zweck neu (KI) · r neu erfassen · e Markdown/HTML/PDF · c kopieren")
+		if _, linux := a.briefLinuxSingle(); linux {
+			hint = i18n.T("o bestätigen · z Zweck neu (KI) · t KI-Tiefenanalyse · s mit sudo · r neu · e Markdown/HTML/PDF · c kopieren")
+		}
+		lines = append(lines, "", st.Muted.Render(hint))
 	}
 	scroll := 0
 	if a.modal != nil && a.modal.kind == mText && a.modal.brf {
@@ -671,7 +719,7 @@ func (a *App) briefKey(key string) (tea.Cmd, bool) {
 		if v.single && len(v.hosts) == 1 {
 			c := v.hosts[0].conn
 			for _, s := range a.sessions {
-				if s.conn.ID == c.ID && (s.client != nil || s.isWinRM() || s.netDevice()) {
+				if s.conn.ID == c.ID && s.briefLive() {
 					return a.openBrief(s), true
 				}
 			}
@@ -682,6 +730,10 @@ func (a *App) briefKey(key string) (tea.Cmd, bool) {
 			conns = append(conns, x.conn)
 		}
 		return a.runBriefConns(v.title, false, conns), true
+	case "s":
+		return a.askBriefSudo(), true
+	case "t":
+		return a.briefDeep(), true
 	case "z":
 		if v.single && len(v.hosts) == 1 && !v.hosts[0].aiBusy {
 			cmd := a.briefAI(0)
@@ -709,7 +761,7 @@ func (a *App) briefHostPicker() tea.Cmd {
 	now := time.Now()
 	for i, x := range v.hosts {
 		it := pickItem{value: fmt.Sprint(i), label: x.conn.Alias}
-		if b := finishedBrief(x, now); b != nil {
+		if b := a.finishedBrief(x, now); b != nil {
 			it.detail = trunc(b.Purpose, 60)
 			h, w := b.RiskCount()
 			if h+w > 0 {
@@ -727,6 +779,10 @@ func (a *App) briefHostPicker() tea.Cmd {
 			return nil
 		}
 		x := v.hosts[i]
+		if v.cancel != nil {
+			v.cancel()
+		}
+		x.aiBusy, x.aiNote = false, "" // Antwort der alten Ansicht kommt nie an
 		ver, memo := v.ver, v.memo
 		*v = briefState{seq: v.seq + 1, title: x.conn.Alias, single: true, hosts: []briefHost{x}, ver: ver}
 		v.memo = memo
@@ -740,7 +796,7 @@ func (a *App) briefHostPicker() tea.Cmd {
 func (a *App) briefOpenPicker(i int) tea.Cmd {
 	v := &a.brf
 	x := v.hosts[i]
-	b := finishedBrief(x, time.Now())
+	b := a.finishedBrief(x, time.Now())
 	if b == nil {
 		return nil
 	}
@@ -771,7 +827,7 @@ func (a *App) briefOpenPicker(i int) tea.Cmd {
 		a.modal = inputModal(it.label, i18n.T("Stimmt die Vermutung, ⏎. Sonst korrigieren. Leer lassen und ⏎ nimmt eine Bestätigung zurück. Geht mit dem Sync, nicht ins Team-Paket."),
 			cur, func(text string) tea.Cmd {
 				if err := a.setFact(connID, it.value, text); err != nil {
-					a.flashErr(err.Error())
+					a.flashErr(humanErr(err))
 				}
 				a.showBrief()
 				return nil
@@ -818,116 +874,292 @@ func (a *App) exportBrief() {
 
 // ---------------------------------------------------------------- Manager
 
-// mgrBrief: letzter Steckbrief in der rechten Spalte des Managers.
-func (a *App) mgrBrief(rb *strings.Builder, c domain.Connection, w int, now time.Time) {
+// mgrBriefOf: letzter Steckbrief einer Verbindung, fertig ausgewertet (nil = keiner).
+func (a *App) mgrBriefOf(c domain.Connection, now time.Time) *brief.Brief {
 	if !briefable(c) {
+		return nil
+	}
+	rec := a.briefRecord(c.ID)
+	if rec == nil {
+		return nil
+	}
+	b := rec.Brief
+	b.Names = a.briefNames()
+	brief.Finish(&b, rec.AI, c.Facts, now)
+	return &b
+}
+
+// mgrSection: Abschnittsüberschrift in der rechten Spalte des Managers.
+func (a *App) mgrSection(rb *strings.Builder, title, hint string) {
+	line := "\n " + a.s.PanelTitle.Foreground(a.s.T.Accent).Render(title)
+	if hint != "" {
+		line += "  " + hint
+	}
+	rb.WriteString(line + "\n")
+}
+
+// mgrPurpose: Zweck der Maschine als Untertitel unter dem Namen.
+func (a *App) mgrPurpose(rb *strings.Builder, b *brief.Brief, w int) {
+	if b == nil || b.Purpose == "" {
 		return
 	}
 	st := a.s
-	rec := a.briefRecord(c.ID)
-	head := "\n " + st.PanelTitle.Foreground(st.T.Accent).Render(i18n.T("Steckbrief")) + "  "
-	if rec == nil {
-		rb.WriteString(head + a.keyZone("p", st.Muted.Render(i18n.T("p = erstellen (nur lesend)"))) + "\n")
-		rb.WriteString(st.Muted.Render(i18n.T("  noch keiner · was macht die Maschine, wovon hängt sie ab, was fällt auf?")) + "\n")
-		return
+	lines := strings.Split(ansi.Wrap(b.Purpose, max(10, w-3), " "), "\n")
+	if len(lines) > 3 {
+		lines = lines[:3]
+		lines[2] = ansi.Truncate(lines[2], max(10, w-4), "…")
 	}
-	b := rec.Brief
-	brief.Finish(&b, rec.AI, c.Facts, now)
-	rb.WriteString(head + st.Muted.Render(i18n.T("Stand ")+localTime(b.At)+" · ") + a.keyZone("p", st.Muted.Render(i18n.T("p = neu · ganz ansehen"))) + "\n")
+	for i, l := range lines {
+		l = st.Text.Render(strings.TrimRight(l, " "))
+		if i == len(lines)-1 && b.PurpSrc != brief.SrcFact {
+			tag := st.Muted.Render("  " + i18n.T("(unbestätigt)"))
+			if lipgloss.Width(l)+lipgloss.Width(tag) < w-1 {
+				l += tag
+			} else {
+				l += "\n " + tag[2:]
+			}
+		}
+		rb.WriteString(" " + l + "\n")
+	}
+}
+
+// mgrSystem: Was ist das für ein Rechner – aus dem Steckbrief, sonst aus
+// dem beim Verbinden erkannten Systemprofil.
+func (a *App) mgrSystem(rb *strings.Builder, c domain.Connection, b *brief.Brief, w int, now time.Time) {
+	st := a.s
+	hint := ""
+	switch {
+	case b != nil:
+		hint = st.Muted.Render(i18n.T("Steckbrief ")+localTime(b.At)+" · ") + a.keyZone("p", st.Muted.Render(i18n.T("p ansehen / neu")))
+	case briefable(c):
+		hint = a.keyZone("p", st.Muted.Render(i18n.T("p = Steckbrief erstellen (nur lesend)")))
+	}
+	a.mgrSection(rb, "System", hint)
 	label := detailLabel(st, w)
 	textW := max(10, w-2-label.GetWidth())
-	row := func(k, v string, style func(...string) string, maxLines int) {
+	row := func(k, v string, style func(...string) string) {
 		if strings.TrimSpace(v) == "" {
 			return
 		}
-		for i, l := range strings.Split(ansi.Wrap(v, textW, " "), "\n") {
-			if i == maxLines {
-				break
-			}
-			if i > 0 {
-				k = ""
-			}
-			rb.WriteString(" " + label.Render(k) + style(strings.TrimRight(l, " ")) + "\n")
-		}
+		rb.WriteString(" " + label.Render(k) + style(ansi.Truncate(v, textW, "…")) + "\n")
 	}
 	text := st.Text.Render
-	if b.Purpose != "" {
-		p := b.Purpose
-		if b.PurpSrc != brief.SrcFact {
-			p += " " + i18n.T("(unbestätigt)")
-		}
-		row(i18n.T("Zweck"), p, st.Text.Bold(true).Render, 3)
+	prof := c.Profile
+	if prof != nil && prof.Empty() {
+		prof = nil
 	}
-	if b.Kind == brief.KindSwitch {
-		row(i18n.T("Modell"), strings.TrimSpace(b.Model+" · "+b.Firmware), text, 1)
+	switch {
+	case b != nil && b.Kind == brief.KindSwitch:
+		row(i18n.T("Modell"), strings.Trim(b.Model+" · "+b.Firmware, " ·"), text)
 		if b.PortsAll > 0 {
-			row("Ports", fmt.Sprintf(i18n.T("%d von %d aktiv"), b.PortsUp, b.PortsAll)+" · "+fmt.Sprintf("%d VLANs", len(b.VLANs)), text, 1)
+			row("Ports", fmt.Sprintf(i18n.T("%d von %d aktiv"), b.PortsUp, b.PortsAll)+" · "+fmt.Sprintf("%d VLANs", len(b.VLANs)), text)
 		}
-		row("Uplinks", strings.Join(b.Uplinks, "; "), text, 2)
-	} else {
+		row("Uplinks", strings.Join(b.Uplinks, "; "), text)
+		row("IP", b.IP, text)
+	case b != nil:
+		osl, style := b.OS, text
+		if t := b.SupportText(now); t != "" {
+			osl += " · " + t
+			if b.HasRisk("eol") {
+				style = st.Warn.Render
+			}
+		}
+		row("OS", osl, style)
+		row("Hardware", strings.ReplaceAll(strings.TrimPrefix(b.PlatformShort(), i18n.T("Hardware: ")), ", ", " · "), text)
 		ip := b.IP
 		if b.DNSName != "" {
-			ip += " (" + b.DNSName + ")"
+			ip += " · " + b.DNSName
 		}
-		row("IP", ip, text, 1)
-		row(i18n.T("Plattform"), b.Platform(), text, 2)
-		osl := b.OS
-		if t := b.SupportText(now); t != "" {
-			osl += " – " + t
+		row("GPU", b.GPUShort(), text)
+		row(i18n.T("Netz"), ip, text)
+		row(i18n.T("Läuft"), b.UptimeText(now), text)
+		row(i18n.T("Verwaltung"), strings.Join(b.Manage, ", "), text)
+		row(i18n.T("Sicherung"), backupShort(b), text)
+		if prof != nil {
+			var tools []string
+			for _, x := range []string{prof.PkgMgr, prof.Init, prof.Shell} {
+				if x != "" {
+					tools = append(tools, x)
+				}
+			}
+			row(i18n.T("Werkzeuge"), strings.Join(tools, " · "), text)
 		}
-		row("OS", osl, text, 2)
-		if !b.Boot.IsZero() {
-			row("Uptime", i18n.T("seit ")+b.Boot.Local().Format("02.01.2006"), text, 1)
+	default:
+		if d := deviceClass(c); d != devUnknown {
+			ic, col := a.devIcon(c)
+			row(i18n.T("Gerät"), glyph(ic, col, nil)+" "+devName(d), text)
 		}
-		row(i18n.T("Verwaltung"), strings.Join(b.Manage, ", "), text, 2)
+		if prof != nil {
+			sum := prof.Summary()
+			if prof.Manual {
+				sum += i18n.T("  (von Hand)")
+			}
+			row(i18n.T("Erkannt"), sum, text)
+		} else {
+			row(i18n.T("Erkannt"), i18n.T("wird beim ersten Verbinden erkannt"), st.Muted.Render)
+		}
 	}
-	for i, s := range b.Services {
-		if i == 8 {
-			row("", fmt.Sprintf(i18n.T("+%d weitere"), len(b.Services)-8), st.Muted.Render, 1)
-			break
+	if prof != nil {
+		row(i18n.T("Notizen"), prof.Notes, text)
+		if n := len(prof.Failed); n > 0 {
+			row(i18n.T("Gelernt"), plural(n, i18n.T("abgelehnter Befehl"), i18n.T("abgelehnte Befehle"))+i18n.T(" · schlägt die KI nicht mehr vor"), text)
 		}
-		k := ""
-		if i == 0 {
-			k = i18n.T("Dienste")
+		if n := len(prof.Learned); n > 0 {
+			last := prof.Learned[n-1]
+			row(i18n.T("Korrigiert"), plural(n, i18n.T("Korrektur"), i18n.T("Korrekturen"))+" · "+last.AI+" → "+last.Fixed, text)
 		}
-		t := s.Name
-		if len(s.Ports) > 0 {
-			t += "  " + st.Muted.Render(strings.Join(s.Ports, ", "))
-		}
-		if s.Purpose != "" {
-			t += st.Muted.Render(" · " + s.Purpose)
-		}
-		rb.WriteString(" " + label.Render(k) + st.Text.Render(ansi.Truncate(t, textW, "…")) + "\n")
 	}
-	var deps []string
-	for _, d := range b.Deps {
-		deps = append(deps, d.Role+" "+d.Target)
+}
+
+// mgrBrief: Dienste, Abhängigkeiten und Risiken aus dem Steckbrief.
+func (a *App) mgrBrief(rb *strings.Builder, b *brief.Brief, w int) {
+	if b == nil {
+		return
 	}
-	row(i18n.T("Abhängig"), strings.Join(deps, " · "), text, 2)
-	for i, r := range b.Risks {
-		if i == 6 {
-			row("", fmt.Sprintf(i18n.T("+%d weitere"), len(b.Risks)-6), st.Muted.Render, 1)
-			break
+	st := a.s
+	label := detailLabel(st, w)
+	textW := max(10, w-2-label.GetWidth())
+	if len(b.Services) > 0 {
+		a.mgrSection(rb, i18n.T("Dienste"), "")
+		type svcRow struct{ name, ports, purpose string }
+		var rows []svcRow
+		nameW, portW := 0, 0
+		for _, s := range b.Services {
+			r := svcRow{name: svcShortName(s.Name), ports: shortPorts(s.Ports), purpose: s.Purpose}
+			nameW, portW = max(nameW, lipgloss.Width(r.name)), max(portW, lipgloss.Width(r.ports))
+			rows = append(rows, r)
 		}
-		k := ""
-		if i == 0 {
-			k = i18n.T("Risiken")
+		// Name in der Beschriftungsspalte, Ports dort, wo sonst die Werte stehen
+		nameW, portW = max(8, label.GetWidth()-2), min(portW, 20)
+		for i, r := range rows {
+			if i == 10 {
+				rb.WriteString(" " + st.Muted.Render(fmt.Sprintf(i18n.T("+%d weitere"), len(rows)-10)) + "\n")
+				break
+			}
+			pt := ansi.Truncate(r.ports, portW, "…")
+			if r.purpose != "" {
+				pt = padRight(pt, portW)
+			}
+			line := st.Text.Render(padRight(ansi.Truncate(r.name, nameW, "…"), nameW)) + "  " + st.Accent.Render(pt)
+			if r.purpose != "" {
+				line += "  " + st.Muted.Render(r.purpose)
+			}
+			rb.WriteString(" " + strings.TrimRight(ansi.Truncate(line, w-2, "…"), " ") + "\n")
 		}
-		mark, style := "· ", st.Muted
-		switch r.Level {
-		case brief.LvHigh:
-			mark, style = ic("danger")+" ", st.Danger
-		case brief.LvWarn:
-			mark, style = "! ", st.Warn
-		}
-		rb.WriteString(" " + label.Render(k) + style.Render(ansi.Truncate(mark+r.Text, textW, "…")) + "\n")
 	}
+	if len(b.Deps) > 0 {
+		a.mgrSection(rb, i18n.T("Abhängig von"), "")
+		var order []string
+		targets := map[string][]string{}
+		for _, d := range b.Deps {
+			if _, ok := targets[d.Role]; !ok {
+				order = append(order, d.Role)
+			}
+			for _, t := range strings.Split(d.Target, ", ") {
+				targets[d.Role] = append(targets[d.Role], depTarget(d.Role, t))
+			}
+		}
+		for i, role := range order {
+			if i == 8 {
+				rb.WriteString("  " + st.Muted.Render(fmt.Sprintf(i18n.T("+%d weitere"), len(order)-8)) + "\n")
+				break
+			}
+			ts := targets[role]
+			v := ts[0]
+			if len(ts) > 1 {
+				v += st.Muted.Render(fmt.Sprintf(" +%d", len(ts)-1))
+			}
+			rb.WriteString(" " + label.Render(role) + st.Text.Render(ansi.Truncate(v, textW, "…")) + "\n")
+		}
+	}
+	if us := b.Users(); len(us) > 0 {
+		a.mgrSection(rb, i18n.T("Genutzt von"), "")
+		for i, u := range us {
+			if i == 4 {
+				rb.WriteString(" " + st.Muted.Render(fmt.Sprintf(i18n.T("+%d weitere"), len(us)-4)) + "\n")
+				break
+			}
+			v := st.Text.Render(u.Target)
+			if u.Detail != "" {
+				v += st.Muted.Render(" · " + u.Detail)
+			}
+			rb.WriteString(" " + label.Render(ansi.Truncate(u.Role, label.GetWidth()-1, "…")) + ansi.Truncate(v, textW, "…") + "\n")
+		}
+	}
+	if len(b.Risks) > 0 {
+		a.mgrSection(rb, i18n.T("Risiken"), "")
+		for i, r := range b.Risks {
+			if i == 6 {
+				rb.WriteString(" " + st.Muted.Render(fmt.Sprintf(i18n.T("+%d weitere"), len(b.Risks)-6)) + "\n")
+				break
+			}
+			mark, style := "· ", st.Muted
+			switch r.Level {
+			case brief.LvHigh:
+				mark, style = ic("danger")+" ", st.Danger
+			case brief.LvWarn:
+				mark, style = "! ", st.Warn
+			}
+			rb.WriteString(" " + style.Render(ansi.Truncate(mark+r.Text, w-2, "…")) + "\n")
+		}
+	}
+	var foot []string
 	if n := len(b.Open); n > 0 {
-		row(i18n.T("Offen"), plural(n, i18n.T("Punkt"), i18n.T("Punkte"))+i18n.T(" zu bestätigen (p, dann o)"), st.Muted.Render, 1)
+		foot = append(foot, plural(n, i18n.T("offener Punkt"), i18n.T("offene Punkte"))+i18n.T(" zu bestätigen (p, dann o)"))
 	}
 	if len(b.Changes) > 0 {
-		row(i18n.T("Geändert"), fmt.Sprintf(i18n.T("%d Änderungen seit %s"), len(b.Changes), localTime(b.PrevAt)), st.Warn.Render, 1)
+		foot = append(foot, fmt.Sprintf(i18n.T("%d Änderungen seit %s"), len(b.Changes), localTime(b.PrevAt)))
 	}
+	if len(foot) > 0 {
+		rb.WriteString("\n " + st.Muted.Render(ansi.Truncate(strings.Join(foot, " · "), w-2, "…")) + "\n")
+	}
+}
+
+// svcShortName: „Container portainer_edge_agent“ → „portainer_edge_agent“.
+func svcShortName(n string) string {
+	for _, p := range []string{i18n.T("Container "), "Docker-Compose "} {
+		n = strings.TrimPrefix(n, p)
+	}
+	return n
+}
+
+// shortPorts: nur die Portnummern, Docker-interne als „Docker-intern“.
+func shortPorts(ports []string) string {
+	var out []string
+	for _, p := range ports {
+		if strings.Contains(p, strings.TrimSpace(i18n.T(" nur im Docker-Netz"))) {
+			out = append(out, i18n.T("Docker-intern"))
+			continue
+		}
+		f := strings.Fields(p)
+		if len(f) == 0 {
+			continue
+		}
+		v := f[0]
+		if i := strings.LastIndexByte(v, ':'); i >= 0 {
+			v = v[i+1:] // 192.168.1.5:3000 → 3000
+		}
+		if !slices.Contains(out, v) {
+			out = append(out, v)
+		}
+	}
+	if len(out) > 3 {
+		return fmt.Sprintf(i18n.T("%d Ports"), len(out))
+	}
+	return strings.Join(out, ", ")
+}
+
+// depTarget: „185.40.234.77:443“ bei HTTPS → „185.40.234.77“ (Port steckt in der Rolle).
+func depTarget(role, t string) string {
+	if strings.HasPrefix(role, i18n.T("Port ")) {
+		return t
+	}
+	if i := strings.LastIndexByte(t, ':'); i > 0 && !strings.Contains(t[:i], ":") {
+		if _, err := strconv.Atoi(t[i+1:]); err == nil {
+			return t[:i]
+		}
+	}
+	return t
 }
 
 // briefPurpose: Zweck aus dem letzten Steckbrief (bestätigt oder vermutet), kurz.
@@ -966,9 +1198,22 @@ func (a *App) mgrBriefKey(cur mgrRow) tea.Cmd {
 	}
 	// gespeicherten zuerst zeigen, dann frisch erfassen
 	for _, s := range a.sessions {
-		if s.conn.ID == c.ID && (s.client != nil || s.isWinRM() || s.netDevice()) {
+		if s.conn.ID == c.ID && s.briefLive() {
 			return a.openBrief(s)
 		}
 	}
 	return a.runBriefConns(c.Alias, true, []domain.Connection{c})
+}
+
+// backupShort: „restic (Timer, 01.12.2026) · borg“ für die Manager-Spalte.
+func backupShort(b *brief.Brief) string {
+	var out []string
+	for _, k := range b.Backups {
+		t := k.Tool
+		if !k.Last.IsZero() {
+			t += " (" + k.Last.Local().Format("02.01.2006") + ")"
+		}
+		out = append(out, t)
+	}
+	return strings.Join(out, " · ")
 }

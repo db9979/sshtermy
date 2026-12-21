@@ -152,3 +152,11 @@ func TestVendorCommandsAndPrompts(t *testing.T) {
 		}
 	}
 }
+
+// Leere Ausgaben dürfen keinen Herstellerleser zur Panik bringen.
+func TestParseSwitchEmptyNoPanic(t *testing.T) {
+	for _, v := range []Vendor{VendorMikroTik, VendorJunos, VendorFortiOS, VendorCisco, VendorProCurve, VendorArubaCX, VendorUniFi} {
+		ParseSwitch(v, "", "", "", "")
+		ParseSwitch(v, " ", " \n", "\n", " ")
+	}
+}

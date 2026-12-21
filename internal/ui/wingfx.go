@@ -19,7 +19,7 @@ func (a *App) winGfxOn() bool { return a.st == nil || !a.st.Settings().NoWindowG
 func (a *App) toggleWinGfx() tea.Cmd {
 	on := !a.winGfxOn()
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.NoWindowGfx = !on }); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	gfx.SetOff(!on)
@@ -94,7 +94,7 @@ func (a *App) winProseOn() bool { return a.st != nil && a.st.Settings().WindowPr
 func (a *App) toggleWinProse() tea.Cmd {
 	on := !a.winProseOn()
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.WindowProse = on }); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	gfx.SetProseOff(!on)

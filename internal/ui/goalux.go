@@ -571,7 +571,7 @@ func (a *App) goalUndoDone(m goalUndoMsg) tea.Cmd {
 	g := &s.goal
 	g.backingUp = false
 	if m.err != nil {
-		a.flashErr(i18n.T("Zurückholen: ") + m.err.Error())
+		a.flashErr(i18n.T("Zurückholen: ") + humanErr(m.err))
 		return nil
 	}
 	cmd := undoCommand(g.runID, m.list)

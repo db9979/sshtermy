@@ -2,27 +2,27 @@
  Verbindungen  6  / suchen  # Tags      │ ▾ Netzwerk
                                         │
  ▾ Netzwerk                          1  │ Pfad         Netzwerk
-   ○ # switch-core      manager@192.1…  │ Inhalt       1 Verbindung
- ▾ Produktion                        3  │
-   ▾ Web                             2  │ In diesem Ordner
-▌    ┌─ ◆ Über sshTermy ────────────────────────────────────────────────────────────────── × ─┐
-▌    │                                                                                        │
-▌  ○ │  sshTermy vdev (none, unknown) linux/amd64                                             │·
- ○   │  SSH-Terminal mit KI-Copilot                                                           │lt
- ○   │  Idee: Dominik Bornhäußer · MIT · https://github.com/db9979/sshtermy                   │
+   ○ ┌─ ◆ Über sshTermy ────────────────────────────────────────────────────────────────── × ─┐
+ ▾ Pr│                                                                                        │
+   ▾ │   >_   sshTermy  dev                                                                   │
+▌    │        SSH-Terminal mit KI-Copilot                                                     │
+▌    │        Idee: Dominik Bornhäußer · MIT-Lizenz                                           │
+▌  ○ │                                                                                        │·
+ ○   │  ── Version ─────────────────────────────────────────────────────────────────────────  │lt
+ ○   │  Build       none                                                                      │
+     │  System      linux/amd64                                                               │
+     │  Quelle      github.com/db9979/sshtermy                                                │
      │                                                                                        │
-     │  Sicherheit: AES-256-GCM, Argon2id, DPAPI (Windows), Host-Key-Prüfung (TOFU),          │
-     │  KI ohne Werkzeuge: jeder Befehl braucht deine Bestätigung.                            │
+     │  ── Sicherheit ──────────────────────────────────────────────────────────────────────  │
+     │  Tresor      AES-256-GCM · Argon2id · DPAPI (Windows)                                  │
+     │  Hosts       Host-Key-Prüfung beim ersten Verbinden (TOFU)                             │
+     │  KI          ohne Werkzeuge: jeder Befehl braucht deine Bestätigung                    │
      │                                                                                        │
-     │  ♥ Gefällt dir sshTermy? Spendier einen Kaffee: https://buymeacoffee.com/zquu1xu570    │
+     │  ♥ Gefällt dir sshTermy? https://buymeacoffee.com/zquu1xu570                           │
      │                                                                                        │
-     │   c nach Updates suchen    w was ist neu    b ♥ Kaffee spendieren    l English         │
-     │   Esc schließen                                                                        │
+     │   c Updates suchen    w Neues    b ♥ Kaffee    l English    Esc schließen              │
      │                                                                                        │
      └────────────────────────────────────────────────────────────────────────────────────────┘
-                                        │
-                                        │
-                                        │
                                         │
                                         │
                                         │

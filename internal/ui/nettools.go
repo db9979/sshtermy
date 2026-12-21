@@ -51,7 +51,7 @@ func (a *App) openSubnetCalc() tea.Cmd {
 	a.modal = inputModal(i18n.T("Subnetzrechner"), i18n.T("Adresse mit Präfix oder Maske, z. B. 10.0.20.17/23 oder 192.168.1.5 255.255.255.0"), val, func(in string) tea.Cmd {
 		r, err := nettools.ParseSubnet(in)
 		if err != nil {
-			a.flashErr(i18n.T("Nicht verstanden: ") + err.Error())
+			a.flashErr(i18n.T("Nicht verstanden: ") + humanErr(err))
 			return nil
 		}
 		a.modal = textModal(i18n.T("Subnetzrechner"), a.subnetLines(r))
@@ -95,7 +95,7 @@ func (a *App) openCronPreview() tea.Cmd {
 	a.modal = inputModal(i18n.T("Cron-Vorschau"), i18n.T("crontab-Zeile, z. B. */15 2-4 * * mon-fri /usr/local/bin/backup.sh"), "", func(in string) tea.Cmd {
 		c, err := nettools.ParseCron(in)
 		if err != nil {
-			a.flashErr(i18n.T("Nicht verstanden: ") + err.Error())
+			a.flashErr(i18n.T("Nicht verstanden: ") + humanErr(err))
 			return nil
 		}
 		st := a.s
@@ -152,7 +152,7 @@ func (a *App) openPortCheck() tea.Cmd {
 		host := strings.TrimSuffix(strings.TrimPrefix(f[0], "["), "]")
 		ports, err := nettools.ParsePorts(strings.Join(f[1:], ","))
 		if err != nil {
-			a.flashErr(i18n.T("Ports nicht verstanden: ") + err.Error())
+			a.flashErr(i18n.T("Ports nicht verstanden: ") + humanErr(err))
 			return nil
 		}
 		a.flash(i18n.F("Prüfe %d Ports auf %s …", len(ports), host))

@@ -74,7 +74,7 @@ func (a *App) startMCP() {
 		}
 	})
 	if err != nil {
-		a.flashErr("MCP: " + err.Error())
+		a.flashErr("MCP: " + humanErr(err))
 		return
 	}
 	a.mcpHost = h
@@ -97,7 +97,7 @@ func (a *App) cycleMCP(dir int) tea.Cmd {
 	}
 	next := levels[cycleIndex(cur, len(levels), dir)]
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.MCP = next }); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	a.auditAdd(audit.EvSettings, "", "MCP-Zugriff: "+next)

@@ -68,7 +68,7 @@ func (a *App) palFindDone(m palFindMsg) tea.Cmd {
 	if m.err != nil {
 		a.palNote(i18n.T("KI: ") + m.err.Error())
 		if a.pal == nil {
-			a.flashErr(i18n.T("KI: ") + m.err.Error())
+			a.flashErr(i18n.T("KI: ") + humanErr(m.err))
 		}
 		return nil
 	}

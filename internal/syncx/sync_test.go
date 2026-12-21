@@ -323,3 +323,45 @@ func TestMergeFolders(t *testing.T) {
 		t.Fatal("Ordner gehen beim Übernehmen verloren")
 	}
 }
+
+// Zwei sshTermy auf einem Rechner gleichen gleichzeitig über denselben
+// Ordner ab: die Sync-Datei darf nie kaputtgehen, am Ende ist alles drin.
+func TestFolderConcurrentRuns(t *testing.T) {
+	dir := t.TempDir()
+	k, _ := NewKey([]byte("sync-passwort"))
+	ctx := context.Background()
+	t0 := time.Now().UTC().Add(-time.Hour)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	ok := 0 // erfolgreiche Läufe; ein Lauf mit Konflikt-Fehler holt der nächste Takt nach
+	for d := 0; d < 2; d++ {
+		wg.Add(1)
+		go func(d int) {
+			defer wg.Done()
+			for i := 0; i < 25; i++ {
+				id := fmt.Sprintf("%d-%d", d, i)
+				p := &Payload{Connections: []domain.Connection{conn(id, id, t0)}}
+				if _, _, err := Run(ctx, Folder{dir}, k, p, fmt.Sprint("geraet", d)); err == nil {
+					mu.Lock()
+					ok++
+					mu.Unlock()
+				}
+			}
+		}(d)
+	}
+	wg.Wait()
+	raw, err := os.ReadFile(filepath.Join(dir, FileName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Decode(k, raw); err != nil {
+		t.Fatalf("Sync-Datei kaputt: %v", err)
+	}
+	m, _, err := Run(ctx, Folder{dir}, k, &Payload{}, "pruefer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m.Connections) != ok || ok < 25 {
+		t.Fatalf("%d Verbindungen im Sync, %d Läufe erfolgreich", len(m.Connections), ok)
+	}
+}

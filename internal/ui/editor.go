@@ -79,7 +79,8 @@ func editorCommand(setting, file string) (*exec.Cmd, error) {
 	case "darwin":
 		return exec.Command("open", "-t", file), nil
 	}
-	if e := os.Getenv("VISUAL"); e != "" && !terminalEditor(e) {
+	// Nur Leerzeichen zählt als leer, sonst Endlosschleife über editorCommand.
+	if e := strings.TrimSpace(os.Getenv("VISUAL")); e != "" && !terminalEditor(e) {
 		return editorCommand(e, file)
 	}
 	return exec.Command("xdg-open", file), nil
@@ -88,7 +89,11 @@ func editorCommand(setting, file string) (*exec.Cmd, error) {
 // terminalEditor: vim, nano & Co. laufen im Terminal und würden sshTermy
 // überdecken, darum nie automatisch.
 func terminalEditor(cmd string) bool {
-	base := filepath.Base(strings.Fields(cmd)[0])
+	f := strings.Fields(cmd)
+	if len(f) == 0 {
+		return false
+	}
+	base := filepath.Base(f[0])
 	switch base {
 	case "vi", "vim", "nvim", "nano", "emacs", "micro", "joe", "mcedit", "ne", "helix", "hx", "kak":
 		return true
@@ -180,7 +185,7 @@ func (a *App) launchEditor(local string) tea.Cmd {
 		err = cmd.Start()
 	}
 	if err != nil {
-		a.flashErr(i18n.T("Editor startet nicht: ") + err.Error() + i18n.T(" · Palette „Editor für Server-Dateien“"))
+		a.flashErr(i18n.T("Editor startet nicht: ") + humanErr(err) + i18n.T(" · Palette „Editor für Server-Dateien“"))
 		return nil
 	}
 	go func() { _ = cmd.Wait() }()
@@ -201,7 +206,7 @@ func (a *App) editMsg(msg tea.Msg) (tea.Cmd, bool) {
 			s.editFS = m.fs
 		}
 		if m.err != nil {
-			a.flashErr(i18n.T("Öffnen im Editor: ") + m.err.Error())
+			a.flashErr(i18n.T("Öffnen im Editor: ") + humanErr(m.err))
 			return nil, true
 		}
 		st, _ := os.Stat(m.local)
@@ -233,7 +238,7 @@ func (a *App) editMsg(msg tea.Msg) (tea.Cmd, bool) {
 				if s := a.byID(m.sid); s != nil && a.offerEditSudo(s, e, m.err) {
 					return nil, true
 				}
-				a.flashErr(fmt.Sprintf(i18n.T("%s nicht zurückgeschrieben: %v · Kopie: %s"), path.Base(e.remote), m.err, e.local))
+				a.flashErr(fmt.Sprintf(i18n.T("%s nicht zurückgeschrieben: %v · Kopie: %s"), path.Base(e.remote), humanErr(m.err), e.local))
 				return nil, true
 			}
 			e.sum = m.sum

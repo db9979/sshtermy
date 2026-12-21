@@ -59,7 +59,7 @@ func (a *App) managerKeys() [][2]string {
 	if m.searching {
 		return [][2]string{{"⏎", i18n.T("fertig")}, {"↑↓", i18n.T("zur Liste")}, {"Esc", i18n.T("Suche löschen")}, {km.label(actHelp), i18n.T("Hilfe")}}
 	}
-	if ids := a.mgrMarked(); len(ids) > 0 {
+	if ids, _ := a.mgrMarkedVisible(); len(ids) > 0 {
 		return a.bulkKeys(len(ids))
 	}
 	rows := a.mgrRows()
@@ -135,7 +135,7 @@ func (a *App) updateManager(msg tea.Msg) tea.Cmd {
 	if have {
 		cur = rows[m.sel]
 	}
-	if ids := a.mgrMarked(); len(ids) > 0 {
+	if ids, _ := a.mgrMarkedVisible(); len(ids) > 0 {
 		if done, cmd := a.bulkKey(k.String(), ids); done {
 			return cmd
 		}
@@ -226,7 +226,7 @@ func (a *App) updateManager(msg tea.Msg) tea.Cmd {
 	case actFoldAll, actUnfoldAll:
 		collapse := a.keys.is(actFoldAll, k.String())
 		if err := a.st.SetCollapsed(collapse); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 		}
 		if have && collapse {
 			// Auswahl auf den obersten Ordner der aktuellen Zeile
@@ -350,7 +350,7 @@ func (a *App) updateManager(msg tea.Msg) tea.Cmd {
 func (a *App) mgrDeleteConn(c domain.Connection) {
 	tr, err := a.st.DeleteConnectionTrash(c.ID)
 	if err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return
 	}
 	a.auditAdd(audit.EvSettings, auditConn(c), "Verbindung gelöscht")
@@ -448,8 +448,10 @@ func (a *App) viewManager() string {
 	}
 	// zweite Zeile: aktiver Filter bzw. Position
 	info := ""
-	if n := len(a.mgrMarked()); n > 0 {
-		info = s.OK.Render(fmt.Sprintf(i18n.T("  ✓ %d markiert"), n)) // vorn: bleibt lesbar, wenn die Zeile voll ist
+	if vis, hid := a.mgrMarkedVisible(); hid > 0 {
+		info = s.OK.Render("  ✓ " + i18n.F("%d markiert, %d ausgeblendet", len(vis), hid)) // vorn: bleibt lesbar, wenn die Zeile voll ist
+	} else if n := len(vis); n > 0 {
+		info = s.OK.Render(fmt.Sprintf(i18n.T("  ✓ %d markiert"), n))
 	}
 	if m.tag != "" {
 		info += a.z.Click(s.Accent.Render(" #"+m.tag+" ×"), func(tea.Mouse, bool) tea.Cmd { m.tag = ""; return nil })
@@ -609,28 +611,20 @@ func (a *App) mgrConnDetails(c domain.Connection, rightW int, now time.Time) str
 	if acts := a.keyZone("⏎", s.Key.Render("⏎")+s.KeyDesc.Render(enter)) + " " + a.keyZone("e", s.Key.Render("e")+s.KeyDesc.Render(i18n.T("bearbeiten"))); lipgloss.Width(head)+3+lipgloss.Width(acts) < rightW {
 		head += "   " + acts
 	}
-	rb.WriteString(head + "\n\n")
+	rb.WriteString(head + "\n")
+	// Steckbrief (falls vorhanden): Zweck gleich unter dem Namen
+	b := a.mgrBriefOf(c, now) // brief.go
+	a.mgrPurpose(&rb, b, rightW)
 	label := detailLabel(s, rightW)
 	textW := max(10, rightW-2-label.GetWidth())
 	row := func(k, v string) {
 		rb.WriteString(" " + label.Render(k) + s.Text.Render(ansi.Truncate(v, textW, "…")) + "\n")
 	}
+	a.mgrSection(&rb, i18n.T("Verbindung"), "")
 	row(i18n.T("Ziel"), c.Target())
 	row(i18n.T("Status"), a.reachText(c))
 	if sp := a.reachSpark(c.ID); sp != "" && !a.connected(c.ID) {
 		row(i18n.T("Verlauf"), sp+s.Muted.Render(i18n.T("  je Minute")))
-	}
-	a.mgrLoad(&rb, c, rightW, now)
-	if d := deviceClass(c); d != devUnknown {
-		ic, col := a.devIcon(c)
-		row(i18n.T("Gerät"), glyph(ic, col, nil)+" "+devName(d))
-	}
-	if acc := a.accentOf(c); acc != nil {
-		lbl := envLabel(envKind(c))
-		if c.Color != accentAuto || lbl == "" {
-			lbl = i18n.T(accentLabel(connAccent(c)))
-		}
-		row(i18n.T("Farbe"), glyph("▌", acc, nil)+" "+lbl)
 	}
 	auth := map[domain.AuthMethod]string{domain.AuthPassword: i18n.T("Passwort (verschlüsselt)"), domain.AuthKeyFile: "Keyfile", domain.AuthAgent: i18n.T("SSH-Agent"), domain.AuthKerberos: "Kerberos"}[c.Auth]
 	if c.Auth == domain.AuthKeyFile {
@@ -689,30 +683,21 @@ func (a *App) mgrConnDetails(c domain.Connection, rightW int, now time.Time) str
 	if canWake(c) && !a.connected(c.ID) {
 		rb.WriteString(" " + label.Render(i18n.T("Aufwecken")) + a.z.Click(s.Key.Render(i18n.T("Wake-on-LAN senden")), func(tea.Mouse, bool) tea.Cmd { return a.wake(c) }) + s.Muted.Render("  "+c.MAC) + "\n")
 	}
-	if c.Profile != nil && !c.Profile.Empty() {
-		sum := c.Profile.Summary()
-		if c.Profile.Manual {
-			sum += i18n.T("  (von Hand)")
+	if acc := a.accentOf(c); acc != nil {
+		lbl := envLabel(envKind(c))
+		if c.Color != accentAuto || lbl == "" {
+			lbl = i18n.T(accentLabel(connAccent(c)))
 		}
-		row("System", trunc(sum, max(10, rightW-22)))
-		if c.Profile.Notes != "" {
-			row(i18n.T("Notizen"), trunc(c.Profile.Notes, max(10, rightW-22)))
-		}
-		if n := len(c.Profile.Failed); n > 0 {
-			row(i18n.T("Gelernt"), plural(n, i18n.T("abgelehnter Befehl"), i18n.T("abgelehnte Befehle"))+i18n.T(" · schlägt die KI nicht mehr vor"))
-		}
-		if n := len(c.Profile.Learned); n > 0 {
-			last := c.Profile.Learned[n-1]
-			row(i18n.T("Korrigiert"), trunc(plural(n, i18n.T("Korrektur"), i18n.T("Korrekturen"))+" · "+last.AI+" → "+last.Fixed, max(10, rightW-22)))
-		}
-	} else {
-		row("System", s.Muted.Render(i18n.T("wird beim ersten Verbinden erkannt")))
+		row(i18n.T("Farbe"), glyph("▌", acc, nil)+" "+lbl)
 	}
 	if !c.LastUsed.IsZero() {
 		row(i18n.T("Zuletzt"), c.LastUsed.Format("02.01.2006 15:04"))
 	}
+	a.mgrLoad(&rb, c, rightW, now)
+	a.mgrSystem(&rb, c, b, rightW, now) // brief.go
+	a.mgrBrief(&rb, b, rightW)          // brief.go
 	tuns := a.st.Tunnels(c.ID)
-	rb.WriteString("\n " + s.PanelTitle.Foreground(s.T.Accent).Render("Tunnel") + "  " + a.keyZone("t", s.Muted.Render(i18n.T("t = neuer Tunnel"))) + s.Muted.Render(i18n.T(" · Klick = bearbeiten/löschen")) + "\n")
+	a.mgrSection(&rb, "Tunnel", a.keyZone("t", s.Muted.Render(i18n.T("t = neuer Tunnel")))+s.Muted.Render(i18n.T(" · Klick = bearbeiten/löschen")))
 	if len(tuns) == 0 {
 		rb.WriteString(s.Muted.Render(i18n.T("  noch keine · z. B. Weboberfläche oder Datenbank sicher auf diesen Rechner holen")) + "\n")
 	}
@@ -729,7 +714,6 @@ func (a *App) mgrConnDetails(c domain.Connection, rightW int, now time.Time) str
 		line := fmt.Sprintf("  %s %-20s %s%s", icon, trunc(t.Name, 20), s.Muted.Render(t.Spec()), auto)
 		rb.WriteString(a.z.Click(line, func(tea.Mouse, bool) tea.Cmd { return a.openTunnelForm(t) }) + "\n")
 	}
-	a.mgrBrief(&rb, c, rightW, now) // brief.go
 	return rb.String()
 }
 
@@ -746,6 +730,7 @@ func (a *App) mgrLoad(rb *strings.Builder, c domain.Connection, w int, now time.
 	if srv == nil {
 		return
 	}
+	a.mgrSection(rb, i18n.T("Auslastung"), "")
 	st := a.s
 	k := 1.0
 	if motionLevel() > 0 {
@@ -1321,7 +1306,7 @@ func (a *App) confirmDeleteTunnel(t domain.Tunnel) {
 			}
 		}
 		if err := a.st.DeleteTunnel(t.ID); err != nil {
-			a.flashErr(i18n.T("Tunnel: ") + err.Error())
+			a.flashErr(i18n.T("Tunnel: ") + humanErr(err))
 			return nil
 		}
 		a.form = nil

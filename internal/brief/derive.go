@@ -31,7 +31,9 @@ func Finish(b *Brief, ai *AIResult, facts map[string]string, now time.Time) {
 		b.services()
 		b.deps()
 		b.manage()
+		b.versions()
 	}
+	b.deepDeps()
 	b.rulePurpose()
 	b.applyAI(ai)
 	b.applyFacts(facts)
@@ -62,16 +64,20 @@ func (b *Brief) listenPorts() []listenPort {
 			continue
 		}
 		port, _ := strconv.Atoi(addr[i+1:])
-		host := strings.Trim(addr[:i], "[]")
-		if j := strings.IndexByte(host, '%'); j >= 0 {
+		host := addr[:i]
+		if j := strings.IndexByte(host, '%'); j >= 0 { // [fe80::1]%eth0
 			host = host[:j]
 		}
+		host = strings.Trim(host, "[]")
 		if port == 0 || strings.HasPrefix(host, "127.") || host == "::1" {
 			continue
 		}
 		proc := ""
 		if len(f) >= 3 {
 			proc = f[2]
+		}
+		if proc == "" { // ohne root zeigt ss den Prozess nicht
+			proc = guessProc(host, port)
 		}
 		key := proc + "/" + strconv.Itoa(port)
 		if seen[key] {
@@ -87,6 +93,29 @@ func (b *Brief) listenPorts() []listenPort {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].port < out[j].port })
 	return out
+}
+
+// guessProc: Prozess hinter einem Port, wenn ss ihn nicht zeigt (ohne root).
+func guessProc(host string, port int) string {
+	switch {
+	case port == 22:
+		return "sshd"
+	case isTailscale(host):
+		return "tailscaled" // lauscht nur auf der eigenen Tailscale-Adresse
+	}
+	return ""
+}
+
+// isTailscale: 100.64.0.0/10 oder fd7a:115c:a1e0::/48.
+func isTailscale(host string) bool {
+	if strings.HasPrefix(strings.ToLower(host), "fd7a:115c:a1e0:") {
+		return true
+	}
+	var a, b int
+	if n, _ := fmt.Sscanf(host, "%d.%d.", &a, &b); n == 2 {
+		return a == 100 && b >= 64 && b < 128
+	}
+	return false
 }
 
 func (b *Brief) services() {
@@ -182,7 +211,7 @@ func (b *Brief) services() {
 		}
 		name := lp.proc
 		if name == "" {
-			name = "?"
+			name = i18n.T("unbekannter Prozess")
 		}
 		if _, ok := byProc[name]; !ok {
 			procs = append(procs, name)
@@ -640,6 +669,7 @@ func (b *Brief) risks(now time.Time) {
 			b.add("backup", LvNote, false, fmt.Sprintf(i18n.T("Letzte Sicherung der Konfiguration vor %d Tagen."), int(now.Sub(b.LastBackup).Hours()/24)))
 		}
 	}
+	b.deepRisks(now)
 	sort.SliceStable(b.Risks, func(i, j int) bool { return b.Risks[i].Level > b.Risks[j].Level })
 }
 
@@ -715,6 +745,7 @@ func (b *Brief) open(ai *AIResult, f map[string]string) {
 			b.Open = append(b.Open, Open{Key: k, Text: fmt.Sprintf(i18n.T("Zugangsdaten in %s: noch nötig? In einen Tresor verschieben oder Rechte einschränken."), c.File)})
 		}
 	}
+	b.deepOpen(f)
 	if ai != nil {
 		for _, q := range ai.Open {
 			k := "q:" + shortKey(q)

@@ -118,7 +118,7 @@ func (a *App) prepareRestore(file string, pw []byte) (tea.Cmd, error) {
 	a.modal = confirmModal(i18n.T("Gesamtsicherung einspielen"), body, func() tea.Cmd {
 		if err := fullbackup.MarkPending(dir, stage); err != nil {
 			os.RemoveAll(stage)
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		a.auditAdd(audit.EvBackup, "", "Gesamtsicherung eingespielt: "+file)

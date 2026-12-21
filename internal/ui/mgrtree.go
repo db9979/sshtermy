@@ -212,7 +212,7 @@ func (a *App) mgrContext() string {
 
 func (a *App) toggleFolder(path string, collapsed bool) {
 	if err := a.st.SetCollapsed(collapsed, path); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 	}
 }
 
@@ -228,7 +228,7 @@ func (a *App) newFolderDialog() tea.Cmd {
 		}
 		p, err := a.st.CreateFolder(domain.PathJoin(parent, name))
 		if err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		a.expandTo(p)
@@ -288,7 +288,7 @@ func (a *App) deleteFolderDialog(n *domain.TreeNode) {
 	path := n.Path
 	tr, err := a.st.DeleteFolderTrash(path)
 	if err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return
 	}
 	a.offerUndo(i18n.T("Ordner „")+path+i18n.T("“ aufgelöst"), tr, nil, func() { a.expandTo(path) })
@@ -355,7 +355,7 @@ func (a *App) moveRowTo(r mgrRow, target string) {
 		a.mgr.want = r.key()
 	}
 	if err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return
 	}
 	a.expandTo(target) // Ziel aufklappen, damit man es sieht
@@ -389,7 +389,7 @@ func (a *App) moveStep(r mgrRow, d int) {
 		}
 		paths[idx], paths[j] = paths[j], paths[idx]
 		if err := a.st.OrderFolders(paths); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 		}
 		return
 	}
@@ -411,7 +411,7 @@ func (a *App) moveStep(r mgrRow, d int) {
 	}
 	ids[idx], ids[j] = ids[j], ids[idx]
 	if err := a.st.PlaceConns(r.conn.Group, ids); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 	}
 }
 
@@ -480,7 +480,7 @@ func (a *App) dropPlan(rows []mgrRow, from, to int) (desc string, do func()) {
 			return rel + " " + i18n.T("„") + dst.node.Name + i18n.T("“"), func() {
 				a.mgr.want = src.key()
 				if err := a.st.OrderFolders(paths); err != nil {
-					a.flashErr(err.Error())
+					a.flashErr(humanErr(err))
 				}
 			}
 		}
@@ -526,7 +526,7 @@ func (a *App) dropPlan(rows []mgrRow, from, to int) (desc string, do func()) {
 	return rel + " " + i18n.T("„") + dst.conn.Alias + i18n.T("“") + where, func() {
 		a.mgr.want = src.key()
 		if err := a.st.PlaceConns(group, ids); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 		}
 	}
 }

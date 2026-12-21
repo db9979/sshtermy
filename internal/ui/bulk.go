@@ -41,6 +41,36 @@ func (a *App) mgrMarked() []string {
 	return ids
 }
 
+// mgrMarkedVisible teilt die Markierten auf: sichtbar (passen zu Suche und
+// Tag-Filter) und ausgeblendet. Sammelaktionen (e, d, verschieben) gelten
+// nur für die sichtbaren, damit d nichts löscht, was man gerade nicht sieht;
+// die ausgeblendeten bleiben markiert und zählen in der Infozeile mit.
+func (a *App) mgrMarkedVisible() (visible []string, hidden int) {
+	ids := a.mgrMarked()
+	if len(ids) == 0 {
+		return nil, 0
+	}
+	words, tags := a.mgrFilter()
+	if len(words) == 0 && len(tags) == 0 {
+		return ids, 0
+	}
+	want := map[string]bool{}
+	for _, id := range ids {
+		want[id] = true
+	}
+	for _, c := range a.st.Connections() {
+		if !want[c.ID] {
+			continue
+		}
+		if connMatches(c, words, tags) {
+			visible = append(visible, c.ID)
+		} else {
+			hidden++
+		}
+	}
+	return visible, hidden
+}
+
 func (a *App) mgrToggleMark(id string) {
 	m := &a.mgr
 	if m.marked == nil {
@@ -115,7 +145,7 @@ func (a *App) bulkMoveDialog(ids []string) tea.Cmd {
 	title := fmt.Sprintf(i18n.T("%d Verbindungen verschieben nach …"), len(ids))
 	p := newPicker(title, i18n.T("Ordner suchen oder neuen Namen tippen"), folderItems(tree, ""), "", func(it pickItem) tea.Cmd {
 		if err := a.st.MoveConns(it.value, ids...); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		a.expandTo(it.value)
@@ -125,7 +155,7 @@ func (a *App) bulkMoveDialog(ids []string) tea.Cmd {
 		}
 		a.auditAdd(audit.EvSettings, "", fmt.Sprintf("%d Verbindungen verschoben nach %s", len(ids), it.value))
 		a.flash(fmt.Sprintf(i18n.T("%d Verbindungen liegen jetzt in %s"), len(ids), where))
-		a.mgr.marked = nil
+		a.mgrUnmark(ids)
 		return nil
 	})
 	p.extra = newFolderExtra(tree)
@@ -148,13 +178,13 @@ func (a *App) bulkDelete(ids []string) {
 	tr, err := a.st.DeleteConnectionsTrash(ids)
 	gone := tr.Conns()
 	if err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		if len(gone) == 0 {
 			return
 		}
 	}
 	a.auditAdd(audit.EvSettings, "", fmt.Sprintf("%d Verbindungen gelöscht", len(gone)))
-	a.mgr.marked = nil
+	a.mgrUnmark(ids)
 	a.mgr.sel = max(0, min(a.mgr.sel, len(a.mgrRows())-1))
 	a.offerUndo(fmt.Sprintf(i18n.T("%d Verbindungen gelöscht"), len(gone)), tr, func() {
 		for _, c := range gone {
@@ -287,6 +317,17 @@ func (a *App) saveBulkForm() error {
 	}
 	a.auditAdd(audit.EvSettings, "", fmt.Sprintf("Sammeländerung an %d Verbindungen", n))
 	a.pushToast(toastOK, fmt.Sprintf(i18n.T("%d von %d Verbindungen geändert"), n, len(a.formBulk)))
-	a.mgr.marked = nil
+	a.mgrUnmark(a.formBulk)
 	return nil
+}
+
+// mgrUnmark hebt die Markierung der bearbeiteten Verbindungen auf;
+// ausgeblendete Markierte bleiben markiert (Esc hebt alle auf).
+func (a *App) mgrUnmark(ids []string) {
+	for _, id := range ids {
+		delete(a.mgr.marked, id)
+	}
+	if len(a.mgr.marked) == 0 {
+		a.mgr.marked = nil
+	}
 }

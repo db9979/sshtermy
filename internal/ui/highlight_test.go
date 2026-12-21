@@ -75,3 +75,14 @@ func TestEditorCommand(t *testing.T) {
 		t.Fatal("terminalEditor")
 	}
 }
+
+// VISUAL aus Leerzeichen: weder Panik noch Endlosschleife.
+func TestEditorBlankVisual(t *testing.T) {
+	t.Setenv("VISUAL", "   ")
+	if terminalEditor("   ") {
+		t.Fatal("leer ist kein Terminal-Editor")
+	}
+	if _, err := editorCommand("  ", "/tmp/x.conf"); err != nil {
+		t.Fatal(err)
+	}
+}

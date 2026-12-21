@@ -65,7 +65,7 @@ func (a *App) cycleMotion(dir int) tea.Cmd {
 	cur := indexOf(motionValues, a.st.Settings().Motion)
 	next := motionValues[cycleIndex(cur, len(motionValues), dir)]
 	if err := a.st.UpdateSettings(func(s *domain.Settings) { s.Motion = next }); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	motionSetting = next
@@ -82,7 +82,7 @@ func (a *App) cycleMotion(dir int) tea.Cmd {
 	}
 	if want != "" {
 		if err := syncIntroFile(a.st.Dir, want); err != nil {
-			a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+			a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		}
 	}
 	if accessible && next != motionAus {

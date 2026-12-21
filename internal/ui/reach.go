@@ -368,7 +368,7 @@ func (a *App) cycleReach(dir int) tea.Cmd {
 	if err := a.st.UpdateSettings(func(s *domain.Settings) {
 		s.NoReachCheck, s.ReachAll = next == reachOff, next == reachAll
 	}); err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	a.reach.next = time.Time{}

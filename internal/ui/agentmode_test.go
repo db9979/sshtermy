@@ -131,6 +131,27 @@ func TestAgentDangerNeedsTwoEnters(t *testing.T) {
 	}
 }
 
+// j/y bei gefährlichem Befehl: wie ⏎ zweimal, nie mit einer Taste.
+func TestAgentDangerNeedsTwoYes(t *testing.T) {
+	for _, r := range []rune{'j', 'y'} {
+		a, s, out := agentSession(t, domain.Connection{GuardOff: true, Alias: "lab-01"}, lvlFull)
+		g := &s.goal
+		g.planOK = true
+		a.sessionMsg(stepMsg(s, cmdStep("rm -rf /tmp/rot/old", "unix")))
+		if !g.paused {
+			t.Fatalf("%c: Gefahr muss anhalten", r)
+		}
+		a.panelMsg(s, runeKey(r))
+		if strings.Contains(out.String(), "rm -rf") || !g.armed {
+			t.Fatalf("%c: erste Taste darf nur scharf schalten", r)
+		}
+		a.panelMsg(s, runeKey(r))
+		if !out.has("rm -rf /tmp/rot/old\r") {
+			t.Fatalf("%c: zweite Taste muss ausführen", r)
+		}
+	}
+}
+
 func TestAgentTypingAndEscPause(t *testing.T) {
 	a, s, _ := agentSession(t, domain.Connection{GuardOff: true, Alias: "lab-01"}, lvlNormal)
 	g := &s.goal

@@ -96,7 +96,10 @@ func parseJunos(s *Switch, version, system, ports, vlans string) {
 func parseRouterOS(s *Switch, resource, identity, ports, vlans string) {
 	r := kv(resource)
 	s.Uptime, s.Model = r["uptime"], r["board-name"]
-	s.Firmware = strings.Fields(r["version"] + " ")[0]
+	// Ohne Versionszeile kein Index 0 – sonst Panik.
+	if f := strings.Fields(r["version"]); len(f) > 0 {
+		s.Firmware = f[0]
+	}
 	if p := strings.TrimSuffix(r["cpu-load"], "%"); p != "" {
 		s.CPUPct = pct(p)
 	}

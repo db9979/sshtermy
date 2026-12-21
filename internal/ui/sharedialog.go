@@ -136,12 +136,12 @@ func (a *App) askPublicRelay() tea.Cmd {
 			v = strings.TrimSpace(v)
 			if v != "" {
 				if _, _, err := parsePublicRelay(v); err != nil {
-					a.flashErr(err.Error())
+					a.flashErr(humanErr(err))
 					return nil
 				}
 			}
 			if err := a.st.UpdateSettings(func(s *domain.Settings) { s.Share.Public = v }); err != nil {
-				a.flashErr(err.Error())
+				a.flashErr(humanErr(err))
 				return nil
 			}
 			if v == "" {

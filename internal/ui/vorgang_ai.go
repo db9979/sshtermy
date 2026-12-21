@@ -304,7 +304,7 @@ func (a *App) vgSaveRecap() {
 	name := "sshtermy-vorgang-" + time.Now().Format("2006-01-02-1504") + ".md"
 	p := filepath.Join(dir, name)
 	if err := os.WriteFile(p, []byte(a.vgRecapText()), 0o600); err != nil {
-		a.flashErr(i18n.T("Nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Nicht gespeichert: ") + humanErr(err))
 		return
 	}
 	a.flash(i18n.T("Change-Protokoll gespeichert: ") + p)
@@ -332,7 +332,7 @@ func (a *App) vgRecapRunbook() {
 	goal := orDefault(g.name, i18n.T("Vorgang über mehrere Fenster"))
 	rb := domain.Runbook{Name: goal, Goal: goal, Steps: steps}
 	if _, err := a.st.UpsertRunbook(rb); err != nil {
-		a.flashErr(i18n.T("Runbook nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Runbook nicht gespeichert: ") + humanErr(err))
 		return
 	}
 	a.flash(i18n.T("Als Runbook gespeichert: ") + trunc(goal, 40))

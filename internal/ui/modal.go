@@ -2,12 +2,14 @@ package ui
 
 import (
 	"context"
+	"runtime"
 	"strings"
 	"time"
 	"unicode"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/crash"
@@ -112,12 +114,11 @@ func confirmModal(title, body string, yes func() tea.Cmd) *modal {
 type applyDoneMsg struct{ err error }
 
 func (a *App) aboutModal() *modal {
-	b := version.Long() + "\n\n" +
-		i18n.T("Sicherheit: AES-256-GCM, Argon2id, DPAPI (Windows), Host-Key-Prüfung (TOFU),\n") +
-		i18n.T("KI ohne Werkzeuge: jeder Befehl braucht deine Bestätigung.\n\n") +
-		i18n.T("♥ Gefällt dir sshTermy? Spendier einen Kaffee: ") + version.Coffee + "\n\n"
+	// Kopf, Version und Sicherheit malt aboutView; body trägt nur, was sich
+	// ändert (Update verfügbar, installiert).
+	b := ""
 	if a.rel != nil {
-		b += i18n.T("↑ Neue Version v") + a.rel.Version + i18n.T(" verfügbar.\n") + firstLines(a.rel.Notes, 6)
+		b += i18n.T("↑ Neue Version v") + a.rel.Version + i18n.T(" verfügbar.\n") + firstLines(cleanNotes(a.rel.Notes), 6)
 		if cmd := update.Managed(); cmd != "" {
 			b += "\n\n" + i18n.T("Aktualisieren mit: ") + cmd
 		} else if !update.Signed() {
@@ -130,11 +131,71 @@ func (a *App) aboutModal() *modal {
 	return &modal{kind: mAbout, title: i18n.T("Über ") + version.Name, body: b}
 }
 
+// aboutView: Inhalt von „Über sshTermy“: Logo mit Name und Version, darunter
+// Abschnitte mit Überschrift und bündigen Bezeichnungen statt Fließtext.
+func aboutView(s Styles, w int, extra string) string {
+	t := s.T
+	acc := lipgloss.NewStyle().Foreground(t.Accent).Bold(true)
+	lbl := s.Muted.Width(12)
+	section := func(title string) string {
+		rule := max(0, w-lipgloss.Width(title)-4)
+		return acc.Render("── "+title+" ") + s.Muted.Render(strings.Repeat("─", rule))
+	}
+	row := func(k, v string) string { return lbl.Render(k) + s.Text.Render(v) }
+	ver := "v" + version.Version
+	if version.Version == "dev" {
+		ver = "dev"
+	}
+	logo := s.Logo.Render(">_")
+	pad := strings.Repeat(" ", lipgloss.Width(logo)+2)
+	head := logo + "  " + s.Text.Bold(true).Render(version.Name) + "  " + lipgloss.NewStyle().Foreground(t.OK).Render(ver) + "\n" +
+		pad + s.Text.Render(i18n.T(version.Slogan)) + "\n" +
+		pad + s.Muted.Render(i18n.T(version.Idea)+" · "+i18n.T("MIT-Lizenz"))
+	build := version.Commit
+	if d, err := time.Parse(time.RFC3339, version.Date); err == nil {
+		build += " · " + d.Local().Format("02.01.2006 15:04")
+	}
+	lines := []string{head, "",
+		section(i18n.T("Version")),
+		row(i18n.T("Build"), build),
+		row(i18n.T("System"), runtime.GOOS+"/"+runtime.GOARCH),
+		row(i18n.T("Quelle"), "github.com/"+version.Repo),
+		"",
+		section(i18n.T("Sicherheit")),
+		row(i18n.T("Tresor"), "AES-256-GCM · Argon2id · DPAPI (Windows)"),
+		row(i18n.T("Hosts"), i18n.T("Host-Key-Prüfung beim ersten Verbinden (TOFU)")),
+		row(i18n.T("KI"), i18n.T("ohne Werkzeuge: jeder Befehl braucht deine Bestätigung")),
+		"",
+		lipgloss.NewStyle().Foreground(t.Danger).Render("♥ ") + s.Text.Render(i18n.T("Gefällt dir sshTermy? ")) + s.Muted.Render(version.Coffee),
+	}
+	if extra != "" {
+		lines = append(lines, "", section(i18n.T("Update")), s.Text.Render(extra))
+	}
+	return ansi.Wrap(strings.Join(lines, "\n"), w, "")
+}
+
 // unsignedNote: Hinweis für Builds ohne eingebauten Update-Schlüssel.
 func unsignedNote() string {
 	return i18n.T("▲ Dieser Build prüft die Signatur von Updates nicht (selbst gebaut, ohne UPDATE_PUBKEY).\n") +
 		i18n.T("  Geprüft wird nur die Prüfsumme; wer das GitHub-Konto übernimmt, könnte ein Update unterschieben.\n") +
 		i18n.T("  Sicherer: die offizielle Version installieren (github.com/db9979/sshtermy/releases).")
+}
+
+// cleanNotes: Release-Notizen ohne Markdown-Überschriften und Leerzeilen,
+// Listenpunkte als „•“ (für den Dialog „Über sshTermy“).
+func cleanNotes(s string) string {
+	var out []string
+	for _, l := range strings.Split(s, "\n") {
+		l = strings.TrimSpace(l)
+		if l == "" || strings.HasPrefix(l, "#") {
+			continue
+		}
+		if r, ok := strings.CutPrefix(l, "- "); ok {
+			l = "• " + r
+		}
+		out = append(out, l)
+	}
+	return strings.Join(out, "\n")
 }
 
 func firstLines(s string, n int) string {
@@ -362,7 +423,7 @@ func (m *modal) view(s Styles, w, h int) string {
 	case mConfirm:
 		d.icon = "?"
 	case mAbout:
-		d.icon = "◆"
+		d.icon, d.iconAs = "◆", "about"
 	case mBusy:
 		d.icon, d.tone, d.noClose = "◌", s.T.AI, true
 	case mInfo:
@@ -373,6 +434,9 @@ func (m *modal) view(s Styles, w, h int) string {
 		d.icon = "*"
 	}
 	body := ansi.Wrap(s.Text.Render(m.body), d.width, "")
+	if m.kind == mAbout {
+		body = aboutView(s, d.width, m.body)
+	}
 	switch m.kind {
 	case mInput:
 		body += "\n\n" + themedInput(m.in)

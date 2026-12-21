@@ -57,7 +57,7 @@ func (a *App) stopRecording(s *session) {
 	}
 	p := exportPath(s.conn.Alias, s.recStart, ".cast")
 	if err := os.WriteFile(p, r.Cast(), 0o600); err != nil {
-		a.flashErr(i18n.T("Aufnahme nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Aufnahme nicht gespeichert: ") + humanErr(err))
 		return
 	}
 	msg := fmt.Sprintf(i18n.T("Aufnahme gespeichert (%s): %s · abspielen: Palette › Aufnahme abspielen"), bcDur(r.Duration().Round(time.Second)), p)
@@ -123,7 +123,7 @@ func (a *App) writeScrollback(alias, text string) {
 	text = strings.TrimRight(text, "\n") + "\n"
 	p := exportPath(alias, time.Now(), ".txt")
 	if err := os.WriteFile(p, []byte(text), 0o600); err != nil {
-		a.flashErr(i18n.T("Export: ") + err.Error())
+		a.flashErr(i18n.T("Export: ") + humanErr(err))
 		return
 	}
 	a.flash(i18n.T("Verlauf exportiert: ") + p)
@@ -134,7 +134,7 @@ func (a *App) exportMenu(l *sessionlog.Log) *modal {
 	write := func(ext string, data []byte) tea.Cmd {
 		p := exportPath(l.Host, l.Started, ext)
 		if err := os.WriteFile(p, data, 0o600); err != nil {
-			a.flashErr(i18n.T("Export: ") + err.Error())
+			a.flashErr(i18n.T("Export: ") + humanErr(err))
 		} else {
 			a.flash(i18n.T("Exportiert: ") + p)
 		}

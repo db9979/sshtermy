@@ -385,7 +385,7 @@ func (a *App) palDirect(q string, s *session, inTerm bool, match func(string) bo
 				if s.tunnels.Get(t.ID) != nil {
 					s.tunnels.Stop(t.ID)
 				} else if at, err := s.tunnels.Start(t); err != nil {
-					a.flashErr(i18n.T("Tunnel: ") + err.Error())
+					a.flashErr(i18n.T("Tunnel: ") + humanErr(err))
 				} else if at.URL() != "" {
 					a.flash(i18n.T("Web-Service bereit: ") + at.URL())
 				}
@@ -575,10 +575,10 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 func (a *App) palActsFind(add palAdd, s *session, inTerm, inMgr bool) {
 	if a.scr == scrTerminal && s != nil {
 		add("find",
-			palItem{icon: ic("search"), label: i18n.T("Im Verlauf suchen"), hint: "Strg+F", top: true, run: func() tea.Cmd { return a.openSearch(s) }},
+			palItem{icon: ic("search"), label: i18n.T("Im Verlauf suchen"), hint: a.keys.label(actSearch), top: true, run: func() tea.Cmd { return a.openSearch(s) }},
 			palItem{icon: ic("search"), label: i18n.T("In allen Tabs suchen"), hint: a.keys.label(actSearchAll), keys: "suche find grep verlauf alle tabs", run: func() tea.Cmd { return a.openSearchAll() }},
 			palItem{icon: ic("command"), label: i18n.T("Befehle dieses Tabs (Ausgabe kopieren, an KI)"), hint: a.keys.label(actCmdList), keys: "befehle blöcke blocks ausgabe output kopieren copy commands", run: func() tea.Cmd { return a.openBlocks(s) }},
-			palItem{icon: ic("errors"), label: i18n.T("Fehlerzeilen im Verlauf zeigen"), hint: i18n.T("Strg+F Strg+E"), run: func() tea.Cmd {
+			palItem{icon: ic("errors"), label: i18n.T("Fehlerzeilen im Verlauf zeigen"), hint: a.keys.label(actSearch) + " " + i18n.Keys("Strg+E"), run: func() tea.Cmd {
 				cmd := a.openSearch(s)
 				s.search.errors, s.search.list = true, true
 				a.refreshSearch(s, true)
@@ -713,7 +713,7 @@ func (a *App) palActsTerminal(add palAdd, s *session, inTerm bool) {
 			}
 			add("tabs",
 				palItem{icon: ic("split"), label: zl, hint: a.keys.label(actZoom), run: func() tea.Cmd { a.toggleZoom(); return nil }},
-				palItem{icon: ic("split"), label: i18n.T("Alle Bereiche gleich groß"), hint: "Strg+T =", run: func() tea.Cmd { a.equalize(); return nil }})
+				palItem{icon: ic("split"), label: i18n.T("Alle Bereiche gleich groß"), hint: a.keys.label(actSplit) + " =", run: func() tea.Cmd { a.equalize(); return nil }})
 		}
 		add("tabs",
 			palItem{icon: ic("split"), label: i18n.T("Arbeitsplätze …"), keys: "workspace layout", run: func() tea.Cmd { return a.openWorkspaces() }},

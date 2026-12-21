@@ -13,6 +13,7 @@ import (
 	"golang.org/x/crypto/ssh/knownhosts"
 
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/vault"
 )
 
 // HostKeyPrompt wird bei einem unbekannten Host gefragt (Trust On First Use).
@@ -117,14 +118,19 @@ func (h *HostKeyStore) add(hostname string, remote net.Addr, key ssh.PublicKey) 
 		return err
 	}
 	defer f.Close()
+	_, err = fmt.Fprintln(f, knownhosts.Line(hostAddrs(hostname, remote), key))
+	return err
+}
+
+// hostAddrs: Namen einer known_hosts-Zeile (Host und, falls anders, Adresse).
+func hostAddrs(hostname string, remote net.Addr) []string {
 	addrs := []string{knownhosts.Normalize(hostname)}
 	if remote != nil {
 		if r := knownhosts.Normalize(remote.String()); r != addrs[0] {
 			addrs = append(addrs, r)
 		}
 	}
-	_, err = fmt.Fprintln(f, knownhosts.Line(addrs, key))
-	return err
+	return addrs
 }
 
 // Replace ersetzt die gespeicherten Schlüssel eines Hosts durch einen neuen
@@ -188,10 +194,10 @@ func (h *HostKeyStore) Replace(host, remote string, key ssh.PublicKey) (int, err
 	if out != "" {
 		out += "\n"
 	}
-	if err := os.WriteFile(h.path, []byte(out), 0o600); err != nil {
-		return removed, err
-	}
-	return removed, h.add(host, ra, key)
+	// Neuer Schlüssel gleich mit, in einem atomaren Schreiben: nie eine
+	// Datei ohne Schlüssel oder halb geschrieben.
+	out += knownhosts.Line(hostAddrs(host, ra), key) + "\n"
+	return removed, vault.WriteDurable(h.path, []byte(out))
 }
 
 // Algorithms: bekannte Key-Typen eines Hosts (leer = Standardliste).

@@ -32,6 +32,9 @@ func (s *session) tabName() string {
 // sshTermy vorher nach.
 func (a *App) closeTabAsk(s *session, after func()) tea.Cmd {
 	done := func() tea.Cmd {
+		if a.indexOf(s) < 0 {
+			return nil // inzwischen schon geschlossen
+		}
 		a.closeTab(s)
 		if after != nil {
 			after()
