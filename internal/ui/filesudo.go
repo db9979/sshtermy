@@ -178,7 +178,7 @@ func (a *App) sudoMsg(msg tea.Msg) (tea.Cmd, bool) {
 			return nil, true
 		}
 		if m.err != nil && !errors.Is(m.err, context.Canceled) {
-			a.flashErr(i18n.T("sudo: ") + m.err.Error())
+			a.flashErr(i18n.T("sudo: ") + humanErr(m.err))
 		}
 		if m.after != nil {
 			return m.after(m.err), true
@@ -258,7 +258,7 @@ func (a *App) offerEditSudo(s *session, e *remoteEdit, err error) bool {
 	return a.offerSudo(s, fsys, i18n.T("Speichern aus dem Editor: ")+e.remote, err, func() tea.Cmd {
 		data, rerr := os.ReadFile(e.local)
 		if rerr != nil {
-			a.flashErr(rerr.Error())
+			a.flashErr(humanErr(rerr))
 			return nil
 		}
 		e.busy = true

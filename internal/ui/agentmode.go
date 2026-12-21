@@ -428,7 +428,7 @@ func (a *App) agentCleanDone(m agentCleanMsg) {
 		return
 	}
 	if m.err != nil {
-		a.flashErr(i18n.T("Aufräumen: ") + m.err.Error())
+		a.flashErr(i18n.T("Aufräumen: ") + humanErr(m.err))
 		return
 	}
 	s.goal.cleaned = true

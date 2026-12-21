@@ -484,7 +484,7 @@ func (a *App) keyinvRmDone(m keyinvRmMsg) {
 	}
 	c, _ := a.st.Connection(m.id)
 	if m.err != nil {
-		a.flashErr(c.Alias + ": " + m.err.Error())
+		a.flashErr(c.Alias + ": " + humanErr(m.err))
 	} else if m.removed > 0 {
 		k.rmDone = append(k.rmDone, c.Alias)
 		// Inventar nachführen

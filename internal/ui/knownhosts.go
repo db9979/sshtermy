@@ -151,7 +151,7 @@ func (a *App) askRemoveKnownHost(e sshx.KnownEntry, p *picker) {
 	body := knownHostText(e) + "\n" + i18n.T("Danach fragt sshTermy beim nächsten Verbinden wie bei einem neuen Server nach dem Schlüssel. Ist Sync an, kann ein anderer Rechner den Eintrag wieder mitbringen.") + "\n\n" + i18n.T("Eintrag löschen?")
 	a.modal = confirmModal(i18n.T("Host-Key löschen"), body, func() tea.Cmd {
 		if err := a.hostKeys.Remove(e.Line); err != nil {
-			a.flashErr(i18n.T("Host-Key nicht gelöscht: ") + err.Error())
+			a.flashErr(i18n.T("Host-Key nicht gelöscht: ") + humanErr(err))
 			return nil
 		}
 		if a.audit != nil {

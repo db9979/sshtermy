@@ -180,7 +180,7 @@ func (a *App) toggleFileMark(s *session, side int) tea.Cmd {
 		marks = append(marks, dir)
 	}
 	if err := a.saveFileMarks(s, side, marks); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	if removed {
@@ -280,7 +280,7 @@ func (a *App) openPlaces(s *session, side int) tea.Cmd {
 		}
 		marks := slices.DeleteFunc(slices.Clone(a.fileMarks(s, side)), func(m string) bool { return m == it.value })
 		if err := a.saveFileMarks(s, side, marks); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil, true
 		}
 		for i, x := range pk.items {

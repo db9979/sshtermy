@@ -446,7 +446,7 @@ func (a *App) askSendTo(s *session, side int, paths []string) tea.Cmd {
 			}) {
 				return nil
 			}
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		return a.startTransfer(s, src.fs, paths, dst.fs, dir, side == 0, false)
@@ -486,7 +486,7 @@ func (a *App) askRename(s *session, side, i int) tea.Cmd {
 			if !a.offerSudo(s, p.fs, i18n.T("Umbenennen: ")+from+" → "+name, err, func() tea.Cmd {
 				return a.runSudo(s, "mv "+from+" "+to, func(ctx context.Context, sx *sshx.Sudo) error { return sx.Rename(ctx, from, to) }, done)
 			}) {
-				a.flashErr(i18n.T("Umbenennen ging nicht: ") + err.Error())
+				a.flashErr(i18n.T("Umbenennen ging nicht: ") + humanErr(err))
 			}
 			return nil
 		}
@@ -534,7 +534,7 @@ func (a *App) askChmod(s *session, side, i int) tea.Cmd {
 			if !a.offerSudo(s, p.fs, fmt.Sprintf(i18n.T("Rechte ändern: %s → %o"), full, n), err, func() tea.Cmd {
 				return a.runSudo(s, fmt.Sprintf("chmod %o %s", n, full), func(ctx context.Context, sx *sshx.Sudo) error { return sx.Chmod(ctx, full, mode) }, done)
 			}) {
-				a.flashErr(i18n.T("Rechte ändern ging nicht: ") + err.Error())
+				a.flashErr(i18n.T("Rechte ändern ging nicht: ") + humanErr(err))
 			}
 			return nil
 		}

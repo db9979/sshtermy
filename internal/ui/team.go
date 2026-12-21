@@ -352,7 +352,7 @@ func (a *App) askAddrChanges(ch []team.AddrChange) {
 	b.WriteString("\n" + i18n.T("Übernehmen? Ohne Bestätigung bleibt die bisherige Adresse."))
 	a.modal = confirmModal(i18n.T("Neue Adresse vom Team"), b.String(), func() tea.Cmd {
 		if err := a.st.Update(func(d *domain.Data) { team.AcceptAddr(d, ch, time.Now()) }); err != nil {
-			a.flashErr(err.Error())
+			a.flashErr(humanErr(err))
 			return nil
 		}
 		a.flashOK(fmt.Sprintf(i18n.T("Neue Adresse übernommen (%d)"), len(ch)))

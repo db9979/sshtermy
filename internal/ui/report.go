@@ -30,7 +30,7 @@ func (a *App) reportLogs(list []*sessionlog.Log, title string) tea.Cmd {
 	}
 	ag, err := a.agentClientFor(a.logConns(list)...)
 	if err != nil {
-		a.flashErr("KI: " + err.Error())
+		a.flashErr(i18n.T("KI: ") + humanErr(err))
 		return nil
 	}
 	var b strings.Builder
@@ -62,7 +62,7 @@ func (a *App) reportMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 	a.logs.busy = ""
 	if m.err != nil {
-		a.flashErr(i18n.T("Änderungsbericht: ") + m.err.Error())
+		a.flashErr(i18n.T("Änderungsbericht: ") + humanErr(m.err))
 		return nil, true
 	}
 	now := time.Now()
@@ -70,7 +70,7 @@ func (a *App) reportMsg(msg tea.Msg) (tea.Cmd, bool) {
 		i18n.T("Erstellt mit sshTermy am"), now.Format("02.01.2006 15:04"))
 	name := filepath.Join(exportDir(), "sshtermy-"+i18n.T("bericht")+"-"+unsafeName.ReplaceAllString(m.title, "_")+"-"+now.Format("20060102-1504")+".md")
 	if err := os.WriteFile(name, []byte(doc), 0o600); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		name = ""
 	}
 	a.logs.report, a.logs.reportFile, a.logs.group, a.logs.scroll = m.text, name, "", 0

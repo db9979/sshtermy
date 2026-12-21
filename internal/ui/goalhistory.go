@@ -64,7 +64,7 @@ func (a *App) recordGoal(s *session, state string) {
 		}
 	}
 	if err := a.st.AddGoalRun(r); err != nil && !errors.Is(err, vault.ErrLocked) {
-		a.flashErr(i18n.T("Zielverlauf: ") + err.Error())
+		a.flashErr(i18n.T("Zielverlauf: ") + humanErr(err))
 	}
 }
 
@@ -112,7 +112,7 @@ func (a *App) startGoalRun(s *session, r domain.GoalRun) tea.Cmd {
 
 func (a *App) deleteGoalRun(s *session, r domain.GoalRun) {
 	if err := a.st.DeleteGoalRun(r.ID); err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return
 	}
 	s.goal.rbSel = -1

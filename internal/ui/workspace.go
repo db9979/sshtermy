@@ -287,7 +287,7 @@ func (a *App) saveWorkspace(name string) tea.Cmd {
 		s.Workspaces = append(s.Workspaces, w)
 	})
 	if err != nil {
-		a.flashErr(err.Error())
+		a.flashErr(humanErr(err))
 		return nil
 	}
 	a.flashOK(i18n.T("Arbeitsplatz „") + name + i18n.T("“ gespeichert"))

@@ -79,7 +79,7 @@ func (a *App) doUndo() tea.Cmd {
 		restore = u.restore
 	}
 	if err := restore(); err != nil {
-		a.flashErr(i18n.T("Rückgängig fehlgeschlagen: ") + err.Error())
+		a.flashErr(i18n.T("Rückgängig fehlgeschlagen: ") + humanErr(err))
 		return nil
 	}
 	if u.restored != nil {

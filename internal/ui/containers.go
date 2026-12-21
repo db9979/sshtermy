@@ -29,7 +29,7 @@ func (a *App) containerMsg(msg tea.Msg) (tea.Cmd, bool) {
 			return nil, true
 		}
 		if m.err != nil && strings.TrimSpace(m.text) == "" {
-			a.flashErr(i18n.T("Logs: ") + m.err.Error())
+			a.flashErr(i18n.T("Logs: ") + humanErr(m.err))
 			return nil, true
 		}
 		if strings.TrimSpace(m.text) == "" {

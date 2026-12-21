@@ -772,7 +772,7 @@ func (a *App) briefOpenPicker(i int) tea.Cmd {
 		a.modal = inputModal(it.label, i18n.T("Stimmt die Vermutung, ⏎. Sonst korrigieren. Leer lassen und ⏎ nimmt eine Bestätigung zurück. Geht mit dem Sync, nicht ins Team-Paket."),
 			cur, func(text string) tea.Cmd {
 				if err := a.setFact(connID, it.value, text); err != nil {
-					a.flashErr(err.Error())
+					a.flashErr(humanErr(err))
 				}
 				a.showBrief()
 				return nil

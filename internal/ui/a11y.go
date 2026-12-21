@@ -23,7 +23,7 @@ func (a *App) toggleAccessible() tea.Cmd {
 		}
 	})
 	if err != nil {
-		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + err.Error())
+		a.flashErr(i18n.T("Einstellung nicht gespeichert: ") + humanErr(err))
 		return nil
 	}
 	accessible = on
