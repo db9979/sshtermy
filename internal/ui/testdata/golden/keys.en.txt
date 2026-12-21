@@ -2,31 +2,31 @@
  ▪ Customize shortcuts   ⏎/double-click rebinds · applies on all computers · l = here only
 
  EVERYWHERE
-▶Command palette               Ctrl+Space / Ctrl+@
- Help                          F1
- Manager ↔ terminal            F10
- About & update                F12
- Explain key bar on/off        Shift+F9 / F21
- Quit                          Ctrl+Q
- Open local shell              Alt+L
+▶Command palette                                Ctrl+Space / Ctrl+@
+ Help                                           F1
+ Manager ↔ terminal                             F10
+ About & update                                 F12
+ Explain key bar on/off                         Shift+F9 / F21
+ Quit                                           Ctrl+Q
+ Open local shell                               Alt+L
  TERMINAL
- Goal mode (agent)             F2
- Ask AI                        F3
- AI companion ‹level›          Alt+K
- Companion sidebar             Alt+J
- Task across several windows (AI sees all)  Alt+V
- Tunnel                        F4
- Files (SFTP)                  F5
- Host overview                 F6
- Log view (anomalies in the logs)  Alt+E
- Sentence at the prompt becomes a command  Ctrl+G
- Explain command (man page, no AI)  Alt+H
- previous tab                  F7
- next tab                      F8
- New tab                       Alt+N
- close tab                     Alt+W
- All tabs (list)               Alt+T
- Go to the next tab that waits or has a notice  Alt+G
+ Goal mode (agent)                              F2
+ Ask AI                                         F3
+ AI companion ‹level›                           Alt+K
+ Companion sidebar                              Alt+J
+ Task across several windows (AI sees all)      Alt+V
+ Tunnel                                         F4
+ Files (SFTP)                                   F5
+ Host overview                                  F6
+ Log view (anomalies in the logs)               Alt+E
+ Sentence at the prompt becomes a command       Ctrl+G
+ Explain command (man page, no AI)              Alt+H
+ previous tab                                   F7
+ next tab                                       F8
+ New tab                                        Alt+N
+ close tab                                      Alt+W
+ All tabs (list)                                Alt+T
+ ▾ more
 
  Alt+⏎ is blocked: Windows Terminal uses it for full screen.
  Font size: Ctrl + plus/minus in the terminal window (macOS: ⌘ + / −)

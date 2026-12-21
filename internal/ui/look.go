@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
@@ -219,6 +220,13 @@ func (a *App) viewKeys() string {
 	selLine := 0
 	conf := a.keys.conflicts()
 	hereKeys := a.st.Settings().KeysHere
+	// Spalte so breit wie die längste Bezeichnung (höchstens 45 und nicht
+	// mehr als das halbe Fenster), sonst rutschte die Taste aus der Spalte.
+	colW := 10
+	for _, d := range actionDefs {
+		colW = max(colW, ansi.StringWidth(i18n.T(d.label)))
+	}
+	colW = min(colW, 45, max(10, a.w/2))
 	area := ""
 	for i, d := range actionDefs {
 		if d.area != area {
@@ -242,7 +250,7 @@ func (a *App) viewKeys() string {
 		if i == e.sel && e.capturing {
 			keyTxt = s.BadgeAI.Render(i18n.T("Taste drücken …"))
 		}
-		line := fmt.Sprintf(" %-28s ", i18n.T(d.label))
+		line := " " + padRight(ansi.Truncate(i18n.T(d.label), colW, "…"), colW) + " "
 		if i == e.sel {
 			line = s.Selected.Render("▶"+line[1:]) + keyTxt + mark
 		} else {
@@ -271,7 +279,15 @@ func (a *App) viewKeys() string {
 	if selLine >= rows {
 		start = selLine - rows + 1
 	}
-	b.WriteString(strings.Join(lines[start:min(len(lines), start+rows)], "\n") + "\n\n")
+	end := min(len(lines), start+rows)
+	vis := append([]string(nil), lines[start:end]...)
+	if start > 0 && selLine > start {
+		vis[0] = s.moreLine(" ", true)
+	}
+	if end < len(lines) && selLine < end-1 {
+		vis[len(vis)-1] = s.moreLine(" ", false)
+	}
+	b.WriteString(strings.Join(vis, "\n") + "\n\n")
 	if e.err != "" {
 		b.WriteString(" " + s.Danger.Render(e.err) + "\n")
 	}

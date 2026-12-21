@@ -237,7 +237,7 @@ func (a *App) viewImport() string {
 		b.WriteString(" " + s.Danger.Render(m.err) + "\n\n")
 	}
 	if len(m.items) == 0 {
-		b.WriteString(s.Muted.Render(i18n.T(" Nichts gefunden. f = Datei laden (PuTTY-.reg-Export, MobaXterm.ini, .mxtsessions, ssh_config, Ansible-Inventar oder CSV, auch NetBox-Export).\n") +
+		b.WriteString(s.Muted.Render(wrapIndent(strings.TrimSpace(i18n.T(" Nichts gefunden. f = Datei laden (PuTTY-.reg-Export, MobaXterm.ini, .mxtsessions, ssh_config, Ansible-Inventar oder CSV, auch NetBox-Export).\n")), w, " ") + "\n" +
 			i18n.T(" PuTTY exportieren: reg export HKCU\\Software\\SimonTatham\\PuTTY putty.reg")))
 		return b.String()
 	}

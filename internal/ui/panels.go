@@ -1066,6 +1066,16 @@ type panelMemo struct {
 
 func wrap(s string, w int) string { return lipgloss.NewStyle().Width(w).Render(s) }
 
+// wrapIndent bricht s auf w Zellen um und rückt jede Zeile um ind ein, auch
+// die umbrochenen (sonst begänne die zweite Zeile am Rand).
+func wrapIndent(s string, w int, ind string) string {
+	lines := strings.Split(wrap(s, max(1, w-lipgloss.Width(ind))), "\n")
+	for i, l := range lines {
+		lines[i] = ind + l
+	}
+	return strings.Join(lines, "\n")
+}
+
 func (a *App) viewGoal(b *strings.Builder, s *session, w int) {
 	st := a.s
 	g := &s.goal

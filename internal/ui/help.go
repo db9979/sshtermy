@@ -519,12 +519,29 @@ func (s Styles) helpSection(sec helpSection, ctx helpCtx) []string {
 	for i, r := range sec.rows {
 		rows[i] = [2]string{relabelDefault(r[0], sec.ctx), r[1]}
 	}
+	kw := helpKeyCol(s, rows, helpColW)
 	for _, r := range sortFKeys(rows, activeKeys.label(actPalette)) {
 		k := s.Key.Render(r[0])
-		k += strings.Repeat(" ", max(0, helpKeyW-lipgloss.Width(k)))
-		lines = append(lines, k+s.Text.Render(ansi.Truncate(i18n.T(r[1]), helpColW-helpKeyW, "…")))
+		k += strings.Repeat(" ", max(1, kw-lipgloss.Width(k)))
+		lines = append(lines, k+s.Text.Render(ansi.Truncate(i18n.T(r[1]), max(4, helpColW-lipgloss.Width(k)), "…")))
 	}
 	return lines
+}
+
+// helpKeyCol: Breite der Tastenspalte eines Abschnitts, gemessen an der
+// breitesten gezeichneten Taste (der Key-Stil hat Innenabstand) plus eine
+// Lücke, mindestens helpKeyW. Lange Ausdrücke („getrennt: e / k“) zählen
+// nicht mit, sie schieben nur ihre eigene Beschreibung nach rechts; sonst
+// würde ein Abschnitt für eine Zeile ganz breit.
+func helpKeyCol(s Styles, rows [][2]string, cw int) int {
+	limit := min(helpKeyW+4, max(helpKeyW, cw/3))
+	kw := helpKeyW
+	for _, r := range rows {
+		if w := lipgloss.Width(s.Key.Render(r[0])) + 1; w <= limit {
+			kw = max(kw, w)
+		}
+	}
+	return kw
 }
 
 // splitColumns verteilt die Bereiche in Reihenfolge auf n Spalten, so dass
@@ -672,6 +689,7 @@ func (s Styles) helpBlock(sec helpSection, ctx helpCtx, cw int, filter string, h
 		byKey[pair[i]] = r[2]
 	}
 	lines := []string{title}
+	secKW := helpKeyCol(s, pair, cw)
 	for _, r := range sortFKeys(pair, activeKeys.label(actPalette)) {
 		chosen := false
 		if hp != nil {
@@ -683,7 +701,7 @@ func (s Styles) helpBlock(sec helpSection, ctx helpCtx, cw int, filter string, h
 			hp.n++
 		}
 		k := s.Key.Render(r[0])
-		kw := max(helpKeyW, lipgloss.Width(k)+1)
+		kw := max(secKW, lipgloss.Width(k)+1)
 		badge := ""
 		if menuFresh[byKey[r]] {
 			badge = " " + lipgloss.NewStyle().Background(s.T.OK).Foreground(inkOn(s.T, s.T.OK)).Bold(true).Render(i18n.T("NEU"))
@@ -827,9 +845,21 @@ func (m *modal) helpViewZ(s Styles, w, h int, mz *helpMouse) string {
 	}
 
 	note := s.Muted.Render(i18n.T("Esc führt aus jedem Panel zurück ins Terminal."))
-	warn := s.ChipDanger.Render(i18n.T("ROT")) + " " + s.Text.Render(i18n.T("Gefährliche Befehle brauchen zweimal ⏎ bzw. Alt+N. ")) +
+	// Warnung mit hängendem Einzug: umbrochene Zeilen beginnen unter dem
+	// Text, nicht unter dem roten Schild.
+	chip := s.ChipDanger.Render(i18n.T("ROT")) + " "
+	ind := lipgloss.Width(chip)
+	warnText := s.Text.Render(i18n.T("Gefährliche Befehle brauchen zweimal ⏎ bzw. Alt+N. ")) +
 		s.AI.Render(i18n.T("KI-Vorschläge")) + s.Text.Render(i18n.T(" werden nur eingefügt, nie ausgeführt."))
-	warn = lipgloss.NewStyle().Width(cw).Render(warn)
+	warnLines := strings.Split(lipgloss.NewStyle().Width(max(10, cw-ind)).Render(warnText), "\n")
+	for i := range warnLines {
+		if i == 0 {
+			warnLines[i] = chip + warnLines[i]
+		} else {
+			warnLines[i] = strings.Repeat(" ", ind) + warnLines[i]
+		}
+	}
+	warn := lipgloss.NewStyle().Width(cw).Render(strings.Join(warnLines, "\n"))
 	note = lipgloss.NewStyle().Width(cw).Render(note)
 
 	// Höhe begrenzen: Fensterrand (2), Rahmen und Abstand (4), Reiterzeile
@@ -859,7 +889,7 @@ func (m *modal) helpViewZ(s Styles, w, h int, mz *helpMouse) string {
 		bodyLines = bodyLines[m.scroll : m.scroll+maxBody]
 		keys = append([][2]string{{"↑↓", i18n.T("wählen")}}, keys...)
 		if m.scroll+maxBody < total {
-			info = i18n.T("▾ mehr")
+			info = moreBelow()
 		}
 	} else {
 		m.scroll = 0

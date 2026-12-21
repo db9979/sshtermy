@@ -187,10 +187,10 @@ func (a *App) viewThemes() string {
 	end := min(len(list), p.top+h)
 	vis := list[p.top:end]
 	if p.top > 0 {
-		vis[0] = s.Muted.Render("   ↑ " + i18n.T("mehr"))
+		vis[0] = s.moreLine("   ", true)
 	}
 	if end < len(list) {
-		vis[len(vis)-1] = s.Muted.Render("   ↓ " + i18n.T("mehr"))
+		vis[len(vis)-1] = s.moreLine("   ", false)
 	}
 	left := lipgloss.NewStyle().Width(listW + 2).Render(strings.Join(vis, "\n"))
 

@@ -68,3 +68,22 @@ func TestFooterPriority(t *testing.T) {
 		t.Errorf("shortDesc = %q", d)
 	}
 }
+
+// Tastenkürzel-Bildschirm: die Tasten stehen in einer Spalte, auch hinter
+// der längsten Bezeichnung.
+func TestKeysColumnAligned(t *testing.T) {
+	g := newGold(t, "de", 120, 40, true)
+	g.a.openKeys()
+	col := func(label, key string) int {
+		for _, l := range strings.Split(g.screen(), "\n") {
+			if strings.Contains(l, label) {
+				return len([]rune(l[:strings.Index(l, key)]))
+			}
+		}
+		t.Fatalf("%q nicht im Bild", label)
+		return 0
+	}
+	if a, b := col(" Hilfe ", "F1"), col("Vorgang über mehrere Fenster", "Alt+V"); a != b {
+		t.Errorf("Tastenspalte uneinheitlich: %d / %d", a, b)
+	}
+}
