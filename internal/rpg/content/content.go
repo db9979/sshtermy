@@ -112,6 +112,11 @@ type Enemy struct {
 	Vuln      []string   `json:"vuln,omitempty"`
 	Swim      bool       `json:"swim,omitempty"`
 	Telegraph *Telegraph `json:"telegraph,omitempty"`
+	Boss      bool       `json:"boss,omitempty"`   // Herr einer Gruft (Meilenstein 8)
+	Home      string     `json:"home,omitempty"`   // ruin oder tower
+	Summon    string     `json:"summon,omitempty"` // ruft bei halben Lebenspunkten zwei davon
+	Final     bool       `json:"final,omitempty"`  // Endgegner: Sieg beendet den Lauf
+	Lore      Text       `json:"lore,omitempty"`
 	XP        int64      `json:"xp"`
 	Salt      int        `json:"salt"`
 }
@@ -154,6 +159,7 @@ type Set struct {
 	Enemies     []Enemy
 	Items       Items
 	Quests      Quests
+	Sprites     map[string]Sprite // Pixelbilder (bilder.json)
 }
 
 var (
@@ -191,7 +197,7 @@ func load() (*Set, error) {
 	for _, f := range []struct {
 		name string
 		v    any
-	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}, {"gegenstaende.json", &s.Items}, {"fraktionen.json", &s.Quests}} {
+	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}, {"gegenstaende.json", &s.Items}, {"fraktionen.json", &s.Quests}, {"bilder.json", &s.Sprites}} {
 		if err := read(f.name, f.v); err != nil {
 			return nil, err
 		}

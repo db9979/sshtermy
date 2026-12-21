@@ -110,6 +110,18 @@ const (
 	EvRelic      = "relic" // Arg2: Ort
 	EvShunned    = "shunned"
 	EvNoRest     = "no_rest"
+	// Meilenstein 8: Grüfte und Bosse
+	EvCryptIn     = "crypt_in"     // Arg: Ort, Arg2: Ebenen
+	EvCryptOut    = "crypt_out"    // Arg: Ort
+	EvCryptNo     = "crypt_no"     // hier gibt es keine Gruft
+	EvCryptFloor  = "crypt_floor"  // Arg: Ebene, Arg2: Ebenen
+	EvCryptStairs = "crypt_stairs" // hier ist keine Treppe
+	EvCryptChest  = "crypt_chest"  // Arg: Salz
+	EvBossSeen    = "boss_seen"    // Arg: Gegner
+	EvBossFight   = "boss_fight"   // Arg: Gegner
+	EvBossDown    = "boss_down"    // Arg: Gegner, Arg2: Ort bzw. Held (Chronik)
+	EvSummon      = "summon"       // Arg: Boss, Arg2: Zahl
+	EvVictoryRun  = "victory_run"  // Arg: Held, Arg2: Endgegner
 )
 
 // Ansichten im Spiel (UIState.Screen).
@@ -138,15 +150,18 @@ type UIState struct {
 
 // WorldState: die Welt im Spielstand.
 type WorldState struct {
-	Size    world.Size     `json:"size"`
-	Start   Point          `json:"start"`
-	Places  []world.Place  `json:"places,omitempty"`
-	Seen    []byte         `json:"seen,omitempty"`    // erkundete Felder, ein Bit je Feld
-	Found   []int          `json:"found,omitempty"`   // entdeckte Orte (Index in Places)
-	Visited []int          `json:"visited,omitempty"` // betretene Orte
-	Graves  []Grave        `json:"graves,omitempty"`
-	Rep     map[string]int `json:"rep,omitempty"`     // Ruf je Fraktion (bleibt über Läufe, halbiert)
-	Rituals map[string]int `json:"rituals,omitempty"` // Siedlung → Woche des letzten Salzteilens
+	Size     world.Size     `json:"size"`
+	Start    Point          `json:"start"`
+	Places   []world.Place  `json:"places,omitempty"`
+	Seen     []byte         `json:"seen,omitempty"`    // erkundete Felder, ein Bit je Feld
+	Found    []int          `json:"found,omitempty"`   // entdeckte Orte (Index in Places)
+	Visited  []int          `json:"visited,omitempty"` // betretene Orte
+	Graves   []Grave        `json:"graves,omitempty"`
+	Rep      map[string]int `json:"rep,omitempty"`       // Ruf je Fraktion (bleibt über Läufe, halbiert)
+	Rituals  map[string]int `json:"rituals,omitempty"`   // Siedlung → Woche des letzten Salzteilens
+	Bosses   []int          `json:"bosses,omitempty"`    // Orte, deren Herr besiegt ist
+	BossSeen []int          `json:"boss_seen,omitempty"` // Orte, deren Herr man gesehen hat
+	Chests   []string       `json:"chests,omitempty"`    // geöffnete Gruft-Truhen (Ort:Ebene)
 }
 
 // State: alles, was gespeichert wird.
@@ -172,6 +187,7 @@ type State struct {
 	Battle      *Battle    `json:"battle,omitempty"`
 	Calm        int        `json:"calm,omitempty"` // Schritte ohne Begegnung
 	Shop        *Shop      `json:"shop,omitempty"`
+	Crypt       *Crypt     `json:"crypt,omitempty"` // Held in einer Gruft
 	Quests      []Quest    `json:"quests,omitempty"`
 	QuestsDone  []Quest    `json:"quests_done,omitempty"` // zuletzt erledigt oder aufgegeben
 	Board       *Board     `json:"board,omitempty"`
@@ -324,6 +340,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		s.Stock = stock
 	}
 	g.sanitizeQuests()
+	g.sanitizeCrypt()
 	g.S.UI.Filter = min(max(g.S.UI.Filter, 0), NumFilters-1)
 	g.S.UI.Side = min(max(g.S.UI.Side, 0), 1)
 	if b := g.S.Battle; b != nil && !b.valid() {
@@ -492,6 +509,15 @@ func (g *Game) Key(k string) (changed bool) {
 	if g.S.Battle != nil {
 		return g.battleKey(k)
 	}
+	if g.InCrypt() {
+		if ok, changed := g.cryptKey(k); ok {
+			return changed
+		}
+		switch k {
+		case "e", "s":
+			return false
+		}
+	}
 	confirm := g.S.UI.Confirm
 	g.S.UI.Confirm = ""
 	if d, ok := dirs[k]; ok {
@@ -534,6 +560,11 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "s":
 		return g.shareSalt()
+	case ">", "enter":
+		if k == "enter" && g.CryptDepth(g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y)) == 0 {
+			return confirm != ""
+		}
+		return g.enterCrypt()
 	case "[":
 		if g.S.UI.LogScroll < len(g.S.Log)-1 {
 			g.S.UI.LogScroll++

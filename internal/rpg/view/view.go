@@ -53,6 +53,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, deathScreen(g, w, h-1, st, o)...)
 	case g.S.Battle != nil && g.S.UI.Screen == "":
 		lines = append(lines, battle(g, w, h-1, st, o)...)
+	case g.InCrypt() && g.S.UI.Screen == "":
+		lines = append(lines, cryptView(g, w, h-1, st, o)...)
 	case g.S.UI.Screen == game.ScrMap:
 		lines = append(lines, overview(g, w, h-1, p, st, o)...)
 	case g.S.UI.Screen == game.ScrSheet:
@@ -75,6 +77,7 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 
 type sty struct {
 	text, muted, accent, gold, danger, ok, border, bar lipgloss.Style
+	base                                               rgb // Grund für Pixelbilder
 }
 
 func styles(p Palette) sty {
@@ -83,6 +86,7 @@ func styles(p Palette) sty {
 		text: n.Foreground(p.Text), muted: n.Foreground(p.Muted), accent: n.Foreground(p.Accent).Bold(true),
 		gold: n.Foreground(p.Gold).Bold(true), danger: n.Foreground(p.Danger).Bold(true), ok: n.Foreground(p.OK),
 		border: n.Foreground(p.Border), bar: n.Background(p.Surface).Foreground(p.Text),
+		base: toRGB(p.Bg),
 	}
 }
 
@@ -334,6 +338,14 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if l := graveLine(g, w, st); l != "" {
 		out = append(out, l)
 	}
+	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); !g.NeedsHero() && g.CryptDepth(i) > 0 {
+		out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("> Gewölbe betreten (%d Ebenen)"), g.CryptDepth(i)))))
+		if b, ok := g.BossOf(i); ok && g.BossDown(i) {
+			out = append(out, st.ok.Render(t(fmt.Sprintf(i18n.T("%s ist besiegt"), b.Name.S()))))
+		} else if ok && containsInt(g.S.World.BossSeen, i) {
+			out = append(out, st.danger.Render(t(fmt.Sprintf(i18n.T("Herr: %s, Stufe %d"), b.Name.S(), b.Level))))
+		}
+	}
 	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); !g.NeedsHero() && g.PlaceFaction(i) != "" {
 		f := g.PlaceFaction(i)
 		tier := game.RepTier(g.Rep(f))
@@ -535,6 +547,9 @@ func entryText(e game.Entry) string {
 	if s := questEntry(e); s != "" {
 		return s
 	}
+	if s := cryptEntry(e); s != "" {
+		return s
+	}
 	return "…"
 }
 
@@ -566,6 +581,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"q", i18n.T("Aufträge: angenommene und, in einer Siedlung, der Anschlag")},
 		{"r", i18n.T("Ruf bei den Fraktionen")},
 		{"s", i18n.T("in einer Siedlung: Salz teilen (Ruf und ein Geheimnis, einmal je Woche)")},
+		{"> <", i18n.T("an Ruine oder Turm: Gewölbe betreten, Treppen hinab und hinauf")},
 		{"H", i18n.T("Hallen der Gefallenen: beendete Läufe")},
 		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},
@@ -584,6 +600,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Wasser trägt nur Schwimmer, Kälte friert es zu Eis, das alle trägt, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt."),
 		i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst."),
 		i18n.T("Fraktionen: jede Siedlung gehört einer. Aufträge und geteiltes Salz bringen Ruf, erschlagene Mitglieder kosten ihn. Guter Ruf senkt die Preise, ab feindselig bleiben Laden und Herberge zu."),
+		i18n.T("Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Der fernste Turm gehört dem Salzlosen König: wer ihn besiegt, gewinnt den Lauf."),
 		i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf."),
 		i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz."),
 	}

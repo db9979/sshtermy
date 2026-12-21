@@ -58,6 +58,7 @@ type Unit struct {
 	Wind   bool    `json:"wind,omitempty"`   // Ansage läuft: schlägt im nächsten Zug zu
 	Area   []Point `json:"area,omitempty"`   // Felder der Ansage
 	Cool   int     `json:"cool,omitempty"`   // Runden bis zur nächsten Ansage
+	Called bool    `json:"called,omitempty"` // Boss hat Hilfe gerufen
 }
 
 // Alive: Figur lebt noch (der Held: Lebenspunkte im Helden).
@@ -305,6 +306,36 @@ func (g *Game) startBattle(b world.Biome) bool {
 	if e.Level+2 < g.S.Hero.Level {
 		n += pick(g.rng, 2)
 	}
+	return g.battleWith(bk, e, n)
+}
+
+// summon: ein Boss ruft bei halben Lebenspunkten zwei Helfer.
+func (g *Game) summon(i int, e content.Enemy) {
+	b := g.S.Battle
+	b.Units[i].Called = true
+	add, ok := content.Get().Enemy(e.Summon)
+	if !ok {
+		return
+	}
+	n := 0
+	for _, d := range dirs8 {
+		p := Point{X: b.Units[i].X + d.X, Y: b.Units[i].Y + d.Y}
+		if n == 2 || len(b.Units) >= 8 {
+			break
+		}
+		if p.X < 0 || p.Y < 0 || p.X >= ArenaW || p.Y >= ArenaH || !passFor(b.At(p.X, p.Y), add.Swim) || b.UnitAt(p.X, p.Y) >= 0 {
+			continue
+		}
+		b.Units = append(b.Units, Unit{Enemy: add.ID, N: len(b.Units), X: p.X, Y: p.Y, HP: add.HP})
+		b.Order = append(b.Order, len(b.Units)-1)
+		n++
+	}
+	g.log(EvSummon, e.ID, strconv.Itoa(n))
+}
+
+// battleWith: Kampf gegen n Gegner der Art e auf Gelände bk.
+func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
+	n = min(max(n, 1), 3)
 	bt := g.arena(bk)
 	bt.Units = []Unit{{X: 1, Y: ArenaH / 2}}
 	spots := []Point{{X: ArenaW - 2, Y: ArenaH / 2}, {X: ArenaW - 3, Y: ArenaH/2 - 2}, {X: ArenaW - 3, Y: ArenaH/2 + 2}}
@@ -369,6 +400,9 @@ func (g *Game) arena(bk string) *Battle {
 		extra = []mix{{TWater, 140}, {TRock, 40}, {TGrass, 40}}
 	case "huegel":
 		extra = []mix{{TRock, 120}, {TFloor, 200}}
+	case "gruft":
+		base = TFloor
+		extra = []mix{{TRock, 90}, {TMud, 40}, {TAsh, 60}}
 	default: // fels
 		base = TFloor
 		extra = []mix{{TRock, 170}, {TSand, 80}}
@@ -957,6 +991,10 @@ func (g *Game) enemyTurn(i int) {
 		u.Frozen--
 		return
 	}
+	if e.Summon != "" && !u.Called && u.HP*2 <= e.HP {
+		g.summon(i, e)
+		return
+	}
 	hero := b.Units[0].pos()
 	if u.Wind {
 		// angesagter Angriff trifft, wer noch auf den Feldern steht
@@ -1120,6 +1158,7 @@ func (g *Game) endBattle(won bool) {
 	b := g.S.Battle
 	g.S.Battle = nil
 	g.S.Calm = calmAfter
+	defer g.cryptBattleOver(won)
 	if won {
 		g.S.Hero.Salt += b.Salt
 		g.log(EvVictory, strconv.FormatInt(b.XP, 10), strconv.Itoa(b.Salt))
