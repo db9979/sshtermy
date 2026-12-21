@@ -206,11 +206,18 @@ func region(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	}
 	box := tightFrame(mapRows(g, iw, ih, toRGB(p.Bg)), iw, title, st, o)
 	if side > 0 {
+		// beide Kästen mit fester Höhe: „Hier“ reicht immer bis zum
+		// Kartenrand, der Held hat Platz für alle Zeilen, die kommen können
 		var col []string
 		if !g.NeedsHero() {
-			col = frame(heroLines(g, side-4, st), side-4, i18n.T("Held · c"), st, o)
+			hl := heroLines(g, side-4, st)
+			if heroH := min(14, (mapH-4)/2); heroH > 0 {
+				hl = steady(hl, nil, heroH)
+			}
+			col = frame(hl, side-4, i18n.T("Held · c"), st, o)
 		}
-		col = append(col, frame(hereLines(g, side-4, max(1, mapH-2-len(col)), st), side-4, i18n.T("Hier"), st, o)...)
+		hereH := max(1, mapH-2-len(col))
+		col = append(col, frame(steady(hereLines(g, side-4, hereH, st), nil, hereH), side-4, i18n.T("Hier"), st, o)...)
 		box = joinH(box, col, 1)
 	}
 	if logH > 0 {
@@ -539,8 +546,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		st.muted.Render(i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst.")),
 		st.muted.Render(i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf.")),
 		st.muted.Render(i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz.")))
-	box := frame(lines, min(w-4, 110), i18n.T("Hilfe · Deimelis"), st, o)
-	return box[:min(len(box), h)]
+	return frame(steady(lines, nil, h-2), min(w-4, 110), i18n.T("Hilfe · Deimelis"), st, o)
 }
 
 // ---------------------------------------------------------------- Rahmen
@@ -598,6 +604,23 @@ func joinH(a, b []string, gap int) []string {
 		out[i] = l + strings.Repeat(" ", wa-lipgloss.Width(l)+gap) + r
 	}
 	return out
+}
+
+// steady: Inhalt auf genau n Zeilen, die Fußzeilen stehen unten. So bleibt
+// ein Spielfenster gleich groß und an derselben Stelle, egal was gerade
+// gewählt ist (wie Palette und F1 im Hauptprogramm). Zu langer Inhalt wird
+// unten gekürzt, die Fußzeilen bleiben sichtbar.
+func steady(body, foot []string, n int) []string {
+	if n <= len(foot) {
+		return append(body[:0:0], foot[max(0, len(foot)-max(n, 0)):]...)
+	}
+	room := n - len(foot)
+	out := make([]string, 0, n)
+	out = append(out, body[:min(len(body), room)]...)
+	for len(out) < room {
+		out = append(out, "")
+	}
+	return append(out, foot...)
 }
 
 // fit: genau h Zeilen, keine breiter als w.

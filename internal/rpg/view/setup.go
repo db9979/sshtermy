@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"charm.land/lipgloss/v2"
-
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
@@ -67,19 +65,8 @@ func RenderSetup(s Setup, w, h int, p Palette, o Options) string {
 		keys += i18n.T(" · Esc zurück")
 	}
 	lines = append(lines, "", st.muted.Render(keys))
-	iw := 0
-	for _, l := range lines {
-		iw = max(iw, lipgloss.Width(l))
-	}
-	iw = min(iw, w-4)
-	box := frame(lines, iw, i18n.T("Neue Welt · Deimelis"), st, o)
-	pad := strings.Repeat(" ", max(0, (w-iw-4)/2))
-	out := make([]string, 0, h)
-	for range max(0, (h-len(box))/2) {
-		out = append(out, "")
-	}
-	for _, l := range box {
-		out = append(out, pad+l)
-	}
-	return fit(out, w, h)
+	// feste Breite: Tippen am Seed oder eine Fehlermeldung verschiebt den
+	// Kasten nicht
+	iw := min(w-4, 84)
+	return fit(center(frame(lines, iw, i18n.T("Neue Welt · Deimelis"), st, o), iw, w, h), w, h)
 }

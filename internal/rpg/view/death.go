@@ -241,8 +241,8 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 		lines = append(lines, reportLines(hs.List[hs.Sel], iw, st, false)...)
 	}
 	title := fmt.Sprintf(i18n.T("Hallen der Gefallenen · %d"), len(hs.List))
-	box := frame(lines, iw, title, st, o)
-	return fit(box[:min(len(box), h)], w, h)
+	// feste Höhe: der Rahmen bleibt, wenn ein kürzerer Bericht gewählt wird
+	return fit(frame(steady(lines, nil, h-2), iw, title, st, o), w, h)
 }
 
 // RenderRewind: frühere Stände zur Auswahl.
