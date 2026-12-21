@@ -1,0 +1,9 @@
+alias,host,port,user,folder,tags,kind,key
+Web-01 prod,web-01.lan,2222,deploy,Produktion,web;nginx,server,~/.ssh/id_ed25519
+DB-01 prod,db-01.lan,2222,postgres,Produktion,db,server,~/.ssh/id_ed25519
+Docker-01,docker01.lan,2222,admin,Produktion,docker,server,~/.ssh/id_ed25519
+Backup,backup.lan,22,root,Produktion,backup,server,~/.ssh/id_ed25519
+DGX Spark,dgx-spark.lan,2222,dominik,Homelab,gpu;ki,server,~/.ssh/id_ed25519
+NAS,nas.lan,2222,dominik,Homelab,storage,server,~/.ssh/id_ed25519
+Raspberry Pi,pi.lan,2222,pi,Homelab,iot,server,~/.ssh/id_ed25519
+core-sw01,core-sw01.lan,2323,manager,Netzwerk,aruba,network,~/.ssh/id_ed25519

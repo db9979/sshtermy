@@ -562,19 +562,25 @@ Schalter liegen im Untermenü **[:] Einstellungen ›** in vier Gruppen: Allgeme
 
 ![Befehlspalette](docs/bilder/09-palette.png)
 
-| Dateien (SFTP, F5) | Runbooks im Ziel-Modus |
+| Dateien (SFTP, F5) | Ziel erreicht, zweimal geprüft |
 |---|---|
-| ![](docs/bilder/12-dateien.png) | ![](docs/bilder/11-runbooks.png) |
-| **KI-Endpunkt testen, Modell wählen** | **Agent-Modus: arbeitet selbstständig, legt Skripte an** |
+| ![](docs/bilder/12-dateien.png) | ![](docs/bilder/11-ziel-fertig.png) |
+| **KI-Endpunkt testen, Modell wählen** | **Agent-Modus: arbeitet selbstständig** |
 | ![](docs/bilder/10-ki-test.png) | ![](docs/bilder/16-agent.png) |
 | **Geteilte Ansicht: groß + zwei** | **Tab-Liste (Alt+T)** |
 | ![](docs/bilder/17-geteilt.png) | ![](docs/bilder/18-tabs.png) |
-| **Sitzungsprotokolle nach Tagen** | |
-| ![](docs/bilder/19-protokolle.png) | |
+| **Begleiter (Alt+K, Leiste Alt+J)** | **Satz → Befehl (Strg+G), erklären (Alt+H)** |
+| ![](docs/bilder/20-begleiter.png) | ![](docs/bilder/21-satz-erklaeren.png) |
 | **Host-Übersicht Server (F6)** | **Switch: Übersicht und Config-Sicherung** |
 | ![](docs/bilder/15-host-server.png) | ![](docs/bilder/14-host-switch.png) |
+| **Container-Zentrale (F6 c)** | **Steckbrief (F6 p)** |
+| ![](docs/bilder/22-container.png) | ![](docs/bilder/23-steckbrief.png) |
+| **Sitzungsprotokolle nach Tagen** | **Hilfe (F1)** |
+| ![](docs/bilder/19-protokolle.png) | ![](docs/bilder/24-hilfe.png) |
+| **Eigenes Fenster: Host-Übersicht mit echter Grafik** | **Eigenes Fenster: Befehlspalette** |
+| ![](docs/bilder/25-fenster-host.png) | ![](docs/bilder/26-fenster-palette.png) |
 
-Die Bilder sind echte Aufnahmen der App (gegen einen Test-SSH-Server und ein Test-LLM aus `tools/dev`).
+Die Bilder sind echte Aufnahmen der App (gegen einen Test-SSH-Server, einen Test-Switch und ein Test-LLM; Skript und Aufbau in `tools/dev/bilder`).
 
 ---
 
