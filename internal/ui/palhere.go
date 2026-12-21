@@ -132,6 +132,8 @@ var palDefaults = map[string]string{
 	"Geteilte Ansicht: andere Bereiche abdunkeln":             "aus",
 	"Fenster: echte Grafik (runde Rahmen, glatte Kurven)":     "an",
 	"Fenster: Menüschrift Inter (proportional)":               "an",
+	"Fenster: Schriftgröße nur für diesen Rechner":            "aus",
+	"Audit-Protokoll auf allen Rechnern im Sync":              "aus",
 	"Einfügeschutz: Vorschau bei mehreren Zeilen":             "an",
 	"Server darf in die Zwischenablage kopieren (OSC 52)":     "an",
 	"Automatisch sperren bei Leerlauf":                        "aus",

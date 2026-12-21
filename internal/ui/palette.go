@@ -1088,7 +1088,9 @@ func (a *App) palMenuItems() []palItem {
 		items = append(items, look(palToggle(ic("theme"), i18n.T("Fenster: echte Grafik (runde Rahmen, glatte Kurven)"), a.winGfxOn(),
 			"grafik graphics rund rahmen kurven diagramm schatten fenster gpu", func() tea.Cmd { return a.toggleWinGfx() })),
 			look(palToggle(ic("theme"), i18n.T("Fenster: Menüschrift Inter (proportional)"), a.winProseOn(),
-				"schrift font inter proportional menü menüs lesbar schriftart", func() tea.Cmd { return a.toggleWinProse() })))
+				"schrift font inter proportional menü menüs lesbar schriftart", func() tea.Cmd { return a.toggleWinProse() })),
+			look(hide(palToggle(ic("theme"), i18n.T("Fenster: Schriftgröße nur für diesen Rechner"), set.FontHere,
+				"schriftgröße zoom font size groß klein rechner sync betriebssystem", func() tea.Cmd { return a.toggleFontHere() }))))
 	}
 	for _, t := range Themes {
 		t := t
@@ -1193,6 +1195,8 @@ func (a *App) palMenuItems() []palItem {
 		proItem(sub("settings/logs", palToggle(ic("errors"), i18n.T("Syslog auch von unbekannten Absendern annehmen"), set.SyslogAny,
 			"syslog absender unbekannt fremd alle", func() tea.Cmd { return a.toggleSyslogAny() }))),
 		proItem(sub("settings/logs", palToggle(ic("sesslog"), i18n.T("Audit-Protokoll (wer, wann, was; fälschungssicher)"), a.auditOn(), "audit protokoll revision compliance nachweis log", func() tea.Cmd { return a.toggleAudit() }))),
+		proItem(sub("settings/logs", palToggle(ic("sesslog"), i18n.T("Audit-Protokoll auf allen Rechnern im Sync"), set.AuditAll,
+			"audit protokoll alle rechner sync überall compliance", func() tea.Cmd { return a.toggleAuditAll() }))),
 		palItem{group: pgSetSetup, menu: "settings/logs", icon: ic("export"), label: i18n.T("Audit-Protokoll prüfen und speichern"), hint: ".txt", pro: true,
 			keys: "audit protokoll prüfen verify export revision", run: func() tea.Cmd { return a.exportAudit() }},
 

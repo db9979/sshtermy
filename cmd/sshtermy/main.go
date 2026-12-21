@@ -181,6 +181,8 @@ func main() {
 	if windowed {
 		app.SetWindowed()
 		app.SetMenuHook(gui.SetMenu) // Mac-Menüleiste, folgt Sprache und Tasten
+		app.SetFontHook(gui.SetFont) // Schriftgröße je Betriebssystem aus dem Sync
+		gui.OnFont(app.WindowFont)
 		_, err = gui.Run(app, gui.Options{Title: version.Name, Icon: icon.Window(), CloseMsg: ui.WindowClosedMsg{}, StateDir: st.Dir})
 	} else {
 		_, err = tea.NewProgram(app).Run()

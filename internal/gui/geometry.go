@@ -76,6 +76,14 @@ func (w *window) toggleFullscreen() {
 }
 
 func (w *window) rememberFont() {
+	if !w.opts.attach {
+		reportFont(w.fontSize)
+	}
+	w.saveFont()
+}
+
+// saveFont: Größe in window.json merken (ohne sie dem Programm zu melden).
+func (w *window) saveFont() {
 	if w.opts.StateDir == "" {
 		return
 	}

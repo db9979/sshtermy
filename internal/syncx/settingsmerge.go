@@ -193,3 +193,27 @@ func mergeSettings(a *Payload, b *Payload) (SharedSettings, time.Time, map[strin
 	}
 	return unflatSettings(vals, groups), blockAt, fieldAt
 }
+
+// StampPromoted: Felder, die früher nur lokal waren (promotedFields),
+// bekommen einmal eine Feldzeit, wenn hier ein eigener Wert steht. Sonst
+// gälte für sie die alte Grundzeit, und ein anderer Rechner mit leerem Wert
+// gewänne, nur weil er seine Einstellungen zuletzt geändert hat. true =
+// etwas geändert (Store speichern).
+func StampPromoted(d *domain.Data, now time.Time) bool {
+	vals := SettingsFields(d.Settings)
+	changed := false
+	for _, k := range promotedFields {
+		if _, set := vals[k]; !set {
+			continue
+		}
+		if _, ok := d.SettingsFieldAt[k]; ok {
+			continue
+		}
+		if d.SettingsFieldAt == nil {
+			d.SettingsFieldAt = map[string]time.Time{baseKey: d.SettingsUpdatedAt}
+		}
+		d.SettingsFieldAt[k] = now
+		changed = true
+	}
+	return changed
+}

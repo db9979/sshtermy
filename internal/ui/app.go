@@ -150,6 +150,8 @@ type App struct {
 	recap         *recapState          // Begleiter: laufender Rückblick
 	windowed      bool                 // im eigenen Fenster (internal/gui), SetWindowed
 	menuHook      func([]appmenu.Menu) // Mac-Menüleiste neu setzen (macmenu.go)
+	fontHook      func(float64)        // Schriftgröße des eigenen Fensters setzen (syncscope.go)
+	fontSent      float64              // zuletzt ans Fenster gegebene Größe
 	menuSig       string               // zuletzt gesetzte Menüleiste
 	inputLog      *os.File             // nur mit SSHTERMY_DEBUG=1
 	audit         *audit.Log           // audit.go
@@ -386,6 +388,10 @@ func (a *App) update0(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd := a.menuMsg(m.ID) // Mac-Menüleiste (macmenu.go)
 		a.publishMenu()
 		return a, cmd
+	}
+	if m, ok := msg.(WindowFontMsg); ok {
+		a.windowFontChanged(m.Size) // Schrift im eigenen Fenster (syncscope.go)
+		return a, nil
 	}
 	switch msg.(type) {
 	case WindowClosedMsg:

@@ -25,7 +25,7 @@ func (a *App) auditOn() bool { return a.audit != nil }
 
 // startAudit nach dem Entsperren.
 func (a *App) startAudit() {
-	if !a.st.Settings().Audit || a.audit != nil {
+	if !a.st.Settings().AuditNow() || a.audit != nil {
 		return
 	}
 	if err := a.openAudit(); err != nil {
@@ -53,6 +53,10 @@ func (a *App) openAudit() error {
 
 func (a *App) toggleAudit() tea.Cmd {
 	on := !a.auditOn()
+	if !on && a.st.Settings().AuditAll {
+		a.flash(i18n.T("Audit-Protokoll gilt für alle Rechner · erst „Audit-Protokoll auf allen Rechnern im Sync“ ausschalten"))
+		return nil
+	}
 	if !on {
 		a.audit.Add(audit.EvSettings, "", "Audit-Protokoll aus")
 	}
@@ -61,8 +65,7 @@ func (a *App) toggleAudit() tea.Cmd {
 		return nil
 	}
 	if !on {
-		a.audit = nil
-		llm.OnRequest(nil)
+		a.stopAudit()
 		a.flash(i18n.T("Audit-Protokoll aus"))
 		return nil
 	}
@@ -212,4 +215,9 @@ func (a *App) auditTransfer(s *session, paths []string, dst string, up bool) {
 		ev = audit.EvUpload
 	}
 	a.audit.Add(ev, auditConn(s.conn), strings.Join(paths, ", ")+" → "+dst)
+}
+
+func (a *App) stopAudit() {
+	a.audit = nil
+	llm.OnRequest(nil)
 }

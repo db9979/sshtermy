@@ -1,5 +1,5 @@
  >_ sshTermy                                                                                             ● AI
- ▪ Customize shortcuts   ⏎/double-click rebinds · applies on all computers · l = here only
+ ▪ Customize shortcuts   ⏎/double-click rebinds · applies on all computers · l = all macOS computers
 
  EVERYWHERE
 ▸Command palette                                Ctrl+Space / Ctrl+@
@@ -31,4 +31,4 @@
  Alt+⏎ is blocked: Windows Terminal uses it for full screen.
  Font size: Ctrl + plus/minus in the terminal window (macOS: ⌘ + / −)
 
- ⏎ rebind  Del Default  l this computer only  r reset all  Esc back
+ ⏎ rebind  Del Default  l all macOS computers  r reset all  Esc back
