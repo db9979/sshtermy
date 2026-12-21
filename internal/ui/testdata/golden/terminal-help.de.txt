@@ -19,10 +19,10 @@
 ┃│                  offen)                                    l           Log-Blick                                   │┃
 ┃│   Tab / →        Ghost-Text übernehmen (zuerst aus dem     s           Sicherheitscheck · Switch: Firmware         │┃
 ┃│                  Verlauf)                                  h / a       Härtungs-Check / Schlüssel-Inventar         │┃
-┃│   Alt+1…4        Folgebefehl einfügen                      i           Inventar & Änderungen (e = CSV)             │┃
-┃│   Alt+0          Fehler: Warum? & Fix                      p           Steckbrief: was macht die Maschine?         │┃
-┃│   Alt+K          KI-Begleiter:                             w           Verlauf 24 h / 7 Tage                       │┃
-┃│                  Aus/Leise/Gesprächig/Coach                ↑ ↓         Sicherung wählen                            │┃
+┃│   Alt+1…4        Folgebefehl einfügen                      u           Tunnel: aufspüren, abschalten               │┃
+┃│   Alt+0          Fehler: Warum? & Fix                      i           Inventar & Änderungen (e = CSV)             │┃
+┃│   Alt+K          KI-Begleiter:                             p           Steckbrief: was macht die Maschine?         │┃
+┃│                  Aus/Leise/Gesprächig/Coach                w           Verlauf 24 h / 7 Tage                       │┃
 ┃│                                                                                                                    │┃
 ┃│   ROT  Gefährliche Befehle brauchen zweimal ⏎ bzw. zweimal Alt+1…4. KI-Vorschläge werden nur eingefügt, nie        │┃
 ┃│        ausgeführt.                                                                                                 │┃

@@ -29,4 +29,4 @@
 ┃                                                                      └──────────────────────────────────────────────┘┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
- r update  l Logs  s Security  h Hardening  a Key  i Inventory  p Machine  c Containers  g Limits  Esc Terminal
+ r update  l Logs  s Security  h Hardening  a Key  u Tunnel  i Inventory  p Machine  c Containers  Esc Terminal

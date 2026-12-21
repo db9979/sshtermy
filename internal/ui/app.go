@@ -142,6 +142,7 @@ type App struct {
 	hard          hardenState          // Härtungs-Check (harden.go)
 	tlsc          tlsState             // TLS-Prüfer (tlsview.go)
 	kinv          keyinvState          // Schlüssel-Inventar (keyinv.go)
+	tun           tunState             // Tunnel-Suche (tunnels.go)
 	trend         trendState           // Verlaufskurven F6 (trend.go)
 	inv           invState             // Inventar & Änderungen (inventory.go)
 	brf           briefState           // Steckbrief (brief.go)
@@ -806,6 +807,9 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := a.briefMsgs(msg); ok {
 		return cmd, true
 	}
+	if cmd, ok := a.tunMsgs(msg); ok {
+		return cmd, true
+	}
 	if cmd, ok := a.keyinvMsgs(msg); ok {
 		return cmd, true
 	}
@@ -1025,6 +1029,7 @@ func (a *App) onTick() tea.Cmd {
 		cmds = append(cmds, c)
 	}
 	a.watchTick()
+	a.tunWatchTick(time.Now())
 	a.dockerWatchTick()
 	a.restoreTick(time.Now())
 	a.aiUsageTick(time.Now())

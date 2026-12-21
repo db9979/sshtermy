@@ -84,6 +84,8 @@ var localSettings = map[string]bool{
 	"UseDPAPI": true, "NoMouse": true, "LastVersion": true, "NerdFont": true, "UpdateWaitH": true,
 	"LastLayout": true, "Editor": true, "KeysHere": true, "Debug": true, "Audit": true, "MCP": true, "SyslogPort": true,
 	"SyslogAny":        true,
+	"TunnelWatch":      true, // Tunnel-Wache: je Rechner
+	"TunnelAskRelay":   true, // Vermittler sind lokal
 	"CmdSetApproved":   true,
 	"Share":            true,
 	"FilesNoPeek":      true, // Vorschau im Dateibrowser: Platz je Bildschirm

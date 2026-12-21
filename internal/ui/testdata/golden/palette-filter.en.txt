@@ -7,16 +7,16 @@
    ▾ Web                             2  │ In this folder
 ▌    ○   web-01         deploy@10.0.0…  │  ○ switch-core     manager@192.…  ◌ checking …
 ▌    ○   web-02         deploy@10.0.0…  │
-▌  ○   db-01┌─ ◆ Command palette  2 entries ─────────────────────────────────────── × ─┐ menu ·
- ○   nas    │ $ tunnel                                                                 │ profiles
- ○   spark  │ ──────────────────────────────────────────────────────────────────────── │
-            │ ── DID YOU MEAN ──────────────────────────────────────────────────────── │
-            │ ▶   Choose color scheme …  · Settings › Appearance          Dark (night) │
-            │     › 26 color schemes, light and dark, with preview. ⏎ opens the        │
-            │       picker.                                                            │
-            │ [~] Ask AI: where do I find “tunnel”?                                Tab │
+▌  ○   db-01            postgres@10.0…  │  Double-click connects · right-click opens the menu ·
+ ○   nas    ┌─ ◆ Command palette  3 entries ─────────────────────────────────────── × ─┐ profiles
+ ○   spark  │ $ tunnel                                                                 │
+            │ ──────────────────────────────────────────────────────────────────────── │
+            │ ── MATCHES ───────────────────────────────────────────────────────────── │
+            │ ▶   Tunnel watch (every 15 minutes)  · Settings › Logs …   ‹ open tabs › │
+            │ [/] Find tunnels: all servers in folder …  · Several hosts & netw…   map │
+            │ [/] Confirm tunnels to your own relay automatically  · Setting…    ● on  │
             │                                                                          │
-            │  ⏎ run    → show where    Tab Ask AI    Esc close                        │
+            │  ↑↓ select    ← → change    Esc close                                    │
             └──────────────────────────────────────────────────────────────────────────┘
                                         │
                                         │

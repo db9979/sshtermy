@@ -238,6 +238,7 @@ var helpSections = []helpSection{
 		{"l", "Log-Blick"},
 		{"s", "Sicherheitscheck · Switch: Firmware"},
 		{"h / a", "Härtungs-Check / Schlüssel-Inventar"},
+		{"u", "Tunnel: aufspüren, abschalten"},
 		{"i", "Inventar & Änderungen (e = CSV)"},
 		{"p", "Steckbrief: was macht die Maschine?"},
 		{"w", "Verlauf 24 h / 7 Tage"},
