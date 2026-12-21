@@ -186,13 +186,29 @@ func (w *WebDAV) Write(ctx context.Context, data []byte, ifVersion string) error
 	case strings.HasPrefix(ifVersion, "etag:"):
 		hdr["If-Match"] = strings.TrimPrefix(ifVersion, "etag:")
 	default: // Prüfsumme: direkt vorher noch einmal lesen
-		cur, v, err := w.Read(ctx)
-		if err != nil && !errors.Is(err, ErrNotFound) {
+		resp, cur, err := w.do(ctx, http.MethodGet, w.fileURL(FileName), nil, nil)
+		if err != nil {
 			return err
 		}
-		if cur == nil || sum(cur) != ifVersion {
-			_ = v
+		switch resp.StatusCode {
+		case http.StatusOK:
+		case http.StatusNotFound:
+			return ErrConflict // war da, ist jetzt weg
+		default:
+			return &HTTPError{Method: "GET", Status: resp.StatusCode, HTML: isHTML(resp)}
+		}
+		if sum(cur) != ifVersion {
 			return ErrConflict
+		}
+		// Zwischen diesem Lesen und dem PUT kann ein anderer Rechner
+		// schreiben. Ohne ETag bleibt Last-Modified: If-Unmodified-Since
+		// lässt den Server dann mit 412 ablehnen (Auflösung eine Sekunde,
+		// schließt das Fenster also nicht ganz; Server, die den Kopf nicht
+		// kennen, schreiben wie bisher).
+		if lm := resp.Header.Get("Last-Modified"); lm != "" {
+			if _, err := http.ParseTime(lm); err == nil {
+				hdr["If-Unmodified-Since"] = lm
+			}
 		}
 	}
 	resp, _, err := w.do(ctx, http.MethodPut, w.fileURL(FileName), data, hdr)

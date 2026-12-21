@@ -841,9 +841,13 @@ func (s *Store) UpdateSettings(f func(*domain.Settings)) error {
 		return vault.ErrLocked
 	}
 	before, _ := json.Marshal(s.data.Settings.SyncedPart())
+	beforeF := syncx.SettingsFields(s.data.Settings)
 	f(&s.data.Settings)
 	if after, _ := json.Marshal(s.data.Settings.SyncedPart()); !bytes.Equal(before, after) {
-		s.data.SettingsUpdatedAt = time.Now().UTC() // Sync: neuere Einstellungen gewinnen
+		now := time.Now().UTC()
+		// Sync: pro Feld gewinnt die neuere Änderung (syncx/settingsmerge.go)
+		s.data.SettingsFieldAt = syncx.StampSettings(s.data.SettingsFieldAt, s.data.SettingsUpdatedAt, beforeF, syncx.SettingsFields(s.data.Settings), now)
+		s.data.SettingsUpdatedAt = now
 	}
 	s.mu.Unlock()
 	return s.save()
