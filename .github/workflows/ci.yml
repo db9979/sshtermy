@@ -80,6 +80,8 @@ jobs:
       - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
         env: { GOFLAGS: "", GOPROXY: "https://proxy.golang.org" }
       - name: vendor/ passt zu go.mod und go.sum
+        # go mod vendor lädt die Bibliotheken zum Vergleich frisch vom Go-Proxy
+        env: { GOFLAGS: "", GOPROXY: "https://proxy.golang.org" }
         run: |
           go mod vendor
           git diff --exit-code --stat -- vendor || { echo "::error title=vendor veraltet::Nach Änderungen an go.mod bitte „go mod vendor“ ausführen und vendor/ mit einchecken."; exit 1; }
