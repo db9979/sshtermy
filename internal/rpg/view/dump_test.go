@@ -3,6 +3,8 @@ package view
 import (
 	"os"
 	"testing"
+
+	"github.com/db9979/sshtermy/internal/rpg/game"
 )
 
 func TestDumpShots(t *testing.T) {
@@ -17,12 +19,17 @@ func TestDumpShots(t *testing.T) {
 	}
 	_ = os.WriteFile(dir+"/gegend.ans", []byte(Render(g, 132, 40, pal, Options{})), 0o644)
 	_ = os.WriteFile(dir+"/gegend80.ans", []byte(Render(g, 80, 24, pal, Options{})), 0o644)
-	g.S.UI.Map = true
+	g.S.UI.Screen = game.ScrMap
 	_ = os.WriteFile(dir+"/uebersicht.ans", []byte(Render(g, 132, 40, pal, Options{})), 0o644)
-	g.S.UI.Map = false
+	g.S.UI.Screen = ""
 	for !g.Night() {
 		g.Key(".")
 	}
 	_ = os.WriteFile(dir+"/nacht.ans", []byte(Render(g, 132, 40, pal, Options{})), 0o644)
+	g.S.UI.Screen = game.ScrSheet
+	_ = os.WriteFile(dir+"/held.ans", []byte(Render(g, 132, 40, pal, Options{})), 0o644)
+	g.S.UI.Screen = game.ScrTalents
+	_ = os.WriteFile(dir+"/talente.ans", []byte(Render(g, 132, 40, pal, Options{})), 0o644)
+	_ = os.WriteFile(dir+"/erschaffen.ans", []byte(RenderCreate(Create{Focus: CrClass, Name: "Ilsa Sturmfels", Base: [6]int{8, 14, 13, 15, 12, 10}, Mode: 1, Race: 2, Class: 3}, 132, 40, pal, Options{})), 0o644)
 	_ = os.WriteFile(dir+"/setup.ans", []byte(RenderSetup(Setup{Seed: "moos-rabe-137-mond", Size: "mittel", CanCancel: true}, 132, 40, pal, Options{})), 0o644)
 }

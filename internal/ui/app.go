@@ -142,6 +142,7 @@ type App struct {
 	hard          hardenState          // Härtungs-Check (harden.go)
 	tlsc          tlsState             // TLS-Prüfer (tlsview.go)
 	kinv          keyinvState          // Schlüssel-Inventar (keyinv.go)
+	tun           tunState             // Tunnel-Suche (tunnels.go)
 	trend         trendState           // Verlaufskurven F6 (trend.go)
 	inv           invState             // Inventar & Änderungen (inventory.go)
 	brf           briefState           // Steckbrief (brief.go)
@@ -213,6 +214,7 @@ type App struct {
 	perf          perfState      // Bildrate und Leistungsanzeige (perf.go)
 	styleGen      int            // zählt Theme-Wechsel (termView)
 	ovMemo        overlayMemo    // Hintergrund unter dem Modal (overlay)
+	steady        steadyBox      // Lage/Höhe von Fenstern mit Reitern (steady.go)
 	toastTicking  bool
 	animTicking   bool       // Takt für Bewegung (motion.go)
 	hov           hoverState // Karte unter der Maus (motion.go)
@@ -815,6 +817,9 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := a.briefMsgs(msg); ok {
 		return cmd, true
 	}
+	if cmd, ok := a.tunMsgs(msg); ok {
+		return cmd, true
+	}
 	if cmd, ok := a.keyinvMsgs(msg); ok {
 		return cmd, true
 	}
@@ -1034,6 +1039,7 @@ func (a *App) onTick() tea.Cmd {
 		cmds = append(cmds, c)
 	}
 	a.watchTick()
+	a.tunWatchTick(time.Now())
 	a.dockerWatchTick()
 	a.restoreTick(time.Now())
 	a.aiUsageTick(time.Now())
@@ -1507,6 +1513,7 @@ func (a *App) frame(content string, keys [][2]string) string {
 func (a *App) overlay(base, box string) string {
 	bw, bh := lipgloss.Width(box), lipgloss.Height(box)
 	x, y := max(0, (a.w-bw)/2), max(0, (a.h-bh)/2)
+	y = a.steadyY(y, bh) // Fenster mit Reitern bleiben stehen (steady.go)
 	if m := a.modal; m != nil && m.anchored {
 		x, y = clamp(m.at[0]+1, 0, max(0, a.w-bw)), clamp(m.at[1]+1, 0, max(0, a.h-bh))
 	}

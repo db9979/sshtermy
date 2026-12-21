@@ -602,6 +602,12 @@ type Settings struct {
 	// fälschen, fremde Meldungen kämen sonst in Logwache und KI-Lagebericht.
 	// Nur lokal wie SyslogPort.
 	SyslogAny bool `json:"syslog_any,omitempty"`
+	// TunnelWatch: Tunnel-Wache (internal/tunnels) prüft alle 15 Minuten
+	// 0 = offene Tabs, 1 = alle Server, -1 = aus. Nur lokal.
+	TunnelWatch int `json:"tunnel_watch,omitempty"`
+	// TunnelAskRelay: Tunnel zum eigenen Vermittler nicht von selbst als
+	// bestätigt zählen. Nur lokal wie die Vermittler.
+	TunnelAskRelay bool `json:"tunnel_ask_relay,omitempty"`
 
 	// Colors: eigene Farben (Theme "eigene"), wird mit dem Sync übertragen.
 	Colors *CustomColors `json:"colors,omitempty"`
@@ -809,6 +815,7 @@ func (s Settings) SyncedPart() Settings {
 	s.Debug, s.Audit, s.MCP, s.MCPOfferSeen = false, false, "", ""      // Audit/MCP: AuditAll und MCPOffer gehen mit
 	s.FontHere = false
 	s.SyslogPort, s.SyslogAny = 0, false
+	s.TunnelWatch, s.TunnelAskRelay = 0, false                                              // Tunnel-Wache je Rechner, Vermittler sind lokal
 	s.CmdSetApproved = nil                                                                  // Freigaben gelten für die Team-Dateien dieses Rechners
 	s.Share = ShareConfig{}                                                                 // Teilen: Vorgaben und Weg gelten je Rechner (Vermittler sind lokal)
 	s.Header = HeaderConfig{}                                                               // lokaler Befehl in der Kopfzeile: nie per Sync

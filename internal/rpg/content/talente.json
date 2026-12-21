@@ -1,0 +1,2920 @@
+{
+ "trees": [
+  {
+   "id": "waffenmeister",
+   "class": "krieger",
+   "name": {
+    "de": "Waffenmeister",
+    "en": "Weapon Master"
+   }
+  },
+  {
+   "id": "bollwerk",
+   "class": "krieger",
+   "name": {
+    "de": "Bollwerk",
+    "en": "Bulwark"
+   }
+  },
+  {
+   "id": "schuetze",
+   "class": "waldlaeufer",
+   "name": {
+    "de": "Schütze",
+    "en": "Marksman"
+   }
+  },
+  {
+   "id": "wildnis",
+   "class": "waldlaeufer",
+   "name": {
+    "de": "Wildnis",
+    "en": "Wilds"
+   }
+  },
+  {
+   "id": "meuchler",
+   "class": "schurke",
+   "name": {
+    "de": "Meuchler",
+    "en": "Assassin"
+   }
+  },
+  {
+   "id": "gauner",
+   "class": "schurke",
+   "name": {
+    "de": "Gauner",
+    "en": "Scoundrel"
+   }
+  },
+  {
+   "id": "elementar",
+   "class": "magier",
+   "name": {
+    "de": "Elementar",
+    "en": "Elemental"
+   }
+  },
+  {
+   "id": "arkan",
+   "class": "magier",
+   "name": {
+    "de": "Arkan",
+    "en": "Arcane"
+   }
+  },
+  {
+   "id": "licht",
+   "class": "priester",
+   "name": {
+    "de": "Licht",
+    "en": "Light"
+   }
+  },
+  {
+   "id": "busse",
+   "class": "priester",
+   "name": {
+    "de": "Buße",
+    "en": "Penance"
+   }
+  },
+  {
+   "id": "gestalt",
+   "class": "druide",
+   "name": {
+    "de": "Gestalt",
+    "en": "Shape"
+   }
+  },
+  {
+   "id": "wetter",
+   "class": "druide",
+   "name": {
+    "de": "Wetter",
+    "en": "Weather"
+   }
+  },
+  {
+   "id": "lied",
+   "class": "barde",
+   "name": {
+    "de": "Lied",
+    "en": "Song"
+   }
+  },
+  {
+   "id": "kunde",
+   "class": "barde",
+   "name": {
+    "de": "Kunde",
+    "en": "Lore"
+   }
+  },
+  {
+   "id": "schwur",
+   "class": "eidritter",
+   "name": {
+    "de": "Schwur",
+    "en": "Oath"
+   }
+  },
+  {
+   "id": "schild",
+   "class": "eidritter",
+   "name": {
+    "de": "Schildträger",
+    "en": "Shieldbearer"
+   }
+  },
+  {
+   "id": "faust",
+   "class": "faustmoench",
+   "name": {
+    "de": "Faust",
+    "en": "Fist"
+   }
+  },
+  {
+   "id": "stille",
+   "class": "faustmoench",
+   "name": {
+    "de": "Stille",
+    "en": "Stillness"
+   }
+  },
+  {
+   "id": "pakt",
+   "class": "paktierer",
+   "name": {
+    "de": "Pakt",
+    "en": "Pact"
+   }
+  },
+  {
+   "id": "finsternis",
+   "class": "paktierer",
+   "name": {
+    "de": "Finsternis",
+    "en": "Darkness"
+   }
+  },
+  {
+   "id": "chaos",
+   "class": "wildmagier",
+   "name": {
+    "de": "Chaos",
+    "en": "Chaos"
+   }
+  },
+  {
+   "id": "blut",
+   "class": "wildmagier",
+   "name": {
+    "de": "Blut",
+    "en": "Blood"
+   }
+  },
+  {
+   "id": "wut",
+   "class": "berserker",
+   "name": {
+    "de": "Wut",
+    "en": "Rage"
+   }
+  },
+  {
+   "id": "fels",
+   "class": "berserker",
+   "name": {
+    "de": "Fels",
+    "en": "Rock"
+   }
+  },
+  {
+   "id": "rune",
+   "class": "runenschmied",
+   "name": {
+    "de": "Rune",
+    "en": "Rune"
+   }
+  },
+  {
+   "id": "esse",
+   "class": "runenschmied",
+   "name": {
+    "de": "Esse",
+    "en": "Forge"
+   }
+  },
+  {
+   "id": "sturm",
+   "class": "klingensturm",
+   "name": {
+    "de": "Sturm",
+    "en": "Storm"
+   }
+  },
+  {
+   "id": "tanz",
+   "class": "klingensturm",
+   "name": {
+    "de": "Tanz",
+    "en": "Dance"
+   }
+  }
+ ],
+ "talents": [
+  {
+   "id": "waffenmeister.hartschlag",
+   "tree": "waffenmeister",
+   "tier": 0,
+   "name": {
+    "de": "Harter Schlag",
+    "en": "Heavy Blow"
+   },
+   "desc": {
+    "de": "+1 Schaden im Nahkampf.",
+    "en": "+1 melee damage."
+   },
+   "effects": {
+    "dmg": 1
+   }
+  },
+  {
+   "id": "waffenmeister.kampfrausch",
+   "tree": "waffenmeister",
+   "tier": 1,
+   "name": {
+    "de": "Kampfrausch",
+    "en": "Battle Fervour"
+   },
+   "desc": {
+    "de": "+5 Ausdauer.",
+    "en": "+5 stamina."
+   },
+   "effects": {
+    "sp": 5
+   }
+  },
+  {
+   "id": "waffenmeister.finte",
+   "tree": "waffenmeister",
+   "tier": 2,
+   "name": {
+    "de": "Finte",
+    "en": "Feint"
+   },
+   "desc": {
+    "de": "+1 auf Angriffswürfe.",
+    "en": "+1 to attack rolls."
+   },
+   "effects": {
+    "hit": 1
+   }
+  },
+  {
+   "id": "waffenmeister.schwung",
+   "tree": "waffenmeister",
+   "tier": 3,
+   "name": {
+    "de": "Weiter Schwung",
+    "en": "Wide Swing"
+   },
+   "desc": {
+    "de": "Ein Treffer trifft auch den Nachbarn.",
+    "en": "A hit also strikes the neighbour."
+   },
+   "effects": {
+    "cleave": 1
+   }
+  },
+  {
+   "id": "waffenmeister.schwachstelle",
+   "tree": "waffenmeister",
+   "tier": 4,
+   "name": {
+    "de": "Schwachstelle",
+    "en": "Weak Spot"
+   },
+   "desc": {
+    "de": "+5 % kritische Treffer.",
+    "en": "+5% critical hits."
+   },
+   "effects": {
+    "crit": 5
+   }
+  },
+  {
+   "id": "waffenmeister.klingenwand",
+   "tree": "waffenmeister",
+   "tier": 5,
+   "name": {
+    "de": "Klingenwand",
+    "en": "Wall of Blades"
+   },
+   "desc": {
+    "de": "Konter nach jedem verfehlten Angriff auf dich.",
+    "en": "Counter after every attack that misses you."
+   },
+   "effects": {
+    "riposte": 1
+   }
+  },
+  {
+   "id": "bollwerk.eisenhaut",
+   "tree": "bollwerk",
+   "tier": 0,
+   "name": {
+    "de": "Eisenhaut",
+    "en": "Iron Hide"
+   },
+   "desc": {
+    "de": "+6 Lebenspunkte.",
+    "en": "+6 hit points."
+   },
+   "effects": {
+    "hp": 6
+   }
+  },
+  {
+   "id": "bollwerk.schildwall",
+   "tree": "bollwerk",
+   "tier": 1,
+   "name": {
+    "de": "Schildwall",
+    "en": "Shield Wall"
+   },
+   "desc": {
+    "de": "+1 Rüstung.",
+    "en": "+1 armour."
+   },
+   "effects": {
+    "ac": 1
+   }
+  },
+  {
+   "id": "bollwerk.standfest",
+   "tree": "bollwerk",
+   "tier": 2,
+   "name": {
+    "de": "Standfest",
+    "en": "Steadfast"
+   },
+   "desc": {
+    "de": "Kann nicht umgestoßen werden.",
+    "en": "Cannot be knocked down."
+   },
+   "effects": {
+    "no_push": 1
+   }
+  },
+  {
+   "id": "bollwerk.zweiter_atem",
+   "tree": "bollwerk",
+   "tier": 3,
+   "name": {
+    "de": "Zweiter Atem",
+    "en": "Second Wind"
+   },
+   "desc": {
+    "de": "Einmal je Rast ein Viertel der LP zurück.",
+    "en": "Once per rest regain a quarter of your HP."
+   },
+   "effects": {
+    "second_wind": 1
+   }
+  },
+  {
+   "id": "bollwerk.unerschuetterlich",
+   "tree": "bollwerk",
+   "tier": 4,
+   "name": {
+    "de": "Unerschütterlich",
+    "en": "Unshaken"
+   },
+   "desc": {
+    "de": "+2 auf Rettungswürfe.",
+    "en": "+2 to saving throws."
+   },
+   "effects": {
+    "save": 2
+   }
+  },
+  {
+   "id": "bollwerk.letzte_bastion",
+   "tree": "bollwerk",
+   "tier": 5,
+   "name": {
+    "de": "Letzte Bastion",
+    "en": "Last Bastion"
+   },
+   "desc": {
+    "de": "+12 LP und +1 Rüstung.",
+    "en": "+12 HP and +1 armour."
+   },
+   "effects": {
+    "hp": 12,
+    "ac": 1
+   }
+  },
+  {
+   "id": "schuetze.ruhige_hand",
+   "tree": "schuetze",
+   "tier": 0,
+   "name": {
+    "de": "Ruhige Hand",
+    "en": "Steady Hand"
+   },
+   "desc": {
+    "de": "+1 auf Fernangriffe.",
+    "en": "+1 to ranged attacks."
+   },
+   "effects": {
+    "hit_ranged": 1
+   }
+  },
+  {
+   "id": "schuetze.weitschuss",
+   "tree": "schuetze",
+   "tier": 1,
+   "name": {
+    "de": "Weitschuss",
+    "en": "Long Shot"
+   },
+   "desc": {
+    "de": "+2 Reichweite.",
+    "en": "+2 range."
+   },
+   "effects": {
+    "range": 2
+   }
+  },
+  {
+   "id": "schuetze.doppelpfeil",
+   "tree": "schuetze",
+   "tier": 2,
+   "name": {
+    "de": "Doppelpfeil",
+    "en": "Double Arrow"
+   },
+   "desc": {
+    "de": "Zwei Pfeile in einem Zug.",
+    "en": "Two arrows in one turn."
+   },
+   "effects": {
+    "multishot": 1
+   }
+  },
+  {
+   "id": "schuetze.ziel_markieren",
+   "tree": "schuetze",
+   "tier": 3,
+   "name": {
+    "de": "Beute markieren",
+    "en": "Mark Prey"
+   },
+   "desc": {
+    "de": "Markiertes Ziel nimmt +2 Schaden.",
+    "en": "Marked target takes +2 damage."
+   },
+   "effects": {
+    "mark": 1
+   }
+  },
+  {
+   "id": "schuetze.adlerauge",
+   "tree": "schuetze",
+   "tier": 4,
+   "name": {
+    "de": "Adlerauge",
+    "en": "Eagle Eye"
+   },
+   "desc": {
+    "de": "+10 % kritische Fernangriffe.",
+    "en": "+10% ranged critical hits."
+   },
+   "effects": {
+    "crit_ranged": 10
+   }
+  },
+  {
+   "id": "schuetze.pfeilregen",
+   "tree": "schuetze",
+   "tier": 5,
+   "name": {
+    "de": "Pfeilregen",
+    "en": "Arrow Rain"
+   },
+   "desc": {
+    "de": "Trifft alle in einem kleinen Bereich.",
+    "en": "Hits everyone in a small area."
+   },
+   "effects": {
+    "volley": 1
+   }
+  },
+  {
+   "id": "wildnis.pfadfinder",
+   "tree": "wildnis",
+   "tier": 0,
+   "name": {
+    "de": "Pfadfinder",
+    "en": "Pathfinder"
+   },
+   "desc": {
+    "de": "Reisen 10 % schneller.",
+    "en": "Travel 10% faster."
+   },
+   "effects": {
+    "travel": 10
+   }
+  },
+  {
+   "id": "wildnis.fallensteller",
+   "tree": "wildnis",
+   "tier": 1,
+   "name": {
+    "de": "Fallensteller",
+    "en": "Trapper"
+   },
+   "desc": {
+    "de": "Kann Fallen legen.",
+    "en": "Can set traps."
+   },
+   "effects": {
+    "traps": 1
+   }
+  },
+  {
+   "id": "wildnis.spuerer",
+   "tree": "wildnis",
+   "tier": 2,
+   "name": {
+    "de": "Spürsinn",
+    "en": "Keen Senses"
+   },
+   "desc": {
+    "de": "+1 Sicht.",
+    "en": "+1 sight."
+   },
+   "effects": {
+    "sight": 1
+   }
+  },
+  {
+   "id": "wildnis.kraeuterkunde",
+   "tree": "wildnis",
+   "tier": 3,
+   "name": {
+    "de": "Kräuterkunde",
+    "en": "Herb Lore"
+   },
+   "desc": {
+    "de": "Findet Heilkräuter unterwegs.",
+    "en": "Finds healing herbs on the way."
+   },
+   "effects": {
+    "herbs": 1
+   }
+  },
+  {
+   "id": "wildnis.tarnung",
+   "tree": "wildnis",
+   "tier": 4,
+   "name": {
+    "de": "Tarnung",
+    "en": "Camouflage"
+   },
+   "desc": {
+    "de": "+2 Schleichen in Wald und Moor.",
+    "en": "+2 stealth in forest and bog."
+   },
+   "effects": {
+    "stealth": 2
+   }
+  },
+  {
+   "id": "wildnis.tiergefaehrte",
+   "tree": "wildnis",
+   "tier": 5,
+   "name": {
+    "de": "Ruf der Wildnis",
+    "en": "Call of the Wild"
+   },
+   "desc": {
+    "de": "Ein Tier hilft eine Runde lang.",
+    "en": "An animal helps for one round."
+   },
+   "effects": {
+    "beast_ally": 1
+   }
+  },
+  {
+   "id": "meuchler.hinterhalt",
+   "tree": "meuchler",
+   "tier": 0,
+   "name": {
+    "de": "Hinterhalt",
+    "en": "Ambush"
+   },
+   "desc": {
+    "de": "+2 Schaden aus dem Verborgenen.",
+    "en": "+2 damage from hiding."
+   },
+   "effects": {
+    "sneak_dmg": 2
+   }
+  },
+  {
+   "id": "meuchler.schatten",
+   "tree": "meuchler",
+   "tier": 1,
+   "name": {
+    "de": "Im Schatten",
+    "en": "In the Shadows"
+   },
+   "desc": {
+    "de": "+2 Schleichen.",
+    "en": "+2 stealth."
+   },
+   "effects": {
+    "stealth": 2
+   }
+  },
+  {
+   "id": "meuchler.giftklinge",
+   "tree": "meuchler",
+   "tier": 2,
+   "name": {
+    "de": "Giftklinge",
+    "en": "Venom Blade"
+   },
+   "desc": {
+    "de": "Treffer vergiften.",
+    "en": "Hits poison."
+   },
+   "effects": {
+    "poison_hit": 1
+   }
+  },
+  {
+   "id": "meuchler.todesstoss",
+   "tree": "meuchler",
+   "tier": 3,
+   "name": {
+    "de": "Todesstoß",
+    "en": "Death Strike"
+   },
+   "desc": {
+    "de": "+10 % kritische Treffer.",
+    "en": "+10% critical hits."
+   },
+   "effects": {
+    "crit": 10
+   }
+  },
+  {
+   "id": "meuchler.verschwinden",
+   "tree": "meuchler",
+   "tier": 4,
+   "name": {
+    "de": "Verschwinden",
+    "en": "Vanish"
+   },
+   "desc": {
+    "de": "Einmal je Kampf unsichtbar werden.",
+    "en": "Turn invisible once per fight."
+   },
+   "effects": {
+    "vanish": 1
+   }
+  },
+  {
+   "id": "meuchler.klingentanz",
+   "tree": "meuchler",
+   "tier": 5,
+   "name": {
+    "de": "Klingentanz",
+    "en": "Blade Dance"
+   },
+   "desc": {
+    "de": "Ein zusätzlicher Angriff je Runde.",
+    "en": "One extra attack per round."
+   },
+   "effects": {
+    "extra_attack": 1
+   }
+  },
+  {
+   "id": "gauner.flinke_finger",
+   "tree": "gauner",
+   "tier": 0,
+   "name": {
+    "de": "Flinke Finger",
+    "en": "Nimble Fingers"
+   },
+   "desc": {
+    "de": "+2 auf Schlösser und Fallen.",
+    "en": "+2 to locks and traps."
+   },
+   "effects": {
+    "locks": 2
+   }
+  },
+  {
+   "id": "gauner.silberzunge",
+   "tree": "gauner",
+   "tier": 1,
+   "name": {
+    "de": "Silberzunge",
+    "en": "Silver Tongue"
+   },
+   "desc": {
+    "de": "Preise 5 % besser.",
+    "en": "Prices 5% better."
+   },
+   "effects": {
+    "barter": 5
+   }
+  },
+  {
+   "id": "gauner.ausweichen",
+   "tree": "gauner",
+   "tier": 2,
+   "name": {
+    "de": "Ausweichen",
+    "en": "Evasion"
+   },
+   "desc": {
+    "de": "+5 % Ausweichen.",
+    "en": "+5% dodge."
+   },
+   "effects": {
+    "dodge": 5
+   }
+  },
+  {
+   "id": "gauner.hehlerei",
+   "tree": "gauner",
+   "tier": 3,
+   "name": {
+    "de": "Hehlerei",
+    "en": "Fencing Goods"
+   },
+   "desc": {
+    "de": "Hehler kaufen Diebesgut.",
+    "en": "Fences buy stolen goods."
+   },
+   "effects": {
+    "fence": 1
+   }
+  },
+  {
+   "id": "gauner.glueckspilz",
+   "tree": "gauner",
+   "tier": 4,
+   "name": {
+    "de": "Glückspilz",
+    "en": "Lucky Devil"
+   },
+   "desc": {
+    "de": "Eine 1 wird einmal neu gewürfelt.",
+    "en": "A rolled 1 is rerolled once."
+   },
+   "effects": {
+    "lucky": 1
+   }
+  },
+  {
+   "id": "gauner.meisterdieb",
+   "tree": "gauner",
+   "tier": 5,
+   "name": {
+    "de": "Meisterdieb",
+    "en": "Master Thief"
+   },
+   "desc": {
+    "de": "Taschendiebstahl ohne Nachteil.",
+    "en": "Pickpocketing without disadvantage."
+   },
+   "effects": {
+    "pickpocket": 1
+   }
+  },
+  {
+   "id": "elementar.funkenflug",
+   "tree": "elementar",
+   "tier": 0,
+   "name": {
+    "de": "Funkenflug",
+    "en": "Sparks"
+   },
+   "desc": {
+    "de": "+1 Zauberschaden.",
+    "en": "+1 spell damage."
+   },
+   "effects": {
+    "spell_dmg": 1
+   }
+  },
+  {
+   "id": "elementar.frostnova",
+   "tree": "elementar",
+   "tier": 1,
+   "name": {
+    "de": "Frostnova",
+    "en": "Frost Nova"
+   },
+   "desc": {
+    "de": "Friert Gegner neben dir ein.",
+    "en": "Freezes enemies next to you."
+   },
+   "effects": {
+    "frost_nova": 1
+   }
+  },
+  {
+   "id": "elementar.blitzkette",
+   "tree": "elementar",
+   "tier": 2,
+   "name": {
+    "de": "Blitzkette",
+    "en": "Chain Lightning"
+   },
+   "desc": {
+    "de": "Blitz springt auf ein zweites Ziel.",
+    "en": "Lightning jumps to a second target."
+   },
+   "effects": {
+    "chain": 1
+   }
+  },
+  {
+   "id": "elementar.feuerwand",
+   "tree": "elementar",
+   "tier": 3,
+   "name": {
+    "de": "Feuerwand",
+    "en": "Wall of Fire"
+   },
+   "desc": {
+    "de": "Eine brennende Linie auf dem Feld.",
+    "en": "A burning line on the field."
+   },
+   "effects": {
+    "fire_wall": 1
+   }
+  },
+  {
+   "id": "elementar.elementarmeister",
+   "tree": "elementar",
+   "tier": 4,
+   "name": {
+    "de": "Elementarmeister",
+    "en": "Elemental Master"
+   },
+   "desc": {
+    "de": "+10 % kritische Zauber.",
+    "en": "+10% critical spells."
+   },
+   "effects": {
+    "spell_crit": 10
+   }
+  },
+  {
+   "id": "elementar.sternenfall",
+   "tree": "elementar",
+   "tier": 5,
+   "name": {
+    "de": "Sternenfall",
+    "en": "Starfall"
+   },
+   "desc": {
+    "de": "Großer Flächenzauber, einmal je Rast.",
+    "en": "Great area spell, once per rest."
+   },
+   "effects": {
+    "starfall": 1
+   }
+  },
+  {
+   "id": "arkan.manaquell",
+   "tree": "arkan",
+   "tier": 0,
+   "name": {
+    "de": "Manaquell",
+    "en": "Mana Well"
+   },
+   "desc": {
+    "de": "+6 Mana.",
+    "en": "+6 mana."
+   },
+   "effects": {
+    "mp": 6
+   }
+  },
+  {
+   "id": "arkan.schild",
+   "tree": "arkan",
+   "tier": 1,
+   "name": {
+    "de": "Arkaner Schild",
+    "en": "Arcane Shield"
+   },
+   "desc": {
+    "de": "Ein Schild fängt den nächsten Treffer ab.",
+    "en": "A shield absorbs the next hit."
+   },
+   "effects": {
+    "ward": 1
+   }
+  },
+  {
+   "id": "arkan.gelehrt",
+   "tree": "arkan",
+   "tier": 2,
+   "name": {
+    "de": "Gelehrt",
+    "en": "Learned"
+   },
+   "desc": {
+    "de": "+2 auf Wissen und Inschriften.",
+    "en": "+2 to lore and inscriptions."
+   },
+   "effects": {
+    "lore": 2
+   }
+  },
+  {
+   "id": "arkan.blinzeln",
+   "tree": "arkan",
+   "tier": 3,
+   "name": {
+    "de": "Blinzeln",
+    "en": "Blink"
+   },
+   "desc": {
+    "de": "Kurzer Sprung auf ein freies Feld.",
+    "en": "Short jump to a free field."
+   },
+   "effects": {
+    "blink": 1
+   }
+  },
+  {
+   "id": "arkan.gegenzauber",
+   "tree": "arkan",
+   "tier": 4,
+   "name": {
+    "de": "Gegenzauber",
+    "en": "Counterspell"
+   },
+   "desc": {
+    "de": "Bricht einen feindlichen Zauber.",
+    "en": "Breaks an enemy spell."
+   },
+   "effects": {
+    "counter": 1
+   }
+  },
+  {
+   "id": "arkan.zeitstille",
+   "tree": "arkan",
+   "tier": 5,
+   "name": {
+    "de": "Zeitstille",
+    "en": "Time Stop"
+   },
+   "desc": {
+    "de": "Eine zusätzliche Runde, einmal je Rast.",
+    "en": "One extra round, once per rest."
+   },
+   "effects": {
+    "time_stop": 1
+   }
+  },
+  {
+   "id": "licht.heilende_haende",
+   "tree": "licht",
+   "tier": 0,
+   "name": {
+    "de": "Heilende Hände",
+    "en": "Healing Hands"
+   },
+   "desc": {
+    "de": "+2 auf Heilzauber.",
+    "en": "+2 to healing spells."
+   },
+   "effects": {
+    "heal": 2
+   }
+  },
+  {
+   "id": "licht.segen",
+   "tree": "licht",
+   "tier": 1,
+   "name": {
+    "de": "Segen",
+    "en": "Blessing"
+   },
+   "desc": {
+    "de": "+1 auf Würfe für drei Runden.",
+    "en": "+1 to rolls for three rounds."
+   },
+   "effects": {
+    "bless": 1
+   }
+  },
+  {
+   "id": "licht.bannkreis",
+   "tree": "licht",
+   "tier": 2,
+   "name": {
+    "de": "Bannkreis",
+    "en": "Warding Circle"
+   },
+   "desc": {
+    "de": "Untote meiden dich.",
+    "en": "Undead avoid you."
+   },
+   "effects": {
+    "ward_undead": 1
+   }
+  },
+  {
+   "id": "licht.reinigung",
+   "tree": "licht",
+   "tier": 3,
+   "name": {
+    "de": "Reinigung",
+    "en": "Cleanse"
+   },
+   "desc": {
+    "de": "Hebt Gift und Fluch auf.",
+    "en": "Removes poison and curses."
+   },
+   "effects": {
+    "cleanse": 1
+   }
+  },
+  {
+   "id": "licht.strahlen",
+   "tree": "licht",
+   "tier": 4,
+   "name": {
+    "de": "Strahlen",
+    "en": "Radiance"
+   },
+   "desc": {
+    "de": "+2 Lichtschaden.",
+    "en": "+2 radiant damage."
+   },
+   "effects": {
+    "radiant": 2
+   }
+  },
+  {
+   "id": "licht.wiederkehr",
+   "tree": "licht",
+   "tier": 5,
+   "name": {
+    "de": "Wiederkehr",
+    "en": "Return"
+   },
+   "desc": {
+    "de": "Einmal je Lauf dem Tod entkommen.",
+    "en": "Escape death once per run."
+   },
+   "effects": {
+    "revive": 1
+   }
+  },
+  {
+   "id": "busse.geisselung",
+   "tree": "busse",
+   "tier": 0,
+   "name": {
+    "de": "Geißelung",
+    "en": "Scourge"
+   },
+   "desc": {
+    "de": "+1 Schaden.",
+    "en": "+1 damage."
+   },
+   "effects": {
+    "dmg": 1
+   }
+  },
+  {
+   "id": "busse.fasten",
+   "tree": "busse",
+   "tier": 1,
+   "name": {
+    "de": "Fasten",
+    "en": "Fasting"
+   },
+   "desc": {
+    "de": "+4 Ausdauer.",
+    "en": "+4 stamina."
+   },
+   "effects": {
+    "sp": 4
+   }
+  },
+  {
+   "id": "busse.gebet",
+   "tree": "busse",
+   "tier": 2,
+   "name": {
+    "de": "Inbrünstiges Gebet",
+    "en": "Fervent Prayer"
+   },
+   "desc": {
+    "de": "+4 Mana.",
+    "en": "+4 mana."
+   },
+   "effects": {
+    "mp": 4
+   }
+  },
+  {
+   "id": "busse.zorn",
+   "tree": "busse",
+   "tier": 3,
+   "name": {
+    "de": "Gerechter Zorn",
+    "en": "Righteous Wrath"
+   },
+   "desc": {
+    "de": "+5 % kritische Treffer.",
+    "en": "+5% critical hits."
+   },
+   "effects": {
+    "crit": 5
+   }
+  },
+  {
+   "id": "busse.maertyrer",
+   "tree": "busse",
+   "tier": 4,
+   "name": {
+    "de": "Märtyrer",
+    "en": "Martyr"
+   },
+   "desc": {
+    "de": "Unter halben LP +2 Schaden.",
+    "en": "Below half HP +2 damage."
+   },
+   "effects": {
+    "martyr": 1
+   }
+  },
+  {
+   "id": "busse.goetterzorn",
+   "tree": "busse",
+   "tier": 5,
+   "name": {
+    "de": "Götterzorn",
+    "en": "Wrath of Gods"
+   },
+   "desc": {
+    "de": "Blitz aus dem Himmel, einmal je Rast.",
+    "en": "Lightning from the sky, once per rest."
+   },
+   "effects": {
+    "smite": 1
+   }
+  },
+  {
+   "id": "gestalt.baerenhaut",
+   "tree": "gestalt",
+   "tier": 0,
+   "name": {
+    "de": "Bärenhaut",
+    "en": "Bear Hide"
+   },
+   "desc": {
+    "de": "+5 LP.",
+    "en": "+5 HP."
+   },
+   "effects": {
+    "hp": 5
+   }
+  },
+  {
+   "id": "gestalt.wolfsgestalt",
+   "tree": "gestalt",
+   "tier": 1,
+   "name": {
+    "de": "Wolfsgestalt",
+    "en": "Wolf Form"
+   },
+   "desc": {
+    "de": "Wird zum Wolf: schnell und bissig.",
+    "en": "Becomes a wolf: fast and biting."
+   },
+   "effects": {
+    "wolf": 1
+   }
+  },
+  {
+   "id": "gestalt.krallen",
+   "tree": "gestalt",
+   "tier": 2,
+   "name": {
+    "de": "Krallen",
+    "en": "Claws"
+   },
+   "desc": {
+    "de": "+1 Schaden in Tiergestalt.",
+    "en": "+1 damage in beast form."
+   },
+   "effects": {
+    "dmg": 1
+   }
+  },
+  {
+   "id": "gestalt.baerengestalt",
+   "tree": "gestalt",
+   "tier": 3,
+   "name": {
+    "de": "Bärengestalt",
+    "en": "Bear Form"
+   },
+   "desc": {
+    "de": "Wird zum Bären: zäh und stark.",
+    "en": "Becomes a bear: tough and strong."
+   },
+   "effects": {
+    "bear": 1
+   }
+  },
+  {
+   "id": "gestalt.rudel",
+   "tree": "gestalt",
+   "tier": 4,
+   "name": {
+    "de": "Rudelinstinkt",
+    "en": "Pack Instinct"
+   },
+   "desc": {
+    "de": "+1 Treffer.",
+    "en": "+1 to hit."
+   },
+   "effects": {
+    "hit": 1
+   }
+  },
+  {
+   "id": "gestalt.urgestalt",
+   "tree": "gestalt",
+   "tier": 5,
+   "name": {
+    "de": "Urgestalt",
+    "en": "Primal Form"
+   },
+   "desc": {
+    "de": "Eine alte, große Gestalt, einmal je Rast.",
+    "en": "An ancient great form, once per rest."
+   },
+   "effects": {
+    "primal": 1
+   }
+  },
+  {
+   "id": "wetter.ranken",
+   "tree": "wetter",
+   "tier": 0,
+   "name": {
+    "de": "Ranken",
+    "en": "Vines"
+   },
+   "desc": {
+    "de": "Ranken halten Gegner fest.",
+    "en": "Vines hold enemies in place."
+   },
+   "effects": {
+    "entangle": 1
+   }
+  },
+  {
+   "id": "wetter.regenruf",
+   "tree": "wetter",
+   "tier": 1,
+   "name": {
+    "de": "Regenruf",
+    "en": "Call Rain"
+   },
+   "desc": {
+    "de": "Ruft Regen: löscht Feuer, macht Schlamm.",
+    "en": "Calls rain: puts out fire, makes mud."
+   },
+   "effects": {
+    "rain": 1
+   }
+  },
+  {
+   "id": "wetter.dornen",
+   "tree": "wetter",
+   "tier": 2,
+   "name": {
+    "de": "Dornenhaut",
+    "en": "Thornskin"
+   },
+   "desc": {
+    "de": "Angreifer nehmen 2 Schaden.",
+    "en": "Attackers take 2 damage."
+   },
+   "effects": {
+    "thorns": 2
+   }
+  },
+  {
+   "id": "wetter.wurzelkraft",
+   "tree": "wetter",
+   "tier": 3,
+   "name": {
+    "de": "Wurzelkraft",
+    "en": "Root Strength"
+   },
+   "desc": {
+    "de": "+5 Mana.",
+    "en": "+5 mana."
+   },
+   "effects": {
+    "mp": 5
+   }
+  },
+  {
+   "id": "wetter.gewitter",
+   "tree": "wetter",
+   "tier": 4,
+   "name": {
+    "de": "Gewitter",
+    "en": "Thunderstorm"
+   },
+   "desc": {
+    "de": "Blitze schlagen in Wasser ein.",
+    "en": "Lightning strikes into water."
+   },
+   "effects": {
+    "storm": 1
+   }
+  },
+  {
+   "id": "wetter.erdbeben",
+   "tree": "wetter",
+   "tier": 5,
+   "name": {
+    "de": "Erdbeben",
+    "en": "Earthquake"
+   },
+   "desc": {
+    "de": "Alle stürzen, einmal je Rast.",
+    "en": "Everyone falls, once per rest."
+   },
+   "effects": {
+    "quake": 1
+   }
+  },
+  {
+   "id": "lied.mutlied",
+   "tree": "lied",
+   "tier": 0,
+   "name": {
+    "de": "Mutlied",
+    "en": "Song of Courage"
+   },
+   "desc": {
+    "de": "+1 auf Würfe für drei Runden.",
+    "en": "+1 to rolls for three rounds."
+   },
+   "effects": {
+    "bless": 1
+   }
+  },
+  {
+   "id": "lied.schlaflied",
+   "tree": "lied",
+   "tier": 1,
+   "name": {
+    "de": "Schlaflied",
+    "en": "Lullaby"
+   },
+   "desc": {
+    "de": "Schläfert einen Gegner ein.",
+    "en": "Puts an enemy to sleep."
+   },
+   "effects": {
+    "sleep": 1
+   }
+  },
+  {
+   "id": "lied.spottvers",
+   "tree": "lied",
+   "tier": 2,
+   "name": {
+    "de": "Spottvers",
+    "en": "Mocking Verse"
+   },
+   "desc": {
+    "de": "Gegner wird wütend und unvorsichtig.",
+    "en": "Enemy becomes angry and careless."
+   },
+   "effects": {
+    "taunt": 1
+   }
+  },
+  {
+   "id": "lied.heldenlied",
+   "tree": "lied",
+   "tier": 3,
+   "name": {
+    "de": "Heldenlied",
+    "en": "Heroic Ballad"
+   },
+   "desc": {
+    "de": "+4 LP.",
+    "en": "+4 HP."
+   },
+   "effects": {
+    "hp": 4
+   }
+  },
+  {
+   "id": "lied.dissonanz",
+   "tree": "lied",
+   "tier": 4,
+   "name": {
+    "de": "Dissonanz",
+    "en": "Dissonance"
+   },
+   "desc": {
+    "de": "+2 Zauberschaden.",
+    "en": "+2 spell damage."
+   },
+   "effects": {
+    "spell_dmg": 2
+   }
+  },
+  {
+   "id": "lied.letztes_lied",
+   "tree": "lied",
+   "tier": 5,
+   "name": {
+    "de": "Das letzte Lied",
+    "en": "The Last Song"
+   },
+   "desc": {
+    "de": "Alle Gegner fliehen eine Runde, einmal je Rast.",
+    "en": "All enemies flee for a round, once per rest."
+   },
+   "effects": {
+    "rally": 1
+   }
+  },
+  {
+   "id": "kunde.weitgereist",
+   "tree": "kunde",
+   "tier": 0,
+   "name": {
+    "de": "Weitgereist",
+    "en": "Well Travelled"
+   },
+   "desc": {
+    "de": "+2 Wissen.",
+    "en": "+2 lore."
+   },
+   "effects": {
+    "lore": 2
+   }
+  },
+  {
+   "id": "kunde.charmant",
+   "tree": "kunde",
+   "tier": 1,
+   "name": {
+    "de": "Charmant",
+    "en": "Charming"
+   },
+   "desc": {
+    "de": "Preise 5 % besser.",
+    "en": "Prices 5% better."
+   },
+   "effects": {
+    "barter": 5
+   }
+  },
+  {
+   "id": "kunde.geruechte",
+   "tree": "kunde",
+   "tier": 2,
+   "name": {
+    "de": "Gerüchteküche",
+    "en": "Rumour Mill"
+   },
+   "desc": {
+    "de": "Hört mehr Gerüchte in Dörfern.",
+    "en": "Hears more rumours in villages."
+   },
+   "effects": {
+    "rumours": 1
+   }
+  },
+  {
+   "id": "kunde.vielseitig",
+   "tree": "kunde",
+   "tier": 3,
+   "name": {
+    "de": "Vielseitig",
+    "en": "Jack of All Trades"
+   },
+   "desc": {
+    "de": "+1 auf alle Proben.",
+    "en": "+1 to all checks."
+   },
+   "effects": {
+    "all_checks": 1
+   }
+  },
+  {
+   "id": "kunde.gastrecht",
+   "tree": "kunde",
+   "tier": 4,
+   "name": {
+    "de": "Gastrecht",
+    "en": "Guest Right"
+   },
+   "desc": {
+    "de": "Herbergen kosten nichts.",
+    "en": "Inns are free."
+   },
+   "effects": {
+    "guest": 1
+   }
+  },
+  {
+   "id": "kunde.legende",
+   "tree": "kunde",
+   "tier": 5,
+   "name": {
+    "de": "Lebende Legende",
+    "en": "Living Legend"
+   },
+   "desc": {
+    "de": "Fraktionen beginnen freundlicher.",
+    "en": "Factions start friendlier."
+   },
+   "effects": {
+    "fame": 1
+   }
+  },
+  {
+   "id": "schwur.eidschlag",
+   "tree": "schwur",
+   "tier": 0,
+   "name": {
+    "de": "Eidschlag",
+    "en": "Oath Strike"
+   },
+   "desc": {
+    "de": "+2 Schaden gegen Unholde.",
+    "en": "+2 damage against fiends."
+   },
+   "effects": {
+    "smite_dmg": 2
+   }
+  },
+  {
+   "id": "schwur.auflegen",
+   "tree": "schwur",
+   "tier": 1,
+   "name": {
+    "de": "Handauflegen",
+    "en": "Lay on Hands"
+   },
+   "desc": {
+    "de": "Heilt sich selbst.",
+    "en": "Heals yourself."
+   },
+   "effects": {
+    "heal": 2
+   }
+  },
+  {
+   "id": "schwur.aura",
+   "tree": "schwur",
+   "tier": 2,
+   "name": {
+    "de": "Schutzaura",
+    "en": "Aura of Protection"
+   },
+   "desc": {
+    "de": "+1 Rettungswürfe.",
+    "en": "+1 saving throws."
+   },
+   "effects": {
+    "save": 1
+   }
+  },
+  {
+   "id": "schwur.mut",
+   "tree": "schwur",
+   "tier": 3,
+   "name": {
+    "de": "Unbeirrbar",
+    "en": "Unwavering"
+   },
+   "desc": {
+    "de": "Immun gegen Furcht.",
+    "en": "Immune to fear."
+   },
+   "effects": {
+    "fear_immune": 1
+   }
+  },
+  {
+   "id": "schwur.richtspruch",
+   "tree": "schwur",
+   "tier": 4,
+   "name": {
+    "de": "Richtspruch",
+    "en": "Judgement"
+   },
+   "desc": {
+    "de": "+5 % kritische Treffer.",
+    "en": "+5% critical hits."
+   },
+   "effects": {
+    "crit": 5
+   }
+  },
+  {
+   "id": "schwur.heiliger_zorn",
+   "tree": "schwur",
+   "tier": 5,
+   "name": {
+    "de": "Heiliger Zorn",
+    "en": "Holy Fury"
+   },
+   "desc": {
+    "de": "Doppelter Schaden für eine Runde, einmal je Rast.",
+    "en": "Double damage for one round, once per rest."
+   },
+   "effects": {
+    "holy_fury": 1
+   }
+  },
+  {
+   "id": "schild.wache",
+   "tree": "schild",
+   "tier": 0,
+   "name": {
+    "de": "Wache",
+    "en": "Guard"
+   },
+   "desc": {
+    "de": "+1 Rüstung.",
+    "en": "+1 armour."
+   },
+   "effects": {
+    "ac": 1
+   }
+  },
+  {
+   "id": "schild.abfangen",
+   "tree": "schild",
+   "tier": 1,
+   "name": {
+    "de": "Abfangen",
+    "en": "Intercept"
+   },
+   "desc": {
+    "de": "+5 % Blocken.",
+    "en": "+5% block."
+   },
+   "effects": {
+    "block": 5
+   }
+  },
+  {
+   "id": "schild.pflicht",
+   "tree": "schild",
+   "tier": 2,
+   "name": {
+    "de": "Pflichtgefühl",
+    "en": "Sense of Duty"
+   },
+   "desc": {
+    "de": "+6 LP.",
+    "en": "+6 HP."
+   },
+   "effects": {
+    "hp": 6
+   }
+  },
+  {
+   "id": "schild.schildstoss",
+   "tree": "schild",
+   "tier": 3,
+   "name": {
+    "de": "Schildstoß",
+    "en": "Shield Bash"
+   },
+   "desc": {
+    "de": "Stößt Gegner zurück.",
+    "en": "Pushes enemies back."
+   },
+   "effects": {
+    "bash": 1
+   }
+  },
+  {
+   "id": "schild.bastion",
+   "tree": "schild",
+   "tier": 4,
+   "name": {
+    "de": "Bastion",
+    "en": "Bastion"
+   },
+   "desc": {
+    "de": "+1 Rüstung und +4 LP.",
+    "en": "+1 armour and +4 HP."
+   },
+   "effects": {
+    "ac": 1,
+    "hp": 4
+   }
+  },
+  {
+   "id": "schild.unbesiegt",
+   "tree": "schild",
+   "tier": 5,
+   "name": {
+    "de": "Unbesiegt",
+    "en": "Undefeated"
+   },
+   "desc": {
+    "de": "Einmal je Rast bei 0 LP stehen bleiben.",
+    "en": "Once per rest stay standing at 0 HP."
+   },
+   "effects": {
+    "last_stand": 1
+   }
+  },
+  {
+   "id": "faust.schlaghagel",
+   "tree": "faust",
+   "tier": 0,
+   "name": {
+    "de": "Schlaghagel",
+    "en": "Flurry"
+   },
+   "desc": {
+    "de": "Ein zusätzlicher Schlag je Runde.",
+    "en": "One extra blow per round."
+   },
+   "effects": {
+    "extra_attack": 1
+   }
+  },
+  {
+   "id": "faust.druckpunkt",
+   "tree": "faust",
+   "tier": 1,
+   "name": {
+    "de": "Druckpunkt",
+    "en": "Pressure Point"
+   },
+   "desc": {
+    "de": "Treffer können betäuben.",
+    "en": "Hits can stun."
+   },
+   "effects": {
+    "stun": 1
+   }
+  },
+  {
+   "id": "faust.eisenfaust",
+   "tree": "faust",
+   "tier": 2,
+   "name": {
+    "de": "Eisenfaust",
+    "en": "Iron Fist"
+   },
+   "desc": {
+    "de": "+1 Schaden.",
+    "en": "+1 damage."
+   },
+   "effects": {
+    "dmg": 1
+   }
+  },
+  {
+   "id": "faust.sprungtritt",
+   "tree": "faust",
+   "tier": 3,
+   "name": {
+    "de": "Sprungtritt",
+    "en": "Leaping Kick"
+   },
+   "desc": {
+    "de": "Springt zum Gegner und tritt.",
+    "en": "Leaps to the enemy and kicks."
+   },
+   "effects": {
+    "leap": 1
+   }
+  },
+  {
+   "id": "faust.bebenschlag",
+   "tree": "faust",
+   "tier": 4,
+   "name": {
+    "de": "Bebenschlag",
+    "en": "Quaking Strike"
+   },
+   "desc": {
+    "de": "+10 % kritische Treffer.",
+    "en": "+10% critical hits."
+   },
+   "effects": {
+    "crit": 10
+   }
+  },
+  {
+   "id": "faust.tausend_faeuste",
+   "tree": "faust",
+   "tier": 5,
+   "name": {
+    "de": "Tausend Fäuste",
+    "en": "Thousand Fists"
+   },
+   "desc": {
+    "de": "Sechs Schläge in einer Runde, einmal je Rast.",
+    "en": "Six blows in one round, once per rest."
+   },
+   "effects": {
+    "thousand": 1
+   }
+  },
+  {
+   "id": "stille.atem",
+   "tree": "stille",
+   "tier": 0,
+   "name": {
+    "de": "Atemkunst",
+    "en": "Breathing Art"
+   },
+   "desc": {
+    "de": "+5 Ausdauer.",
+    "en": "+5 stamina."
+   },
+   "effects": {
+    "sp": 5
+   }
+  },
+  {
+   "id": "stille.pfeilfang",
+   "tree": "stille",
+   "tier": 1,
+   "name": {
+    "de": "Pfeile fangen",
+    "en": "Catch Arrows"
+   },
+   "desc": {
+    "de": "Fängt einen Pfeil je Runde.",
+    "en": "Catches one arrow per round."
+   },
+   "effects": {
+    "arrow_catch": 1
+   }
+  },
+  {
+   "id": "stille.leichtfuss",
+   "tree": "stille",
+   "tier": 2,
+   "name": {
+    "de": "Leichtfuß",
+    "en": "Light Foot"
+   },
+   "desc": {
+    "de": "+5 % Ausweichen.",
+    "en": "+5% dodge."
+   },
+   "effects": {
+    "dodge": 5
+   }
+  },
+  {
+   "id": "stille.innere_ruhe",
+   "tree": "stille",
+   "tier": 3,
+   "name": {
+    "de": "Innere Ruhe",
+    "en": "Inner Calm"
+   },
+   "desc": {
+    "de": "+2 Rettungswürfe.",
+    "en": "+2 saving throws."
+   },
+   "effects": {
+    "save": 2
+   }
+  },
+  {
+   "id": "stille.windlauf",
+   "tree": "stille",
+   "tier": 4,
+   "name": {
+    "de": "Windlauf",
+    "en": "Wind Run"
+   },
+   "desc": {
+    "de": "Reisen 10 % schneller.",
+    "en": "Travel 10% faster."
+   },
+   "effects": {
+    "travel": 10
+   }
+  },
+  {
+   "id": "stille.leerer_koerper",
+   "tree": "stille",
+   "tier": 5,
+   "name": {
+    "de": "Leerer Körper",
+    "en": "Empty Body"
+   },
+   "desc": {
+    "de": "Einmal je Kampf unangreifbar.",
+    "en": "Untouchable once per fight."
+   },
+   "effects": {
+    "vanish": 1
+   }
+  },
+  {
+   "id": "pakt.schattenblitz",
+   "tree": "pakt",
+   "tier": 0,
+   "name": {
+    "de": "Schattenblitz",
+    "en": "Shadow Bolt"
+   },
+   "desc": {
+    "de": "+2 Zauberschaden.",
+    "en": "+2 spell damage."
+   },
+   "effects": {
+    "spell_dmg": 2
+   }
+  },
+  {
+   "id": "pakt.fluch",
+   "tree": "pakt",
+   "tier": 1,
+   "name": {
+    "de": "Fluch",
+    "en": "Curse"
+   },
+   "desc": {
+    "de": "Verfluchtes Ziel würfelt mit Nachteil.",
+    "en": "Cursed target rolls with disadvantage."
+   },
+   "effects": {
+    "curse": 1
+   }
+  },
+  {
+   "id": "pakt.blutpreis",
+   "tree": "pakt",
+   "tier": 2,
+   "name": {
+    "de": "Blutpreis",
+    "en": "Blood Price"
+   },
+   "desc": {
+    "de": "LP statt Mana zahlen.",
+    "en": "Pay HP instead of mana."
+   },
+   "effects": {
+    "blood_mana": 1
+   }
+  },
+  {
+   "id": "pakt.seelenernte",
+   "tree": "pakt",
+   "tier": 3,
+   "name": {
+    "de": "Seelenernte",
+    "en": "Soul Harvest"
+   },
+   "desc": {
+    "de": "Besiegte geben LP zurück.",
+    "en": "Defeated foes return HP."
+   },
+   "effects": {
+    "leech": 1
+   }
+  },
+  {
+   "id": "pakt.ruf_des_patrons",
+   "tree": "pakt",
+   "tier": 4,
+   "name": {
+    "de": "Ruf des Paktherrn",
+    "en": "Call of the Patron"
+   },
+   "desc": {
+    "de": "Ein Diener hilft eine Runde.",
+    "en": "A servant helps for one round."
+   },
+   "effects": {
+    "summon": 1
+   }
+  },
+  {
+   "id": "pakt.schuld",
+   "tree": "pakt",
+   "tier": 5,
+   "name": {
+    "de": "Die Schuld",
+    "en": "The Debt"
+   },
+   "desc": {
+    "de": "Alles wird stärker, doch der Paktherr fordert.",
+    "en": "Everything gets stronger, but the patron demands."
+   },
+   "effects": {
+    "debt": 1
+   }
+  },
+  {
+   "id": "finsternis.dunkelsicht",
+   "tree": "finsternis",
+   "tier": 0,
+   "name": {
+    "de": "Dunkelsicht",
+    "en": "Darksight"
+   },
+   "desc": {
+    "de": "Nachts volle Sicht.",
+    "en": "Full sight at night."
+   },
+   "effects": {
+    "night_sight": 3
+   }
+  },
+  {
+   "id": "finsternis.schreck",
+   "tree": "finsternis",
+   "tier": 1,
+   "name": {
+    "de": "Schreckgestalt",
+    "en": "Dread Form"
+   },
+   "desc": {
+    "de": "Gegner können fliehen.",
+    "en": "Enemies may flee."
+   },
+   "effects": {
+    "fear": 1
+   }
+  },
+  {
+   "id": "finsternis.schattenmantel",
+   "tree": "finsternis",
+   "tier": 2,
+   "name": {
+    "de": "Schattenmantel",
+    "en": "Cloak of Shadows"
+   },
+   "desc": {
+    "de": "+2 Schleichen.",
+    "en": "+2 stealth."
+   },
+   "effects": {
+    "stealth": 2
+   }
+  },
+  {
+   "id": "finsternis.zaehigkeit",
+   "tree": "finsternis",
+   "tier": 3,
+   "name": {
+    "de": "Paktzähigkeit",
+    "en": "Pact Toughness"
+   },
+   "desc": {
+    "de": "+6 LP.",
+    "en": "+6 HP."
+   },
+   "effects": {
+    "hp": 6
+   }
+  },
+  {
+   "id": "finsternis.verderben",
+   "tree": "finsternis",
+   "tier": 4,
+   "name": {
+    "de": "Verderben",
+    "en": "Blight"
+   },
+   "desc": {
+    "de": "Schaden über Zeit.",
+    "en": "Damage over time."
+   },
+   "effects": {
+    "blight": 1
+   }
+  },
+  {
+   "id": "finsternis.finsternisse",
+   "tree": "finsternis",
+   "tier": 5,
+   "name": {
+    "de": "Ewige Nacht",
+    "en": "Eternal Night"
+   },
+   "desc": {
+    "de": "Dunkelheit im ganzen Kampf, einmal je Rast.",
+    "en": "Darkness over the whole fight, once per rest."
+   },
+   "effects": {
+    "darkness": 1
+   }
+  },
+  {
+   "id": "chaos.wildfunke",
+   "tree": "chaos",
+   "tier": 0,
+   "name": {
+    "de": "Wildfunke",
+    "en": "Wild Spark"
+   },
+   "desc": {
+    "de": "+1 Zauberschaden.",
+    "en": "+1 spell damage."
+   },
+   "effects": {
+    "spell_dmg": 1
+   }
+  },
+  {
+   "id": "chaos.wogen",
+   "tree": "chaos",
+   "tier": 1,
+   "name": {
+    "de": "Wogen",
+    "en": "Surge"
+   },
+   "desc": {
+    "de": "Zufällige Zusatzwirkung bei Zaubern.",
+    "en": "Random extra effect on spells."
+   },
+   "effects": {
+    "surge": 1
+   }
+  },
+  {
+   "id": "chaos.glueck",
+   "tree": "chaos",
+   "tier": 2,
+   "name": {
+    "de": "Chaosglück",
+    "en": "Chaos Luck"
+   },
+   "desc": {
+    "de": "Eine 1 wird neu gewürfelt.",
+    "en": "A 1 is rerolled."
+   },
+   "effects": {
+    "lucky": 1
+   }
+  },
+  {
+   "id": "chaos.verdoppeln",
+   "tree": "chaos",
+   "tier": 3,
+   "name": {
+    "de": "Verdoppeln",
+    "en": "Twin"
+   },
+   "desc": {
+    "de": "Zauber trifft zwei Ziele.",
+    "en": "Spell strikes two targets."
+   },
+   "effects": {
+    "twin": 1
+   }
+  },
+  {
+   "id": "chaos.wilde_flut",
+   "tree": "chaos",
+   "tier": 4,
+   "name": {
+    "de": "Wilde Flut",
+    "en": "Wild Tide"
+   },
+   "desc": {
+    "de": "+10 % kritische Zauber.",
+    "en": "+10% critical spells."
+   },
+   "effects": {
+    "spell_crit": 10
+   }
+  },
+  {
+   "id": "chaos.weltriss",
+   "tree": "chaos",
+   "tier": 5,
+   "name": {
+    "de": "Weltriss",
+    "en": "World Rift"
+   },
+   "desc": {
+    "de": "Reißt die Wirklichkeit auf, einmal je Rast.",
+    "en": "Tears reality open, once per rest."
+   },
+   "effects": {
+    "rift": 1
+   }
+  },
+  {
+   "id": "blut.drachenhaut",
+   "tree": "blut",
+   "tier": 0,
+   "name": {
+    "de": "Drachenhaut",
+    "en": "Dragon Hide"
+   },
+   "desc": {
+    "de": "+1 Rüstung.",
+    "en": "+1 armour."
+   },
+   "effects": {
+    "ac": 1
+   }
+  },
+  {
+   "id": "blut.quelle",
+   "tree": "blut",
+   "tier": 1,
+   "name": {
+    "de": "Quelle",
+    "en": "Wellspring"
+   },
+   "desc": {
+    "de": "+6 Mana.",
+    "en": "+6 mana."
+   },
+   "effects": {
+    "mp": 6
+   }
+  },
+  {
+   "id": "blut.zaeh",
+   "tree": "blut",
+   "tier": 2,
+   "name": {
+    "de": "Blutzäh",
+    "en": "Blood Tough"
+   },
+   "desc": {
+    "de": "+5 LP.",
+    "en": "+5 HP."
+   },
+   "effects": {
+    "hp": 5
+   }
+  },
+  {
+   "id": "blut.verzaubert",
+   "tree": "blut",
+   "tier": 3,
+   "name": {
+    "de": "Verzauberte Sinne",
+    "en": "Enchanted Senses"
+   },
+   "desc": {
+    "de": "+1 Sicht.",
+    "en": "+1 sight."
+   },
+   "effects": {
+    "sight": 1
+   }
+  },
+  {
+   "id": "blut.schwingen",
+   "tree": "blut",
+   "tier": 4,
+   "name": {
+    "de": "Schwingen",
+    "en": "Wings"
+   },
+   "desc": {
+    "de": "Kurzer Flug über Hindernisse.",
+    "en": "Short flight over obstacles."
+   },
+   "effects": {
+    "fly": 1
+   }
+  },
+  {
+   "id": "blut.erbe",
+   "tree": "blut",
+   "tier": 5,
+   "name": {
+    "de": "Uraltes Erbe",
+    "en": "Ancient Heritage"
+   },
+   "desc": {
+    "de": "+2 auf alle Proben.",
+    "en": "+2 to all checks."
+   },
+   "effects": {
+    "all_checks": 2
+   }
+  },
+  {
+   "id": "wut.raserei",
+   "tree": "wut",
+   "tier": 0,
+   "name": {
+    "de": "Raserei",
+    "en": "Frenzy"
+   },
+   "desc": {
+    "de": "+2 Schaden in Wut.",
+    "en": "+2 damage while raging."
+   },
+   "effects": {
+    "rage_dmg": 2
+   }
+  },
+  {
+   "id": "wut.blutdurst",
+   "tree": "wut",
+   "tier": 1,
+   "name": {
+    "de": "Blutdurst",
+    "en": "Bloodlust"
+   },
+   "desc": {
+    "de": "Treffer heilen ein wenig.",
+    "en": "Hits heal a little."
+   },
+   "effects": {
+    "leech": 1
+   }
+  },
+  {
+   "id": "wut.bruellen",
+   "tree": "wut",
+   "tier": 2,
+   "name": {
+    "de": "Kriegsbrüllen",
+    "en": "War Cry"
+   },
+   "desc": {
+    "de": "Gegner können fliehen.",
+    "en": "Enemies may flee."
+   },
+   "effects": {
+    "fear": 1
+   }
+  },
+  {
+   "id": "wut.ruecksichtslos",
+   "tree": "wut",
+   "tier": 3,
+   "name": {
+    "de": "Rücksichtslos",
+    "en": "Reckless"
+   },
+   "desc": {
+    "de": "Vorteil beim Angriff, Nachteil bei Abwehr.",
+    "en": "Advantage attacking, disadvantage defending."
+   },
+   "effects": {
+    "reckless": 1
+   }
+  },
+  {
+   "id": "wut.schlaechter",
+   "tree": "wut",
+   "tier": 4,
+   "name": {
+    "de": "Schlächter",
+    "en": "Butcher"
+   },
+   "desc": {
+    "de": "+10 % kritische Treffer.",
+    "en": "+10% critical hits."
+   },
+   "effects": {
+    "crit": 10
+   }
+  },
+  {
+   "id": "wut.blutrausch",
+   "tree": "wut",
+   "tier": 5,
+   "name": {
+    "de": "Blutrausch",
+    "en": "Blood Frenzy"
+   },
+   "desc": {
+    "de": "Jeder Sieg verlängert die Wut, einmal je Rast.",
+    "en": "Every kill extends the rage, once per rest."
+   },
+   "effects": {
+    "blood_frenzy": 1
+   }
+  },
+  {
+   "id": "fels.dickes_fell",
+   "tree": "fels",
+   "tier": 0,
+   "name": {
+    "de": "Dickes Fell",
+    "en": "Thick Skin"
+   },
+   "desc": {
+    "de": "+8 LP.",
+    "en": "+8 HP."
+   },
+   "effects": {
+    "hp": 8
+   }
+  },
+  {
+   "id": "fels.schmerz",
+   "tree": "fels",
+   "tier": 1,
+   "name": {
+    "de": "Schmerzfrei",
+    "en": "Painless"
+   },
+   "desc": {
+    "de": "−1 Schaden je Treffer.",
+    "en": "−1 damage per hit."
+   },
+   "effects": {
+    "dmg_reduce": 1
+   }
+  },
+  {
+   "id": "fels.unaufhaltsam",
+   "tree": "fels",
+   "tier": 2,
+   "name": {
+    "de": "Unaufhaltsam",
+    "en": "Unstoppable"
+   },
+   "desc": {
+    "de": "Kann nicht umgestoßen werden.",
+    "en": "Cannot be knocked down."
+   },
+   "effects": {
+    "no_push": 1
+   }
+  },
+  {
+   "id": "fels.ausdauer",
+   "tree": "fels",
+   "tier": 3,
+   "name": {
+    "de": "Eiserne Ausdauer",
+    "en": "Iron Stamina"
+   },
+   "desc": {
+    "de": "+6 Ausdauer.",
+    "en": "+6 stamina."
+   },
+   "effects": {
+    "sp": 6
+   }
+  },
+  {
+   "id": "fels.trotz",
+   "tree": "fels",
+   "tier": 4,
+   "name": {
+    "de": "Trotz",
+    "en": "Defiance"
+   },
+   "desc": {
+    "de": "+2 Rettungswürfe.",
+    "en": "+2 saving throws."
+   },
+   "effects": {
+    "save": 2
+   }
+  },
+  {
+   "id": "fels.unsterblich",
+   "tree": "fels",
+   "tier": 5,
+   "name": {
+    "de": "Wie unsterblich",
+    "en": "As if Immortal"
+   },
+   "desc": {
+    "de": "Einmal je Rast bei 0 LP stehen bleiben.",
+    "en": "Once per rest stay standing at 0 HP."
+   },
+   "effects": {
+    "last_stand": 1
+   }
+  },
+  {
+   "id": "rune.glutrune",
+   "tree": "rune",
+   "tier": 0,
+   "name": {
+    "de": "Glutrune",
+    "en": "Ember Rune"
+   },
+   "desc": {
+    "de": "+1 Feuerschaden auf der Waffe.",
+    "en": "+1 fire damage on the weapon."
+   },
+   "effects": {
+    "dmg": 1
+   }
+  },
+  {
+   "id": "rune.schutzrune",
+   "tree": "rune",
+   "tier": 1,
+   "name": {
+    "de": "Schutzrune",
+    "en": "Ward Rune"
+   },
+   "desc": {
+    "de": "+1 Rüstung.",
+    "en": "+1 armour."
+   },
+   "effects": {
+    "ac": 1
+   }
+  },
+  {
+   "id": "rune.runenfluss",
+   "tree": "rune",
+   "tier": 2,
+   "name": {
+    "de": "Runenfluss",
+    "en": "Rune Flow"
+   },
+   "desc": {
+    "de": "+5 Mana.",
+    "en": "+5 mana."
+   },
+   "effects": {
+    "mp": 5
+   }
+  },
+  {
+   "id": "rune.bindung",
+   "tree": "rune",
+   "tier": 3,
+   "name": {
+    "de": "Bindung",
+    "en": "Binding"
+   },
+   "desc": {
+    "de": "Rune hält Gegner fest.",
+    "en": "Rune holds enemies in place."
+   },
+   "effects": {
+    "entangle": 1
+   }
+  },
+  {
+   "id": "rune.meisterrune",
+   "tree": "rune",
+   "tier": 4,
+   "name": {
+    "de": "Meisterrune",
+    "en": "Master Rune"
+   },
+   "desc": {
+    "de": "+10 % kritische Treffer.",
+    "en": "+10% critical hits."
+   },
+   "effects": {
+    "crit": 10
+   }
+  },
+  {
+   "id": "rune.urrune",
+   "tree": "rune",
+   "tier": 5,
+   "name": {
+    "de": "Urrune",
+    "en": "First Rune"
+   },
+   "desc": {
+    "de": "Eine Rune, die das Feld verändert, einmal je Rast.",
+    "en": "A rune that changes the field, once per rest."
+   },
+   "effects": {
+    "first_rune": 1
+   }
+  },
+  {
+   "id": "esse.hammer",
+   "tree": "esse",
+   "tier": 0,
+   "name": {
+    "de": "Hammerhand",
+    "en": "Hammer Hand"
+   },
+   "desc": {
+    "de": "+2 Handwerk.",
+    "en": "+2 crafting."
+   },
+   "effects": {
+    "craft": 2
+   }
+  },
+  {
+   "id": "esse.haerten",
+   "tree": "esse",
+   "tier": 1,
+   "name": {
+    "de": "Härten",
+    "en": "Temper"
+   },
+   "desc": {
+    "de": "Ausrüstung hält 25 % länger.",
+    "en": "Gear lasts 25% longer."
+   },
+   "effects": {
+    "durability": 25
+   }
+  },
+  {
+   "id": "esse.glut",
+   "tree": "esse",
+   "tier": 2,
+   "name": {
+    "de": "Glutblut",
+    "en": "Ember Blood"
+   },
+   "desc": {
+    "de": "Viertel weniger Feuerschaden.",
+    "en": "A quarter less fire damage."
+   },
+   "effects": {
+    "fire_res": 25
+   }
+  },
+  {
+   "id": "esse.amboss",
+   "tree": "esse",
+   "tier": 3,
+   "name": {
+    "de": "Amboss",
+    "en": "Anvil"
+   },
+   "desc": {
+    "de": "+8 LP.",
+    "en": "+8 HP."
+   },
+   "effects": {
+    "hp": 8
+   }
+  },
+  {
+   "id": "esse.sockeln",
+   "tree": "esse",
+   "tier": 4,
+   "name": {
+    "de": "Sockelkunst",
+    "en": "Socket Art"
+   },
+   "desc": {
+    "de": "Kann Sockel ohne Werkbank setzen.",
+    "en": "Can socket without a workbench."
+   },
+   "effects": {
+    "socket": 1
+   }
+  },
+  {
+   "id": "esse.meisterwerk",
+   "tree": "esse",
+   "tier": 5,
+   "name": {
+    "de": "Meisterwerk",
+    "en": "Masterwork"
+   },
+   "desc": {
+    "de": "Einmal je Lauf ein Einzigartiges schmieden.",
+    "en": "Forge one unique once per run."
+   },
+   "effects": {
+    "masterwork": 1
+   }
+  },
+  {
+   "id": "sturm.zwillingsklingen",
+   "tree": "sturm",
+   "tier": 0,
+   "name": {
+    "de": "Zwillingsklingen",
+    "en": "Twin Blades"
+   },
+   "desc": {
+    "de": "Ein zusätzlicher Angriff.",
+    "en": "One extra attack."
+   },
+   "effects": {
+    "extra_attack": 1
+   }
+  },
+  {
+   "id": "sturm.wirbel",
+   "tree": "sturm",
+   "tier": 1,
+   "name": {
+    "de": "Wirbel",
+    "en": "Whirl"
+   },
+   "desc": {
+    "de": "Trifft alle Nachbarn.",
+    "en": "Hits all neighbours."
+   },
+   "effects": {
+    "cleave": 1
+   }
+  },
+  {
+   "id": "sturm.tempo",
+   "tree": "sturm",
+   "tier": 2,
+   "name": {
+    "de": "Tempo",
+    "en": "Tempo"
+   },
+   "desc": {
+    "de": "+3 Initiative.",
+    "en": "+3 initiative."
+   },
+   "effects": {
+    "initiative": 3
+   }
+  },
+  {
+   "id": "sturm.blutklingen",
+   "tree": "sturm",
+   "tier": 3,
+   "name": {
+    "de": "Blutklingen",
+    "en": "Blood Blades"
+   },
+   "desc": {
+    "de": "Treffer lassen bluten.",
+    "en": "Hits cause bleeding."
+   },
+   "effects": {
+    "bleed": 1
+   }
+  },
+  {
+   "id": "sturm.sturmauge",
+   "tree": "sturm",
+   "tier": 4,
+   "name": {
+    "de": "Sturmauge",
+    "en": "Eye of the Storm"
+   },
+   "desc": {
+    "de": "+10 % kritische Treffer.",
+    "en": "+10% critical hits."
+   },
+   "effects": {
+    "crit": 10
+   }
+  },
+  {
+   "id": "sturm.klingenwind",
+   "tree": "sturm",
+   "tier": 5,
+   "name": {
+    "de": "Klingenwind",
+    "en": "Blade Wind"
+   },
+   "desc": {
+    "de": "Ein Angriff gegen jeden Gegner, einmal je Rast.",
+    "en": "One attack against every enemy, once per rest."
+   },
+   "effects": {
+    "blade_wind": 1
+   }
+  },
+  {
+   "id": "tanz.schritt",
+   "tree": "tanz",
+   "tier": 0,
+   "name": {
+    "de": "Tanzschritt",
+    "en": "Dance Step"
+   },
+   "desc": {
+    "de": "+5 % Ausweichen.",
+    "en": "+5% dodge."
+   },
+   "effects": {
+    "dodge": 5
+   }
+  },
+  {
+   "id": "tanz.gewandt",
+   "tree": "tanz",
+   "tier": 1,
+   "name": {
+    "de": "Gewandt",
+    "en": "Agile"
+   },
+   "desc": {
+    "de": "+5 Ausdauer.",
+    "en": "+5 stamina."
+   },
+   "effects": {
+    "sp": 5
+   }
+  },
+  {
+   "id": "tanz.rueckzug",
+   "tree": "tanz",
+   "tier": 2,
+   "name": {
+    "de": "Rückzug ohne Preis",
+    "en": "Free Retreat"
+   },
+   "desc": {
+    "de": "Rückzug ohne Gelegenheitsangriff.",
+    "en": "Retreat without opportunity attacks."
+   },
+   "effects": {
+    "disengage": 1
+   }
+  },
+  {
+   "id": "tanz.parade",
+   "tree": "tanz",
+   "tier": 3,
+   "name": {
+    "de": "Parade",
+    "en": "Parry"
+   },
+   "desc": {
+    "de": "+5 % Blocken.",
+    "en": "+5% block."
+   },
+   "effects": {
+    "block": 5
+   }
+  },
+  {
+   "id": "tanz.unberuehrt",
+   "tree": "tanz",
+   "tier": 4,
+   "name": {
+    "de": "Unberührt",
+    "en": "Untouched"
+   },
+   "desc": {
+    "de": "+1 Rüstung.",
+    "en": "+1 armour."
+   },
+   "effects": {
+    "ac": 1
+   }
+  },
+  {
+   "id": "tanz.totentanz",
+   "tree": "tanz",
+   "tier": 5,
+   "name": {
+    "de": "Totentanz",
+    "en": "Dance of Death"
+   },
+   "desc": {
+    "de": "Konter nach jedem Fehlschlag gegen dich.",
+    "en": "Counter after every miss against you."
+   },
+   "effects": {
+    "riposte": 1
+   }
+  }
+ ]
+}

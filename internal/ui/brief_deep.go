@@ -56,20 +56,37 @@ type stdinRunner interface {
 // Das Skript liest nur. Passwörter gehen über stdin (sudo -S), nie in die
 // Befehlszeile. Ohne passendes Passwort läuft es mit den eigenen Rechten.
 func briefLinux(ctx context.Context, r stdinRunner, c domain.Connection) (string, error) {
-	script := brief.LinuxScript()
-	run := func(cmd string, in []byte) (string, error) {
-		res, err := r.ExecInput(ctx, cmd, in)
-		if err != nil && len(res.Output) == 0 {
-			return "", err
-		}
-		return string(res.Output), nil
+	res, _, err := privLinux(ctx, r, c, brief.LinuxScript())
+	if errors.Is(err, errSudoTyped) {
+		return string(res.Output), err
 	}
+	if err != nil && len(res.Output) == 0 {
+		return "", err
+	}
+	return string(res.Output), nil
+}
+
+// errSudoTyped: das im Steckbrief getippte sudo-Passwort passt nicht.
+var errSudoTyped error = sudoTypedErr{}
+
+type sudoTypedErr struct{}
+
+func (sudoTypedErr) Error() string {
+	return i18n.T("sudo-Passwort passt nicht, ohne root-Rechte erfasst")
+}
+
+// privLinux: sh-Skript auf Linux, wenn möglich als root (root-Anmeldung,
+// sudo ohne Passwort, getipptes oder gespeichertes Passwort über stdin),
+// sonst mit den eigenen Rechten. root sagt, wie es lief.
+func privLinux(ctx context.Context, r stdinRunner, c domain.Connection, script string) (res sshx.RunResult, root bool, err error) {
 	plain := "sh -c " + sshx.Quote(script)
 	if c.Username == "root" {
-		return run(plain, nil)
+		res, err = r.ExecInput(ctx, plain, nil)
+		return res, true, err
 	}
 	if res, err := r.ExecInput(ctx, "LC_ALL=C sudo -n true", nil); err == nil && res.Exit == 0 {
-		return run("LC_ALL=C sudo -n sh -c "+sshx.Quote(script), nil)
+		res, err = r.ExecInput(ctx, "LC_ALL=C sudo -n sh -c "+sshx.Quote(script), nil)
+		return res, true, err
 	}
 	typed := briefSudoPW.get(c.ID)
 	seen := map[string]bool{}
@@ -79,15 +96,16 @@ func briefLinux(ctx context.Context, r stdinRunner, c domain.Connection) (string
 		}
 		seen[cand] = true
 		if res, err := r.ExecInput(ctx, "LC_ALL=C sudo -S -p '' true", []byte(cand+"\n")); err == nil && res.Exit == 0 {
-			return run("LC_ALL=C sudo -S -p '' sh -c "+sshx.Quote(script), []byte(cand+"\n"))
+			res, err = r.ExecInput(ctx, "LC_ALL=C sudo -S -p '' sh -c "+sshx.Quote(script), []byte(cand+"\n"))
+			return res, true, err
 		}
 	}
-	out, err := run(plain, nil)
+	res, err = r.ExecInput(ctx, plain, nil)
 	if typed != "" && err == nil {
 		briefSudoPW.set(c.ID, "")
-		err = errors.New(i18n.T("sudo-Passwort passt nicht, ohne root-Rechte erfasst"))
+		err = errSudoTyped
 	}
-	return out, err
+	return res, false, err
 }
 
 // briefWindows: Grund- und Zusatzskript nacheinander, Ausgaben zusammen.

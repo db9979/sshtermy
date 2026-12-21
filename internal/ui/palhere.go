@@ -149,6 +149,8 @@ var palDefaults = map[string]string{
 	"Coach: Rückblick beim Schließen des Tabs":                "an",
 	"Sitzungsprotokoll schreiben":                             "an",
 	"Logwache":                                                "aus",
+	"Tunnel-Wache (alle 15 Minuten)":                          "offene Tabs",
+	"Tunnel zum eigenen Vermittler automatisch bestätigen":    "an",
 	"Syslog-Empfang (Switches, Firewalls)":                    "aus",
 	"Syslog auch von unbekannten Absendern annehmen":          "aus",
 	"Audit-Protokoll (wer, wann, was; fälschungssicher)":      "aus",
