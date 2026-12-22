@@ -87,10 +87,15 @@ func RarityColor(r int) color.Color {
 	return nil
 }
 
+// itemStyled: Text in der Farbe der Seltenheit.
+func itemStyled(it game.Item, s string, st sty) string {
+	return rarityStyle(it.Rar, st).Render(s)
+}
+
 // itemLabel: Zeichen + Name in Farbe der Seltenheit.
 func itemLabel(it game.Item, st sty) string {
 	r := content.Get().Rarity(it.Rar)
-	s := rarityStyle(it.Rar, st).Render(r.Glyph + " " + ItemName(it))
+	s := itemStyled(it, r.Glyph+" "+ItemName(it), st)
 	if it.Broken() {
 		s += st.danger.Render(i18n.T(" (zerbrochen)"))
 	}
@@ -332,7 +337,7 @@ func compareLines(g *game.Game, it game.Item, w int, st sty) []string {
 	} else {
 		cur = i18n.T("nichts")
 	}
-	out := []string{st.accent.Render(t(fmt.Sprintf(i18n.T("Angelegt statt %s:"), cur)))}
+	out := append([]string{st.accent.Render(t(fmt.Sprintf(i18n.T("Angelegt statt %s:"), cur)))}, verdictLines(g, it, w, st)...)
 	for _, x := range stats {
 		d := x.After - x.Before
 		mark, sty := "=", st.muted
@@ -403,6 +408,11 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	iw := min(w-4, 116)
 	leftW := min(46, max(28, iw/2-2))
 	rightW := max(20, iw-leftW-3)
+	wide := w-4 >= 46+48+dollW+6 && h >= 30 && !g.InBattle()
+	if wide {
+		iw = min(w-4, 46+64+dollW+6)
+		rightW = iw - leftW - dollW - 6
+	}
 	var tabs []string
 	for f := range game.NumFilters {
 		if f == g.S.UI.Filter {
@@ -441,14 +451,27 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 				left = append(left, st.border.Render(strings.Repeat(hz, leftW-2)))
 			}
 		}
-		left = append(left, ansi.Truncate(mark+line, leftW, "…"))
+		tag := ""
+		if r.Idx >= 0 && !g.InBattle() {
+			tag = verdictTag(g, hero.Inv[r.Idx], st)
+		}
+		left = append(left, tagged(mark+line, tag, leftW))
 	}
 	if len(rows) == 0 {
 		left = append(left, st.muted.Render(i18n.T("Nichts dabei.")))
 	}
 	var right []string
 	it, r := g.SelItem()
-	if it != nil {
+	// Figur mit allen Plätzen: neben der Liste, solange etwas Getragenes (oder
+	// ein leerer Platz) gewählt ist, auf breiten Bildschirmen immer
+	target := r.Slot
+	if it != nil && r.Slot < 0 {
+		target = hero.SlotFor(*it)
+	}
+	doll := h >= 30 && !g.InBattle() && (wide || rightW >= dollW && r.Slot >= 0)
+	if it != nil && doll && !wide {
+		right = itemDetail(*it, rightW, st)
+	} else if it != nil {
 		right = itemDetail(*it, rightW, st)
 		if p := spriteLines("i/"+it.Base, st.base); p != nil && h >= 34 && rightW >= SpriteCols {
 			right = append(append(right[:1:1], p...), right[1:]...)
@@ -459,8 +482,18 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 			right = append(right, compareLines(g, hero.Inv[r.Idx], rightW, st)...)
 		}
 	}
+	if doll && !wide {
+		right = append(append(dollLines(g, target, st, o), ""), right...)
+	}
 	lines := []string{head, ""}
-	lines = append(lines, joinH(left, right, 3)...)
+	body := joinH(steady(left, []string{strings.Repeat(" ", leftW)}, listH), right, 3)
+	if wide {
+		for i := range body { // mittlere Spalte gleich breit, damit die Figur steht
+			body[i] += strings.Repeat(" ", max(0, iw-dollW-3-lipgloss.Width(body[i])))
+		}
+		body = joinH(body, dollLines(g, target, st, o), 3)
+	}
+	lines = append(lines, body...)
 	// Überblick umbrechen statt abschneiden; immer zwei Zeilen, damit das
 	// Fenster beim Wechsel der Ausrüstung nicht springt
 	bl := wrap(buildLine(g), iw)
@@ -492,6 +525,9 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 
 // ---------------------------------------------------------------- Händler
 
+// shopDetail: Zeilen für Angaben und Vergleich unter den beiden Listen.
+const shopDetail = 9
+
 func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	hero := &g.S.Hero
 	s := g.S.Shop
@@ -506,7 +542,7 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 		if g.S.UI.Side != side {
 			out[0] = st.muted.Render(t(title, colW))
 		}
-		listH := max(3, h-12)
+		listH := max(3, h-shopDetail-6)
 		sel := g.S.UI.Sel
 		first := 0
 		if g.S.UI.Side == side {
@@ -518,9 +554,11 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 				mark = st.accent.Render("▶ ")
 			}
 			p := fmt.Sprintf(" %d", price(items[i]))
-			name := ansi.Truncate(itemLabel(items[i], st), max(4, colW-2-len(p)-1), "…")
-			gap := max(1, colW-2-lipgloss.Width(name)-len(p))
-			out = append(out, mark+name+strings.Repeat(" ", gap)+st.gold.Render(p))
+			tag := st.gold.Render(fmt.Sprintf("%5s", p))
+			if v := verdictTag(g, items[i], st); v != "" {
+				tag = v + "  " + tag
+			}
+			out = append(out, tagged(mark+itemLabel(items[i], st), tag, colW))
 		}
 		if len(items) == 0 {
 			out = append(out, st.muted.Render(i18n.T("  leer")))
@@ -549,16 +587,26 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	if sel != nil {
 		lines = append(lines, "")
-		if p := spriteLines("i/"+sel.Base, st.base); p != nil && h >= 34 && iw >= SpriteCols+30 {
-			d := itemDetail(*sel, iw-SpriteCols-3, st)
-			lines = append(lines, joinH(p, d[:min(len(d), SpriteRows)], 3)...)
-		} else {
-			d := itemDetail(*sel, iw, st)
-			lines = append(lines, d[:min(len(d), 5)]...)
+		// links Angaben (mit Bild), rechts der Vergleich mit dem Getragenen
+		var d, cmp []string
+		pic := spriteLines("i/"+sel.Base, st.base)
+		if h < 34 || colW < SpriteCols+30 {
+			pic = nil
 		}
-		if sel.Spell != "" {
-			lines = append(lines, scrollStatus(g, *sel, iw, st))
+		dw := colW
+		if pic != nil {
+			dw -= SpriteCols + 2
 		}
+		d = itemDetail(*sel, dw, st)
+		cmp = compareLines(g, *sel, iw-colW-3, st)
+		if sp, ok := content.Get().Spell(sel.Spell); ok {
+			cmp = append([]string{scrollStatus(g, *sel, iw-colW-3, st)}, spellCompare(g, sp, iw-colW-3, st)...)
+		}
+		if pic != nil {
+			d = joinH(pic, d, 2)
+		}
+		d = append(steady(d, nil, shopDetail)[:shopDetail:shopDetail], strings.Repeat(" ", colW))
+		lines = append(lines, joinH(d, cmp[:min(len(cmp), shopDetail)], 3)...)
 	}
 	extra := []string{}
 	if c := g.RepairCost(); c > 0 {

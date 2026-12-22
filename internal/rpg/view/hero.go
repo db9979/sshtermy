@@ -100,43 +100,203 @@ func heroLines(g *game.Game, w int, st sty) []string {
 
 // ---------------------------------------------------------------- Heldenbogen (c)
 
+// attrUse: wofür ein Attribut gut ist, in wenigen Worten.
+func attrUse(i int) string {
+	return [...]string{
+		i18n.T("Nahkampf, Traglast"),
+		i18n.T("Ausweichen, Bogen"),
+		i18n.T("Leben, Ausdauer"),
+		i18n.T("Zauber (Magier)"),
+		i18n.T("Zauber (Priester)"),
+		i18n.T("Preise, Gespräche"),
+	}[i]
+}
+
+// attrText: dasselbe als Satz.
+func attrText(i int) string {
+	return [...]string{
+		i18n.T("Schwere Waffen treffen besser und härter. Du trägst mehr und kletterst sicherer."),
+		i18n.T("Gegner treffen dich seltener und du bist früher dran. Bögen, Würfe und leichte Klingen treffen besser."),
+		i18n.T("Mehr Lebenspunkte auf jeder Stufe und mehr Ausdauer. Hilft jeder Klasse."),
+		i18n.T("Macht die Zauber von Magiern und Runenschmieden stärker und gibt Magiern Mana."),
+		i18n.T("Macht die Zauber und Heilungen von Priestern und Druiden stärker und gibt ihnen Mana."),
+		i18n.T("Bessere Preise, Feilschen und Gespräche. Macht Barden, Paktierer, Wildmagier und Eidritter stärker."),
+	}[i]
+}
+
+// gainName: Name eines Werts aus AttrGain.
+func gainName(k string) string {
+	switch k {
+	case "hit_melee":
+		return i18n.T("Treffer Nahkampf")
+	case "hit_far":
+		return i18n.T("Treffer Fernkampf")
+	case "hit_spell":
+		return i18n.T("Treffer Zauber")
+	case "spell":
+		return i18n.T("Zauber Ø")
+	case "carry":
+		return i18n.T("Traglast kg")
+	case "climb":
+		return i18n.T("Klettern")
+	case "buy":
+		return i18n.T("Einkauf %")
+	case "sell":
+		return i18n.T("Verkauf %")
+	case "talk":
+		return i18n.T("Gespräche")
+	}
+	return EffectName(k)
+}
+
+// attrDetail: was das gewählte Attribut bringt, heute und mit einem Punkt mehr.
+func attrDetail(g *game.Game, i, w int, st sty) []string {
+	h := &g.S.Hero
+	out := []string{st.accent.Render(fmt.Sprintf(i18n.T("%s: ein Punkt mehr"), AttrName(i)))}
+	for _, l := range wrap(attrText(i), w) {
+		out = append(out, st.muted.Render(l))
+	}
+	better := false
+	for _, x := range g.AttrGain(i) {
+		val := num
+		switch x.Key {
+		case "hit_melee", "hit_far", "hit_spell", "climb", "talk", "buy", "sell", "initiative":
+			val = func(f float64) string { return signed(int(f)) }
+		}
+		row := fmt.Sprintf("%-18s %5s → %-5s", gainName(x.Key), val(x.Before), val(x.After))
+		style := st.muted
+		if x.After != x.Before {
+			style, row = st.ok, row+" ▲"
+			better = better || x.Key != "carry"
+		}
+		out = append(out, style.Render(ansi.Truncate(row, w, "…")))
+	}
+	v := h.Attr(i)
+	switch {
+	case v >= 30:
+		out = append(out, st.muted.Render(i18n.T("Mehr als 30 geht nicht.")))
+	case better:
+		out = append(out, st.gold.Render(ansi.Truncate(fmt.Sprintf(i18n.T("Lohnt sofort: Bonus steigt auf %s."), signed(dice.Mod(v+1))), w, "…")))
+	case dice.Mod(v+1) > dice.Mod(v):
+		out = append(out, st.text.Render(ansi.Truncate(fmt.Sprintf(i18n.T("Bonus steigt auf %s, hilft dir im Kampf aber kaum."), signed(dice.Mod(v+1))), w, "…")))
+	default:
+		out = append(out, st.text.Render(ansi.Truncate(fmt.Sprintf(i18n.T("Noch kein höherer Bonus, den gibt erst %d."), v+2), w, "…")))
+	}
+	return out
+}
+
 func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 	hero := &g.S.Hero
 	c := content.Get()
 	r, _ := c.Race(hero.Race)
 	cl, _ := c.Class(hero.Class)
 	bg, _ := c.Background(hero.Background)
-	iw := min(w-4, 100)
+	iw := min(w-4, 116)
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
-	lines := []string{st.gold.Render(t(hero.Name)) + st.muted.Render(t("  "+heroTitle(hero))), ""}
-	if pic := spritePair("v/"+hero.Race, "k/"+hero.Class, st.base); pic != nil && h >= 30 && iw >= 2*SpriteCols+2 {
-		lines = append(append(lines, pic...), "")
+	doll := iw >= 114 && h >= 31 // Figur mit allen Plätzen
+	leftW := iw
+	if doll {
+		leftW = iw - dollW - 3
+	} else if iw >= 70 {
+		leftW = 30
 	}
+	key := hero.KeyAttrs()
+	var attrs []string
 	for i := range 6 {
-		mark := "  "
+		mark, star := "  ", " "
 		if g.S.UI.Sel == i {
 			mark = "▶ "
 		}
-		row := fmt.Sprintf("%s%-14s %2d  (%s)", mark, AttrName(i), hero.Attr(i), signed(dice.Mod(hero.Attr(i))))
+		for _, k := range key {
+			if k == content.Attrs[i] {
+				star = "◆"
+			}
+		}
+		row := fmt.Sprintf("%s%s %-13s%2d (%s)", mark, star, AttrName(i), hero.Attr(i), signed(dice.Mod(hero.Attr(i))))
+		style := st.text
 		if g.S.UI.Sel == i {
-			lines = append(lines, st.accent.Render(t(row)))
+			style = st.accent
+		}
+		if doll || iw < 70 {
+			attrs = append(attrs, ansi.Truncate(style.Render(row)+st.muted.Render("  "+attrUse(i)), leftW, "…"))
 		} else {
-			lines = append(lines, st.text.Render(t(row)))
+			attrs = append(attrs, style.Render(row))
 		}
 	}
+	pts := st.wrapKeys(st.muted, i18n.T("Alle vier Stufen gibt es einen Attributpunkt."), leftW)
 	if hero.AttrPts > 0 {
-		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("%d Attributpunkt(e) frei: Enter erhöht den gewählten Wert."), hero.AttrPts))))
-	} else {
-		lines = append(lines, st.muted.Render(t(i18n.T("Alle vier Stufen gibt es einen Attributpunkt."))))
+		s := i18n.T("1 Punkt frei · Enter erhöht den Wert")
+		if hero.AttrPts > 1 {
+			s = fmt.Sprintf(i18n.T("%d Punkte frei · Enter erhöht den Wert"), hero.AttrPts)
+		}
+		pts = st.keyRows(st.gold, s, leftW)
 	}
-	lines = append(lines, "",
-		st.text.Render(t(fmt.Sprintf(i18n.T("LP %d/%d · MA %d/%d · AU %d/%d · Rüstung %d"), hero.HP, hero.MaxHP(), hero.MP, hero.MaxMP(), hero.SP, hero.MaxSP(), hero.AC()))),
-		st.text.Render(t(fmt.Sprintf(i18n.T("Erfahrung %d/%d · Salz %d"), hero.XP, game.XPToNext(hero.Level), hero.Salt))),
-		"",
-		st.accent.Render(t(r.Name.S()))+st.muted.Render(t("  "+r.Trait.S())),
-		st.accent.Render(t(cl.Name.S()))+st.muted.Render(t("  "+cl.Desc.S())),
-		st.accent.Render(t(bg.Name.S()))+st.muted.Render(t("  "+bg.Consequence.S())),
-	)
+	attrs = append(attrs, pts...)
+	attrs = append(attrs, st.muted.Render(ansi.Truncate(i18n.T("◆ wichtig für deine Klasse"), leftW, "…")))
+	// Erklärung: immer so hoch wie die längste, damit nichts springt
+	detW := leftW
+	if !doll && iw >= 70 {
+		detW = iw - leftW - 3
+	}
+	sel := min(max(g.S.UI.Sel, 0), 5)
+	detail, top := attrDetail(g, sel, detW, st), 0
+	for i := range 6 {
+		top = max(top, len(attrDetail(g, i, detW, st)))
+	}
+	detail = steady(detail, nil, top)
+
+	facts := func(n int) []string {
+		label := func(k string) string { return st.muted.Render(k + " ") }
+		val := func(v string) string { return st.text.Render(v) }
+		sep := st.muted.Render(" · ")
+		parts := []string{label(i18n.T("Lebenspunkte")) + val(fmt.Sprintf(i18n.T("%d von %d"), hero.HP, hero.MaxHP()))}
+		if hero.MaxMP() > 0 {
+			parts = append(parts, label(i18n.T("Mana"))+val(fmt.Sprintf(i18n.T("%d von %d"), hero.MP, hero.MaxMP())))
+		}
+		parts = append(parts, label(i18n.T("Ausdauer"))+val(fmt.Sprintf(i18n.T("%d von %d"), hero.SP, hero.MaxSP())),
+			label(i18n.T("Rüstung"))+val(fmt.Sprint(hero.AC())),
+			label(i18n.T("Erfahrung"))+val(fmt.Sprintf(i18n.T("%d von %d"), hero.XP, game.XPToNext(hero.Level))),
+			label(i18n.T("Salz"))+val(fmt.Sprint(hero.Salt)))
+		var out []string
+		line := ""
+		for _, p := range parts {
+			if line != "" && lipgloss.Width(line)+3+lipgloss.Width(p) > n {
+				out, line = append(out, line), ""
+			}
+			if line != "" {
+				line += sep
+			}
+			line += p
+		}
+		return append(out, line)
+	}
+
+	lines := []string{st.gold.Render(t(hero.Name)) + st.muted.Render(t("  "+heroTitle(hero))), ""}
+	switch {
+	case doll:
+		left := append(append(attrs, ""), append(detail, strings.Repeat(" ", leftW))...)
+		lines = append(lines, joinH(left, dollLines(g, -1, st, o), 3)...)
+	case iw >= 70:
+		lines = append(lines, joinH(attrs, detail, 3)...)
+	default:
+		lines = append(append(append(lines, attrs...), ""), detail...)
+	}
+	lines = append(lines, "")
+	lines = append(lines, facts(iw)...)
+	lines = append(lines, "")
+	// Volk, Klasse, Hintergrund: eine Spalte für die Namen
+	nw := max(lipgloss.Width(r.Name.S()), lipgloss.Width(cl.Name.S()), lipgloss.Width(bg.Name.S()), lipgloss.Width(i18n.T("Talente"))) + 2
+	about := func(k, v string) {
+		for i, l := range wrap(v, iw-nw) {
+			if i > 0 {
+				k = ""
+			}
+			lines = append(lines, st.accent.Render(k)+strings.Repeat(" ", nw-lipgloss.Width(k))+st.muted.Render(l))
+		}
+	}
+	about(r.Name.S(), r.Trait.S())
+	about(cl.Name.S(), cl.Desc.S())
+	about(bg.Name.S(), bg.Consequence.S())
 	if len(hero.Talents) > 0 {
 		names := make([]string, 0, len(hero.Talents))
 		for _, id := range hero.Talents {
@@ -144,9 +304,18 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 				names = append(names, x.Name.S())
 			}
 		}
-		lines = append(lines, "", st.accent.Render(i18n.T("Talente"))+" "+st.text.Render(t(strings.Join(names, ", "))))
+		about(i18n.T("Talente"), strings.Join(names, ", "))
 	}
-	foot := append([]string{""}, st.keyRows(st.muted, i18n.T("↑↓ wählen · Enter Punkt ausgeben · t Talente · Esc zurück"), iw)...)
+	foot := append([]string{""}, st.keyRows(st.muted, i18n.T("↑↓ wählen · Enter Punkt ausgeben · t Talente · i Inventar · Esc zurück"), iw)...)
+	// wenig Platz: Leerzeilen zuerst weglassen, damit nichts abgeschnitten wird
+	for i := len(lines) - 1; i > 0 && len(lines)+len(foot) > h-2; i-- {
+		if lines[i] == "" {
+			lines = append(lines[:i], lines[i+1:]...)
+		}
+	}
+	if len(lines)+len(foot) > h-2 {
+		foot = foot[1:]
+	}
 	// Länge hängt nicht von der Auswahl ab: so hoch wie nötig
 	return frame(steady(lines, foot, min(h-2, len(lines)+len(foot))), iw, i18n.T("Held · c"), st, o)
 }

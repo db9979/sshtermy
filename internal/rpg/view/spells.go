@@ -192,7 +192,11 @@ func book(g *game.Game, w, h int, st sty, o Options) []string {
 		default:
 			txt = st.border.Render(fmt.Sprintf(i18n.T("· · · ab Stufe %d"), sp.Level))
 		}
-		all = append(all, line{ansi.Truncate(mark+txt, leftW, "…"), i})
+		tag := ""
+		if hero.Knows(sp.ID) {
+			tag = spellTag(hero, sp, st)
+		}
+		all = append(all, line{tagged(mark+txt, tag, leftW), i})
 	}
 	at := 0
 	for k, l := range all {
@@ -224,6 +228,9 @@ func book(g *game.Game, w, h int, st sty, o Options) []string {
 				}
 				right = append(head, "")
 				right = append(right, spellFacts(g, sp, rightW, st)...)
+				if c := spellCompare(g, sp, rightW, st); c != nil && len(right)+1+len(c) <= listH {
+					right = append(append(right, ""), c...)
+				}
 			} else {
 				right = append(head, st.muted.Render(t(fmt.Sprintf(i18n.T("%s · Stufe %d"), SchoolName(sp.School), sp.Level))), "")
 				for _, l := range wrap(i18n.T("Kommt mit einem Stufenaufstieg, aus einer Zauberrolle (Probe) oder einer Zauberfibel (sicher). Rollen und Fibeln findet man in Truhen, Grüften, bei Herren und Händlern."), rightW) {
@@ -348,7 +355,11 @@ func scrollFacts(g *game.Game, it game.Item, w int, st sty) []string {
 	if pic := spriteLines("z/"+sp.ID, st.base); pic != nil && w >= SpriteCols {
 		out = append(out, pic...)
 	}
-	return append(out, spellFacts(g, sp, w, st)...)
+	out = append(out, spellFacts(g, sp, w, st)...)
+	if c := spellCompare(g, sp, w, st); c != nil {
+		out = append(append(out, ""), c...)
+	}
+	return out
 }
 
 // ShieldUp: Schutzzauber läuft.

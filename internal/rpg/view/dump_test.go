@@ -60,7 +60,10 @@ func shots(t *testing.T) []shot {
 	}
 	put("nacht", Render(g, 132, 40, pal, Options{}))
 	g.S.UI.Screen = game.ScrSheet
+	g.S.Hero.AttrPts = 1
 	put("held", Render(g, 132, 40, pal, Options{}))
+	put("held100", Render(g, 100, 40, pal, Options{}))
+	put("held80", Render(g, 80, 24, pal, Options{}))
 	g.S.UI.Screen = game.ScrTalents
 	put("talente", Render(g, 132, 40, pal, Options{}))
 	put("erschaffen", RenderCreate(Create{Focus: CrClass, Name: "Ilsa Sturmfels", Base: [6]int{8, 14, 13, 15, 12, 10}, Mode: 1, Race: 2, Class: 3}, 132, 40, pal, Options{}))

@@ -62,12 +62,3 @@ func centered(lines []string, iw int) []string {
 	}
 	return out
 }
-
-// spritePair: zwei Bilder nebeneinander (nil, wenn eins fehlt).
-func spritePair(a, b string, base rgb) []string {
-	pa, pb := spriteLines(a, base), spriteLines(b, base)
-	if pa == nil || pb == nil {
-		return nil
-	}
-	return joinH(pa, pb, 2)
-}

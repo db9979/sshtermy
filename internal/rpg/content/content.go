@@ -160,6 +160,7 @@ type Set struct {
 	Items       Items
 	Quests      Quests
 	Sprites     map[string]Sprite // Pixelbilder (bilder.json)
+	Figures     Figures           // Ebenen der Heldenfigur (figuren.json)
 	Spells      Spells            // Zauberbuch (zauber.json)
 	Saga        Saga              // Hauptgeschichte (geschichte.json)
 	Craft       Craft             // Handwerk (handwerk.json)
@@ -201,7 +202,7 @@ func load() (*Set, error) {
 	for _, f := range []struct {
 		name string
 		v    any
-	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}, {"gegenstaende.json", &s.Items}, {"fraktionen.json", &s.Quests}, {"bilder.json", &s.Sprites}, {"zauber.json", &s.Spells}, {"geschichte.json", &s.Saga}, {"handwerk.json", &s.Craft}, {"orte.json", &s.Towns}} {
+	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}, {"gegenstaende.json", &s.Items}, {"fraktionen.json", &s.Quests}, {"bilder.json", &s.Sprites}, {"figuren.json", &s.Figures}, {"zauber.json", &s.Spells}, {"geschichte.json", &s.Saga}, {"handwerk.json", &s.Craft}, {"orte.json", &s.Towns}} {
 		if err := read(f.name, f.v); err != nil {
 			return nil, err
 		}

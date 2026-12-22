@@ -25,6 +25,26 @@ func shape(out string) string {
 	return b.String()
 }
 
+// outer: nur die Zeilen mit dem oberen und unteren Rand des Fensters.
+func outer(out string) string {
+	lines := strings.Split(ansi.Strip(out), "\n")
+	first, last := -1, -1
+	for y, l := range lines {
+		if strings.ContainsAny(l, "╭╰") {
+			if first < 0 {
+				first = y
+			}
+			last = y
+		}
+	}
+	for y := range lines {
+		if y != first && y != last {
+			lines[y] = ""
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
 // steadyCheck: alle Bilder haben dieselben Rahmen.
 func steadyCheck(t *testing.T, name string, outs []string) {
 	t.Helper()
@@ -66,6 +86,13 @@ func TestWindowsSteady(t *testing.T) {
 			for f := range game.NumFilters {
 				g.S.UI.Filter = f
 				outs = append(outs, Render(g, w, h, pal, Options{}))
+			}
+		}
+		if w < 170 {
+			// hier wechselt der rechte Bereich zwischen Figur und Vergleich:
+			// nur das Fenster selbst muss stehen
+			for i, x := range outs {
+				outs[i] = outer(x)
 			}
 		}
 		steadyCheck(t, name("Inventar"), outs)
