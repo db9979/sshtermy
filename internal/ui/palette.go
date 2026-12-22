@@ -516,7 +516,7 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 	add("net",
 		palItem{icon: ic("broadcast"), label: i18n.T("Broadcast: Befehl auf mehreren Hosts"), hint: mk(a.keys.label(actBroadcast)), top: inMgr, run: func() tea.Cmd { return a.openBroadcast() }},
 		palItem{icon: ic("runbook"), label: i18n.T("Zeitpläne: Broadcast/Runbook nach Uhrzeit"), hint: mk(a.keys.label(actSchedule)), run: func() tea.Cmd { return a.openSchedules() }},
-		palItem{icon: ic("scan"), label: i18n.T("Netzwerk-Scan: SSH-Geräte finden"), hint: mk(a.keys.label(actScan)), top: inMgr, run: func() tea.Cmd { return a.openScan() }})
+		palItem{icon: ic("scan"), label: i18n.T("Netzwerk-Scan: Server und Geräte finden"), hint: mk(a.keys.label(actScan)), top: inMgr, run: func() tea.Cmd { return a.openScan() }})
 	add("net",
 		palItem{icon: ic("scan"), label: i18n.T("Gerät finden: MAC/IP → Switch-Port …"), hint: i18n.T("Switches"),
 			keys: "mac ip port vlan switch finden suchen wo hängt locate find", run: func() tea.Cmd { return a.askNetFind() }},

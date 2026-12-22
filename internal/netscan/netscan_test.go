@@ -3,8 +3,11 @@ package netscan
 import (
 	"context"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"net/netip"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -110,5 +113,117 @@ func TestScanFindsSSH(t *testing.T) {
 	o.Port, _ = strconv.Atoi(p)
 	if hs := Scan(context.Background(), lo, o, nil, nil); len(hs) != 0 {
 		t.Fatalf("geschlossener Port gefunden: %+v", hs)
+	}
+}
+
+// closedPort: ein Port, auf dem niemand lauscht.
+func closedPort(t *testing.T) int {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, p, _ := net.SplitHostPort(ln.Addr().String())
+	ln.Close()
+	n, _ := strconv.Atoi(p)
+	return n
+}
+
+// serve beantwortet jede Verbindung mit reply (nach dem Lesen der Anfrage).
+func serve(t *testing.T, reply func(req []byte) []byte) int {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer c.Close()
+				c.SetDeadline(time.Now().Add(time.Second))
+				buf := make([]byte, 1024)
+				n, _ := c.Read(buf)
+				c.Write(reply(buf[:n]))
+			}()
+		}
+	}()
+	_, p, _ := net.SplitHostPort(ln.Addr().String())
+	n, _ := strconv.Atoi(p)
+	return n
+}
+
+func TestScanFindsWindows(t *testing.T) {
+	lo := []netip.Addr{netip.MustParseAddr("127.0.0.1")}
+	winrm := serve(t, func(req []byte) []byte {
+		if !strings.HasPrefix(string(req), "POST /wsman ") {
+			return []byte("HTTP/1.1 404 Not Found\r\n\r\n")
+		}
+		return []byte("HTTP/1.1 401 \r\nServer: Microsoft-HTTPAPI/2.0\r\nWWW-Authenticate: Negotiate\r\nContent-Length: 0\r\n\r\n")
+	})
+	web := serve(t, func([]byte) []byte {
+		return []byte("HTTP/1.1 401 Unauthorized\r\nServer: nginx\r\nWWW-Authenticate: Basic realm=x\r\n\r\n")
+	})
+	rdp := serve(t, func(req []byte) []byte {
+		if len(req) < 6 || req[5] != 0xe0 {
+			return nil
+		}
+		return []byte{0x03, 0x00, 0x00, 0x13, 0x0e, 0xd0, 0x00, 0x00, 0x12, 0x34, 0x00, 0x02, 0x00, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00}
+	})
+	base := Options{Timeout: time.Second, Banner: 500 * time.Millisecond, NoDNS: true, Windows: true,
+		Port: closedPort(t), WinRMPort: closedPort(t), WinRMHTTPSPort: closedPort(t), RDPPort: closedPort(t)}
+
+	o := base
+	o.WinRMPort, o.RDPPort = winrm, rdp
+	hs := Scan(context.Background(), lo, o, nil, nil)
+	if len(hs) != 1 || hs[0].WinRM != winrm || !hs[0].RDP || hs[0].Port != winrm || !hs[0].Windows() || !hs[0].Connectable() ||
+		hs[0].Kind() != "Windows" || hs[0].Label() != "WinRM · RDP" {
+		t.Fatalf("Windows-Server nicht erkannt: %+v", hs)
+	}
+
+	o = base
+	o.RDPPort = rdp
+	hs = Scan(context.Background(), lo, o, nil, nil)
+	if len(hs) != 1 || hs[0].WinRM != 0 || !hs[0].RDP || hs[0].Port != rdp || hs[0].Connectable() || hs[0].Label() != "RDP" {
+		t.Fatalf("nur RDP: %+v", hs)
+	}
+
+	o = base
+	o.WinRMPort, o.RDPPort = web, web // gewöhnlicher Webserver ist kein WinRM, kein RDP
+	if hs := Scan(context.Background(), lo, o, nil, nil); len(hs) != 0 {
+		t.Fatalf("Webserver gilt als Windows: %+v", hs)
+	}
+
+	o = base
+	o.Port = listen(t, "SSH-2.0-OpenSSH_for_Windows_9.5\r\n")
+	o.WinRMPort = winrm
+	hs = Scan(context.Background(), lo, o, nil, nil)
+	if len(hs) != 1 || hs[0].Port != o.Port || hs[0].WinRM != winrm || !hs[0].Windows() || len(hs[0].Ports()) != 2 {
+		t.Fatalf("SSH + WinRM: %+v", hs)
+	}
+
+	o.Windows = false // ohne Schalter nur SSH
+	hs = Scan(context.Background(), lo, o, nil, nil)
+	if len(hs) != 1 || hs[0].WinRM != 0 || !hs[0].Windows() {
+		t.Fatalf("ohne Windows-Suche: %+v", hs)
+	}
+}
+
+func TestScanFindsWinRMHTTPS(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Server", "Microsoft-HTTPAPI/2.0")
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+	_, p, _ := net.SplitHostPort(srv.Listener.Addr().String())
+	port, _ := strconv.Atoi(p)
+	o := Options{Timeout: time.Second, Banner: time.Second, NoDNS: true, Windows: true,
+		Port: closedPort(t), WinRMPort: closedPort(t), WinRMHTTPSPort: port, RDPPort: closedPort(t)}
+	hs := Scan(context.Background(), []netip.Addr{netip.MustParseAddr("127.0.0.1")}, o, nil, nil)
+	if len(hs) != 1 || hs[0].WinRM != port || !hs[0].TLS || hs[0].Label() != "WinRM HTTPS" {
+		t.Fatalf("WinRM über HTTPS nicht erkannt: %+v", hs)
 	}
 }
