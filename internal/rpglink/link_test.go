@@ -135,7 +135,11 @@ func TestBottle(t *testing.T) {
 		t.Fatalf("%q %v", who, err)
 	}
 	c, _ := pair(t)
-	for _, x := range []string{"", "Hallo", s[:len(s)-4], s[:50] + "A" + s[51:]} {
+	other := "A" // steht dort zufällig schon ein A, muss es etwas anderes sein
+	if s[50] == 'A' {
+		other = "B"
+	}
+	for _, x := range []string{"", "Hallo", s[:len(s)-4], s[:50] + other + s[51:]} {
 		if _, err := Uncork(&b, x); err == nil {
 			t.Errorf("%.20q angenommen", x)
 		}
