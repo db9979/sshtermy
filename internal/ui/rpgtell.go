@@ -123,7 +123,7 @@ func (a *App) rpgTellAsk(kind int, p view.Prompt, m rpgTellMsg) tea.Cmd {
 		defer stop()
 		if ensure(ctx) == nil {
 			if s, err := ag.GameText(ctx, p.System, p.User, p.Tokens); err == nil {
-				m.text = rpgTellClean(s, p.Limit, kind == view.TellSaga)
+				m.text = rpgTellClean(s, p.Limit, kind == view.TellSaga || kind == view.TellForge)
 			}
 		}
 		return m
@@ -203,13 +203,15 @@ func (a *App) rpgTellTick() tea.Cmd {
 }
 
 // rpgTellReady: Antwort einsetzen.
-func (a *App) rpgTellReady(m rpgTellMsg) {
+func (a *App) rpgTellReady(m rpgTellMsg) tea.Cmd {
 	r := a.rpg
 	if r == nil {
-		return
+		return nil
 	}
 	r.tell.busy[m.kind] = false
 	switch {
+	case m.kind == view.TellForge:
+		return a.rpgMuseReady(m)
 	case m.kind == view.TellSaga:
 		a.rpgSagaReady(m)
 	case r.g == nil:
@@ -226,6 +228,7 @@ func (a *App) rpgTellReady(m rpgTellMsg) {
 			a.rpgSubmit()
 		}
 	}
+	return nil
 }
 
 // ---------------------------------------------------------------- Freie Frage

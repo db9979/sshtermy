@@ -99,6 +99,7 @@ type rpgState struct {
 	roundTry              time.Time    // letzter Abgleich
 	roundBusy, roundDirty bool
 	tell                  rpgTell      // KI-Texte (rpgtell.go)
+	muse                  rpgMuse      // Mitautor im Editor (rpgmuse.go)
 	tells                 *view.Tell   // Bildschirm „KI-Texte“ offen
 	sagaCmd               tea.Cmd      // wartet auf den Rückweg aus dem Zug
 	saga                  *view.Saga   // Saga offen
@@ -706,6 +707,7 @@ func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 		if t := a.rpg.trial; t != nil && t.open {
 			return view.RenderTrial(&t.Trial, e, a.w, max(1, a.h-2), p, o)
 		}
+		a.rpgMuseNow()
 		return view.RenderEdit(e, a.w, max(1, a.h-2), p, o)
 	}
 	if f := a.rpg.forge; f != nil {
@@ -942,8 +944,7 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 // rpgMsg: Nachrichten des Spiels, egal welche Ansicht gerade offen ist.
 func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if m, ok := msg.(rpgTellMsg); ok {
-		a.rpgTellReady(m)
-		return nil, true
+		return a.rpgTellReady(m), true
 	}
 	if m, ok := msg.(rpgPicMsg); ok {
 		a.rpgPicReady(m)

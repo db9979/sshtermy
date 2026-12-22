@@ -190,7 +190,7 @@ func renderShop(e *adventure.Editor, w, h int, st sty, o Options) string {
 	keys := i18n.T("↑↓ wählen · Tab Seite wechseln · ←→ ändern · Enter schreiben · n neue Figur · g neuer Gegenstand · c kopieren · x entfernen · z zurück · y wieder vor · Esc zur Karte")
 	full := st.keyRows(st.muted, keys, w-2)
 	if e.Field != adventure.NoField {
-		keys = i18n.T("Enter übernehmen · Esc abbrechen")
+		keys = fieldKeys(e)
 	}
 	foot := st.keyRows(st.muted, keys, w-2)
 	for len(foot) < len(full) {

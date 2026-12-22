@@ -132,6 +132,9 @@ func (a *App) rpgEditKey(k tea.KeyPressMsg) tea.Cmd {
 		return a.rpgTrialKey(key)
 	}
 	if e.Field != adventure.NoField {
+		if cmd, ok := a.rpgMuseKey(key); ok {
+			return cmd
+		}
 		if k.Text != "" {
 			e.Type(k.Text)
 		} else {

@@ -339,6 +339,8 @@ func (e *Editor) plotKey(key string) bool {
 			s.Steps = slices.Insert(s.Steps, at, Step{Title: e.Words.Step, Goal: GoalVisit, At: nearHome(e.W)})
 		})
 		pl.Row, pl.Field, pl.Right = at, 0, true
+	case "i":
+		e.open(FieldIdea, "")
 	case "e":
 		if len(s.Endings) >= MaxEndings {
 			return true

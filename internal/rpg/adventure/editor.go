@@ -30,6 +30,7 @@ const (
 	FieldNote
 	FieldPlot // Feld der Geschichte (plot.go)
 	FieldShop // Feld der Werkstatt (cast.go)
+	FieldIdea // Einfall für einen Entwurf (draft.go)
 )
 
 // Brushes: Radien des Pinsels in Feldern.
@@ -60,6 +61,7 @@ type Editor struct {
 	Shop  *Shop // Werkstatt offen
 	Dig   *Dig  // Gruft-Baukasten offen
 	Words Words // Vorgaben für neue Zeilen der Geschichte
+	Muse  Muse  // Mitautor, setzt die Oberfläche
 
 	undo, redo []snap
 	jump       int
@@ -237,6 +239,8 @@ func (e *Editor) Limit() int {
 		return e.plotLimit()
 	case FieldShop:
 		return e.shopLimit()
+	case FieldIdea:
+		return MaxIdea
 	}
 	return MaxName
 }

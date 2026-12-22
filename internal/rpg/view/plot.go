@@ -157,10 +157,10 @@ func window(lines []string, at, room int) []string {
 
 // renderPlot: Geschichten-Editor, links der Ablauf, rechts die Angaben.
 func renderPlot(e *adventure.Editor, w, h int, st sty, o Options) string {
-	keys := i18n.T("↑↓ wählen · Tab Seite wechseln · ←→ ändern · Enter schreiben · n neuer Schritt · J nach unten · K nach oben · a neue Antwort · e neues Ende · x entfernen · z zurück · y wieder vor · Esc zur Karte")
+	keys := i18n.T("↑↓ wählen · Tab Seite wechseln · ←→ ändern · Enter schreiben · i Entwurf · n neuer Schritt · J nach unten · K nach oben · a neue Antwort · e neues Ende · x entfernen · z zurück · y wieder vor · Esc zur Karte")
 	full := st.keyRows(st.muted, keys, w-2)
 	if e.Field != adventure.NoField {
-		keys = i18n.T("Enter übernehmen · Esc abbrechen")
+		keys = fieldKeys(e)
 	}
 	foot := st.keyRows(st.muted, keys, w-2)
 	for len(foot) < len(full) {
@@ -202,8 +202,11 @@ func plotHead(e *adventure.Editor) string {
 
 func plotList(e *adventure.Editor, w, h int, st sty, o Options) []string {
 	var foot []string
+	if m := e.Muse; m.All > 0 {
+		foot = append(wrapStyled(st.accent, fmt.Sprintf(i18n.T("Der Mitautor schreibt %d von %d …"), m.Done+1, m.All), w), "")
+	}
 	if len(e.Found) == 0 {
-		foot = wrapStyled(st.ok, i18n.T("Alles gut: Die Geschichte lässt sich spielen."), w)
+		foot = append(foot, wrapStyled(st.ok, i18n.T("Alles gut: Die Geschichte lässt sich spielen."), w)...)
 	}
 	for i, f := range e.Found {
 		style := st.text

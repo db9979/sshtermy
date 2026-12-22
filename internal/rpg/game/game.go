@@ -1165,7 +1165,7 @@ func (g *Game) screenKey(k string) bool {
 
 // biomeKey: Gelände als festes Wort fürs Protokoll.
 func biomeKey(b world.Biome) string {
-	return [...]string{"tief", "wasser", "sand", "wiese", "heide", "wald", "moor", "huegel", "fels", "schnee"}[b]
+	return b.Key()
 }
 
 // Scenery: Landschaft, in der der Held steht (Bilder grund/<name>).

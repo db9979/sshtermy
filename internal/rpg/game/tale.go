@@ -67,6 +67,8 @@ func (g *Game) beginTale() {
 		g.beginBlood(blood)
 	case TaleWar:
 		g.beginWar()
+	case TaleOwn:
+		g.ownPass() // wer schon am Ziel steht, muss nicht erst weggehen
 	case TaleDeep:
 		g.S.World.Found = []int{g.Camp()} // ringsum nur Nebel
 		for y := -campRange; y <= campRange; y++ {

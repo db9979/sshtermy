@@ -182,12 +182,12 @@ func NewStory(w *world.World, step, final, ending string) *Story {
 	return s
 }
 
-// nearHome: der Ort, der dem Start am nächsten liegt.
+// nearHome: der Ort, der dem Start am nächsten liegt, aber nicht er selbst.
 func nearHome(w *world.World) world.Point {
 	best, bd := w.Start, -1
 	for _, p := range w.Places {
 		dx, dy := p.X-w.Start.X, 2*(p.Y-w.Start.Y)
-		if d := dx*dx + dy*dy; world.Passable(w.At(p.X, p.Y).Biome) && (bd < 0 || d < bd) {
+		if d := dx*dx + dy*dy; d > 0 && world.Passable(w.At(p.X, p.Y).Biome) && (bd < 0 || d < bd) {
 			best, bd = world.Point{X: p.X, Y: p.Y}, d
 		}
 	}

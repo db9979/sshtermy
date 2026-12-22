@@ -109,7 +109,7 @@ func RenderEdit(e *adventure.Editor, w, h int, p Palette, o Options) string {
 	// Der Fuß behält seine Höhe, auch wenn gerade ein Textfeld offen ist.
 	full := st.keyRows(st.muted, keys, w-2)
 	if e.Field != adventure.NoField {
-		keys = i18n.T("Enter übernehmen · Esc abbrechen")
+		keys = fieldKeys(e)
 	}
 	foot := st.keyRows(st.muted, keys, w-2)
 	for len(foot) < len(full) {
@@ -214,24 +214,31 @@ func editMap(e *adventure.Editor, iw, ih int, p Palette, o Options) []string {
 
 // editField: das offene Textfeld.
 func editField(e *adventure.Editor, w int, st sty) []string {
-	name := ""
+	out := append(wrapStyled(st.accent, fieldName(e), w), "")
+	out = append(out, wrapStyled(st.gold, e.Text+"▏", w)...)
+	out = append(out, "", st.muted.Render(fmt.Sprintf(i18n.T("%d von %d Zeichen"), len([]rune(e.Text)), e.Limit())), "")
+	return append(out, museLines(e, w, st)...)
+}
+
+// fieldName: was in das offene Textfeld gehört.
+func fieldName(e *adventure.Editor) string {
 	switch e.Field {
 	case adventure.FieldPlace:
-		name = i18n.T("Name des Ortes")
+		return i18n.T("Name des Ortes")
 	case adventure.FieldTitle:
-		name = i18n.T("Titel des Abenteuers")
+		return i18n.T("Titel des Abenteuers")
 	case adventure.FieldAuthor:
-		name = i18n.T("Verfasser, so wie Freunde dich sehen")
+		return i18n.T("Verfasser, so wie Freunde dich sehen")
 	case adventure.FieldNote:
-		name = i18n.T("Klappentext: worum geht es?")
+		return i18n.T("Klappentext: worum geht es?")
 	case adventure.FieldPlot:
-		name = plotLabel(e, e.PlotFields()[e.Plot.Field])
+		return plotLabel(e, e.PlotFields()[e.Plot.Field])
+	case adventure.FieldIdea:
+		return i18n.T("Worum soll es gehen? Ein Satz genügt, leer geht auch.")
 	case adventure.FieldShop:
-		name = shopLabel(e, e.ShopFields()[e.Shop.Field])
+		return shopLabel(e, e.ShopFields()[e.Shop.Field])
 	}
-	out := append(wrapStyled(st.accent, name, w), "")
-	out = append(out, wrapStyled(st.gold, e.Text+"▏", w)...)
-	return append(out, "", st.muted.Render(fmt.Sprintf(i18n.T("%d von %d Zeichen"), len([]rune(e.Text)), e.Limit())))
+	return ""
 }
 
 // clampView: Anfang des Ausschnitts, ohne unnötig über den Rand zu schauen.

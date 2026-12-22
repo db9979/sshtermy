@@ -66,7 +66,7 @@ func init() {
 		"weiter mit dem Finale":                               "on to the finale",
 		"· Ende":                                              "· ending",
 		"· springt":                                           "· jumps",
-		"↑↓ wählen · Tab Seite wechseln · ←→ ändern · Enter schreiben · n neuer Schritt · J nach unten · K nach oben · a neue Antwort · e neues Ende · x entfernen · z zurück · y wieder vor · Esc zur Karte": "↑↓ choose · Tab switch side · ←→ change · Enter write · n new step · J move down · K move up · a new answer · e new ending · x remove · z undo · y redo · Esc to the map",
+		"↑↓ wählen · Tab Seite wechseln · ←→ ändern · Enter schreiben · i Entwurf · n neuer Schritt · J nach unten · K nach oben · a neue Antwort · e neues Ende · x entfernen · z zurück · y wieder vor · Esc zur Karte": "↑↓ choose · Tab switch side · ←→ change · Enter write · i draft · n new step · J move down · K move up · a new answer · e new ending · x remove · z undo · y redo · Esc to the map",
 	} {
 		en[de] = e
 	}
