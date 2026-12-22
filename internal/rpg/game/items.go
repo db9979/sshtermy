@@ -331,7 +331,7 @@ func (h *Hero) canTake(it Item) bool {
 	}
 	if it.BaseOf().IsUse() {
 		for _, x := range h.Inv {
-			if x.Base == it.Base && x.Count()+it.Count() <= maxStack {
+			if x.Base == it.Base && x.Spell == it.Spell && x.Count()+it.Count() <= maxStack {
 				return true
 			}
 		}
@@ -786,6 +786,11 @@ func (g *Game) Equip(i int) bool {
 	if s < 0 {
 		return false
 	}
+	both := s == EqWeapon && it.BaseOf().Two && h.Equip[EqWeapon] != nil && h.Equip[EqOffhand] != nil
+	if both && len(h.Inv) >= MaxInv {
+		g.log(EvInvFull, "", "") // Waffe und Nebenhand müssten beide zurück
+		return true
+	}
 	h.Inv = append(h.Inv[:i:i], h.Inv[i+1:]...)
 	var back []Item
 	if old := h.Equip[s]; old != nil {
@@ -949,6 +954,7 @@ func (g *Game) throw(i int, u *content.Use, roll func() int) bool {
 	if r.OK {
 		g.damageUnit(t, max(1, roll()), u.Element, r, ac)
 	} else {
+		g.fx(t, 0, FxMiss)
 		g.log(EvMiss, b.Units[t].Enemy, strconv.Itoa(r.Total())+"/"+strconv.Itoa(ac))
 	}
 	if g.S.Battle != nil {

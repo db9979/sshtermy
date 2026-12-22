@@ -20,7 +20,6 @@ var (
 	cBoneFg  = hexc("#8a8478")
 	cStairFg = hexc("#e0c068")
 	cAltarFg = hexc("#f7768e")
-	cMobFg   = hexc("#f7768e")
 	cBossFg  = hexc("#bb9af7")
 )
 

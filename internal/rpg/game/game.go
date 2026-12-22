@@ -427,8 +427,11 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	}
 	g.log(EvHero, h.Name, "")
 	g.chronicle(EvHero, h.Name, h.Class)
-	g.look()                  // Sicht des Volkes
-	g.S.World.Story.Told = "" // jeder neue Held hört, wo die Geschichte steht
+	g.look() // Sicht des Volkes
+	// Neue Herren hüten die Siegel: jeder Held erlebt die Geschichte von
+	// vorn. Gefundene Chronikseiten bleiben der Welt erhalten.
+	g.S.World.Bosses, g.S.World.BossSeen, g.S.World.Chests, g.S.StoryDone = nil, nil, nil, nil
+	g.S.World.Story.Side, g.S.World.Story.Told = "", ""
 	g.storyCheck()
 	if g.S.Turn == 0 {
 		g.S.UI.Tour = 1 // erster Held dieser Welt: Rundgang

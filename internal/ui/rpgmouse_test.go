@@ -9,6 +9,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/view"
 )
 
 // rpgFind: Spalte und Zeile von s im Bild (Zellen, nicht Bytes).
@@ -144,4 +145,38 @@ func TestRPGPixelsRaw(t *testing.T) {
 	if !ok || !l.IsRaw(hx, hy) {
 		t.Fatalf("Karte bei %d/%d nicht als Pixelfläche gemeldet", hx, hy)
 	}
+}
+
+// TestRPGTravelClick: in der Übersicht wählt der erste Klick ein Ziel, der
+// zweite reist hin.
+func TestRPGTravelClick(t *testing.T) {
+	a := rpgTestApp(t)
+	a.rpgPress(t, "alt+r")
+	g := a.rpg.g
+	a.rpgPress(t, "p") // Wegmarke am Start
+	start := g.S.Pos
+	for _, k := range []string{"l", "h", "j", "k"} {
+		if a.rpgPress(t, k); g.S.Pos != start {
+			break
+		}
+	}
+	from := g.S.Pos
+	a.rpgPress(t, "m")
+	for i, tg := range g.TravelTargets() {
+		if tg.P == from {
+			continue
+		}
+		g.S.UI.Sel = (i + 1) % max(2, len(g.TravelTargets()))
+		gr := view.Grid{Plane: "ziele"}
+		a.rpgClickTarget(gr, 2, i, false)
+		if g.S.UI.Sel != i || g.S.Pos != from {
+			t.Fatalf("erster Klick: Auswahl %d statt %d, Ort %v", g.S.UI.Sel, i, g.S.Pos)
+		}
+		a.rpgClickTarget(gr, 2, i, false)
+		if g.S.Pos == from {
+			t.Fatal("zweiter Klick reist nicht")
+		}
+		return
+	}
+	t.Fatal("kein Ziel in der Liste")
 }

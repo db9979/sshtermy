@@ -48,6 +48,12 @@ func shots(t *testing.T) []shot {
 	g.S.UI.Screen = game.ScrMap
 	put("uebersicht", Render(g, 132, 40, pal, Options{}))
 	g.S.UI.Screen = ""
+	tv := travelGame()
+	tv.S.UI.Sel = 2
+	put("reiseziele", Render(tv, 132, 40, pal, Options{}))
+	put("reiseziele80", Render(tv, 80, 24, pal, Options{}))
+	tv.S.UI.Screen = ""
+	put("wegmarke", Render(tv, 132, 40, pal, Options{}))
 	for !g.Night() {
 		g.Key(".")
 	}

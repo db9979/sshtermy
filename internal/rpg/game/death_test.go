@@ -207,3 +207,43 @@ func TestPeekAndMergeHalls(t *testing.T) {
 		t.Fatal("Eisen-Tod von anderswo nicht übernommen")
 	}
 }
+
+// TestFreshStart: nach dem Ende eines Laufs beginnt der nächste Held die
+// Geschichte von vorn, und nichts vom alten Helden bleibt hängen, egal ob der
+// Lauf hier oder auf einem anderen Rechner endete.
+func TestFreshStart(t *testing.T) {
+	for _, away := range []bool{false, true} {
+		g := newGame(t, s1, world.Small)
+		h := g.S.Hero
+		for i, p := range g.W.Places {
+			if p.Kind == world.Ruin || p.Kind == world.Tower {
+				g.S.World.Bosses = append(g.S.World.Bosses, i)
+			}
+		}
+		g.S.World.Story.Side, g.S.World.Story.Pages = "salzgilde", []int{1}
+		g.S.World.Chests, g.S.World.Pins = []string{"1:0"}, []Pin{{X: 3, Y: 3}}
+		g.S.Quests = make([]Quest, 2)
+		arenaWith(t, g, "wolf", 8, 4)
+		r := g.report(EndDeath, "", "", 0, 0)
+		if away {
+			r.Mode = Iron
+			if !g.EndFromHall(r) {
+				t.Fatal("Lauf nicht beendet")
+			}
+		} else {
+			g.endRun(r)
+		}
+		if g.S.Battle != nil || len(g.S.Quests) != 0 || len(g.S.World.Pins) != 0 {
+			t.Errorf("fern %v: Kampf, Aufträge oder Wegmarken des alten Helden bleiben", away)
+		}
+		if !g.SetHero(h, Normal) {
+			t.Fatal("neuer Held")
+		}
+		if g.Act() != "auftakt" || g.StoryGoal() < 0 || len(g.S.World.Chests) != 0 {
+			t.Errorf("fern %v: Akt %q, Ziel %d", away, g.Act(), g.StoryGoal())
+		}
+		if len(g.S.World.Story.Pages) != 1 {
+			t.Error("Chronikseiten der Welt verloren")
+		}
+	}
+}

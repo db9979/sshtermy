@@ -402,3 +402,27 @@ func TestChestInRuin(t *testing.T) {
 	}
 	t.Skip("keine Ruine in dieser Welt")
 }
+
+// TestInvLimit: das Gepäck wächst nie über seine Plätze hinaus.
+func TestInvLimit(t *testing.T) {
+	g := newGame(t, s1, world.Small)
+	h := &g.S.Hero
+	h.Spent[0] = 15 // Traglast soll hier nicht bremsen
+	h.Inv = nil
+	for range MaxInv {
+		h.Inv = append(h.Inv, Item{Base: "zauberrolle", Spell: "a", N: 1})
+	}
+	if h.addItem(Item{Base: "zauberrolle", Spell: "b", N: 1}) || len(h.Inv) != MaxInv {
+		t.Errorf("andere Rolle passt in volles Gepäck: %d Plätze", len(h.Inv))
+	}
+	if !h.addItem(Item{Base: "zauberrolle", Spell: "a", N: 1}) || len(h.Inv) != MaxInv {
+		t.Error("gleiche Rolle stapelt nicht")
+	}
+	w, o := newItem("langschwert", 0, 1), newItem("rundschild", 0, 1)
+	h.Equip[EqWeapon], h.Equip[EqOffhand] = &w, &o
+	h.Inv[0] = newItem("zweihaender", 0, 1)
+	g.Equip(0)
+	if len(h.Inv) > MaxInv || h.Equip[EqOffhand] == nil {
+		t.Errorf("Wechsel auf zweihändig: %d Plätze", len(h.Inv))
+	}
+}

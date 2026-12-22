@@ -114,6 +114,7 @@ func init() {
 		"rasten (10 Minuten)":                "rest (10 minutes)",
 		"tiefes Wasser":                      "deep water",
 		"viel Platz für lange Reisen":        "plenty of room for long journeys",
+		"reisen":                             "travel",
 		"Übersicht · %s · m oder Esc zurück": "Overview · %s · m or Esc back",
 	} {
 		en[de] = e
