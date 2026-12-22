@@ -223,6 +223,12 @@ func (b *builder) lane(from, to Point, wide bool) {
 	}
 }
 
+// HomeKinds: so viele Bauweisen von Wohnhäusern wechseln sich ab.
+const HomeKinds = 6
+
+// Centered: Wohnhaus i hat die Tür in der Mitte, so sind sie gemalt.
+func Centered(i int) bool { return i%HomeKinds < 2 }
+
 // plotW: so breit baut man, je Hausart.
 var plotW = map[string][2]int{"haus": {4, 6}, "taverne": {6, 7}, "schmiede": {5, 6}, "laden": {4, 5}, "tempel": {5, 6}, "turm": {4, 4}, "gildenhaus": {6, 7}}
 
@@ -251,6 +257,9 @@ func (b *builder) houses() {
 			q.Door = Point{X: q.X + 1 + pick(b.r, q.W-2), Y: q.Y + 2}
 			if q.W >= 7 {
 				q.Door.X = q.X + 2 + pick(b.r, q.W-4)
+			}
+			if public || Centered(len(b.Buildings)) {
+				q.Door.X = q.X + q.W/2
 			}
 			s := b.toRoad(Point{X: q.Door.X, Y: q.Door.Y + 1}, false)
 			if s < 0 || s > 6 {

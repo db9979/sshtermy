@@ -27,6 +27,7 @@ type StillSpec struct {
 	Ghost  bool          // Wiedergänger: blass und kalt
 	Mark   content.Mark  // Seltenheit des Gegenstands
 	Shadow bool          // noch unbekannt: nur der Umriss
+	Pale   bool          // noch nicht errungen: blass
 	Base   [3]uint8      // Farbe des Fensters dahinter
 }
 
@@ -36,7 +37,7 @@ func (s StillSpec) Key() string {
 	if s.Look != nil {
 		l = fmt.Sprintf("%+v", *s.Look)
 	}
-	return fmt.Sprint(s.ID, "|", l, "|", s.Face, s.Ghost, s.Mark, s.Shadow, s.Base)
+	return fmt.Sprint(s.ID, "|", l, "|", s.Face, s.Ghost, s.Mark, s.Shadow, s.Pale, s.Base)
 }
 
 // HasStill: gibt es dazu ein räumliches Bild?

@@ -263,10 +263,10 @@ func (s *Stage) bodies(f *frame, T int, now time.Time) {
 		if h := p.House; h != nil {
 			hh, v := *h, p.V
 			get := func(px, rank int) *pic {
-				name := landPic("bau_"+h.Kind, 0)
-				return s.lib.get(figKey{fig: "haus:" + name + h.Kind, look: string(rune('a' + h.W)), v: v, px: px, pos: int(h.Door*4) + int(b2f(h.Front))*1000}, rank, now, func() (*image.NRGBA, float64, float64) {
-					if name != "" && hh.Front {
-						return paintedHouse(name, hh, float64(px))
+				q, ok := homePic(h.Kind, v)
+				return s.lib.get(figKey{fig: "haus:" + q.pic + h.Kind, look: string(rune('a' + h.W)), v: v, px: px, pos: int(h.Door*4) + int(b2f(h.Front))*1000}, rank, now, func() (*image.NRGBA, float64, float64) {
+					if ok && hh.Front {
+						return paintedHouse(q, hh, float64(px))
 					}
 					return paintPic(figure.Building(hh.Kind, hh.W, hh.Door, hh.Front, v, float64(px)))
 				})

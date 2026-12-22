@@ -17,11 +17,11 @@ import (
 const floorN = 5
 
 // biomeFloor, arenaFloor: Kachel je Gelände.
-var biomeFloor = [world.NumBiomes]string{world.Sand: "sand", world.Plain: "wiese", world.Steppe: "heide", world.Forest: "waldboden",
+var biomeFloor = [world.NumBiomes]string{world.Deep: "wasser", world.Water: "wasser", world.Sand: "sand", world.Plain: "wiese", world.Steppe: "heide", world.Forest: "waldboden",
 	world.Swamp: "moor", world.Hill: "huegel", world.Mount: "fels", world.Snow: "schnee"}
 
 var arenaFloor = [game.NumTerrain]string{game.TFloor: "weg", game.TGrass: "wiese", game.TTree: "waldboden", game.TRock: "fels",
-	game.TMud: "moor", game.TIce: "eis", game.TSand: "sand", game.TAsh: "asche", game.TKeg: "weg", game.TSpore: "moor"}
+	game.TMud: "moor", game.TIce: "eis", game.TSand: "sand", game.TAsh: "asche", game.TWater: "wasser", game.TKeg: "weg", game.TSpore: "moor"}
 
 func init() {
 	for b, n := range biomeFloor {
@@ -96,6 +96,12 @@ func (f *floor) at(wx, wy float64) col {
 		return a
 	}
 	return a.mix(f.pick(wy+2.37, wx+1.71), float32(m*m*(3-2*m)))
+}
+
+// sea: wie at für Wasser, die Wellen laufen überall in dieselbe Richtung.
+func (f *floor) sea(wx, wy float64) col {
+	m := min(max(noise(wx*0.37, wy*0.37, 41)*1.6+0.5, 0), 1)
+	return f.pick(wx, wy).mix(f.pick(wx+2.37, wy+1.71), float32(m*m*(3-2*m)))
 }
 
 // over: Farbe k mit dieser Zeichnung.

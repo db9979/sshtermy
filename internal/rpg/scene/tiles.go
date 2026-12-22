@@ -178,6 +178,7 @@ func (c *Canvas) wall(px, py, T int, m Mat, x, y int) {
 // das Nachbarfeld dazugehört; sonst liegt dort ein Ufer.
 func (c *Canvas) pool(px, py, T int, m Mat, x, y int, deep func(dx, dy int) bool) {
 	s := float64(T)
+	art := map[uint8]*floor{poolWater: floorTex("wasser", T), poolIce: floorTex("eis", T)}[m.Pat]
 	n, so, w, e := deep(0, -1), deep(0, 1), deep(-1, 0), deep(1, 0)
 	for j := range T {
 		for i := range T {
@@ -198,8 +199,10 @@ func (c *Canvas) pool(px, py, T int, m Mat, x, y int, deep func(dx, dy int) bool
 			}
 			rim += 0.09*noise(wx*2.3, wy*2.3, 112) + 0.07*noise(wx*5, wy*5, 112)
 			var k col
-			switch m.Pat {
-			case poolLava:
+			switch {
+			case art != nil:
+				k = art.sea(wx, wy).over(m.C.mul(0.8))
+			case m.Pat == poolLava:
 				id, d := stones(wx*1.7+0.3*noise(wx*2, wy*2, 113), wy*2.1, 114)
 				heat := 1.35 - 1.5*d + 0.25*noise(wx*2, wy*2, 115)
 				if heat > 0.80 || hash(id, 1, 116) > 0.72 {
@@ -208,7 +211,7 @@ func (c *Canvas) pool(px, py, T int, m Mat, x, y int, deep func(dx, dy int) bool
 				} else {
 					k = hx("#5c2014").mul(float32(0.5 + heat*0.7))
 				}
-			case poolIce:
+			case m.Pat == poolIce:
 				f := 0.75 + 0.3*noise(wx*1.3, wy*1.3, 117)
 				if a := math.Abs(noise(wx*1.6, wy*1.6, 118)); a < 0.035 {
 					f = 1.8

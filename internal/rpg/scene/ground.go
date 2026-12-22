@@ -30,6 +30,7 @@ func (c *Canvas) ground(x0, y0, T int, mat func(x, y int) Mat, phase float64) {
 	for i, m := range ms {
 		fs[i] = floorTex(m.Tex, T)
 	}
+	shore := floorTex("flach", T)
 	idx := func(x, y int) int { return min(max(y, 0), rows-1)*cols + min(max(x, 0), cols-1) }
 	at := func(x, y int) Mat { return ms[idx(x, y)] }
 	ft := float64(T)
@@ -44,7 +45,7 @@ func (c *Canvas) ground(x0, y0, T int, mat func(x, y int) Mat, phase float64) {
 			sm := func(t float64) float64 { t = min(max((t-0.22)/0.56, 0), 1); return t * t * (3 - 2*t) }
 			su, sv := sm(u), sm(v)
 			var land, wet, blade, look, seen col
-			var last *floor
+			var last, sea *floor
 			var tw, lw, ww, rough, shade, grass, depth float64
 			for k := range 4 {
 				m := at(ix+k%2, iy+k/2)
@@ -58,6 +59,9 @@ func (c *Canvas) ground(x0, y0, T int, mat func(x, y int) Mat, phase float64) {
 				}
 				f := a * b
 				if m.Water {
+					if q := fs[idx(ix+k%2, iy+k/2)]; q != nil && f > 0.004 {
+						sea = q
+					}
 					ww += f + 1e-6
 					wet = wet.add(m.C.mul(float32(f + 1e-6)))
 					depth += la * lb
@@ -87,10 +91,17 @@ func (c *Canvas) ground(x0, y0, T int, mat func(x, y int) Mat, phase float64) {
 			if ww > 1e-5 && w > 0.5 {
 				out = wet.mul(1 / float32(ww))
 				d := float32(min((w-0.5)*2, 1))
+				if sea != nil { // gemalte Wellen, zum Ufer hin klares Wasser
+					look := sea.sea(wx, wy)
+					if shore != nil {
+						look = shore.sea(wx, wy).mix(look, d)
+					}
+					out = look.over(out)
+				}
 				out = out.mix(hx("#7fc4c0"), 0.45*(1-d)*(1-d))
 				// Wellen
 				r := math.Sin((wy*5.2+0.9*noise(wx*1.3, wy*2.2, 11))*math.Pi + phase)
-				if r > 0.86 && n2 > -0.1 {
+				if sea == nil && r > 0.86 && n2 > -0.1 {
 					out = out.mix(col{0.85, 0.95, 1}, float32(r-0.86)*1.5)
 				}
 				if w < 0.555 {
