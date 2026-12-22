@@ -63,6 +63,7 @@ type modal struct {
 	onText     func(string) tea.Cmd // nur Texteingabe
 	onCancel   func() tea.Cmd       // Texteingabe mit Esc verlassen (optional)
 	stop       func()               // mBusy: Esc bricht die laufende Arbeit ab (optional)
+	live       func() string        // mBusy: Text bei jedem Zeichnen neu (Update-Fortschritt, updprogress.go)
 	ctx        helpCtx              // nur Hilfe: aktueller Bereich
 	helpTab    int                  // nur Hilfe: gewählter Reiter (helpTabs)
 	filter     string               // nur Hilfe: getippter Suchtext über alle Reiter
@@ -315,7 +316,9 @@ func (a *App) modalKey(k tea.KeyPressMsg) tea.Cmd {
 				rel := a.rel
 				apply := func() tea.Cmd {
 					ctx, cancel := context.WithCancel(context.Background())
-					a.modal = &modal{kind: mBusy, title: "Update", body: i18n.T("Lade v") + rel.Version + i18n.T(", prüfe Signatur und Prüfsumme …"), stop: cancel}
+					prog := &update.Progress{}
+					ctx = update.WithProgress(ctx, prog)
+					a.modal = &modal{kind: mBusy, title: "Update", live: func() string { return updateProgressText(rel.Version, prog.Snapshot()) }, stop: cancel}
 					return func() tea.Msg { defer cancel(); return applyDoneMsg{update.Apply(ctx, rel)} }
 				}
 				if !update.Signed() {
@@ -448,7 +451,11 @@ func (m *modal) view(s Styles, w, h int) string {
 	case mSecret:
 		d.icon = "*"
 	}
-	body := ansi.Wrap(keyText(s.Text, m.body), d.width, "")
+	text := m.body
+	if m.live != nil {
+		text = m.live()
+	}
+	body := ansi.Wrap(keyText(s.Text, text), d.width, "")
 	if m.kind == mAbout {
 		body = aboutView(s, d.width, m.body)
 	}
