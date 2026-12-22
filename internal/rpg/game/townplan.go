@@ -607,7 +607,8 @@ func (b *builder) people(c content.Towns) {
 
 // folk: Leute und Tiere unterwegs, und wer zu Hause sitzt.
 func (b *builder) folk() {
-	looks := []string{"p/bauer", "c/heiler", "c/jaeger", "p/gelehrter", "c/dieb", "p/barde", "c/schild", "p/kraemer"}
+	looks := []string{"c/schild", "c/jaeger", "c/heiler", "c/dieb", "p/bauer", "p/gelehrter"}
+	first := pick(b.r, len(looks))
 	path := func(from Point, steps int, road bool) []Point {
 		out := []Point{from}
 		for range steps {
@@ -628,6 +629,15 @@ func (b *builder) folk() {
 		}
 		return out
 	}
+	stroll := func(at []Point, steps int, road bool) []Point { // der längste von vier Versuchen
+		var best []Point
+		for range 4 {
+			if q := path(at[pick(b.r, len(at))], steps, road); len(q) > len(best) {
+				best = q
+			}
+		}
+		return best
+	}
 	n, beasts := 4, 4
 	if b.town {
 		n, beasts = 8, 5
@@ -644,12 +654,12 @@ func (b *builder) folk() {
 		}
 	}
 	for i := range n {
-		b.Folk = append(b.Folk, Walker{Look: looks[(i+pick(b.r, 3))%len(looks)], Path: path(roads[pick(b.r, len(roads))], b.between(12, 26), true), Phase: pick(b.r, 40), Slow: 1 + pick(b.r, 2)})
+		b.Folk = append(b.Folk, Walker{Look: looks[(first+i)%len(looks)], Path: stroll(roads, b.between(12, 26), true), Phase: pick(b.r, 40), Slow: 1 + pick(b.r, 2)})
 	}
 	for i := range beasts {
 		look := []string{"huhn", "hund", "huhn", "katze", "schaf"}[i%5]
 		if len(grass) > 0 {
-			b.Folk = append(b.Folk, Walker{Look: look, Beast: true, Path: path(grass[pick(b.r, len(grass))], b.between(4, 9), false), Phase: pick(b.r, 40), Slow: 2 + pick(b.r, 3)})
+			b.Folk = append(b.Folk, Walker{Look: look, Beast: true, Path: stroll(grass, b.between(4, 9), false), Phase: pick(b.r, 40), Slow: 2 + pick(b.r, 3)})
 		}
 	}
 	for i := range b.Buildings { // jemand ist zu Hause

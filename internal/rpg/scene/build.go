@@ -758,7 +758,11 @@ func (m *Model) room(g *game.Game, p *game.TownPlan) {
 		}
 	}
 	if rug[2] >= 0 {
-		m.Tiles = append(m.Tiles, rugTiles(p, rug)...)
+		if landPic("teppich", 0) != "" {
+			m.Props = append(m.Props, Prop{Fig: "teppich", X: float64(rug[0]+rug[2]+1) / 2, Y: float64(rug[1]), Size: float64(rug[2]-rug[0]+1) / 3})
+		} else {
+			m.Tiles = append(m.Tiles, rugTiles(p, rug)...)
+		}
 	}
 	light(float64(p.W)/2, float64(p.H)/2, float64(p.W), "#ffcf98", 0.35, 0)
 }

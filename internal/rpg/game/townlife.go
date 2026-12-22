@@ -48,10 +48,7 @@ func (g *Game) FolkSpot(p *TownPlan, i int) (Point, bool) {
 	if g.Night() && !f.Beast || len(f.Path) == 0 {
 		return Point{}, false
 	}
-	if len(f.Path) == 1 {
-		return f.Path[0], true
-	}
-	round := 2 * (len(f.Path) - 1)
+	round := max(1, 2*(len(f.Path)-1))
 	n := ((int(g.S.Minute)+g.Stroll)/max(1, f.Slow) + f.Phase) % round
 	if n >= len(f.Path) {
 		n = round - n

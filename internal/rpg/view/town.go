@@ -43,14 +43,14 @@ var tileLooks = map[game.TTile]tileLook{
 	game.OGrass: {'·', "#5a7a4a", lawn}, game.ORoad: {'·', "#a08a6a", trail}, game.OWall: {'▓', "#8a6a4a", "#4a3a2a"},
 	game.OFloor: {' ', "#6a5a4a", plank}, game.ODoor: {'+', "#e0af68", "#4a3a2a"}, game.OTree: {'♣', "#6aaa4a", lawn},
 	game.OBoard: {'≡', "#e0b84a", lawn}, game.OWell: {'◎', "#7dcfff", trail}, game.OFence: {'┼', "#9a7a50", lawn},
-	game.OGarden: {'"', "#8ab85a", "#33261a"}, game.OStall: {'╥', "#e08a5a", trail}, game.OLamp: {'¡', "#ffd070", trail},
+	game.OGarden: {'"', "#8ab85a", "#33261a"}, game.OStall: {'Π', "#e08a5a", trail}, game.OLamp: {'♦', "#ffd070", trail},
 	game.OHay: {'▒', "#c8a850", lawn}, game.OWood: {'=', "#a8784a", lawn}, game.OCart: {'%', "#b08a5a", trail},
 	game.OPond:  {'~', "#6ab0e0", "#1a3448"},
-	game.ITable: {'▬', "#b08050", plank}, game.IBench: {'-', "#9a7048", plank}, game.ICounter: {'█', "#8a5c34", plank},
+	game.ITable: {'■', "#b08050", plank}, game.IBench: {'-', "#9a7048", plank}, game.ICounter: {'█', "#8a5c34", plank},
 	game.IHearth: {'▲', "#ff9a50", "#4a2418"}, game.IShelf: {'≡', "#a88058", plank}, game.IBooks: {'≡', "#c07a9a", plank},
 	game.IBed: {'▄', "#c8c0d8", plank}, game.IRug: {'░', "#a04448", "#3a2022"}, game.ILoom: {'#', "#c8a878", plank},
-	game.ISacks: {'●', "#b89a68", plank}, game.IRack: {'†', "#c0c8d8", plank}, game.ICandle: {'¡', "#ffd070", plank},
-	game.IBanner: {'▼', "#c05060", plank}, game.IChest: {'■', "#e0b84a", plank}, game.IKettle: {'◎', "#80ffb0", plank},
+	game.ISacks: {'●', "#b89a68", plank}, game.IRack: {'†', "#c0c8d8", plank}, game.ICandle: {'♦', "#ffd070", plank},
+	game.IBanner: {'▼', "#c05060", plank}, game.IChest: {'▣', "#e0b84a", plank}, game.IKettle: {'◎', "#80ffb0", plank},
 	game.IAnvil: {'■', "#98a0b0", plank}, game.IForge: {'▲', "#ff8040", "#4a2418"}, game.IAltar: {'▲', "#ffe0a0", plank},
 	game.IBarrel: {'●', "#a87848", plank},
 }
@@ -69,7 +69,7 @@ func townTile(t game.TTile, night bool) (rune, rgb, rgb) {
 }
 
 // beastGlyphs: Tiere im Ort.
-var beastGlyphs = map[string]rune{"huhn": '°', "schaf": '∩', "hund": '¤', "katze": '^'}
+var beastGlyphs = map[string]rune{"huhn": '•', "schaf": '∩', "hund": '¤', "katze": '^'}
 
 // townMap: Ausschnitt des Orts um den Helden, höchstens w × h Zeichen.
 func townMap(g *game.Game, p *game.TownPlan, w, h int, o Options) []string {
@@ -90,7 +90,7 @@ func townMap(g *game.Game, p *game.TownPlan, w, h int, o Options) []string {
 			ch, fg, bg := townTile(p.At(x, y), night)
 			bold := false
 			if i, ok := folk[game.Point{X: x, Y: y}]; ok {
-				ch, fg = '☺', hexc("#b8c0d8")
+				ch, fg = '◉', hexc("#b8c0d8")
 				if f := p.Folk[i]; f.Beast {
 					ch, fg = beastGlyphs[f.Look], hexc("#e0d0b0")
 				}

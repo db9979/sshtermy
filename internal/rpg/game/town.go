@@ -186,9 +186,9 @@ func (g *Game) townKey(k string) (ok, changed bool) {
 			return true, true
 		}
 		tile := p.At(nx, ny)
-		if i := g.FolkAt(p, nx, ny); i >= 0 {
+		if i := g.FolkAt(p, nx, ny); i >= 0 && t.Folk != i+1 { // wer schon etwas gesagt hat, lässt einen vorbei
 			g.folkSay(p, i)
-			g.pass(1) // er geht weiter, niemand steht lange im Weg
+			g.pass(1)
 			return true, true
 		}
 		if !walkable(tile) {

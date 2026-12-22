@@ -128,6 +128,9 @@ func townGame(t *testing.T, class string, kind world.PlaceKind) (*Game, *TownPla
 func talkRole(t *testing.T, g *Game, p *TownPlan, role string) {
 	t.Helper()
 	g.S.Town.NPC = -1
+	if g.Night() { // wer schläft, ist nicht zu sprechen
+		g.S.Minute += 9 * 60
+	}
 	for i, n := range p.NPCs {
 		if n.Role != role {
 			continue
@@ -142,7 +145,8 @@ func talkRole(t *testing.T, g *Game, p *TownPlan, role string) {
 			}
 		}
 		if g.S.Town.NPC != i {
-			t.Fatalf("%s nicht angesprochen (%+v)", role, g.S.Town)
+			q := g.TownPlanNow().NPCs[i]
+			t.Fatalf("%s nicht angesprochen (%+v) %v h%d %+v out %v battle %v scr %q", role, g.S.Town, g.VisitKeys(i), g.Hour(), q, g.NPCOut(q), g.S.Battle != nil, g.S.UI.Screen)
 		}
 		return
 	}

@@ -187,7 +187,7 @@ var landSize = map[string][2]float64{
 	"tisch": {1.15, 0.95}, "bank": {1.05, 0.6}, "bett": {1.7, 1.25}, "theke": {1.1, 1.0}, "kamin": {1.35, 1.7}, "regal": {1.05, 1.6},
 	"buecher": {1.05, 1.6}, "stuhl": {0.7, 0.95}, "kiste": {0.95, 0.8}, "webstuhl": {1.2, 1.4}, "saecke": {1.0, 0.85},
 	"waffen": {1.05, 1.35}, "kerzen": {0.55, 1.35}, "banner": {0.75, 1.6}, "zaun": {1.12, 0.75}, "beet": {1.05, 0.8}, "heu": {1.15, 0.95},
-	"marktstand": {1.7, 1.75}, "karren": {1.4, 1.0}, "laterne": {0.6, 1.8}, "holz": {1.1, 0.8}, "pfosten": {0.4, 0.9},
+	"marktstand": {1.7, 1.75}, "karren": {1.4, 1.0}, "laterne": {0.6, 1.8}, "holz": {1.1, 0.8}, "pfosten": {0.4, 0.9}, "teppich": {3, 2},
 }
 
 // paintedThing passt das gemalte Ding in den Kasten des berechneten ein; px
@@ -198,7 +198,11 @@ func paintedThing(name, fig string, v int, px float64) (*image.NRGBA, float64, f
 		if img == nil {
 			return image.NewNRGBA(image.Rect(0, 0, 1, 1)), 0, 0
 		}
-		return img, float64(img.Bounds().Dx()) / 2, float64(img.Bounds().Dy()) * 0.95
+		foot := 0.95
+		if fig == "teppich" {
+			foot = 0 // liegt am Boden, wer darauf steht, ist davor
+		}
+		return img, float64(img.Bounds().Dx()) / 2, float64(img.Bounds().Dy()) * foot
 	}
 	const probe = 32
 	p, ok := figure.Thing(fig, v, probe)
