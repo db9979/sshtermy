@@ -40,7 +40,7 @@ func (s StillSpec) Key() string {
 
 // HasStill: gibt es dazu ein räumliches Bild?
 func HasStill(s StillSpec) bool {
-	if s.Look != nil || figure.Known(s.ID) || figure.Known(wild(s.ID)) {
+	if s.painting() != "" || s.Look != nil || figure.Known(s.ID) || figure.Known(wild(s.ID)) {
 		return true
 	}
 	kind, id, _ := strings.Cut(s.ID, "/")
@@ -143,6 +143,10 @@ func (s *Still) Compose(v gfx.View, now time.Time) *gfx.Frame {
 	}
 	base := col{float32(s.Base[0]), float32(s.Base[1]), float32(s.Base[2])}.mul(1.0 / 255)
 	f.base(f.st.white, v.W/2, v.H/2, v.W+2, v.H+2, 0, base, 1)
+	if name := s.painting(); name != "" {
+		s.painted(f, name, now)
+		return f.Frame
+	}
 	m := min(v.W, v.H)
 	back := func(c col, a float32) {
 		if lum(base) > 0.5 { // helles Theme: Farbe legt sich als Hauch darüber
