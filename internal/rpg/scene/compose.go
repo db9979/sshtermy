@@ -393,8 +393,21 @@ func (s *Stage) actor(f *frame, p *player, T int, a float32, now time.Time) []dr
 		ox += math.Sin(hurt*70) * f.fw * 0.07 * float64(flash)
 	}
 	x, y = x+ox, y+oy
+	cut := cutout(&p.Actor) // gemalte Figur: eine Haltung, Bewegung durch Neigen und Hüpfen
+	lean, hop := 0.0, 0.0
+	if cut != "" {
+		if pose == strikePose {
+			lean = 0.16
+		} else if pose != 0 && f.motion > 0 {
+			q := p.walk * 2 * math.Pi
+			lean, hop = 0.045*math.Sin(q)+0.03, math.Abs(math.Sin(q))*f.fh*p.Size*0.05
+		}
+		pose = 0
+	}
 	pc := s.figure(&p.Actor, unit, pose, rank, now)
-	if pc == nil && pose != 0 {
+	if cut != "" {
+		// kein Vorrat an Haltungen nötig
+	} else if pc == nil && pose != 0 {
 		pc = s.figure(&p.Actor, unit, 0, rank, now)
 	} else if pose == 0 && f.motion > 0 && (p.Hero || s.m.Plane == "kampf") { // Schlag schon einmal malen
 		if s.m.Plane == "kampf" {
@@ -428,15 +441,18 @@ func (s *Stage) actor(f *frame, p *player, T int, a float32, now time.Time) []dr
 		if p.Frozen {
 			c = col{0.62, 0.86, 1.15}
 		}
-		rot := 0.0
+		rot := lean
+		if p.flip {
+			rot = -rot
+		}
 		if p.Dead {
 			rot = float64(1-a) * 0.9
 			if p.flip {
 				rot = -rot
 			}
 		}
-		op := f.foot(pc, x, y, k, p.flip, rot, a, c)
-		if f.motion > 1 && pose == 0 { // Atem
+		op := f.foot(pc, x, y-hop, k, p.flip, rot, a, c)
+		if f.motion > 1 && pose == 0 && hop == 0 && lean == 0 { // Atem
 			g := 1 + 0.010*math.Sin(f.t*2.2+float64(len(p.Fig))+p.X)
 			op.Y -= op.H * (g - 1) / 2
 			op.H *= g

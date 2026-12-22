@@ -9,6 +9,7 @@ import (
 	"image"
 	"image/draw"
 	"io/fs"
+	"math"
 	"path"
 	"strings"
 	"sync"
@@ -107,4 +108,15 @@ func scale(img image.Image, src image.Rectangle, w, h int) *image.NRGBA {
 	out := image.NewNRGBA(t.Bounds())
 	draw.Draw(out, out.Bounds(), t, image.Point{}, draw.Src)
 	return out
+}
+
+// Area: das ganze Bild auf etwa area Bildpunkte Fläche, keine Kante über edge.
+func Area(name string, area, edge float64) *image.NRGBA {
+	img := load(name)
+	if img == nil || area < 1 {
+		return nil
+	}
+	w, h := float64(img.Bounds().Dx()), float64(img.Bounds().Dy())
+	k := min(math.Sqrt(area/(w*h)), edge/max(w, h))
+	return scale(img, img.Bounds(), max(int(w*k+0.5), 1), max(int(h*k+0.5), 1))
 }

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/figure"
 	"github.com/db9979/sshtermy/internal/rpg/paint"
 )
@@ -22,6 +23,14 @@ var paintDirs = map[string]string{
 
 // painting: Name des gemalten Bilds, leer = noch keins.
 func (s StillSpec) painting() string {
+	if name := s.painted2D(); paint.Has(name) {
+		return name
+	}
+	return ""
+}
+
+// painted2D: wie das gemalte Bild heißt, ob es schon da ist oder nicht.
+func (s StillSpec) painted2D() string {
 	name := ""
 	switch kind, id, ok := strings.Cut(s.ID, "/"); {
 	case s.Look != nil:
@@ -32,9 +41,6 @@ func (s StillSpec) painting() string {
 		name = "einzig/" + s.Mark.Uniq
 	case paintDirs[kind] != "":
 		name = paintDirs[kind] + id
-	}
-	if !paint.Has(name) {
-		return ""
 	}
 	return name
 }
@@ -107,4 +113,49 @@ func cut(img *image.NRGBA, w, h int) *image.NRGBA {
 	}
 	x := max((img.Bounds().Dx()-w)/2, 0)
 	return img.SubImage(image.Rect(x, 0, min(x+w, img.Bounds().Dx()), min(h, img.Bounds().Dy()))).(*image.NRGBA)
+}
+
+// cutout: freigestellte gemalte Figur für Karte und Kampf, leer = keine.
+func cutout(a *Actor) string {
+	name := "frei/" + StillSpec{ID: a.Fig, Look: a.Look}.painted2D()
+	if !paint.Has(name) {
+		return ""
+	}
+	return name
+}
+
+// paintedFigure passt die gemalte Figur in den Kasten der berechneten ein,
+// damit ein Riese neben einer Ratte seine Größe behält. px wie figure.Enemy.
+func paintedFigure(name, fig string, look *content.Look, px float64) (*image.NRGBA, float64, float64) {
+	const probe = 32 // grob gemalt reicht zum Messen
+	var p figure.Pic
+	if look != nil {
+		p = figure.Hero(*look, probe, false, figure.Pose{})
+	} else if q, ok := figure.Enemy(fig, probe, false, figure.Pose{}); ok {
+		p = q
+	} else {
+		p, _ = figure.Enemy("schatten", probe, false, figure.Pose{})
+	}
+	b := solid2D(p.Img)
+	k := px / probe
+	w, h := float64(b.Dx())*k, float64(b.Dy())*k
+	// Fläche statt Kante: die gemalte Haltung ist oft breiter als hoch
+	img := paint.Area(name, w*h, max(w, h)*1.25)
+	if img == nil {
+		return image.NewNRGBA(image.Rect(0, 0, 1, 1)), 0, 0
+	}
+	return img, float64(img.Bounds().Dx()) / 2, float64(img.Bounds().Dy()) * 0.97
+}
+
+// solid2D: Kasten um alles, was nicht durchsichtig ist.
+func solid2D(img *image.NRGBA) image.Rectangle {
+	r, b := image.Rectangle{}, img.Bounds()
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			if img.NRGBAAt(x, y).A > 100 {
+				r = r.Union(image.Rect(x, y, x+1, y+1))
+			}
+		}
+	}
+	return r
 }
