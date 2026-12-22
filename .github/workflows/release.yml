@@ -68,9 +68,12 @@ jobs:
       - name: Bauen (windows arm64/386/amd64, darwin arm64/amd64, linux amd64/arm64/arm/riscv64)
         env:
           UPDATE_PUBKEY: ${{ vars.UPDATE_PUBKEY }}
+          UPDATE_PQ_PUBKEY: ${{ vars.UPDATE_PQ_PUBKEY }}
         run: |
           PKG=github.com/db9979/sshtermy/internal/version
-          LDF="-s -w -X $PKG.Version=${{ steps.v.outputs.version }} -X $PKG.Commit=${GITHUB_SHA::7} -X $PKG.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ) -X $PKG.UpdatePubKey=$UPDATE_PUBKEY"
+          # ML-DSA-Schlüssel nur zusammen mit dem Ed25519-Schlüssel (hybrid, nie allein)
+          PQ=""; [ -n "$UPDATE_PUBKEY" ] && PQ="$(echo "$UPDATE_PQ_PUBKEY" | tr -d ' \n\r')"
+          LDF="-s -w -X $PKG.Version=${{ steps.v.outputs.version }} -X $PKG.Commit=${GITHUB_SHA::7} -X $PKG.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ) -X $PKG.UpdatePubKey=$UPDATE_PUBKEY -X $PKG.UpdatePQPubKey=$PQ"
           mkdir -p dist tool
           for t in windows/arm64 windows/386 windows/amd64 darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 linux/arm linux/riscv64; do
             os=${t%/*}; arch=${t#*/}; ext=""; [ "$os" = windows ] && ext=".exe"
@@ -216,10 +219,12 @@ jobs:
           { echo "# sshtermy v$V"; sha256sum sshtermy_*; } > checksums.txt
           cat checksums.txt
 
-      - name: Signieren (Ed25519)
+      - name: Signieren (Ed25519, dazu ML-DSA-65 wenn eingerichtet)
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
           UPDATE_PUBKEY: ${{ vars.UPDATE_PUBKEY }}
+          UPDATE_PQ_SIGNING_KEY: ${{ secrets.UPDATE_PQ_SIGNING_KEY }}
+          UPDATE_PQ_PUBKEY: ${{ vars.UPDATE_PQ_PUBKEY }}
         if: env.UPDATE_SIGNING_KEY != ''
         run: chmod +x tool/sshtermy-sign && tool/sshtermy-sign sign dist/checksums.txt
 

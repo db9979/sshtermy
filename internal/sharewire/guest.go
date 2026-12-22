@@ -12,15 +12,19 @@ import (
 	"github.com/db9979/sshtermy/internal/i18n"
 )
 
-// Ablauf einer Freigabe v2 zwischen Gastgeber und Zuschauer (über einen
+// Ablauf einer Freigabe v3 zwischen Gastgeber und Zuschauer (über einen
 // Vermittler oder den eingebauten im lokalen Netz):
 //
-//	Zuschauer  A: CPace-Start                       → Gastgeber
-//	Gastgeber  B: CPace-Antwort + Bestätigung       → Zuschauer (Code falsch? hier merkt er es)
-//	Zuschauer  C: Bestätigung + Hallo (verschlüsselt)→ Gastgeber (Code falsch? Einladung gesperrt)
+//	Zuschauer  a: CPace-Start + ML-KEM-Schlüssel             → Gastgeber
+//	Gastgeber  b: CPace-Antwort + ML-KEM-Chiffrat + Bestätigung → Zuschauer (Code falsch? hier merkt er es)
+//	Zuschauer  C: Bestätigung + Hallo (verschlüsselt)        → Gastgeber (Code falsch? Einladung gesperrt)
 //	Gastgeber  zeigt „Anna möchte zusehen“ + Prüfwörter, wartet auf j/n
-//	Gastgeber  K{ok, Freigabe-Schlüssel, Kennung}   → Zuschauer, dann „zulassen“ beim Vermittler
-//	danach     S: Rahmen (Freigabe-Schlüssel) an alle; K: Steuerung je Zuschauer
+//	Gastgeber  K{ok, Freigabe-Schlüssel, Kennung, Signaturschlüssel} → Zuschauer, dann „zulassen“ beim Vermittler
+//	danach     R: Rahmen (nummeriert, signiert, Freigabe-Schlüssel) an alle;
+//	           K: Steuerung je Zuschauer (Schlüssel je Richtung, Zähler)
+//
+// v2 (nur CPace, ein Schlüssel für beide Richtungen, Rahmen ohne Nummer)
+// lehnt der Gastgeber mit MsgNo "Version" ab.
 
 // Stage meldet Zwischenschritte der Anmeldung (Browser-Seite zeigt sie an).
 var Stage = func(string) {}
@@ -52,6 +56,7 @@ type ShareInfo struct {
 type Ctl struct {
 	T    string     `json:"t"`              // ok, nein, schreiben, hand, tasten
 	Key  []byte     `json:"key,omitempty"`  // ok: Freigabe-Schlüssel
+	Pub  []byte     `json:"pub,omitempty"`  // ok: Ed25519-Schlüssel, mit dem der Gastgeber Rahmen signiert
 	ID   string     `json:"id,omitempty"`   // ok: Kennung (zusätzliche Daten der Rahmen)
 	Info *ShareInfo `json:"info,omitempty"` // ok
 	Bis  int64      `json:"bis,omitempty"`  // schreiben: bis wann (0 = entzogen)
@@ -64,9 +69,8 @@ type Ctl struct {
 // Watch2: zugelassener Zuschauer.
 type Watch2 struct {
 	g     Conn
-	keys  PakeKeys
-	key   []byte
-	id    string
+	ctl   *CtlChan
+	fr    *FrameOpener
 	Info  ShareInfo
 	Check [3]string
 	Base  string
@@ -115,22 +119,25 @@ func join(ctx context.Context, g Conn, inv Invite, hello Hello, checked func([3]
 			if strings.Contains(string(b[1:]), "Code") {
 				return nil, ErrWrongCode
 			}
+			if strings.Contains(string(b[1:]), "Version") {
+				return nil, ErrOldVersion
+			}
 			if strings.Contains(string(b[1:]), "gesperrt") {
 				return nil, ErrLocked
 			}
 			return nil, ErrDenied
 		case MsgPakeB:
-			msgB, tag, ok := SplitPakeB(b)
+			msgB, ct, tag, ok := SplitPakeB(b)
 			if !ok {
 				return nil, ErrWrongCode
 			}
-			k, err := gp.Finish(msgB, tag)
+			k, err := gp.Finish(msgB, ct, tag)
 			if err != nil {
 				return nil, err
 			}
-			w.keys, w.Check = k, k.Check
+			w.ctl, w.Check = k.GuestChan(), k.Check
 			hb, _ := json.Marshal(hello)
-			sealed, err := k.SealCtl(hb)
+			sealed, err := w.ctl.Seal(hb)
 			if err != nil {
 				return nil, err
 			}
@@ -142,18 +149,20 @@ func join(ctx context.Context, g Conn, inv Invite, hello Hello, checked func([3]
 				checked(k.Check)
 			}
 		case MsgCtl:
-			if w.keys.Key == nil {
+			if w.ctl == nil {
 				continue
 			}
-			p, err := w.keys.OpenCtl(b[1:])
+			p, err := w.ctl.Open(b[1:])
 			if err != nil {
-				continue
+				return nil, i18n.NewError("Steuernachricht verändert oder vertauscht")
 			}
 			var c Ctl
 			if json.Unmarshal(p, &c) != nil || c.T != "ok" || len(c.Key) != chacha20poly1305.KeySize || !IDRE.MatchString(c.ID) {
 				continue
 			}
-			w.key, w.id = c.Key, c.ID
+			if w.fr, err = NewFrameOpener(c.Key, c.ID, c.Pub); err != nil {
+				return nil, err
+			}
 			if c.Info != nil {
 				w.Info = *c.Info
 			}
@@ -177,7 +186,7 @@ func (w *Watch2) Next(ctx context.Context) (byte, []byte, error) {
 		}
 		switch b[0] {
 		case MsgFrame:
-			t, p, err := OpenFrame(w.key, w.id, b)
+			t, p, err := w.fr.Open(b)
 			if err != nil {
 				return 0, nil, err
 			}
@@ -189,10 +198,11 @@ func (w *Watch2) Next(ctx context.Context) (byte, []byte, error) {
 			}
 			return t, p, nil
 		case MsgCtl:
-			p, err := w.keys.OpenCtl(b[1:])
-			if err == nil {
-				return 'c', p, nil
+			p, err := w.ctl.Open(b[1:])
+			if err != nil {
+				return 0, nil, err
 			}
+			return 'c', p, nil
 		case MsgNo:
 			return 0, nil, io.EOF
 		}
@@ -202,7 +212,7 @@ func (w *Watch2) Next(ctx context.Context) (byte, []byte, error) {
 // SendCtl: Hand heben, Tasten.
 func (w *Watch2) SendCtl(c Ctl) error {
 	b, _ := json.Marshal(c)
-	f, err := w.keys.SealCtl(b)
+	f, err := w.ctl.Seal(b)
 	if err != nil {
 		return err
 	}

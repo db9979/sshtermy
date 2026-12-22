@@ -15,9 +15,10 @@ import (
 
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/safe"
+	"github.com/db9979/sshtermy/internal/sharewire"
 )
 
-// Gastgeber-Seite einer Freigabe v2 (Ablauf: siehe internal/sharewire/guest.go).
+// Gastgeber-Seite einer Freigabe v3 (Ablauf: siehe internal/sharewire/guest.go).
 
 // ---------------------------------------------------------------- Gastgeber
 
@@ -31,6 +32,7 @@ type GuestState struct {
 	Admitted bool
 	WriteBis time.Time // darf mitschreiben bis (Null = nein)
 	keys     PakeKeys
+	ctl      *sharewire.CtlChan
 	ready    bool // PAKE fertig und bestätigt
 }
 
@@ -49,6 +51,8 @@ type HostSession struct {
 	Key   []byte // Freigabe-Schlüssel (Rahmen an alle)
 	Max   int    // höchstens so viele Zuschauer (0 = 10)
 
+	frames *sharewire.FrameSealer // nummeriert und signiert die Rahmen
+
 	mu     sync.Mutex
 	guests map[uint32]*GuestState
 	used   int // erfolgreiche Anmeldungen mit diesem Code
@@ -59,7 +63,11 @@ type HostSession struct {
 func NewHostSession(sh *Share2, max int) *HostSession {
 	key := make([]byte, chacha20poly1305.KeySize)
 	_, _ = rand.Read(key)
-	return &HostSession{Sh: sh, Words: NewWords(), Key: key, Max: max, guests: map[uint32]*GuestState{}}
+	fs, err := sharewire.NewFrameSealer(key, sh.ID)
+	if err != nil {
+		panic(err) // nur ohne Zufallsquelle
+	}
+	return &HostSession{Sh: sh, Words: NewWords(), Key: key, Max: max, frames: fs, guests: map[uint32]*GuestState{}}
 }
 
 // Invite: Code (und Ort) zum Weitergeben.
@@ -123,7 +131,7 @@ func (h *HostSession) Handle(e HostEvent) (HostUI, bool) {
 		if g != nil && g.ready {
 			return HostUI{Kind: "weg", G: g}, true
 		}
-		if g != nil && g.keys.Key != nil && !h.locked {
+		if g != nil && g.keys.Ready() && !h.locked {
 			// Code ausprobiert und dann gegangen: falsch geraten. Ein Versuch.
 			h.burn()
 			return HostUI{Kind: "falsch", G: g}, true
@@ -148,8 +156,17 @@ func (h *HostSession) burn() {
 // guestMsg (h.mu gehalten).
 func (h *HostSession) guestMsg(g *GuestState, b []byte) (HostUI, bool) {
 	switch b[0] {
+	case sharewire.MsgPakeAv2:
+		// älterer Zuschauer (v2, nicht quantensicher): nicht herunterhandeln
+		v := g.V
+		go func() {
+			defer safe.Recover("relay/sharesess.go")
+			_ = h.Sh.To(v, append([]byte{MsgNo}, "Version"...))
+			_ = h.Sh.Kick(v)
+		}()
+		return HostUI{}, false
 	case MsgPakeA:
-		if g.ready || g.keys.Key != nil {
+		if g.ready || g.keys.Ready() {
 			return HostUI{}, false
 		}
 		if h.locked {
@@ -162,15 +179,15 @@ func (h *HostSession) guestMsg(g *GuestState, b []byte) (HostUI, bool) {
 			}()
 			return HostUI{Kind: "gesperrt", G: g}, true
 		}
-		msgB, k, err := HostPake(h.Words, h.Sh.Platz, b[1:])
+		msgB, ct, k, err := HostPake(h.Words, h.Sh.Platz, b[1:])
 		if err != nil {
 			return HostUI{}, false
 		}
-		g.keys = k
-		v, out := g.V, PakeB(msgB, k.Host)
+		g.keys, g.ctl = k, k.HostChan()
+		v, out := g.V, PakeB(msgB, ct, k.Host)
 		go func() { _ = h.Sh.To(v, out) }()
 	case MsgHello:
-		if g.ready || g.keys.Key == nil || len(b) < 33 {
+		if g.ready || !g.keys.Ready() || len(b) < 33 {
 			return HostUI{}, false
 		}
 		if !hmac.Equal(b[1:33], g.keys.Guest) {
@@ -184,7 +201,7 @@ func (h *HostSession) guestMsg(g *GuestState, b []byte) (HostUI, bool) {
 			}()
 			return HostUI{Kind: "falsch", G: g}, true
 		}
-		p, err := g.keys.OpenCtl(b[33:])
+		p, err := g.ctl.Open(b[33:])
 		if err != nil || json.Unmarshal(p, &g.Hello) != nil {
 			return HostUI{}, false
 		}
@@ -204,8 +221,11 @@ func (h *HostSession) guestMsg(g *GuestState, b []byte) (HostUI, bool) {
 		if !g.ready || !g.Admitted {
 			return HostUI{}, false
 		}
-		p, err := g.keys.OpenCtl(b[1:])
+		p, err := g.ctl.Open(b[1:])
 		if err != nil {
+			// verändert, wiederholt oder vertauscht: Zuschauer trennen
+			v := g.V
+			go func() { _ = h.Sh.Kick(v) }()
 			return HostUI{}, false
 		}
 		var c Ctl
@@ -233,7 +253,7 @@ func (h *HostSession) SendCtl(v uint32, c Ctl) error {
 		return errors.New("unbekannt")
 	}
 	b, _ := json.Marshal(c)
-	f, err := g.keys.SealCtl(b)
+	f, err := g.ctl.Seal(b)
 	if err != nil {
 		return err
 	}
@@ -242,7 +262,7 @@ func (h *HostSession) SendCtl(v uint32, c Ctl) error {
 
 // Admit: Zuschauer zulassen (bekommt Schlüssel, danach die Rahmen an alle).
 func (h *HostSession) Admit(v uint32, info ShareInfo) error {
-	if err := h.SendCtl(v, Ctl{T: "ok", Key: h.Key, ID: h.Sh.ID, Info: &info}); err != nil {
+	if err := h.SendCtl(v, Ctl{T: "ok", Key: h.Key, ID: h.Sh.ID, Pub: h.frames.Pub(), Info: &info}); err != nil {
 		return err
 	}
 	h.mu.Lock()
@@ -275,14 +295,12 @@ func (h *HostSession) SetWrite(v uint32, until time.Time) error {
 
 // Frame: Rahmen an alle Zugelassenen (v=0) oder an einen.
 func (h *HostSession) Frame(v uint32, typ byte, p []byte) error {
-	f, err := SealFrame(h.Key, h.Sh.ID, typ, p)
-	if err != nil {
-		return err
-	}
-	if v == 0 {
-		return h.Sh.All(f)
-	}
-	return h.Sh.To(v, f)
+	return h.frames.SealAndSend(typ, p, func(f []byte) error {
+		if v == 0 {
+			return h.Sh.All(f)
+		}
+		return h.Sh.To(v, f)
+	})
 }
 
 // ---------------------------------------------------------------- Finden

@@ -3,7 +3,7 @@ VERSION := $(shell cat VERSION).$(shell git rev-list --count HEAD 2>/dev/null ||
 COMMIT  := $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 DATE    := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 PKG     := github.com/db9979/sshtermy/internal/version
-LDFLAGS := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT) -X $(PKG).Date=$(DATE) -X $(PKG).UpdatePubKey=$(UPDATE_PUBKEY)
+LDFLAGS := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT) -X $(PKG).Date=$(DATE) -X $(PKG).UpdatePubKey=$(UPDATE_PUBKEY) -X $(PKG).UpdatePQPubKey=$(UPDATE_PQ_PUBKEY)
 TARGETS := windows/arm64 windows/386 windows/amd64 darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 linux/arm linux/riscv64
 
 .PHONY: build test check soak bench loadtest dist clean run golden handout fuzz vuln icon zusehen

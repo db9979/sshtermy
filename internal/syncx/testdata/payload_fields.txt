@@ -1,4 +1,4 @@
-format 17
+format 18
 payload.cmd_stats
 payload.cmd_stats.at
 payload.cmd_stats.conns
@@ -120,6 +120,7 @@ payload.folders.tasks.updated
 payload.folders.theme
 payload.folders.updated_at
 payload.format
+payload.gen
 payload.known_hosts
 payload.llm
 payload.llm.allow_insecure

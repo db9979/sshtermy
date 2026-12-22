@@ -2,6 +2,7 @@ package audit
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -60,7 +61,7 @@ func TestTamper(t *testing.T) {
 	cases := map[string]func(*Log){
 		"geändert": func(l *Log) {
 			edit(t, l, 1, func(ls [][]byte) [][]byte {
-				ls[0] = bytes.Replace(ls[0], []byte("show run"), []byte("show xxx"), 1)
+				ls[0] = bytes.Replace(ls[0], []byte(`"ev":"command"`), []byte(`"ev":"upload"`), 1)
 				return ls
 			})
 		},
@@ -91,5 +92,48 @@ func TestTamper(t *testing.T) {
 	o, _ := Open(dir, []byte("anderer schlüssel"))
 	if o.Verify().OK() {
 		t.Error("fremder Schlüssel prüft als gültig")
+	}
+}
+
+// TestContentEncrypted: Befehle und Ziele stehen nicht im Klartext in der
+// Datei, ältere Klartextzeilen bleiben lesbar und prüfbar.
+func TestContentEncrypted(t *testing.T) {
+	l, _ := fill(t)
+	for _, f := range l.files() {
+		b, _ := os.ReadFile(f)
+		if bytes.Contains(b, []byte("show run")) || bytes.Contains(b, []byte("10.0.0.1")) {
+			t.Fatalf("Klartext in %s: %s", f, b)
+		}
+	}
+	// Chiffrat einer anderen Zeile untergeschoben (MAC neu berechnet geht
+	// ohne Schlüssel nicht): Verify meldet es.
+	edit(t, l, 1, func(ls [][]byte) [][]byte {
+		var a, b Entry
+		json.Unmarshal(ls[0], &a)
+		json.Unmarshal(ls[1], &b)
+		a.Box = b.Box
+		a.MAC = l.mac(a) // selbst mit Schlüssel: Nummer steckt in den AAD
+		ls[0], _ = json.Marshal(a)
+		return ls
+	})
+	if l.Verify().OK() {
+		t.Fatal("vertauschter Inhalt nicht erkannt")
+	}
+
+	// Alte Klartextzeile (vor der Verschlüsselung) gilt weiter.
+	dir := t.TempDir()
+	o, _ := Open(dir, key)
+	old := Entry{N: 1, Time: time.Now().UTC().Truncate(time.Millisecond), User: "u", Host: "pc", Event: EvCommand, Target: "sw", Detail: "alt"}
+	old.MAC = o.mac(old)
+	line, _ := json.Marshal(old)
+	os.WriteFile(o.file(old.Time), append(line, '\n'), 0o600)
+	o.n, o.prev = 1, old.MAC
+	o.Add(EvCommand, "sw", "neu")
+	r := o.Verify()
+	if !strings.Contains(Text(r.Entries), "alt") || !strings.Contains(Text(r.Entries), "neu") {
+		t.Fatalf("%v\n%s", r.Problems, Text(r.Entries))
+	}
+	if !r.OK() {
+		t.Fatalf("alte Zeile + neue verschlüsselte Zeile: %v", r.Problems)
 	}
 }

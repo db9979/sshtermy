@@ -11,6 +11,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/store"
 )
 
 // Offene Sitzungen über einen Neustart retten: sshTermy merkt sich, welche
@@ -133,7 +134,9 @@ func (a *App) saveRestoreAs(reason string) {
 	}
 	// erst vollständig schreiben, dann ersetzen: ein Stromausfall hinterlässt
 	// nie eine halbe Datei
-	if os.WriteFile(p+".tmp", b, 0o600) == nil && os.Rename(p+".tmp", p) == nil {
+	// verschlüsselt (Verbindungsnamen, Ad-hoc-Hosts) und atomar: ein
+	// Stromausfall hinterlässt nie eine halbe Datei
+	if a.st.WriteSealed(p, restoreName, b) == nil {
 		a.restoreSig = string(sig)
 	}
 }
@@ -190,28 +193,28 @@ func (a *App) cycleRestore(dir int) tea.Cmd {
 }
 
 // loadRestore liest und löscht die Datei (nur einmal wiederherstellen).
-func loadRestore(dir string, now time.Time) *restoreState {
-	if dir == "" {
+func loadRestore(st *store.Store, now time.Time) *restoreState {
+	if st == nil || st.Dir == "" {
 		return nil
 	}
-	p := restorePath(dir)
-	b, err := os.ReadFile(p)
+	p := restorePath(st.Dir)
+	b, err := st.ReadSealed(p, restoreName)
 	if err != nil {
 		return nil
 	}
 	_ = os.Remove(p)
-	var st restoreState
-	if json.Unmarshal(b, &st) != nil || len(st.Tabs) == 0 || st.Saved.After(now.Add(time.Minute)) {
+	var rs restoreState
+	if json.Unmarshal(b, &rs) != nil || len(rs.Tabs) == 0 || rs.Saved.After(now.Add(time.Minute)) {
 		return nil
 	}
 	maxAge := restoreMaxAge
-	if st.Reason == restoreSession {
+	if rs.Reason == restoreSession {
 		maxAge = restoreSessionMaxAge
 	}
-	if now.Sub(st.Saved) > maxAge {
+	if now.Sub(rs.Saved) > maxAge {
 		return nil
 	}
-	return &st
+	return &rs
 }
 
 // restoreTabs öffnet die vor dem Neustart offenen Tabs wieder (nach dem
@@ -221,7 +224,7 @@ func (a *App) restoreTabs() tea.Cmd {
 		return nil // schon beim ersten Entsperren erledigt
 	}
 	a.restoreArmed = true
-	st := loadRestore(a.st.Dir, time.Now())
+	st := loadRestore(a.st, time.Now())
 	if st == nil || len(a.sessions) > 0 {
 		return nil
 	}

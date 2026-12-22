@@ -52,19 +52,121 @@ func changedErr(hostname string, remote net.Addr, key ssh.PublicKey, ke *knownho
 	return e
 }
 
-// HostKeyStore verwaltet eine known_hosts-Datei im OpenSSH-Format.
+// HostKeyStore verwaltet eine known_hosts-Datei im OpenSSH-Format. Nach
+// EnableSeal liegt sie verschlüsselt als known_hosts.enc (Hostnamen und
+// Adressen verraten sonst das ganze Netz); der Inhalt steht dann nur im
+// Speicher.
 type HostKeyStore struct {
 	mu   sync.Mutex
 	path string
+	seal Sealer // nil = Klartext (vor dem Entsperren, Tests)
+	mem  []byte // entschlüsselter Inhalt, wenn seal gesetzt
+}
+
+// Sealer verschlüsselt Dateien im Datenordner (store.Store).
+type Sealer interface {
+	SealFile(aad string, plain []byte) ([]byte, error)
+	OpenFile(aad string, b []byte) ([]byte, error)
 }
 
 func NewHostKeyStore(path string) (*HostKeyStore, error) {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDONLY, 0o600)
-	if err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, err
 	}
-	f.Close()
 	return &HostKeyStore{path: path}, nil
+}
+
+func (h *HostKeyStore) encPath() string { return h.path + ".enc" }
+
+// EnableSeal schaltet auf die verschlüsselte Datei um (nach dem Entsperren).
+// Eine vorhandene Klartextdatei wird übernommen und danach gelöscht.
+func (h *HostKeyStore) EnableSeal(s Sealer) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.seal != nil {
+		return nil
+	}
+	var mem []byte
+	if b, err := os.ReadFile(h.encPath()); err == nil {
+		if mem, err = s.OpenFile(khFile, b); err != nil {
+			return err
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	plain, err := os.ReadFile(h.path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	have := map[string]bool{}
+	for _, l := range splitKH(mem) {
+		have[l] = true
+	}
+	var add []string
+	for _, l := range splitKH(plain) {
+		if !have[l] {
+			have[l] = true
+			add = append(add, l)
+		}
+	}
+	h.seal = s
+	h.mem = mem
+	if len(add) > 0 || len(plain) > 0 {
+		if err := h.write(joinKH(append(splitKH(mem), add...))); err != nil {
+			h.seal, h.mem = nil, nil
+			return err
+		}
+	}
+	// erst nach dem sicheren Schreiben der verschlüsselten Fassung
+	if err := os.Remove(h.path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+// read: aktueller Inhalt (Aufrufer hält h.mu).
+func (h *HostKeyStore) read() ([]byte, error) {
+	if h.seal != nil {
+		return h.mem, nil
+	}
+	b, err := os.ReadFile(h.path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	return b, err
+}
+
+// write ersetzt den Inhalt atomar (Aufrufer hält h.mu).
+func (h *HostKeyStore) write(b []byte) error {
+	if h.seal == nil {
+		return vault.WriteDurable(h.path, b)
+	}
+	enc, err := h.seal.SealFile(khFile, b)
+	if err != nil {
+		return err
+	}
+	if err := vault.WriteDurable(h.encPath(), enc); err != nil {
+		return err
+	}
+	h.mem = append([]byte(nil), b...)
+	return nil
+}
+
+func splitKH(b []byte) []string {
+	var out []string
+	for _, l := range strings.Split(string(b), "\n") {
+		if l = strings.TrimSpace(l); l != "" {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+func joinKH(lines []string) []byte {
+	if len(lines) == 0 {
+		return nil
+	}
+	return []byte(strings.Join(lines, "\n") + "\n")
 }
 
 func (h *HostKeyStore) Callback(prompt HostKeyPrompt) ssh.HostKeyCallback {
@@ -105,21 +207,19 @@ func (h *HostKeyStore) Callback(prompt HostKeyPrompt) ssh.HostKeyCallback {
 
 // check prüft gegen die known_hosts-Datei (Aufrufer hält h.mu).
 func (h *HostKeyStore) check(hostname string, remote net.Addr, key ssh.PublicKey) error {
-	check, err := knownhosts.New(h.path)
+	b, err := h.read()
 	if err != nil {
 		return err
 	}
-	return check(hostname, remote, key)
+	return parseKH(b).callback()(hostname, remote, key)
 }
 
 func (h *HostKeyStore) add(hostname string, remote net.Addr, key ssh.PublicKey) error {
-	f, err := os.OpenFile(h.path, os.O_APPEND|os.O_WRONLY, 0o600)
+	b, err := h.read()
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	_, err = fmt.Fprintln(f, knownhosts.Line(hostAddrs(hostname, remote), key))
-	return err
+	return h.write(joinKH(append(splitKH(b), knownhosts.Line(hostAddrs(hostname, remote), key))))
 }
 
 // hostAddrs: Namen einer known_hosts-Zeile (Host und, falls anders, Adresse).
@@ -140,7 +240,7 @@ func hostAddrs(hostname string, remote net.Addr) []string {
 func (h *HostKeyStore) Replace(host, remote string, key ssh.PublicKey) (int, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	b, err := os.ReadFile(h.path)
+	b, err := h.read()
 	if err != nil {
 		return 0, err
 	}
@@ -150,21 +250,8 @@ func (h *HostKeyStore) Replace(host, remote string, key ssh.PublicKey) (int, err
 			ra = a
 		}
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(h.path), ".kh-*")
-	if err != nil {
-		return 0, err
-	}
-	tmpName := tmp.Name()
-	tmp.Close()
-	defer os.Remove(tmpName)
 	matches := func(line string) bool {
-		if os.WriteFile(tmpName, []byte(line+"\n"), 0o600) != nil {
-			return false
-		}
-		check, err := knownhosts.New(tmpName)
-		if err != nil {
-			return false
-		}
+		db := parseKH([]byte(line))
 		var ke *knownhosts.KeyError
 		for _, name := range []string{host, remote} {
 			if name == "" {
@@ -174,7 +261,7 @@ func (h *HostKeyStore) Replace(host, remote string, key ssh.PublicKey) (int, err
 			if addr == nil {
 				addr = &net.TCPAddr{IP: net.IPv4zero}
 			}
-			if err := check(name, addr, dummyKey{}); errors.As(err, &ke) && len(ke.Want) > 0 {
+			if err := db.check(name, addr, dummyKey{}); errors.As(err, &ke) && len(ke.Want) > 0 {
 				return true
 			}
 		}
@@ -197,21 +284,21 @@ func (h *HostKeyStore) Replace(host, remote string, key ssh.PublicKey) (int, err
 	// Neuer Schlüssel gleich mit, in einem atomaren Schreiben: nie eine
 	// Datei ohne Schlüssel oder halb geschrieben.
 	out += knownhosts.Line(hostAddrs(host, ra), key) + "\n"
-	return removed, vault.WriteDurable(h.path, []byte(out))
+	return removed, h.write([]byte(out))
 }
 
 // Algorithms: bekannte Key-Typen eines Hosts (leer = Standardliste).
 func (h *HostKeyStore) Algorithms(addr string) []string {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	check, err := knownhosts.New(h.path)
+	b, err := h.read()
 	if err != nil {
 		return nil
 	}
 	// Trick aus der x/crypto-Doku: mit einem Dummy-Key prüfen, KeyError.Want
 	// enthält dann die gespeicherten Schlüssel.
 	var ke *knownhosts.KeyError
-	if err := check(addr, &net.TCPAddr{IP: net.IPv4zero}, dummyKey{}); errors.As(err, &ke) {
+	if err := parseKH(b).callback()(addr, &net.TCPAddr{IP: net.IPv4zero}, dummyKey{}); errors.As(err, &ke) {
 		seen := map[string]bool{}
 		var out []string
 		for _, k := range ke.Want {
@@ -245,7 +332,7 @@ func (dummyKey) Verify([]byte, *ssh.Signature) error { return errors.New("dummy"
 func (h *HostKeyStore) Lines() []string {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	b, err := os.ReadFile(h.path)
+	b, err := h.read()
 	if err != nil {
 		return nil
 	}
@@ -282,11 +369,12 @@ func (h *HostKeyStore) AddLines(lines []string) (int, error) {
 	if len(add) == 0 {
 		return 0, nil
 	}
-	f, err := os.OpenFile(h.path, os.O_APPEND|os.O_WRONLY, 0o600)
+	b, err := h.read()
 	if err != nil {
 		return 0, err
 	}
-	defer f.Close()
-	_, err = f.WriteString(strings.Join(add, "\n") + "\n")
-	return len(add), err
+	if err := h.write(joinKH(append(splitKH(b), add...))); err != nil {
+		return 0, err
+	}
+	return len(add), nil
 }

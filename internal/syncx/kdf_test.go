@@ -1,7 +1,14 @@
 package syncx
 
 import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
 	"testing"
+	"time"
+
+	"github.com/db9979/sshtermy/internal/domain"
 
 	"github.com/db9979/sshtermy/internal/vault"
 )
@@ -54,5 +61,47 @@ func TestNewKeyPasswordRules(t *testing.T) {
 		if _, err := NewKey([]byte(pw)); err == nil {
 			t.Errorf("%q angenommen", pw)
 		}
+	}
+}
+
+// TestRollbackDetected: ein zurückgelegter älterer Stand der Sync-Datei
+// wird erkannt, ein neu angelegter (fehlender) nicht.
+func TestRollbackDetected(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	b := Folder{dir}
+	file := filepath.Join(dir, FileName)
+	k, err := NewKey([]byte("sync-passwort-lang-genug"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	local := &Payload{Connections: []domain.Connection{{ID: "c1", Alias: "a", UpdatedAt: time.Now()}}}
+	_, st1, err := RunSince(ctx, b, k, local, "pc1", 0)
+	if err != nil || st1.Gen != 1 {
+		t.Fatalf("erster Abgleich: gen %d, %v", st1.Gen, err)
+	}
+	old, _ := os.ReadFile(file)
+	local.Connections[0].UpdatedAt = time.Now().Add(time.Second)
+	local.Connections[0].Alias = "b"
+	_, st2, err := RunSince(ctx, b, k, local, "pc1", st1.Gen)
+	if err != nil || st2.Gen != 2 {
+		t.Fatalf("zweiter Abgleich: gen %d, %v", st2.Gen, err)
+	}
+	os.WriteFile(file, old, 0o600) // Angreifer legt den alten Stand zurück
+	_, _, err = RunSince(ctx, b, k, local, "pc1", st2.Gen)
+	var rb *RollbackError
+	if !errors.Is(err, ErrRollback) || !errors.As(err, &rb) || rb.Have != 1 || rb.Seen != 2 {
+		t.Fatalf("Rollback nicht erkannt: %v", err)
+	}
+	// Datei weg (neu angelegt): kein Rollback, Zähler läuft weiter
+	os.Remove(file)
+	_, st3, err := RunSince(ctx, b, k, local, "pc1", st2.Gen)
+	if err != nil || st3.Gen != 3 {
+		t.Fatalf("neu angelegt: gen %d, %v", st3.Gen, err)
+	}
+	// unveränderter Abgleich ohne Schreiben meldet den Stand der Datei
+	_, st4, err := RunSince(ctx, b, k, local, "pc1", st3.Gen)
+	if err != nil || st4.Uploaded || st4.Gen != 3 {
+		t.Fatalf("ohne Änderung: %+v, %v", st4, err)
 	}
 }

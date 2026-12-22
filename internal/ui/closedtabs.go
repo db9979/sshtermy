@@ -103,7 +103,7 @@ func (a *App) loadClosed() {
 	if p == "" {
 		return
 	}
-	b, err := os.ReadFile(p)
+	b, err := a.st.ReadSealed(p, closedName)
 	if err != nil {
 		return
 	}
@@ -128,8 +128,8 @@ func (a *App) saveClosed() {
 		return
 	}
 	b, err := json.Marshal(a.closed)
-	if err == nil && os.WriteFile(p+".tmp", b, 0o600) == nil {
-		_ = os.Rename(p+".tmp", p)
+	if err == nil {
+		_ = a.st.WriteSealed(p, closedName, b) // verschlüsselt, atomar
 	}
 }
 

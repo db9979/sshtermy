@@ -24,6 +24,7 @@ package update
 import (
 	"context"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -350,6 +351,21 @@ func FetchAsset(ctx context.Context, rel *Release, name string) ([]byte, error) 
 		if err := VerifySignature(sums, sig, version.UpdatePubKey); err != nil {
 			return nil, err
 		}
+		// Zweite, quantensichere Signatur (ML-DSA-65): beide müssen passen,
+		// damit ein Angreifer beide Verfahren brechen müsste.
+		if version.UpdatePQPubKey != "" {
+			pqURL, ok := rel.assets["checksums.txt.mldsa"]
+			if !ok {
+				return nil, errors.New(i18n.T("update: quantensichere Signatur fehlt"))
+			}
+			pq, err := download(ctx, pqURL, 16<<10)
+			if err != nil {
+				return nil, err
+			}
+			if err := VerifyPQSignature(sums, pq, version.UpdatePQPubKey); err != nil {
+				return nil, err
+			}
+		}
 		// Die Signatur gilt nur zusammen mit der Versionszeile: sonst ließe
 		// sich ein älteres, ebenfalls signiertes Release als neues ausgeben.
 		if err := SumsVersion(sums, rel.Version); err != nil {
@@ -409,6 +425,26 @@ func VerifySignature(data, sig []byte, pubHex string) error {
 	}
 	if !ed25519.Verify(pub, data, s) {
 		return errors.New(i18n.T("update: Signatur ungültig, Update abgelehnt"))
+	}
+	return nil
+}
+
+// VerifyPQSignature prüft eine ML-DSA-65-Signatur (hex oder Rohbytes) über data.
+func VerifyPQSignature(data, sig []byte, pubHex string) error {
+	raw, err := hex.DecodeString(strings.TrimSpace(pubHex))
+	if err != nil {
+		return errors.New(i18n.T("update: eingebauter Schlüssel ungültig"))
+	}
+	pub, err := mldsa.NewPublicKey(mldsa.MLDSA65(), raw)
+	if err != nil {
+		return errors.New(i18n.T("update: eingebauter Schlüssel ungültig"))
+	}
+	s := sig
+	if d, err := hex.DecodeString(strings.TrimSpace(string(sig))); err == nil {
+		s = d
+	}
+	if mldsa.Verify(pub, data, s, &mldsa.Options{Context: version.UpdatePQContext}) != nil {
+		return errors.New(i18n.T("update: quantensichere Signatur ungültig, Update abgelehnt"))
 	}
 	return nil
 }

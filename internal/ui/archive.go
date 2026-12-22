@@ -49,7 +49,7 @@ func archiveLocal(st *store.Store, book *sessionlog.Book, now time.Time, cfg dom
 		}
 	}
 	if cfg.ArchiveCasts {
-		out = append(out, archiveCasts()...)
+		out = append(out, archiveCasts(st)...)
 	}
 	for _, conn := range st.BackupConns() {
 		for _, b := range st.Backups(conn) {
@@ -127,7 +127,7 @@ func runArchive(ctx context.Context, b syncx.Backend, k *syncx.Key, st *store.St
 				as.goals++
 			}
 		case syncx.KindCast:
-			if importCast(it.ID, it.Data, it.Taken) {
+			if importCast(st, it.ID, it.Data, it.Taken) {
 				as.casts++
 			}
 		}
@@ -168,38 +168,35 @@ func archiveNote(as archiveStats) string {
 	return i18n.T("Sync-Archiv: neu von anderen Rechnern: ") + strings.Join(parts, ", ")
 }
 
-// archiveCasts: Aufnahmen von sshTermy im Download-Ordner (sshtermy-*.cast).
-func archiveCasts() []syncx.LocalItem {
+// archiveCasts: Aufnahmen von sshTermy (verschlüsselt im Datenordner oder
+// ältere sshtermy-*.cast im Download-Ordner).
+func archiveCasts(st *store.Store) []syncx.LocalItem {
 	var out []syncx.LocalItem
-	matches, _ := filepath.Glob(filepath.Join(exportDir(), "sshtermy-*.cast"))
-	for _, p := range matches {
-		st, err := os.Stat(p)
-		if err != nil || st.IsDir() || st.Size() > archiveCastMax {
+	for _, f := range castFiles(st, "sshtermy-*.cast") {
+		if f.size > archiveCastMax {
 			continue
 		}
-		out = append(out, syncx.LocalItem{Kind: syncx.KindCast, ID: filepath.Base(p), Taken: st.ModTime(),
-			Load: func() ([]byte, error) { return os.ReadFile(p) }})
+		p := f.path
+		out = append(out, syncx.LocalItem{Kind: syncx.KindCast, ID: f.name, Taken: f.mod,
+			Load: func() ([]byte, error) { return loadCastFile(st, p) }})
 	}
 	return out
 }
 
-// importCast legt eine Aufnahme von einem anderen Rechner in den
-// Download-Ordner (nie überschreiben, nur Namen wie von sshTermy).
-func importCast(name string, data []byte, taken time.Time) bool {
+// importCast legt eine Aufnahme von einem anderen Rechner verschlüsselt ab
+// (nie überschreiben, nur Namen wie von sshTermy).
+func importCast(st *store.Store, name string, data []byte, taken time.Time) bool {
 	if filepath.Base(name) != name || !strings.HasPrefix(name, "sshtermy-") || !strings.HasSuffix(name, ".cast") || len(data) > archiveCastMax {
 		return false
 	}
-	p := filepath.Join(exportDir(), name)
-	f, err := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		return false // gibt es schon (oder Ordner fehlt)
+	if _, err := os.Stat(filepath.Join(exportDir(), name)); err == nil {
+		return false // liegt schon als Klartext hier
 	}
-	_, err = f.Write(data)
-	if cerr := f.Close(); err == nil {
-		err = cerr
+	p := filepath.Join(castDir(st), name+castSealedExt)
+	if _, err := os.Stat(p); err == nil {
+		return false
 	}
-	if err != nil {
-		_ = os.Remove(p)
+	if _, err := saveCast(st, name, data); err != nil {
 		return false
 	}
 	// Zeit wie beim Original: sonst ergäbe sich hier ein anderer Archivname

@@ -145,7 +145,7 @@ func (a *App) runSync() tea.Cmd {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 		defer cancel()
-		m, stats, err := syncx.Run(ctx, b, k, local, deviceName())
+		m, stats, err := syncx.RunSince(ctx, b, k, local, deviceName(), cfg.SeenGen)
 		done := syncDoneMsg{merged: m, rev: rev, stats: stats, err: err}
 		if err == nil && stats.KeyAdopted {
 			done.newKey = k.Marshal()
@@ -212,6 +212,7 @@ func (a *App) syncDone(m syncDoneMsg) tea.Cmd {
 		cur := syncx.FromData(d, nil)
 		syncx.Merge(cur, m.merged, now).ApplyTo(d)
 		d.Sync.LastSync, d.Sync.LastError = now, ""
+		d.Sync.SeenGen = max(d.Sync.SeenGen, m.stats.Gen)
 		if m.newKey != "" {
 			d.Sync.Key = domain.Secret(m.newKey)
 		}
@@ -742,6 +743,9 @@ func (a *App) wizSetupDone(m syncSetupMsg) tea.Cmd {
 		}
 		return nil
 	}
+	// Neu verbunden: den Stand der Datei so annehmen, wie er jetzt ist
+	// (auch einen bewusst zurückgespielten), Rollback-Schutz ab hier.
+	m.cfg.SeenGen = 0
 	if err := a.st.SetSyncConfig(m.cfg); err != nil {
 		w.f.err = err.Error()
 		return nil
