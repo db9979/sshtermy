@@ -8,8 +8,10 @@ import (
 	"embed"
 	"image"
 	"image/draw"
+	"image/jpeg"
 	"io/fs"
 	"math"
+	"os"
 	"path"
 	"strings"
 	"sync"
@@ -24,7 +26,8 @@ var files embed.FS
 var (
 	mu    sync.RWMutex
 	names map[string]bool
-	extra = map[string]image.Image{} // Tests und frisch gemalte Bilder
+	extra = map[string]image.Image{} // Tests
+	disk  = map[string]string{}      // Dateien neben dem Spielstand
 )
 
 func init() {
@@ -41,7 +44,7 @@ func init() {
 func Has(name string) bool {
 	mu.RLock()
 	defer mu.RUnlock()
-	return names[name] || extra[name] != nil
+	return names[name] || extra[name] != nil || disk[name] != ""
 }
 
 // Put legt ein Bild zur Laufzeit dazu, nil nimmt es wieder weg.
@@ -50,16 +53,35 @@ func Put(name string, img image.Image) {
 	defer mu.Unlock()
 	if img == nil {
 		delete(extra, name)
+		delete(disk, name)
 		return
 	}
 	extra[name] = img
 }
 
+// PutFile meldet eine JPEG-Datei an; geöffnet wird sie erst beim Zeigen.
+func PutFile(name, file string) {
+	mu.Lock()
+	defer mu.Unlock()
+	disk[name] = file
+}
+
 func load(name string) image.Image {
 	mu.RLock()
-	img := extra[name]
+	img, file := extra[name], disk[name]
 	mu.RUnlock()
 	if img != nil {
+		return img
+	}
+	if file != "" {
+		f, err := os.Open(file)
+		if err != nil {
+			return nil
+		}
+		defer f.Close()
+		if img, err = jpeg.Decode(f); err != nil {
+			return nil
+		}
 		return img
 	}
 	b, err := files.ReadFile("bilder/" + name + ".webp")

@@ -12,6 +12,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/db9979/sshtermy/internal/agent"
+	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/llm"
 	"github.com/db9979/sshtermy/internal/rpg/game"
@@ -39,6 +40,14 @@ type rpgTell struct {
 	palAt   time.Time
 	foeKey  string
 	foeAt   time.Time
+
+	// Ereignisbilder (rpgpics.go)
+	ImageModel string // Modell der Bild-KI
+	ImageURL   string // leer: Adresse der eingestellten KI
+	picSeen    uint64
+	picRun     string
+	picErr     string
+	queue      []rpgPicJob
 }
 
 // rpgTellMsg: Antwort der KI (text leer: keine).
@@ -361,7 +370,13 @@ func (a *App) rpgOpenTell() {
 
 func (a *App) rpgTellView() view.Tell {
 	d := *a.rpg.tells
-	d.On = a.rpg.tell.On
+	t := &a.rpg.tell
+	d.On, d.Model, d.PicErr, d.PicBusy = t.On, t.ImageModel, t.picErr, t.busy[view.TellPics]
+	pc := a.rpgPicConfig()
+	d.PicWhere, d.PicOwn = hostOf(llm.BaseURL(pc)), llm.IsOwnEndpoint(pc.BaseURL, pc.OwnHosts)
+	if pc.BaseURL == "" || pc.Provider == domain.ProviderAnthropic {
+		d.PicWhere = ""
+	}
 	switch a.aiTier(nil) {
 	case tierFull:
 		cfg := a.st.LLM()
@@ -374,9 +389,13 @@ func (a *App) rpgTellView() view.Tell {
 	return d
 }
 
-func (a *App) rpgTellKey(key string) {
+func (a *App) rpgTellKey(k tea.KeyPressMsg) tea.Cmd {
 	r := a.rpg
 	d := r.tells
+	if cmd, ok := a.rpgPicKey(k); ok {
+		return cmd
+	}
+	key := k.String()
 	switch key {
 	case "esc", "q", "I":
 		r.tells = nil
@@ -388,4 +407,5 @@ func (a *App) rpgTellKey(key string) {
 		r.tell.On[d.Sel] = !r.tell.On[d.Sel]
 		a.rpgSaveTell()
 	}
+	return nil
 }

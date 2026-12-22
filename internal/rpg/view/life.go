@@ -111,7 +111,13 @@ func lifeScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	sel := min(max(g.S.UI.Sel, 0), len(ls)-1)
 	if room := h - 2 - len(foot) - 2; room >= 16 && iw >= 40 {
 		gh := min(9, room/3)
-		lines = append(lines, lifeGraph(g, sel, iw, gh, st)...)
+		pic, any := lifePic(hero, sel, st)
+		if any && room >= 2*eventRows && iw >= 2*eventCols {
+			gw := iw - eventCols - 3
+			lines = append(lines, joinH(steady(lifeGraph(g, sel, gw, eventRows, st), nil, eventRows), steady(pic, nil, eventRows), 3)...)
+		} else {
+			lines = append(lines, lifeGraph(g, sel, iw, gh, st)...)
+		}
 		a, b := fmt.Sprintf(i18n.T("Tag %d"), ls[0].Minute/(24*60)+1), fmt.Sprintf(i18n.T("Tag %d"), g.Day())
 		lines = append(lines, tagged(st.muted.Render(a+" · "+i18n.T("Stufe nach oben, Zeit nach rechts")), st.muted.Render(b), iw), "")
 	}

@@ -22,6 +22,7 @@ const (
 	TellSaga
 	TellPal
 	TellFoe
+	TellPics
 	TellCount
 )
 
@@ -205,10 +206,19 @@ type Tell struct {
 	Ready bool   // eine KI ist eingerichtet
 	Where string // Modell und Rechner, an den die Texte gehen
 	Own   bool   // eigene KI (bleibt im eigenen Netz)
+
+	// Bild-KI
+	Model    string // gewähltes Modell, leer = noch keins
+	PicWhere string // Rechner, leer = kein passender
+	PicOwn   bool
+	PicBusy  bool
+	PicErr   string
+	Typing   bool // Adresse wird eingegeben
+	Input    string
 }
 
 func tellName(i int) string {
-	return [TellCount]string{i18n.T("Freie Gespräche"), i18n.T("Deine Saga"), i18n.T("Gefährte redet mit"), i18n.T("Erzfeind erinnert sich")}[i]
+	return [TellCount]string{i18n.T("Freie Gespräche"), i18n.T("Deine Saga"), i18n.T("Gefährte redet mit"), i18n.T("Erzfeind erinnert sich"), i18n.T("Bilder deiner Taten")}[i]
 }
 
 func tellDesc(i int) string {
@@ -217,6 +227,7 @@ func tellDesc(i int) string {
 		i18n.T("Endet ein Lauf, schreibt die KI aus dem Lebenslauf eine kurze Heldengeschichte. Du findest sie in den Hallen, und deine Runde kann sie lesen."),
 		i18n.T("Dein Gefährte sagt ab und zu einen Satz zu dem, was gerade geschah."),
 		i18n.T("Triffst du deinen Erzfeind wieder, spielt er auf eure letzte Begegnung an."),
+		i18n.T("Große Siege, mythische Funde und das Ende deines Helden malt eine Bild-KI, während du weiterspielst. Die Bilder hängen im Lebenslauf und in den Hallen."),
 	}[i]
 }
 
@@ -230,7 +241,14 @@ func RenderTell(d Tell, w, h int, p Palette, o Options) string {
 	full := h
 	h = min(dlgH(h), 26)
 	iw := min(w-4, 88)
-	foot := append([]string{""}, st.keyRows(st.muted, i18n.T("↑↓ wählen · Enter an oder aus · Esc zurück"), iw)...)
+	keys := i18n.T("↑↓ wählen · Enter an oder aus · Esc zurück")
+	switch {
+	case d.Typing:
+		keys = i18n.T("Enter übernehmen · Esc abbrechen")
+	case d.Sel == TellPics:
+		keys = i18n.T("↑↓ wählen · Enter an oder aus · m anderes Modell · a Adresse · Esc zurück")
+	}
+	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
 	room := h - 2 - len(foot)
 	lw := iw
 	pic := iw >= SpriteCols+40 && room >= 16
@@ -263,6 +281,8 @@ func RenderTell(d Tell, w, h int, p Palette, o Options) string {
 	add(st.muted, tellDesc(min(max(d.Sel, 0), TellCount-1)), iw)
 	out = append(out, "")
 	switch {
+	case d.Sel == TellPics:
+		d.picLines(add, st, iw)
 	case !d.Ready:
 		add(st.danger, i18n.T("Noch ist keine KI eingerichtet oder sie ist ausgeschaltet. Das geht außerhalb des Spiels in den Einstellungen unter KI."), iw)
 	case d.Own:
@@ -272,6 +292,33 @@ func RenderTell(d Tell, w, h int, p Palette, o Options) string {
 	}
 	add(st.muted, i18n.T("Gesendet werden nur Spieldaten: Held, Ort, Erlebnisse und deine Frage. Nie Server, Terminalinhalt oder Zugangsdaten."), iw)
 	return fit(place(frame(steady(out, foot, h-2), iw, i18n.T("KI-Texte · Deimelis"), st, o), w, full), w, full)
+}
+
+// picLines: wohin die Beschreibungen gehen und welches Modell malt.
+func (d Tell) picLines(add func(lipgloss.Style, string, int), st sty, iw int) {
+	if d.Typing {
+		add(st.accent, i18n.T("Adresse der Bild-KI (leer: wie die eingestellte KI):"), iw)
+		add(st.text, d.Input+"▏", iw)
+		return
+	}
+	model := d.Model
+	if model == "" {
+		model = i18n.T("noch keins, m wählt eins")
+	}
+	switch {
+	case d.PicWhere == "":
+		add(st.danger, i18n.T("Die eingestellte KI kann keine Bilder malen. Mit a trägst du die Adresse einer Bild-KI ein, etwa http://mein-rechner:4000/v1."), iw)
+	case d.PicOwn:
+		add(st.ok, fmt.Sprintf(i18n.T("Malt auf deiner eigenen KI: %s · Modell: %s"), d.PicWhere, model), iw)
+	default:
+		add(st.gold, fmt.Sprintf(i18n.T("Malt bei: %s · Modell: %s. Das kann etwas kosten."), d.PicWhere, model), iw)
+	}
+	switch {
+	case d.PicErr != "":
+		add(st.danger, d.PicErr, iw)
+	case d.PicBusy:
+		add(st.accent, i18n.T("Gerade entsteht ein Bild."), iw)
+	}
 }
 
 // Saga: Bildschirm mit der Heldengeschichte.
@@ -326,6 +373,9 @@ func RenderSaga(d Saga, w, h int, p Palette, o Options) string {
 		head = head[:2]
 	}
 	head = append(head, "")
+	if p := eventPic(DeathPicKey(r.Run), st); p != nil && r.Run != "" && iw >= eventCols && room >= len(head)+eventRows+8 {
+		head = append(append(head, centeredIn(p, iw)...), "")
+	}
 	var body []string
 	switch {
 	case d.Err != "":
