@@ -29,7 +29,7 @@ var stills rpgStills
 
 // rpgArt ist der Maler für view.SetArt.
 func rpgArt(a view.Art) ([]string, *image.NRGBA) {
-	s := scene.StillSpec{ID: a.ID, Look: a.Look, Face: a.Face, Ghost: a.Ghost, Mark: a.Mark, Shadow: a.Shadow, Base: a.Base}
+	s := scene.StillSpec{ID: a.ID, Look: a.Look, Face: a.Face, Ghost: a.Ghost, Mark: a.Mark, Shadow: a.Shadow, Pale: a.Pale, Base: a.Base}
 	if a.Cols <= 0 || a.Rows <= 0 || !scene.HasStill(s) {
 		return nil, nil
 	}

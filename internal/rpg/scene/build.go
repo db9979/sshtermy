@@ -170,7 +170,7 @@ func buildWorld(g *game.Game, m *Model) {
 			return Mat{C: hx("#3a4048"), Rough: 0.3}, 0.35
 		}
 		if !g.W.In(x, y) {
-			return Mat{C: hx("#1d4a7a"), Water: true}, 0
+			return biomeMat[world.Deep], 0
 		}
 		cell := g.W.At(x, y)
 		q := biomeMat[cell.Biome]
@@ -645,12 +645,34 @@ func (m *Model) village(g *game.Game, p *game.TownPlan) {
 	if winter {
 		road.C = road.C.mix(hx("#e0e4ea"), 0.4)
 	}
+	plaza := road // Kopfsteinpflaster auf dem Markt
+	plaza.C, plaza.Tex = hx("#8c8478"), "kopfstein"
+	if winter {
+		plaza.C = plaza.C.mix(hx("#e0e4ea"), 0.4)
+	}
 	inPlan := func(x, y int) bool { return x >= 0 && y >= 0 && x < p.W && y < p.H }
 	roadAt := func(x, y int) bool { // die Straßen laufen über den Rand hinaus
 		return p.At(min(max(x, 0), p.W-1), min(max(y, 0), p.H-1)) == game.ORoad
 	}
+	square := func(x, y int) bool { // mitten in einer breiten Fläche aus Weg
+		n := 0
+		for dy := -2; dy <= 2; dy++ {
+			for dx := -2; dx <= 2; dx++ {
+				if inPlan(x+dx, y+dy) {
+					switch p.At(x+dx, y+dy) {
+					case game.ORoad, game.OWell, game.OStall, game.OBoard, game.OLamp:
+						n++
+					}
+				}
+			}
+		}
+		return n >= 20
+	}
 	m.fill(func(x, y int) (Mat, float32) {
 		if roadAt(x, y) {
+			if square(x, y) {
+				return plaza, 1
+			}
 			return road, 1
 		}
 		if !inPlan(x, y) {
@@ -658,6 +680,9 @@ func (m *Model) village(g *game.Game, p *game.TownPlan) {
 		}
 		switch p.At(x, y) {
 		case game.OWell, game.OStall:
+			if square(x, y) {
+				return plaza, 1
+			}
 			return road, 1
 		case game.OPond:
 			if winter {
@@ -671,8 +696,14 @@ func (m *Model) village(g *game.Game, p *game.TownPlan) {
 	})
 	for i, b := range p.Buildings {
 		mid := float64(b.X) + float64(b.W)/2
+		smoke, high := b.Kind != "tempel" && b.Kind != "turm", 2.2
+		if q, ok := homePic(b.Kind, i); ok {
+			if smoke = q.smoke > 0; smoke {
+				high = q.smoke * min(q.wide, float64(b.W)-0.1)
+			}
+		}
 		m.Props = append(m.Props, Prop{House: &House{Kind: b.Kind, W: b.W, Door: float64(b.Door.X) + 0.5 - mid, Front: true}, V: i,
-			X: mid, Y: float64(b.Y) + 2.12, Size: 1, Smoke: b.Kind != "tempel" && b.Kind != "turm" && !frozen, FireY: 2.2})
+			X: mid, Y: float64(b.Y) + 2.12, Size: 1, Smoke: smoke && !frozen, FireY: high})
 		if !frozen {
 			m.Lamps = append(m.Lamps, Lamp{X: float64(b.Door.X) + 0.5, Y: float64(b.Y+b.H) - 0.2, R: float64(b.W)*0.5 + 1.2, C: warm, A: 0.85 * (1.1 - lum(m.Ambient)), Flicker: true})
 		}

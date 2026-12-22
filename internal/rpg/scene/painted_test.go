@@ -3,6 +3,7 @@ package scene
 import (
 	"image"
 	"image/color"
+	"math"
 	"testing"
 	"time"
 
@@ -87,10 +88,14 @@ func TestPaintedLand(t *testing.T) {
 			t.Errorf("%s: %d × %d statt %v, Fuß %v/%v", id, w, h, b, x, y)
 		}
 	}
-	for _, w := range []int{3, 7} {
-		img, _, y := paintedHouse("frei/land/bau_taverne", House{Kind: "taverne", W: w, Front: true}, 40)
-		if got := img.Bounds().Dx(); got < w*36 || got > w*48 || y <= 0 {
-			t.Errorf("Breite %d Felder: %d Punkte, Fuß %v", w, got, y)
+	for _, w := range []int{4, 7} {
+		for _, d := range []float64{0, -0.5, 1} {
+			q, ok := homePic("taverne", 0)
+			img, x, y := paintedHouse(q, House{Kind: "taverne", W: w, Door: d, Front: true}, 40)
+			l, r := -x/40, float64(img.Bounds().Dx())/40-x/40
+			if side := float64(w)/2 + 0.2; !ok || l < -side || r > side || y <= 0 || math.Abs(l+(r-l)*q.door-d) > 0.1 {
+				t.Errorf("Breite %d, Tür %v: von %.2f bis %.2f, Fuß %v", w, d, l, r, y)
+			}
 		}
 	}
 }

@@ -83,6 +83,11 @@ func centered(lines []string, iw int) []string {
 
 // dimLines: Pixelbild blass, part Farbe auf dem Grund (noch nicht verdient).
 func dimLines(id string, base rgb, part float64) []string {
+	a := spriteArt(id)
+	a.Pale = true
+	if l := a.lines(base); l != nil {
+		return l
+	}
 	sp, ok := content.Get().Sprite(id)
 	if !ok || len(sp.Px) < content.SpriteH {
 		return nil

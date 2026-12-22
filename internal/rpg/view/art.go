@@ -21,6 +21,7 @@ type Art struct {
 	Ghost      bool
 	Mark       content.Mark
 	Shadow     bool
+	Pale       bool     // noch nicht errungen: blass
 	Base       [3]uint8 // Farbe des Fensters
 	Cols, Rows int
 }

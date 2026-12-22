@@ -9,6 +9,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/figure"
+	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/paint"
 )
 
@@ -79,11 +80,13 @@ func (s *Still) painted(f *frame, name string, now time.Time) {
 	switch {
 	case s.Shadow:
 		c = col{0.05, 0.05, 0.08}
+	case s.Pale:
+		c = col{0.50, 0.50, 0.54}
 	case s.Ghost:
 		c = col{0.60, 0.85, 1.05}
 	}
 	f.base(p.img, f.W/2+dx, f.H/2, f.W*g, f.H*g, 0, c, 1)
-	if s.Shadow {
+	if s.Shadow || s.Pale {
 		return
 	}
 	if r, gr, b, ok := figure.RarColor(s.Mark); ok {
@@ -220,20 +223,43 @@ func paintedThing(name, fig string, v int, px float64) (*image.NRGBA, float64, f
 	return img, float64(img.Bounds().Dx()) / 2, float64(img.Bounds().Dy()) * min(foot, 0.97)
 }
 
-// paintedHouse: gemaltes Haus, so breit wie sein Grundriss. Die Höhe folgt
-// dem Bild, in Grenzen, damit breite Häuser nicht zu Türmen werden.
-func paintedHouse(name string, h House, px float64) (*image.NRGBA, float64, float64) {
-	const probe = 24
-	p := figure.Building(h.Kind, h.W, h.Door, h.Front, 0, probe)
-	b := solid2D(p.Img)
-	k := px / probe
-	w, ph := int(float64(b.Dx())*k), float64(b.Dy())*k
-	img := paint.Stretch(name, w, int(ph*0.9), int(ph*1.25))
+// paintedHome: gemaltes Bild eines Hauses. Die Tür liegt bei door (Anteil der
+// Bildbreite), wide begrenzt die Breite in Feldern, smoke ist der Schornstein.
+type paintedHome struct {
+	pic         string
+	door, wide  float64
+	smoke, tall float64 // Höhe des Schornsteins im Bild; Streckung der Höhe
+}
+
+var paintedHomes = map[string]paintedHome{
+	"taverne": {"bau_taverne", 0.50, 6.2, 0, 1}, "laden": {"bau_laden", 0.50, 4.0, 0, 0.95}, "schmiede": {"bau_schmiede", 0.49, 5.6, 0.92, 1},
+	"tempel": {"bau_tempel", 0.51, 5.8, 0, 1}, "gildenhaus": {"bau_gildenhaus", 0.50, 6.8, 0, 1}, "turm": {"bau_turm", 0.48, 2.3, 0, 0.9},
+	"haus0": {"bau_haus_0", 0.49, 5.8, 0, 1}, "haus1": {"bau_haus_1", 0.48, 5.8, 0, 1},
+}
+
+// homePic: gemaltes Bild dieses Hauses, false = das berechnete nehmen. Bei
+// Wohnhäusern haben nur manche Bauweisen eines (game.Centered).
+func homePic(kind string, v int) (paintedHome, bool) {
+	if _, ok := paintedHomes[kind]; !ok {
+		kind = "haus" + strconv.Itoa(((v%game.HomeKinds)+game.HomeKinds)%game.HomeKinds)
+	}
+	q, ok := paintedHomes[kind]
+	return q, ok && paint.Has("frei/land/"+q.pic)
+}
+
+// paintedHouse malt das Haus so breit wie seinen Grundriss, ohne es zu
+// verzerren. Die gemalte Tür steht auf dem Feld der Tür.
+func paintedHouse(q paintedHome, h House, px float64) (*image.NRGBA, float64, float64) {
+	w := min(q.wide, float64(h.W)-0.1)
+	room := float64(h.W)/2 + 0.1 // so weit reicht das Grundstück
+	if d := h.Door; d-q.door*w < -room || d+(1-q.door)*w > room {
+		w = min(w, (room+d)/q.door, (room-d)/(1-q.door))
+	}
+	img := paint.Wide("frei/land/"+q.pic, int(w*px), q.tall)
 	if img == nil {
 		return image.NewNRGBA(image.Rect(0, 0, 1, 1)), 0, 0
 	}
-	x := (p.X - float64(b.Min.X)) * k
-	return img, x, float64(img.Bounds().Dy()) - (float64(b.Max.Y)-p.Y)*k
+	return img, (q.door*w - h.Door) * px, float64(img.Bounds().Dy()) - 0.42*px
 }
 
 // solid2D: Kasten um alles, was nicht durchsichtig ist.
