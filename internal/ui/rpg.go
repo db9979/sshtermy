@@ -107,9 +107,11 @@ type rpgState struct {
 	halls                 *view.Halls  // Hallen der Gefallenen offen
 	rewind                *view.Rewind // Rückblick-Auswahl offen
 	walk                  []string     // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
+	goal                  rpgGoal      // im Ort: wohin der Weg führt
 	walkSeq               int
 	pulse                 bool         // Phase des Pulsierens (freie Punkte)
 	pulsing               bool         // Takt läuft
+	strolling             bool         // Leute im Ort: Takt läuft
 	flash                 bool         // Getroffene blitzen gerade auf
 	behind                *scene.Stage // dieselbe Szene, abgedunkelt hinter einem Fenster
 	finale                *game.Battle // der entschiedene Kampf, solange sein Ende noch läuft (rpgfinale.go)
@@ -495,6 +497,8 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		case key == "D" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
 			a.rpgOpenDaily()
 			return nil
+		case len(key) == 1 && key >= "0" && key <= "9" && r.g.S.UI.Screen == "" && r.g.S.Town != nil && r.g.S.Town.NPC < 0:
+			return a.rpgVisit((int(key[0]-'0') + 9) % 10)
 		case key == "I" && r.g.S.UI.Screen == "":
 			a.rpgOpenTell()
 			return nil
@@ -808,9 +812,11 @@ func (a *App) rpgKeys() [][2]string {
 			return [][2]string{{"h", i18n.T("Hinweis")}, {"Esc", i18n.T("später")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrTrek && !r.g.S.UI.Help:
 			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("kaufen, bauen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrWay && r.g.S.UI.Side == 0 && !r.g.S.UI.Help:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("entscheiden")}, {"Esc", i18n.T("weitergehen")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrFate && r.g.S.UI.Side == 0 && !r.g.S.UI.Help:
 			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("entscheiden")}, {"Esc", i18n.T("später")}, {a.keys.label(actManager), i18n.T("parken")}}
-		case r.g != nil && (r.g.S.UI.Screen == game.ScrFate || r.g.S.UI.Screen == game.ScrEcho) && !r.g.S.UI.Help:
+		case r.g != nil && (r.g.S.UI.Screen == game.ScrFate || r.g.S.UI.Screen == game.ScrEcho || r.g.S.UI.Screen == game.ScrWay || r.g.S.UI.Screen == game.ScrWayEcho) && !r.g.S.UI.Help:
 			return [][2]string{{"⏎", i18n.T("weiter")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrShrine && !r.g.S.UI.Help:
 			return [][2]string{{"⏎", i18n.T("beten")}, {"Esc", i18n.T("weitergehen")}, {a.keys.label(actManager), i18n.T("parken")}}

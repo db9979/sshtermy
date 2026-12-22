@@ -210,11 +210,18 @@ func (g *Game) houseOf(place int, kind string) (Point, bool) {
 // houseDist: Schritte im Ort bis zur Tür oder zur Person der Stelle.
 func (g *Game) houseDist(kind string, from Point) int {
 	best := 1 << 30
+	p := g.TownPlanNow()
+	if p.House > 0 {
+		if g.Plan(g.S.Town.Place).Buildings[p.House-1].Kind == stationHouse[kind][0] {
+			return 0
+		}
+		return best
+	}
 	if d, ok := g.houseOf(g.S.Town.Place, kind); ok {
 		best = Dist(d, from)
 	}
-	for _, n := range g.TownPlanNow().NPCs {
-		if n.Role == stationHouse[kind][1] && g.NPCOut(n) {
+	for _, n := range p.NPCs {
+		if n.Role == stationHouse[kind][1] && n.House == 0 && g.NPCOut(n) {
 			best = min(best, Dist(Point{X: n.X, Y: n.Y}, from))
 		}
 	}
@@ -323,12 +330,19 @@ func (g *Game) GoStation(kind string) bool {
 		}
 	}
 	if g.S.Town != nil {
+		if g.S.Town.House > 0 {
+			g.leaveHouse()
+		}
 		if d, found := g.houseOf(g.S.Town.Place, kind); found {
-			for _, k := range g.townRoute(d) {
-				if g.StationHere(kind) != "" {
+			for range RouteMax { // Schritt für Schritt neu: Leute laufen dazwischen
+				if g.StationHere(kind) != "" || g.S.Town == nil {
 					break
 				}
-				g.townKey(k)
+				keys := g.townRoute(d)
+				if len(keys) == 0 {
+					break
+				}
+				g.townKey(keys[0])
 			}
 		}
 	}

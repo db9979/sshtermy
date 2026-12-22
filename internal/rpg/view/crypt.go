@@ -3,6 +3,7 @@ package view
 import (
 	"fmt"
 
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/i18n"
@@ -49,10 +50,12 @@ func cryptCell(t game.CTile) (ch rune, fg, bg rgb, bold bool) {
 	return '·', cFloorFg, cFloorBg, false
 }
 
-func cryptRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
+func cryptRows(g *game.Game, iw, ih int, st sty, o Options) []string {
 	if o.Scene != nil {
-		return sceneCrypt(g, iw, ih, o)
+		rows, gr := sceneCrypt(g, iw, ih, o)
+		return withMini(g, rows, iw, gr, st, o)
 	}
+	base := st.base
 	c := g.S.Crypt
 	// kleine Gewölbe füllen das Fenster: größer zeichnen, wenn Platz ist
 	cw, ch := fitZoom(game.CryptW, game.CryptH, iw, ih)
@@ -105,7 +108,7 @@ func cryptRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
 		}
 		out[r] = w.String()
 	}
-	return o.cells(out, Grid{Plane: "gruft", X0: x0, Y0: y0, CW: cw, CH: ch})
+	return withMini(g, out, iw, Grid{Plane: "gruft", X0: x0, Y0: y0, CW: cw, CH: ch}, st, o)
 }
 
 // nearMob: nächster Gegner im Licht (−1: keiner).
@@ -129,6 +132,13 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 	pl := g.W.Places[c.Place]
 	out := []string{st.gold.Render(t(pl.Name)) + st.muted.Render(t(" · "+KindName(pl.Kind))),
 		st.text.Render(t(fmt.Sprintf(i18n.T("Ebene %d von %d"), c.Floor+1, g.CryptDepth(c.Place))))}
+	kind := g.VaultHere()
+	if s := " · " + VaultName(kind); lipgloss.Width(out[1]+s) <= w {
+		out[1] += st.accent.Render(s)
+	} else {
+		out[0] = st.gold.Render(t(pl.Name)) // der Platz geht vor: „Ruine“ steht auch auf der Karte
+		out[1] = st.text.Render(t(fmt.Sprintf(i18n.T("Ebene %d/%d"), c.Floor+1, g.CryptDepth(c.Place)))) + st.accent.Render(t(s))
+	}
 	switch g.CryptAt(c.Pos.X, c.Pos.Y) {
 	case game.CUp:
 		if c.Floor == 0 || g.InAbyss() && g.AbyssFloor()%game.AbyssRope == 0 {
@@ -162,8 +172,9 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 		}
 	}
 	if g.InAbyss() {
-		out = append(abyssSide(g, w, st), out[2:]...)
-	} else if b, ok := g.BossOf(c.Place); ok {
+		out = append(append(abyssSide(g, w, st), st.accent.Render(t(VaultName(kind)))), out[2:]...)
+	}
+	if b, ok := g.BossOf(c.Place); ok && !g.InAbyss() {
 		switch {
 		case g.BossDown(c.Place):
 			out = append(out, st.ok.Render(t(fmt.Sprintf(i18n.T("%s ist besiegt"), b.Name.S()))))
@@ -183,6 +194,14 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 				out = append(out, st.muted.Render(l))
 			}
 		}
+	}
+	// roomy: n Zeilen mehr, und die Aktionen behalten ihre Namen
+	roomy := func(n int) bool {
+		rows := len(worldActions(g))
+		if w >= 30 { // zweispaltig
+			rows = (rows + 1) / 2
+		}
+		return len(out)+n+rows+2 <= h
 	}
 	if i := nearMob(g); i >= 0 {
 		m := c.Mobs[i]
@@ -217,14 +236,23 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 			out = append(out, info...)
 		}
 		if m.Boss {
-			for _, l := range wrap(e.Lore.S(), w) {
-				out = append(out, st.text.Render(l))
+			if lore := wrap(e.Lore.S(), w); roomy(len(lore) + len(m.Traits())) {
+				for _, l := range lore {
+					out = append(out, st.text.Render(l))
+				}
 			}
 		}
 		out = append(out, traitLines(m.Traits(), w, st)...)
 	}
 	if g.InAbyss() && nearMob(g) < 0 && w >= SpriteCols {
 		out = append(append(out, ""), spriteLines("x/abgrund", st.base)...)
+	}
+	// ein Satz zum Gewölbe, solange die Aktionen ihre Namen behalten
+	if note := wrap(vaultNote(kind), w); roomy(len(note) + 1) {
+		out = append(out, "")
+		for _, l := range note {
+			out = append(out, st.muted.Render(l))
+		}
 	}
 	return st.withActions(g, out, w, h)
 }
@@ -297,7 +325,7 @@ func cryptView(g *game.Game, w, h int, st sty, o Options) []string {
 		place = i18n.T("Abgrund")
 		title = fmt.Sprintf(i18n.T("Abgrund unter %s · Ebene %d"), g.W.Places[c.Place].Name, g.AbyssFloor()+1)
 	}
-	box := tightFrame(cryptRows(g, iw, ih, st.base, o), iw, title, st, o)
+	box := tightFrame(cryptRows(g, iw, ih, st, o), iw, title, st, o)
 	if side > 0 {
 		hl := heroLines(g, side-4, st)
 		if heroH := min(14, (mapH-4)/2); heroH > 0 {

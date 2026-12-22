@@ -34,7 +34,7 @@ func (g *Game) Plane() string {
 // (Gegner, Person: der letzte Schritt greift an bzw. spricht an).
 // Ins Gebirge führt ein Weg nur, wenn es das Ziel ist (Kletterprobe).
 // nil: kein Weg oder schon da.
-func (g *Game) Route(to Point) []string { return g.route(to, RouteMax) }
+func (g *Game) Route(to Point) []string { return g.route(g.doorOf(to), RouteMax) }
 
 func (g *Game) route(to Point, most int) []string {
 	from, pass := g.routeRules(to)
@@ -115,7 +115,16 @@ func (g *Game) routeRules(to Point) (Point, func(Point) bool) {
 			if g.NPCAt(pl, p.X, p.Y) >= 0 {
 				return p == to
 			}
-			return walkable(pl.At(p.X, p.Y))
+			switch t := pl.At(p.X, p.Y); {
+			case t == OBoard, t == ODoor:
+				return p == to // sonst ginge Fenster oder Tür unterwegs auf
+			case walkable(t):
+				return true
+			case p == to: // Möbel ansehen
+				_, ok := lookNotes[t]
+				return ok || t == IChest
+			}
+			return false
 		}
 	}
 	return g.S.Pos, func(p Point) bool {

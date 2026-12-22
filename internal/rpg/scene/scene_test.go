@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/png"
 	"os"
+	"strconv"
 	"testing"
 	"time"
 
@@ -16,9 +17,11 @@ import (
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
 
-func demo(t testing.TB) *game.Game {
+func demo(t testing.TB) *game.Game { return demoSeed(t, 3) }
+
+func demoSeed(t testing.TB, nature int) *game.Game {
 	t.Helper()
-	g, err := game.New(context.Background(), seed.Seed{Nature: 3, Figure: 7, Number: 137, Sky: 11}, game.Iron, world.Small, time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC))
+	g, err := game.New(context.Background(), seed.Seed{Nature: nature, Figure: 7, Number: 137, Sky: 11}, game.Iron, world.Small, time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +97,65 @@ func TestShots(t *testing.T) {
 				g.S.Town = &game.TownVisit{Place: i, X: pl.W/2 - 2, Y: pl.H / 2, NPC: -1}
 				g.S.Minute = 18*60 + 40
 				write(t, "s_ort", shot(g, Window{Plane: "ort", X0: pl.W/2 - 14, Y0: 0, CW: 6, CH: 3, Cols: 28, Rows: 15}, 18, 3*time.Second, 2))
+				for h := range pl.Buildings {
+					g.S.Town.House = h + 1
+					in := g.TownPlanNow()
+					g.S.Town.X, g.S.Town.Y = in.Entry.X, in.Entry.Y
+					write(t, "s_haus_"+in.Kind, shot(g, Window{Plane: "ort", X0: (in.W - 22) / 2, Y0: (in.H - 12) / 2, CW: 6, CH: 3, Cols: 22, Rows: 12}, 18, 3*time.Second, 2))
+				}
 				break
+			}
+		}
+	})
+	t.Run("dorf", func(t *testing.T) {
+		g := demo(t)
+		n := 0
+		for i, p := range g.W.Places {
+			if p.Kind != world.Town && p.Kind != world.Village || n == 2 {
+				continue
+			}
+			pl := g.Plan(i)
+			g.S.Town = &game.TownVisit{Place: i, X: pl.W / 2, Y: pl.H / 2, NPC: -1}
+			g.S.Minute = 12 * 60
+			write(t, "s_dorf_"+strconv.Itoa(n), shot(g, Window{Plane: "ort", X0: 0, Y0: 0, CW: 6, CH: 3, Cols: float64(pl.W), Rows: float64(pl.H)}, 12, 3*time.Second, 2))
+			n++
+		}
+	})
+	t.Run("gruft", func(t *testing.T) {
+		done := map[string]bool{}
+		for n := range 60 {
+			if len(done) == len(game.VaultKinds) {
+				break
+			}
+			g := demoSeed(t, 3+n)
+			for i, p := range g.W.Places {
+				kind := g.VaultAt(i, 0)
+				if g.CryptDepth(i) == 0 || done[kind] {
+					continue
+				}
+				g.S.Pos = game.Point{X: p.X, Y: p.Y}
+				g.S.Crypt = nil
+				if g.Key("enter"); !g.InCrypt() { // das letzte Tor ist zu
+					continue
+				}
+				done[kind] = true
+				c := g.S.Crypt
+				if len(c.Mobs) > 0 { // nicht nur die Eingangskammer
+					q := c.Mobs[0]
+					c.Pos = game.Point{X: q.X, Y: q.Y}
+					c.Mobs = c.Mobs[1:]
+				}
+				for k := range c.Seen {
+					c.Seen[k] = true
+				}
+				x0 := min(max(c.Pos.X-11, 0), game.CryptW-22)
+				y0 := min(max(c.Pos.Y-6, 0), game.CryptH-12)
+				write(t, "s_gruft_"+kind, shot(g, Window{Plane: "gruft", X0: x0, Y0: y0, CW: 6, CH: 3, Cols: 22, Rows: 12}, 12, 3*time.Second, 2))
+			}
+		}
+		for _, k := range game.VaultKinds {
+			if !done[k] {
+				t.Error("nicht getroffen:", k)
 			}
 		}
 	})

@@ -58,14 +58,36 @@ func TestTownPlans(t *testing.T) {
 		}
 		r := reach(p)
 		roles := map[string]bool{}
+		inside := map[int]map[Point]bool{0: r}
+		for k, b := range p.Buildings {
+			inside[k+1] = reach(b.In)
+			if !r[b.Door] || p.At(b.Door.X, b.Door.Y+1) != ORoad && !r[Point{X: b.Door.X, Y: b.Door.Y + 1}] {
+				t.Errorf("%s: kein Weg zur Tür von %s", pl.Name, b.Kind)
+			}
+			if b.In.At(b.In.Entry.X, b.In.Entry.Y+1) != ODoor {
+				t.Errorf("%s: aus %s führt keine Tür", pl.Name, b.Kind)
+			}
+		}
 		for _, npc := range p.NPCs {
 			roles[npc.Role] = true
-			near := false
-			for _, d := range []Point{{X: 1}, {X: -1}, {Y: 1}, {Y: -1}} {
-				near = near || r[Point{X: npc.X + d.X, Y: npc.Y + d.Y}]
+			for _, s := range []TownSpot{npc.day, npc.eve} {
+				at, near := p, false
+				if s.House > 0 {
+					at = p.Buildings[s.House-1].In
+				}
+				for _, d := range []Point{{X: 1}, {X: -1}, {Y: 1}, {Y: -1}} {
+					near = near || inside[s.House][Point{X: s.X + d.X, Y: s.Y + d.Y}]
+				}
+				if !near || !walkable(at.At(s.X, s.Y)) {
+					t.Errorf("%s: %s (%s) nicht erreichbar", pl.Name, npc.Name, npc.Role)
+				}
 			}
-			if !near || !walkable(p.At(npc.X, npc.Y)) {
-				t.Errorf("%s: %s (%s) nicht erreichbar", pl.Name, npc.Name, npc.Role)
+		}
+		for _, f := range p.Folk {
+			for _, q := range f.Path {
+				if !walkable(p.At(q.X, q.Y)) || !f.Beast && !r[q] { // Tiere dürfen im Gehege sein
+					t.Errorf("%s: %s geht durch die Wand", pl.Name, f.Look)
+				}
 			}
 		}
 		for _, ro := range content.Get().Towns.Roles {
@@ -106,28 +128,44 @@ func townGame(t *testing.T, class string, kind world.PlaceKind) (*Game, *TownPla
 func talkRole(t *testing.T, g *Game, p *TownPlan, role string) {
 	t.Helper()
 	g.S.Town.NPC = -1
+	if g.Night() { // wer schläft, ist nicht zu sprechen
+		g.S.Minute += 9 * 60
+	}
 	for i, n := range p.NPCs {
-		if n.Role == role {
-			g.S.Town.X, g.S.Town.Y = n.X-1, n.Y
-			if !walkable(p.At(n.X-1, n.Y)) || g.NPCAt(p, n.X-1, n.Y) >= 0 {
-				g.S.Town.X, g.S.Town.Y = n.X+1, n.Y
-				g.Key("h")
-			} else {
-				g.Key("l")
-			}
-			if g.S.Town.NPC != i {
-				t.Fatalf("%s nicht angesprochen (%d)", role, g.S.Town.NPC)
-			}
-			return
+		if n.Role != role {
+			continue
 		}
+		for range RouteMax { // zu Fuß, auch durch Türen
+			keys := g.VisitKeys(i)
+			if len(keys) == 0 {
+				break
+			}
+			if g.Key(keys[0]); g.S.Town.NPC >= 0 {
+				break
+			}
+		}
+		if g.S.Town.NPC != i {
+			q := g.TownPlanNow().NPCs[i]
+			t.Fatalf("%s nicht angesprochen (%+v) %v h%d %+v out %v battle %v scr %q", role, g.S.Town, g.VisitKeys(i), g.Hour(), q, g.NPCOut(q), g.S.Battle != nil, g.S.UI.Screen)
+		}
+		return
 	}
 	t.Fatalf("keine Rolle %s", role)
 }
 
 func TestTownWalkAndTalk(t *testing.T) {
 	g, p := townGame(t, "krieger", world.Village)
-	g.Key("l")
-	if g.S.Town.X != p.Entry.X+1 {
+	step := false
+	for _, k := range []string{"l", "j", "k"} { // was am Eingang frei ist, hängt vom Plan ab
+		if g.Key(k); g.S.Town == nil {
+			t.Fatal("beim Gehen aus dem Ort gefallen")
+		}
+		step = step || g.S.Town.X != p.Entry.X || g.S.Town.Y != p.Entry.Y
+		if step {
+			break
+		}
+	}
+	if !step {
 		t.Fatal("kein Schritt im Ort")
 	}
 	talkRole(t, g, p, "wirt")
@@ -152,6 +190,12 @@ func TestTownWalkAndTalk(t *testing.T) {
 	g.Key("esc")
 	if g.S.Town.NPC != -1 {
 		t.Fatal("Esc beendet das Gespräch nicht")
+	}
+	if g.S.Town.House == 0 {
+		t.Fatal("der Wirt steht nicht in der Taverne")
+	}
+	if g.Key("esc"); g.S.Town == nil || g.S.Town.House != 0 {
+		t.Fatal("Esc führt nicht auf die Straße")
 	}
 	// Nachts sind nur Wache, Wirt, Barde, Hehler draußen
 	g.S.Minute = 23 * 60
@@ -249,5 +293,106 @@ func TestTownServices(t *testing.T) {
 	talkRole(t, g, p, "barde")
 	if g.Talk("song"); g.S.Town.Say != "nosalt" {
 		t.Fatal("Lied ohne Salz")
+	}
+}
+
+// TestHouses: jede Tür führt hinein und wieder hinaus, nachts sind nur
+// Taverne und Tempel offen, und eine fremde Kiste öffnet sich nur einmal.
+func TestHouses(t *testing.T) {
+	g, p := townGame(t, "krieger", world.Town)
+	visit := g.S.Town
+	for i, b := range p.Buildings {
+		for _, night := range []bool{false, true} {
+			g.S.Minute = 10 * 60
+			if night {
+				g.S.Minute = 23 * 60
+			}
+			*visit = TownVisit{Place: p.Place, X: b.Door.X, Y: b.Door.Y + 1, NPC: -1}
+			g.Key("k")
+			if shut := g.HouseShut(b.Kind); shut != (visit.House == 0) || shut && visit.Note != noteLocked {
+				t.Fatalf("%s nachts=%v: %+v", b.Kind, night, visit)
+			}
+			if visit.House == 0 {
+				continue
+			}
+			if visit.House != i+1 || g.TownPlanNow().Kind != b.Kind {
+				t.Fatalf("%s: falsches Haus", b.Kind)
+			}
+			g.Key("j")
+			if visit.House != 0 || visit.X != b.Door.X || visit.Y != b.Door.Y+1 {
+				t.Fatalf("%s: nicht wieder vor der Tür: %+v", b.Kind, visit)
+			}
+		}
+	}
+	// Kiste: ansehen, zugreifen, leer
+	g.S.Minute = 10 * 60
+	for i, b := range p.Buildings {
+		for y := range b.In.H {
+			for x := range b.In.W {
+				if b.In.At(x, y) != IChest || !walkable(b.In.At(x, y+1)) {
+					continue
+				}
+				*visit = TownVisit{Place: p.Place, House: i + 1, X: x, Y: y + 1, NPC: -1}
+				salt, rep := g.S.Hero.Salt, g.Rep(g.PlaceFaction(p.Place))
+				if g.Key("k"); visit.Note != noteChest || g.S.Hero.Salt != salt {
+					t.Fatalf("Kiste ohne Warnung: %+v", visit)
+				}
+				if g.Key("k"); g.S.Hero.Salt <= salt || g.Rep(g.PlaceFaction(p.Place)) != rep+pilferRep {
+					t.Fatalf("Kiste: Salz %d → %d, Ansehen %d → %d", salt, g.S.Hero.Salt, rep, g.Rep(g.PlaceFaction(p.Place)))
+				}
+				salt = g.S.Hero.Salt
+				g.Key("k")
+				if g.Key("k"); g.S.Hero.Salt != salt || visit.Note != noteTaken {
+					t.Fatal("Kiste zweimal geleert")
+				}
+				return
+			}
+		}
+	}
+	t.Fatal("keine Kiste im Ort")
+}
+
+// TestTownFolk: Leute gehen umher, sagen etwas und schlafen nachts, und jeder
+// Satz hat einen Text.
+func TestTownFolk(t *testing.T) {
+	g, p := townGame(t, "krieger", world.Village)
+	at := func() (out []Point) {
+		for i := range p.Folk {
+			q, _ := g.FolkSpot(p, i)
+			out = append(out, q)
+		}
+		return
+	}
+	was := at()
+	g.Stroll += 9
+	if slices.Equal(was, at()) {
+		t.Fatal("niemand geht umher")
+	}
+	c := &content.Get().Towns
+	if len(c.Folk) != FolkLines {
+		t.Fatalf("%d Sätze, erwartet %d", len(c.Folk), FolkLines)
+	}
+	notes := []string{noteLocked, noteChest, noteTaken}
+	for _, n := range lookNotes {
+		notes = append(notes, n)
+	}
+	for i, f := range p.Folk {
+		g.S.Town.Folk, g.S.Town.Note = 0, ""
+		g.folkSay(p, i)
+		notes = append(notes, g.S.Town.Note)
+		if f.Beast && g.S.Town.Note != noteBeast+":"+f.Look {
+			t.Errorf("%s sagt %q", f.Look, g.S.Town.Note)
+		}
+	}
+	for _, n := range notes {
+		if c.Note(n) == "" {
+			t.Errorf("%q ohne Text", n)
+		}
+	}
+	g.S.Minute = 23 * 60
+	for i, f := range p.Folk {
+		if _, ok := g.FolkSpot(p, i); ok && !f.Beast {
+			t.Errorf("%s ist nachts unterwegs", f.Look)
+		}
 	}
 }

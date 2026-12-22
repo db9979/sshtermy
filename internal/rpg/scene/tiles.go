@@ -12,13 +12,12 @@ var warm = hx("#ffb060")
 
 // Arten der Bodenfelder jenseits des offenen Geländes.
 const (
-	matOpen  = iota
-	matSlab  // Steinplatten der Gruft
-	matRock  // Mauer oder Fels in der Gruft
-	matFace  // Mauer, deren Vorderseite man sieht
-	matPlank // Dielen im Haus
-	matBeam  // Hauswand von oben
-	matRoad  // festgetretener Weg
+	matOpen = iota
+	matSlab // Steinplatten der Gruft
+	matRock // Mauer oder Fels in der Gruft
+	matFace // Mauer, deren Vorderseite man sieht
+	matPool // Wasser, Eis oder Lava unter den Kammern
+	matRoad // festgetretener Weg
 )
 
 var biomeMat = [world.NumBiomes]Mat{
@@ -84,16 +83,14 @@ func (k *chunkKey) paint() (*image.NRGBA, float64, float64) {
 			wx, wy := k.x+x, k.y+y
 			switch m := at(wx, wy); m.Kind {
 			case matSlab:
-				c.slab(x*T, y*T, T, wx, wy)
+				c.slab(x*T, y*T, T, m, wx, wy)
 				if q := at(wx, wy-1).Kind; q == matRock || q == matFace {
 					c.contact(x*T, y*T, T)
 				}
+			case matPool:
+				c.pool(x*T, y*T, T, m, wx, wy, func(dx, dy int) bool { return at(wx+dx, wy+dy).Kind == matPool })
 			case matRock, matFace:
-				c.wall(x*T, y*T, T, m.Kind == matFace, wx, wy)
-			case matPlank:
-				c.plank(x*T, y*T, T, wx, wy)
-			case matBeam:
-				c.beam(x*T, y*T, T, wx, wy)
+				c.wall(x*T, y*T, T, m, wx, wy)
 			}
 		}
 	}
@@ -109,14 +106,23 @@ func (c *Canvas) contact(px, py, T int) {
 	}
 }
 
-// slab: Steinplatten des Gruftbodens. Muster in Weltmaßen, damit Kacheln
-// nahtlos aneinanderpassen.
-func (c *Canvas) slab(px, py, T, x, y int) {
+// slab: gebauter Boden. Muster in Weltmaßen, damit Kacheln nahtlos
+// aneinanderpassen.
+func (c *Canvas) slab(px, py, T int, m Mat, x, y int) {
 	s := float64(T)
+	tile := m.tile(T)
 	for j := range T {
 		for i := range T {
 			u, v := float64(i)/s, float64(j)/s
 			wx, wy := float64(x)+u, float64(y)+v
+			switch {
+			case tile != nil: // Fugen müssen passen, deshalb nur eine Lage
+				c.blend(px+i, py+j, tile.pick(wx, wy).over(m.C), 1)
+				continue
+			case m.Pat != patSlab:
+				c.blend(px+i, py+j, pattern(m.Pat, m.C, m.Blades, wx, wy), 1)
+				continue
+			}
 			half := (y + x) % 2
 			a, b := u, v
 			if half == 0 {
@@ -125,7 +131,7 @@ func (c *Canvas) slab(px, py, T, x, y int) {
 				b = math.Mod(v*2, 1)
 			}
 			id := x*4 + int(u*2)*(1-half) + (y*4+int(v*2)*half)*977
-			k := hx("#6c6678").mix(hx("#7c7064"), float32(hash(id, 3, 60)))
+			k := m.C.mix(m.Blades, float32(hash(id, 3, 60)))
 			f := 0.82 + 0.25*hash(id, 1, 61) + 0.10*noise(wx*7, wy*7, 62) + 0.05*noise(wx*20, wy*20, 63)
 			e := min(a, b, 1-a, 1-b)
 			if e < 0.045 {
@@ -143,56 +149,85 @@ func (c *Canvas) slab(px, py, T, x, y int) {
 	}
 }
 
-func (c *Canvas) wall(px, py, T int, face bool, x, y int) {
+// wall: Mauer von oben, bei matFace darunter ihre Vorderseite.
+func (c *Canvas) wall(px, py, T int, m Mat, x, y int) {
 	s := float64(T)
+	face := m.Kind == matFace
+	tile := m.tile(T)
 	for j := range T {
 		for i := range T {
 			wx, wy := float64(x)+float64(i)/s, float64(y)+float64(j)/s
-			f, k := 0.34+0.05*noise(wx*5, wy*5, 64)+0.03*noise(wx*14, wy*14, 64), hx("#6a6278")
-			if face && j > T*30/100 { // sichtbare Mauer
+			k := m.Top.mul(float32(0.62 + 0.12*noise(wx*5, wy*5, 64) + 0.08*noise(wx*14, wy*14, 64)))
+			switch {
+			case face && j > T*30/100:
 				v := float64(j-T*30/100) / (s * 0.70)
-				row := int(v * 3)
-				q := (wx + float64(row%2)*0.25) * 2
-				u := q - math.Floor(q)
-				vv := math.Mod(v*3, 1)
-				f = 0.95 - 0.25*v + 0.16*(hash(int(math.Floor(q)), row+y, 65)-0.5) + 0.10*noise(wx*12, wy*12, 66)
-				if u < 0.05 || vv < 0.10 {
-					f *= 0.5
-				} else if vv < 0.25 {
-					f *= 1.15
+				if tile != nil {
+					k = tile.pick(wx, float64(y)+v).over(m.C).mul(float32(1.02 - 0.24*v))
+				} else {
+					k = facade(m.Pat, m.C, m.Blades, wx, v, y)
 				}
-				k = hx("#8a7f94").mix(hx("#7c8468"), float32(max(0, noise(wx*2, wy*2, 69)-0.35))) // Moos
-			} else if face && j > T*24/100 {
-				f = 0.95
+			case face && j > T*24/100:
+				k = m.Top.mul(1.25)
 			}
-			c.blend(px+i, py+j, k.mul(float32(f)), 1)
+			c.blend(px+i, py+j, k, 1)
 		}
 	}
 }
 
-func (c *Canvas) plank(px, py, T, x, y int) {
+// pool: Tiefe neben den Kammern, voll Wasser, Eis oder Lava. deep sagt, ob
+// das Nachbarfeld dazugehört; sonst liegt dort ein Ufer.
+func (c *Canvas) pool(px, py, T int, m Mat, x, y int, deep func(dx, dy int) bool) {
 	s := float64(T)
+	n, so, w, e := deep(0, -1), deep(0, 1), deep(-1, 0), deep(1, 0)
 	for j := range T {
 		for i := range T {
-			wx, wy := float64(x)+float64(i)/s, float64(y)+float64(j)/s
-			q := wy * 4
-			row := int(math.Floor(q))
-			v := q - math.Floor(q)
-			f := 0.62 + 0.18*hash(row, int(math.Floor(wx/1.7+float64(row)*0.37)), 71) + 0.10*noise(wx*3, wy*30, 72)
-			if v < 0.09 {
-				f *= 0.45
+			u, v := float64(i)/s, float64(j)/s
+			wx, wy := float64(x)+u, float64(y)+v
+			rim := 1.0 // Abstand zum Ufer
+			if !w {
+				rim = min(rim, u)
 			}
-			c.blend(px+i, py+j, hx("#8a6844").mul(float32(f)), 1)
-		}
-	}
-}
-
-func (c *Canvas) beam(px, py, T, x, y int) {
-	s := float64(T)
-	for j := range T {
-		for i := range T {
-			wx, wy := float64(x)+float64(i)/s, float64(y)+float64(j)/s
-			c.blend(px+i, py+j, hx("#5a4634").mul(float32(0.75+0.15*noise(wx*8, wy*24, 73))), 1)
+			if !e {
+				rim = min(rim, 1-u)
+			}
+			if !so {
+				rim = min(rim, 1-v)
+			}
+			if !n { // oben fällt die Kante des Bodens ab
+				rim = min(rim, v-0.16)
+			}
+			rim += 0.09*noise(wx*2.3, wy*2.3, 112) + 0.07*noise(wx*5, wy*5, 112)
+			var k col
+			switch m.Pat {
+			case poolLava:
+				id, d := stones(wx*1.7+0.3*noise(wx*2, wy*2, 113), wy*2.1, 114)
+				heat := 1.35 - 1.5*d + 0.25*noise(wx*2, wy*2, 115)
+				if heat > 0.80 || hash(id, 1, 116) > 0.72 {
+					h := min(max(heat, 0.75), 1.5)
+					k = m.C.mix(hx("#ffd45a"), float32(max(0, h-0.9))).mul(float32(h * 1.15))
+				} else {
+					k = hx("#5c2014").mul(float32(0.5 + heat*0.7))
+				}
+			case poolIce:
+				f := 0.75 + 0.3*noise(wx*1.3, wy*1.3, 117)
+				if a := math.Abs(noise(wx*1.6, wy*1.6, 118)); a < 0.035 {
+					f = 1.8
+				}
+				k = m.C.mul(float32(f))
+			default:
+				a := noise(wx*2.2+0.7*noise(wx*3, wy*3, 119), wy*5, 120)
+				f := 0.62 + 0.22*a
+				if a > 0.42 {
+					f += 0.5
+				}
+				k = m.C.mul(float32(f))
+			}
+			if rim < 0.07 {
+				k = k.mul(0.25)
+			} else if rim < 0.16 && m.Pat != poolLava {
+				k = k.mul(1.35)
+			}
+			c.blend(px+i, py+j, k, 1)
 		}
 	}
 }

@@ -31,6 +31,11 @@ func rpgWorldList(st *save.Store) []view.World {
 
 // rpgHasWorlds: gibt es außer der laufenden noch andere?
 func (a *App) rpgHasWorlds() bool {
+	for _, g := range []*game.Game{a.rpg.g, a.rpg.pending} {
+		if g != nil { // die Datei kann noch die vorige Welt zeigen, geschrieben wird nebenher
+			return len(a.rpg.st.Shelf(g.S.ID)) > 0
+		}
+	}
 	m, _ := rpgLocalMeta(a.rpg.st)
 	return m != nil && len(a.rpg.st.Shelf(m.ID)) > 0
 }

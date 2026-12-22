@@ -18,9 +18,9 @@ import (
 // paintDirs: Ordner der gemalten Bilder je Vorsilbe der Bildkennung.
 var paintDirs = map[string]string{
 	"i": "ding/", "u": "einzig/", "m": "stoff/", "rw": "rune/", "z": "zauber/", "f": "wappen/", "t": "szene/",
-	"kd": "kueche/kd_", "kf": "kueche/kf_", "p": "leute/p_", "c": "leute/c_",
-	"eigen": "eigen/",
-	"g":     "szene/g_", "x": "szene/x_", "o": "szene/o_", "e": "szene/e_",
+	"kd": "kueche/kd_", "kf": "kueche/kf_", "p": "leute/p_", "c": "leute/c_", "v": "leute/v_",
+	"eigen": "eigen/", "n": "klein/n_", "w": "klein/w_",
+	"g": "szene/g_", "x": "szene/x_", "o": "szene/o_", "e": "szene/e_",
 }
 
 // painting: Name des gemalten Bilds, leer = noch keins.
@@ -182,9 +182,28 @@ func landPic(fig string, v int) string {
 	return "frei/land/" + fig + "_" + strconv.Itoa(((v%n)+n)%n)
 }
 
+// landSize: Breite und Höhe in Feldern für Dinge, die es nur gemalt gibt.
+var landSize = map[string][2]float64{
+	"tisch": {1.15, 0.95}, "bank": {1.05, 0.6}, "bett": {1.7, 1.25}, "theke": {1.1, 1.0}, "kamin": {1.35, 1.7}, "regal": {1.05, 1.6},
+	"buecher": {1.05, 1.6}, "stuhl": {0.7, 0.95}, "kiste": {0.95, 0.8}, "webstuhl": {1.2, 1.4}, "saecke": {1.0, 0.85},
+	"waffen": {1.05, 1.35}, "kerzen": {0.55, 1.35}, "banner": {0.75, 1.6}, "zaun": {1.12, 0.75}, "beet": {1.05, 0.8}, "heu": {1.15, 0.95},
+	"marktstand": {1.7, 1.75}, "karren": {1.4, 1.0}, "laterne": {0.6, 1.8}, "holz": {1.1, 0.8}, "pfosten": {0.4, 0.9}, "teppich": {3, 2},
+}
+
 // paintedThing passt das gemalte Ding in den Kasten des berechneten ein; px
 // sind Bildpunkte je Feld. Unten steht es auf derselben Stelle.
 func paintedThing(name, fig string, v int, px float64) (*image.NRGBA, float64, float64) {
+	if q, ok := landSize[fig]; ok {
+		img := paint.Fit(name, int(q[0]*px), int(q[1]*px))
+		if img == nil {
+			return image.NewNRGBA(image.Rect(0, 0, 1, 1)), 0, 0
+		}
+		foot := 0.95
+		if fig == "teppich" {
+			foot = 0 // liegt am Boden, wer darauf steht, ist davor
+		}
+		return img, float64(img.Bounds().Dx()) / 2, float64(img.Bounds().Dy()) * foot
+	}
 	const probe = 32
 	p, ok := figure.Thing(fig, v, probe)
 	if !ok {

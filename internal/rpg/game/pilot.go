@@ -564,6 +564,12 @@ func (p *pilot) run(ctx context.Context, most int) playResult {
 		inFight = false
 		if g.S.UI.Help || g.S.UI.Screen != "" {
 			was := g.S.UI.Screen
+			if d, ok := g.WayNow(); ok && was == ScrWay && g.S.UI.Side == 0 {
+				g.S.UI.Sel = pick(g.leadRng(0x3a74), len(d.Opts)) // irgendwas, wie ein Neugieriger
+				if p.key("enter"); g.S.UI.Side == 1 {
+					continue
+				}
+			}
 			if p.key("esc"); g.S.UI.Screen == was && was != "" {
 				g.S.UI.Screen = ""
 			}

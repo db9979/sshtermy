@@ -817,5 +817,181 @@
    "de": "Am Kessel Tränke brauen",
    "en": "Brew potions at the cauldron"
   }
+ },
+ "folk": [
+  {
+   "de": "Schönes Wetter, wenn man den Regen mag.",
+   "en": "Lovely weather, if you like the rain."
+  },
+  {
+   "de": "Trägst du das alles den ganzen Tag? Mein Rücken weint schon beim Hinsehen.",
+   "en": "You carry all that all day? My back weeps just looking at it."
+  },
+  {
+   "de": "Früher war hier alles Wiese. Dann kamen die Hühner.",
+   "en": "This used to be all meadow. Then the chickens came."
+  },
+  {
+   "de": "Wenn du den Schmied siehst: Ich bin nicht da.",
+   "en": "If you see the blacksmith: I am not here."
+  },
+  {
+   "de": "Mein Vetter war auch Held. Zwei Tage lang.",
+   "en": "My cousin was a hero too. For two days."
+  },
+  {
+   "de": "In der Taverne gibt es heute Eintopf. Gestern auch. Es ist derselbe.",
+   "en": "The tavern has stew today. Yesterday too. It is the same one."
+  },
+  {
+   "de": "Die Wache schläft nicht. Sie denkt mit geschlossenen Augen.",
+   "en": "The guard is not asleep. They think with their eyes closed."
+  },
+  {
+   "de": "Nachts sperre ich zu. Nicht wegen der Wölfe, wegen der Nachbarn.",
+   "en": "I lock up at night. Not because of the wolves, because of the neighbours."
+  },
+  {
+   "de": "Hast du Salz? Nein? Dann rede ich mit wem anders.",
+   "en": "Got salt? No? Then I shall talk to someone else."
+  },
+  {
+   "de": "Auf dem Anschlagbrett hängt Arbeit. Ich habe weggesehen, bevor sie mich sah.",
+   "en": "There is work on the notice board. I looked away before it saw me."
+  },
+  {
+   "de": "Man sagt, unter dem Tempel klopft es. Man sagt auch, der Priester ist es.",
+   "en": "They say something knocks beneath the temple. They also say it is the priest."
+  },
+  {
+   "de": "Pass auf den Brunnen auf. Er ist tiefer, als er zugibt.",
+   "en": "Mind the well. It is deeper than it admits."
+  },
+  {
+   "de": "Du bist der mit dem Schwert, oder? Bei uns heißt jeder zweite so.",
+   "en": "You are the one with the sword, right? Every other person here is called that."
+  },
+  {
+   "de": "Wer nach Kisten in fremden Häusern greift, dem schenkt hier keiner mehr nach.",
+   "en": "Reach for chests in other people's houses and nobody here will pour you another."
+  }
+ ],
+ "looks": {
+  "zu": {
+   "de": "Abgeschlossen. Drinnen schnarcht jemand. Nachts sind nur Taverne und Tempel offen.",
+   "en": "Locked. Somebody is snoring inside. At night only the tavern and the temple are open."
+  },
+  "kiste": {
+   "de": "Eine fremde Kiste. Noch ein Schritt, und du greifst hinein. Das spricht sich herum: Ansehen −4.",
+   "en": "Somebody else's chest. One more step and you reach in. Word will get around: reputation −4."
+  },
+  "leer": {
+   "de": "Die Kiste ist leer. Jemand war schneller, und du weißt genau, wer.",
+   "en": "The chest is empty. Someone was quicker, and you know exactly who."
+  },
+  "brunnen": {
+   "de": "Der Brunnen. Unten glitzern Münzen, oben ein Schild: Bitte nicht hineinsteigen.",
+   "en": "The well. Coins glitter below, and a sign above reads: please do not climb in."
+  },
+  "stand": {
+   "de": "Ein Marktstand mit Rüben, Rüben und einer Rübe, die sich für eine Pastinake hält.",
+   "en": "A market stall with turnips, turnips and one turnip that believes it is a parsnip."
+  },
+  "heu": {
+   "de": "Heu. Es raschelt. Vielleicht warst du das.",
+   "en": "Hay. It rustles. Perhaps that was you."
+  },
+  "teich": {
+   "de": "Der Teich. Eine Ente mustert deine Stiefel und ist nicht beeindruckt.",
+   "en": "The pond. A duck inspects your boots and is not impressed."
+  },
+  "beet": {
+   "de": "Kohl in ordentlichen Reihen. Hier hat jemand sein Leben im Griff.",
+   "en": "Cabbages in tidy rows. Someone here has their life in order."
+  },
+  "tisch": {
+   "de": "Ein Tisch mit Kerben. Jede steht für einen Abend, an den sich niemand erinnert.",
+   "en": "A notched table. Each notch marks an evening nobody remembers."
+  },
+  "theke": {
+   "de": "Die Theke ist sauber gewischt, was hier als verdächtig gilt.",
+   "en": "The counter has been wiped clean, which is considered suspicious here."
+  },
+  "kamin": {
+   "de": "Das Feuer knistert. Für einen Moment ist die Welt nicht dein Problem.",
+   "en": "The fire crackles. For a moment the world is not your problem."
+  },
+  "regal": {
+   "de": "Ein Regal voller Töpfe. Einer ist mit „Nicht öffnen“ beschriftet, also ist er leer.",
+   "en": "A shelf full of pots. One is labelled “Do not open”, so it is empty."
+  },
+  "buecher": {
+   "de": "Bücher. Du liest einen Rücken: „Drachen erkennen, Band 2: Zu spät“.",
+   "en": "Books. You read one spine: “Recognising Dragons, Volume 2: Too Late”."
+  },
+  "bett": {
+   "de": "Ein gemachtes Bett. Es ist nicht deins, auch wenn es so aussieht, als könnte es das werden.",
+   "en": "A made bed. It is not yours, even if it looks as though it might become so."
+  },
+  "webstuhl": {
+   "de": "Ein Webstuhl mit halbfertigem Teppich. Das Muster zeigt einen Helden, der stolpert.",
+   "en": "A loom with a half-finished rug. The pattern shows a hero, tripping."
+  },
+  "saecke": {
+   "de": "Säcke voller Korn. Einer davon atmet, aber es ist nur die Katze.",
+   "en": "Sacks full of grain. One of them is breathing, but it is only the cat."
+  },
+  "waffen": {
+   "de": "Waffen am Gestell. An jeder hängt ein Preis, an manchen auch eine Geschichte.",
+   "en": "Weapons on a rack. Each has a price tag, and some have a story."
+  },
+  "kerzen": {
+   "de": "Kerzen. Sie brennen für jemanden, dessen Namen du nicht lesen kannst.",
+   "en": "Candles. They burn for someone whose name you cannot read."
+  },
+  "banner": {
+   "de": "Ein Banner mit Wappen. Darunter klein: Bitte nicht als Handtuch benutzen.",
+   "en": "A banner with a crest. Below it, in small letters: please do not use as a towel."
+  },
+  "kessel": {
+   "de": "Der Kessel blubbert. Er meint es bestimmt nicht persönlich.",
+   "en": "The cauldron bubbles. Surely it is nothing personal."
+  },
+  "amboss": {
+   "de": "Der Amboss hat mehr Schläge eingesteckt als du. Noch.",
+   "en": "The anvil has taken more blows than you have. So far."
+  },
+  "esse": {
+   "de": "Die Esse glüht. Deine Augenbrauen raten zum Abstand.",
+   "en": "The forge glows. Your eyebrows advise keeping your distance."
+  },
+  "altar": {
+   "de": "Der Altar. Jemand hat eine Rübe geopfert, vermutlich mit guter Absicht.",
+   "en": "The altar. Somebody has offered a turnip, presumably with the best intentions."
+  },
+  "fass": {
+   "de": "Ein Fass. Dem Geruch nach Bier, dem Geschmack nach auch, falls jemand fragt.",
+   "en": "A barrel. Beer, by the smell of it, and by the taste too, should anyone ask."
+  },
+  "bank": {
+   "de": "Eine Bank, blank gesessen von Leuten mit viel Meinung.",
+   "en": "A bench, polished by the seats of people with many opinions."
+  },
+  "tier:huhn": {
+   "de": "Das Huhn sieht dich an, als wüsste es, wie die Geschichte ausgeht.",
+   "en": "The chicken looks at you as if it knows how the story ends."
+  },
+  "tier:schaf": {
+   "de": "Mäh. Mehr sagt es nicht, aber es klingt endgültig.",
+   "en": "Baa. It says no more than that, but it sounds final."
+  },
+  "tier:hund": {
+   "de": "Der Hund wedelt. Endlich jemand, der dich für einen Helden hält.",
+   "en": "The dog wags its tail. At last, someone who thinks you are a hero."
+  },
+  "tier:katze": {
+   "de": "Die Katze lässt sich streicheln, exakt so lange, wie sie es will.",
+   "en": "The cat allows itself to be stroked for exactly as long as it pleases."
+  }
  }
 }

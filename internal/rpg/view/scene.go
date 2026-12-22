@@ -1,6 +1,8 @@
 package view
 
 import (
+	"strings"
+
 	"github.com/db9979/sshtermy/internal/rpg/game"
 )
 
@@ -33,19 +35,34 @@ func sceneMap(g *game.Game, iw, ih int, o Options) ([]string, Grid) {
 }
 
 // sceneCrypt: die Gruft als Szene.
-func sceneCrypt(g *game.Game, iw, ih int, o Options) []string {
+func sceneCrypt(g *game.Game, iw, ih int, o Options) ([]string, Grid) {
 	cw, ch := sceneField(ih, 11, 1)
 	p := g.S.Crypt.Pos
 	gr := Grid{Plane: "gruft", X0: view0(p.X, max(1, iw/cw), game.CryptW), Y0: view0(p.Y, max(1, ih/ch), game.CryptH), CW: cw, CH: ch}
-	return o.cells(o.Scene(gr, iw, ih), gr)
+	return o.Scene(gr, iw, ih), gr
 }
 
 // sceneTown: der Ort als Szene, der Blick folgt dem Helden.
 func sceneTown(g *game.Game, p *game.TownPlan, iw, ih int, o Options) []string {
 	cw, ch := sceneField(ih, 11, 1)
-	t := g.S.Town
+	if p.House > 0 { // eine Stube füllt das Fenster
+		ch = min(max(min(ih/p.H, iw/(2*p.W)), 2), 6)
+		cw = 2 * ch
+	}
+	t, pad := g.S.Town, 0
+	if n := iw / cw; p.House > 0 && n > p.W { // gerade Zahl leerer Felder, damit die Stube mittig steht
+		full := iw
+		iw = (n - (n-p.W)%2) * cw
+		pad = (full - iw) / 2
+	}
 	gr := Grid{Plane: "ort", X0: view0(t.X, max(1, iw/cw), p.W), Y0: view0(t.Y, max(1, ih/ch), p.H), CW: cw, CH: ch}
-	return o.cells(o.Scene(gr, iw, ih), gr)
+	rows := o.cells(o.Scene(gr, iw, ih), gr)
+	if pad > 0 {
+		for i := range rows {
+			rows[i] = strings.Repeat(" ", pad) + rows[i] + strings.Repeat(" ", pad)
+		}
+	}
+	return rows
 }
 
 // sceneArena: das Kampffeld als Szene.

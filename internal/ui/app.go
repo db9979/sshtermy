@@ -473,6 +473,9 @@ func (a *App) update0(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if t := a.rpgPulseTick(); t != nil { // freie Punkte pulsieren (rpgmouse.go)
 		cmd = tea.Batch(cmd, t)
 	}
+	if t := a.rpgStrollTick(); t != nil { // Leute im Ort (rpgmouse.go)
+		cmd = tea.Batch(cmd, t)
+	}
 	if a.scr == scrTerminal && a.split != splitOff {
 		a.trackFocusGlide(a.current()) // Rahmen gleitet zum neuen Bereich (splitfx.go)
 	}
@@ -751,6 +754,9 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	}
 	if a.rpgFlashMsg(msg) { // Deimelis: Aufblitzen vorbei
+		return nil, true
+	}
+	if a.rpgStrollMsg(msg) { // Deimelis: Leute im Ort gehen weiter
 		return nil, true
 	}
 	if a.rpgPulseMsg(msg) { // Deimelis: freie Punkte pulsieren

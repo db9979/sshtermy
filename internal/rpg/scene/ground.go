@@ -10,7 +10,10 @@ type Mat struct {
 	Shade  float32 // Licht der Hänge, 1 = normal
 	Blades col     // Halme (Rough 0: keine)
 	Grass  bool
-	Kind   uint8 // matOpen …
+	Kind   uint8  // matOpen …
+	Tex    string // gemalte Kachel (floor.go)
+	Pat    uint8  // Bauweise (style.go), Farben C und Blades
+	Top    col    // Mauerkrone
 }
 
 // ground malt cols × rows Felder mit T Punkten je Feld ab Weltfeld (x0, y0).
@@ -23,7 +26,12 @@ func (c *Canvas) ground(x0, y0, T int, mat func(x, y int) Mat, phase float64) {
 			ms[y*cols+x] = mat(x0+x-1, y0+y-1)
 		}
 	}
-	at := func(x, y int) Mat { return ms[min(max(y, 0), rows-1)*cols+min(max(x, 0), cols-1)] }
+	fs := make([]*floor, len(ms))
+	for i, m := range ms {
+		fs[i] = floorTex(m.Tex, T)
+	}
+	idx := func(x, y int) int { return min(max(y, 0), rows-1)*cols + min(max(x, 0), cols-1) }
+	at := func(x, y int) Mat { return ms[idx(x, y)] }
 	ft := float64(T)
 	for py := range c.H {
 		for px := range c.W {
@@ -35,8 +43,9 @@ func (c *Canvas) ground(x0, y0, T int, mat func(x, y int) Mat, phase float64) {
 			u, v := gx-float64(ix), gy-float64(iy)
 			sm := func(t float64) float64 { t = min(max((t-0.22)/0.56, 0), 1); return t * t * (3 - 2*t) }
 			su, sv := sm(u), sm(v)
-			var land, wet, blade col
-			var lw, ww, rough, shade, grass, depth float64
+			var land, wet, blade, look, seen col
+			var last *floor
+			var tw, lw, ww, rough, shade, grass, depth float64
 			for k := range 4 {
 				m := at(ix+k%2, iy+k/2)
 				a, b := 1-su, 1-sv
@@ -56,6 +65,13 @@ func (c *Canvas) ground(x0, y0, T int, mat func(x, y int) Mat, phase float64) {
 					lw += f + 1e-6
 					land = land.add(m.C.mul(float32(f + 1e-6)))
 					blade = blade.add(m.Blades.mul(float32(f + 1e-6)))
+					if q := fs[idx(ix+k%2, iy+k/2)]; q != nil && f > 0.004 {
+						if q != last {
+							last, seen = q, q.at(wx, wy)
+						}
+						look = look.add(seen.mul(float32(f)))
+						tw += f
+					}
 					rough += f * float64(m.Rough)
 					if m.Grass {
 						grass += f
@@ -86,12 +102,20 @@ func (c *Canvas) ground(x0, y0, T int, mat func(x, y int) Mat, phase float64) {
 				} else {
 					out = wet.mul(1 / float32(max(ww, 1e-5)))
 				}
-				f := 1 + float32(rough)*(0.16*float32(n1)+0.13*float32(n2)+0.10*float32(n3))
+				painted := float32(0)
+				if tw > 0 {
+					painted = float32(min(tw/lw, 1))
+					out = out.mix(look.mul(1/float32(tw)).over(out), painted)
+				}
+				f := 1 + (1-0.7*painted)*float32(rough)*(0.16*float32(n1)+0.13*float32(n2)+0.10*float32(n3))
 				out = out.mul(f)
 				if grass > 0.4 {
 					// Halme: feine senkrechte Striche in zwei Tönen
 					h := noise(wx*44, wy*13, 21) + 0.5*noise(wx*90, wy*30, 22)
 					b := blade.mul(1 / float32(max(lw, 1e-5)))
+					if painted > 0.5 { // Gras und Halme sind schon gemalt
+						h = 0
+					}
 					if h > 0.25 {
 						out = out.mix(b, float32(min(h-0.25, 0.6))*0.7)
 					} else if h < -0.35 {

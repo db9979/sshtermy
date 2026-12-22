@@ -174,6 +174,10 @@ func townStations(g *game.Game, w int, st sty) []string {
 		case game.StKettle:
 			s = i18n.T("Am Kessel: w brauen")
 		}
+		if where, what, ok := strings.Cut(s, ": K "); ok { // große Buchstaben erkennt keyRows nicht
+			out = append(out, st.gold.Render(where+": ")+st.key.Render("K")+st.gold.Render(" "+what))
+			continue
+		}
 		out = append(out, st.keyRows(st.gold, s, w)...)
 	}
 	return out
