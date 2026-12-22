@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestNewsSection(t *testing.T) {
 	body := "<!-- claude -->\n## Zusammenfassung\n- intern umgebaut\n\n## Was ist neu\n<!-- Hinweis -->\n- Changelog in der App\n* Neustart nach Update\n\n## Test\n- go test\n"
@@ -39,5 +42,17 @@ func TestSecretItems(t *testing.T) {
 	}
 	if got := itemsFor(commit{subject: "Fenster ruhiger (#2)"}, gh); len(got) != 1 {
 		t.Errorf("fehlt: %v", got)
+	}
+}
+
+// TestReleaseNotesWindows: Jedes Release erklärt Windows-Nutzern Unblock-File
+// für alle drei .exe und den Abgleich mit checksums.txt.
+func TestReleaseNotesWindows(t *testing.T) {
+	n := releaseNotes(nil)
+	for _, want := range []string{"## Was ist neu\n\n- " + nothingNew, "Unblock-File", "Get-FileHash", "checksums.txt",
+		"sshtermy_windows_amd64.exe", "sshtermy_windows_arm64.exe", "sshtermy_windows_386.exe", "Zulassen", "Unblock"} {
+		if !strings.Contains(n, want) {
+			t.Errorf("fehlt: %q", want)
+		}
 	}
 }

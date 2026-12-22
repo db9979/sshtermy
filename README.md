@@ -340,6 +340,24 @@ sshtermy_darwin_arm64`, then start it from Terminal with `./sshtermy_darwin_arm6
 Windows: double-click the `.exe` and sshTermy opens in its own window. Started from PowerShell or cmd it stays in
 that terminal; there **Windows Terminal** is recommended (truecolor, function keys, Unicode).
 
+**Windows warns “Windows protected your PC” / “Unknown publisher”?** The `.exe` is not code-signed yet, and
+Windows marks every file downloaded with the browser as “from the internet”, so SmartScreen warns on every start.
+If *you* downloaded the file yourself from the official [Releases](https://github.com/db9979/sshtermy/releases/latest)
+page, download `checksums.txt` from the same release too, compare the checksum and then remove the mark once, in PowerShell
+in the download folder (use your file name: `sshtermy_windows_amd64.exe`, `sshtermy_windows_arm64.exe` or
+`sshtermy_windows_386.exe`):
+
+```
+Get-FileHash .\sshtermy_windows_amd64.exe                 # this hash …
+Select-String sshtermy_windows_amd64.exe .\checksums.txt  # … must match this line
+Unblock-File .\sshtermy_windows_amd64.exe
+```
+
+Without PowerShell: right-click the `.exe` › Properties › tick **Unblock** at the bottom under “Security” › OK.
+After that sshTermy starts without the warning. Do this only for a file you downloaded yourself from the GitHub page,
+never for one you got from elsewhere. sshTermy never removes the mark on its own; that is your decision.
+Installed with winget, the warning usually does not appear.
+
 **ClockworkPi uConsole** (and similar handhelds): apt or the one-line installer pick the right build for every core
 (CM4/CM5 and A-06 with a 64 bit system: arm64, 32 bit Raspberry Pi OS: armhf, R-01: riscv64). The 5" screen is big
 enough: with a readable font you get about 80×22 to 106×30 characters, and sshTermy is laid out for 80×24 and up;
