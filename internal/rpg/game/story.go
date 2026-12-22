@@ -44,6 +44,7 @@ type StoryState struct {
 	Best  int    `json:"best,omitempty"`  // Hinab: tiefste Ebene (ab 0)
 	Downs []int  `json:"downs,omitempty"` // Hinab: Ebenen, deren Herr besiegt ist
 	War   *War   `json:"war,omitempty"`   // Krieg der drei Banner
+	Own   *Own   `json:"own,omitempty"`   // eigene Geschichte (own.go)
 	Blood *Blood `json:"blood,omitempty"` // Das eigene Blut: der Wiedergänger
 }
 
@@ -85,6 +86,8 @@ func (g *Game) Act() string {
 		return g.bloodAct()
 	case TaleWar:
 		return g.warAct()
+	case TaleOwn:
+		return g.ownAct()
 	}
 	switch {
 	case g.BossDown(g.FinalTower()):
@@ -115,6 +118,8 @@ func (g *Game) StoryGoal() int {
 		return g.bloodGoal()
 	case TaleWar:
 		return g.warGoal()
+	case TaleOwn:
+		return g.ownGoal()
 	case TaleDeep:
 		return -1 // es geht nur hinab
 	}
@@ -166,6 +171,10 @@ func (g *Game) storyCheck() {
 	}
 	if a := g.Act(); a != g.S.World.Story.Told {
 		g.S.World.Story.Told = a
+		if g.Tale() == TaleOwn {
+			g.log(EvChapter, g.OwnTitle(), "")
+			return
+		}
 		g.log(EvAct, a, "")
 	}
 }
@@ -173,7 +182,7 @@ func (g *Game) storyCheck() {
 // findPage: nächste Chronikseite (Truhen in Grüften, jeder Herr eine).
 func (g *Game) findPage() {
 	switch g.Tale() {
-	case TaleWinter, TaleWar:
+	case TaleWinter, TaleWar, TaleOwn:
 		return // hier gibt es keine Seiten
 	case TaleCrime:
 		g.findClue()
@@ -203,6 +212,13 @@ func (g *Game) gateOpen(i int) bool {
 			g.log(EvGateWar, strconv.Itoa(g.Held(g.Banner())), strconv.Itoa(g.WarGoal()))
 		}
 		return w.Open
+	}
+	if g.Tale() == TaleOwn {
+		if i == g.FinalTower() && !g.OwnFinal() {
+			g.log(EvGateOwn, "", "")
+			return false
+		}
+		return true
 	}
 	if i != g.FinalTower() || g.S.World.Story.Side != "" || g.Tale() == TaleCrime || g.Deep() {
 		return true
@@ -266,6 +282,8 @@ func (g *Game) storyKey(k string) bool {
 		if g.Banner() == "" {
 			last = len(Banners) - 1
 		}
+	case TaleOwn:
+		last = max(0, len(g.OwnOptions())-1)
 	case TaleBlood, TaleDeep:
 		last = max(0, len(g.S.World.Story.Pages)-1)
 	}
@@ -289,6 +307,8 @@ func (g *Game) storyKey(k string) bool {
 		return (k == "enter" || k == "space") && g.Duel()
 	case TaleWar:
 		return g.warKey(k, confirm)
+	case TaleOwn:
+		return g.ownKey(k, confirm)
 	case TaleDeep:
 		return false
 	}
@@ -318,7 +338,7 @@ func (g *Game) sanitizeStory() {
 		pages = append(pages, i)
 	}
 	st.Pages = pages
-	if _, ok := content.Get().Act(st.Told); !ok {
+	if _, ok := content.Get().Act(st.Told); !ok && g.Tale() != TaleOwn {
 		st.Told = ""
 	}
 }

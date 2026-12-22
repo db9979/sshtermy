@@ -86,7 +86,7 @@ func TestDecodeRejects(t *testing.T) {
 func TestCheckWorld(t *testing.T) {
 	_, w := sample(t)
 	find := func(k Trouble) bool {
-		list, err := CheckWorld(context.Background(), w)
+		list, err := CheckWorld(context.Background(), w, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

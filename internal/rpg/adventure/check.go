@@ -15,6 +15,11 @@ const (
 	FewCrypts Trouble = "gruefte"    // zu wenige Grüfte für die Hauptgeschichte
 	Drowned   Trouble = "wasser"     // Ort liegt auf unbegehbarem Gelände
 	CutOff    Trouble = "abgetrennt" // Ort ist vom Start aus nicht erreichbar
+	NoGoal    Trouble = "ziel"       // Ort eines Schritts fehlt, passt nicht oder ist unerreichbar
+	NoLair    Trouble = "finale"     // kein erreichbarer Turm für das Finale
+	SameLair  Trouble = "doppelt"    // Schritt verlangt den Herrn im Turm des Finales
+	NoTitle   Trouble = "titel"      // Schritt ohne Titel
+	OneOption Trouble = "antworten"  // Entscheidung mit nur einer Antwort
 	NoTower   Trouble = "turm"       // kein Turm für den Endgegner
 )
 
@@ -26,27 +31,30 @@ const MinCrypts = 7
 type Finding struct {
 	Kind  Trouble
 	Place int
+	Step  int // Schritt der Geschichte (1 …), 0 = keiner
 	Stops bool
 }
 
-// CheckWorld: alles, was beim Spielen stören würde.
-func CheckWorld(ctx context.Context, w *world.World) ([]Finding, error) {
+// CheckWorld: alles, was beim Spielen stören würde. s darf fehlen.
+func CheckWorld(ctx context.Context, w *world.World, s *Story) ([]Finding, error) {
 	reach, err := w.Reach(ctx, w.Start)
 	if err != nil {
 		return nil, err
 	}
 	var out []Finding
 	if !world.Passable(w.At(w.Start.X, w.Start.Y).Biome) {
-		out = append(out, Finding{NoStart, -1, true})
+		out = append(out, Finding{Kind: NoStart, Place: -1, Stops: true})
 	}
-	homes, crypts, towers := 0, 0, 0
+	homes, crypts, towers, bad := 0, 0, 0, map[int]bool{}
 	for i, p := range w.Places {
 		switch {
 		case !world.Passable(w.At(p.X, p.Y).Biome):
-			out = append(out, Finding{Drowned, i, false})
+			bad[i] = true
+			out = append(out, Finding{Kind: Drowned, Place: i, Stops: false})
 			continue
 		case !reach[p.Y*w.W+p.X]:
-			out = append(out, Finding{CutOff, i, false})
+			bad[i] = true
+			out = append(out, Finding{Kind: CutOff, Place: i, Stops: false})
 			continue
 		}
 		switch p.Kind {
@@ -60,13 +68,16 @@ func CheckWorld(ctx context.Context, w *world.World) ([]Finding, error) {
 		}
 	}
 	if homes == 0 {
-		out = append(out, Finding{NoVillage, -1, true})
+		out = append(out, Finding{Kind: NoVillage, Place: -1, Stops: true})
 	}
 	if towers == 0 {
-		out = append(out, Finding{NoTower, -1, true})
+		out = append(out, Finding{Kind: NoTower, Place: -1, Stops: true})
+	}
+	if s != nil {
+		return append(out, checkStory(w, s, bad)...), nil
 	}
 	if crypts < MinCrypts {
-		out = append(out, Finding{FewCrypts, -1, false})
+		out = append(out, Finding{Kind: FewCrypts, Place: -1, Stops: false})
 	}
 	return out, nil
 }

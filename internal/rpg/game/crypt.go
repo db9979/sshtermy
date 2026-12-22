@@ -93,6 +93,11 @@ func (g *Game) FinalTower() int {
 	if g.Deep() {
 		return g.Camp() // der Grund des Schachts
 	}
+	if s := g.Story(); s != nil && g.Tale() == TaleOwn {
+		if i := g.W.PlaceAt(s.Final.At.X, s.Final.At.Y); i >= 0 && g.W.Places[i].Kind == world.Tower {
+			return i
+		}
+	}
 	best, bd := -1, -1
 	for i, pl := range g.W.Places {
 		if pl.Kind != world.Tower {
@@ -121,6 +126,12 @@ func (g *Game) lordOf(i int) (content.Enemy, bool) {
 	for _, e := range content.Get().Enemies {
 		if e.Boss && e.Home == kind && !e.Final {
 			pool = append(pool, e)
+		}
+		if g.Tale() == TaleOwn {
+			if i == final && e.ID == g.Story().Final.Boss {
+				return e, true
+			}
+			continue
 		}
 		if e.Final && i == final && cmp.Or(e.Tale, TaleSalt) == g.Tale() && (g.Echo() == nil || e.ID == echoKind(g.Echo().Class)) {
 			return e, true
@@ -768,6 +779,7 @@ func (g *Game) victory(e content.Enemy) {
 	h := &g.S.Hero
 	g.log(EvVictoryRun, h.Name, e.ID)
 	r := g.report(EndVictory, e.ID, g.ending(), 0, 0)
+	r.Own = g.ownReport()
 	g.toHalls(r)
 	g.chronicle(EvVictoryRun, h.Name, e.ID)
 	place := g.S.Crypt.Place

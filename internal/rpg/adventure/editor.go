@@ -81,7 +81,7 @@ func (e *Editor) Playable() bool {
 }
 
 func (e *Editor) check() {
-	e.Found, _ = CheckWorld(context.Background(), e.W)
+	e.Found, _ = CheckWorld(context.Background(), e.W, e.A.Story)
 	e.jump = 0
 }
 

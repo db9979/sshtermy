@@ -14,10 +14,12 @@ import (
 
 // Module: Herkunft der laufenden Welt.
 type Module struct {
-	ID      string   `json:"id"`
-	Title   string   `json:"title"`
-	Author  string   `json:"author,omitempty"`
-	Origins []string `json:"origins,omitempty"`
+	ID      string           `json:"id"`
+	Title   string           `json:"title"`
+	Author  string           `json:"author,omitempty"`
+	Origins []string         `json:"origins,omitempty"`
+	Note    string           `json:"note,omitempty"`
+	Story   *adventure.Story `json:"story,omitempty"` // eigene Geschichte (own.go)
 }
 
 // NewModule: neue Welt aus einem Abenteuer.
@@ -28,7 +30,10 @@ func NewModule(a *adventure.Adventure, mode Mode, now time.Time) (*Game, error) 
 	}
 	g := begin(w, a.Land.Seed, mode, now)
 	g.S.ID += "-" + strconv.FormatUint(hashText(a.ID)&0xffffff, 36) // nie dieselbe Kennung wie die Welt aus dem Seed
-	g.S.Module = &Module{ID: a.ID, Title: a.Title, Author: a.Author, Origins: slices.Clone(a.Origins)}
+	g.S.Module = &Module{ID: a.ID, Title: a.Title, Author: a.Author, Origins: slices.Clone(a.Origins), Note: a.Note, Story: a.Story}
+	if a.Story != nil {
+		g.S.World.Story.ID = TaleOwn
+	}
 	return g, nil
 }
 

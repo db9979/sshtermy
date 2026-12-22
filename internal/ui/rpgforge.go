@@ -159,7 +159,7 @@ func (a *App) rpgPlayAdventure(adv *adventure.Adventure) {
 	w, err := adv.Land.World()
 	if err == nil {
 		var list []adventure.Finding
-		list, err = adventure.CheckWorld(context.Background(), w)
+		list, err = adventure.CheckWorld(context.Background(), w, adv.Story)
 		for _, f := range list {
 			if f.Stops {
 				a.flashErr(i18n.T("Diese Welt lässt sich noch nicht spielen. Öffne sie mit e und sieh dir die Prüfung an."))

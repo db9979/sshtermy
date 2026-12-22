@@ -92,6 +92,7 @@ type Report struct {
 	LostXP     int64     `json:"lost_xp,omitempty"`
 	LostItems  int       `json:"lost_items,omitempty"` // Gegenstände im Grab
 	Tale       string    `json:"tale,omitempty"`       // Geschichte ("" = Salz)
+	Own        *OwnEnd   `json:"own,omitempty"`        // Ende einer eigenen Geschichte
 	Hard       int       `json:"hard,omitempty"`
 	Daily      string    `json:"daily,omitempty"` // Tageslauf dieses Datums
 	Score      int       `json:"score,omitempty"`
