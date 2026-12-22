@@ -20,6 +20,7 @@ const (
 	EvPage     = "page"      // Arg: Seite (0 …)
 	EvSide     = "side"      // Arg: Fraktion
 	EvGateShut = "gate_shut" // Arg: Siegel, Arg2: nötig
+	EvGateSide = "gate_side" // noch keine Seite gewählt
 	EvSeal     = "seal"      // Arg: Siegel, Arg2: nötig
 )
 
@@ -33,12 +34,11 @@ type StoryState struct {
 	Pages []int  `json:"pages,omitempty"` // gefundene Chronikseiten
 }
 
-// Seals: Zahl der Siegel (besiegte Herren außer dem König).
+// Seals: Zahl der Siegel (besiegte Herren außer dem König und den Wächtern).
 func (g *Game) Seals() int {
 	n := 0
-	ft := g.FinalTower()
-	for _, i := range g.S.World.Bosses {
-		if i != ft {
+	for i := range g.W.Places {
+		if g.lordDown(i) && g.SealPlace(i) {
 			n++
 		}
 	}
@@ -49,15 +49,15 @@ func (g *Game) Seals() int {
 func (g *Game) SealsTotal() int {
 	n := 0
 	for i := range g.W.Places {
-		if i != g.FinalTower() && g.CryptDepth(i) > 0 {
+		if g.SealPlace(i) {
 			n++
 		}
 	}
 	return n
 }
 
-// sealsNeeded: vier, in kleinen Welten höchstens alle vorhandenen.
-func (g *Game) sealsNeeded() int { return min(SealsNeeded, g.SealsTotal()) }
+// NeedSeals: vier, in kleinen Welten höchstens alle vorhandenen.
+func (g *Game) NeedSeals() int { return min(SealsNeeded, g.SealsTotal()) }
 
 // Act: aktueller Akt (Kennung aus geschichte.json).
 func (g *Game) Act() string {
@@ -66,7 +66,7 @@ func (g *Game) Act() string {
 		return "ende"
 	case g.S.World.Story.Side != "":
 		return "finale"
-	case g.Seals() >= g.sealsNeeded():
+	case g.Seals() >= g.NeedSeals():
 		return "wahl"
 	case g.Seals() >= 2:
 		return "siegel"
@@ -76,9 +76,9 @@ func (g *Game) Act() string {
 	return "auftakt"
 }
 
-// StoryGoal: Ort des nächsten Ziels (−1: keiner). Im Auftakt die Gruft am
-// nächsten zum Start, danach der nächste unbesiegte Herr vom Helden aus,
-// im Finale der Turm des Königs.
+// StoryGoal: Ort des nächsten Ziels (−1: keiner). Bis zur Wahl der schwächste
+// unbesiegte Herr, bei gleicher Stufe der nähere zum Start, im Finale der Turm
+// des Königs. So führt die Geschichte nie zuerst zu einem übermächtigen Herrn.
 func (g *Game) StoryGoal() int {
 	switch g.Act() {
 	case "finale":
@@ -86,17 +86,14 @@ func (g *Game) StoryGoal() int {
 	case "wahl", "ende":
 		return -1
 	}
-	from := g.S.Pos
-	if g.Act() == "auftakt" {
-		from = g.W.Start
-	}
-	best, bd := -1, 1<<30
-	for i, pl := range g.W.Places {
-		if i == g.FinalTower() || g.CryptDepth(i) == 0 || g.BossDown(i) {
+	best, bl, bd := -1, 0, 0
+	for i := range g.W.Places {
+		if !g.SealPlace(i) || g.BossDown(i) {
 			continue
 		}
-		if d := Dist(from, Point{X: pl.X, Y: pl.Y}); d < bd {
-			best, bd = i, d
+		e, _ := g.BossOf(i)
+		if d := g.startDist(i); best < 0 || e.Level < bl || e.Level == bl && d < bd {
+			best, bl, bd = i, e.Level, d
 		}
 	}
 	return best
@@ -108,10 +105,17 @@ func (g *Game) Figure() content.Figure {
 	return fs[splitmix(g.S.Seed.Value()^0x5a17)%uint64(len(fs))]
 }
 
-// KingName: früherer Name des Königs; KingHome: Siedlung, aus der er stammt.
+// KingName: früherer Name des Königs, passend zur Vorgeschichte; KingHome: Siedlung, aus der er stammt.
 func (g *Game) KingName() string {
 	r := rand.NewPCG(splitmix(g.S.Seed.Value()^0x6b1e), 7)
-	return namePartsA[pick(r, len(namePartsA))] + " " + namePartsB[pick(r, len(namePartsB))]
+	first := namePartsA
+	switch g.Figure().Sex {
+	case "m":
+		first = namesHe
+	case "f":
+		first = namesShe
+	}
+	return first[pick(r, len(first))] + " " + namePartsB[pick(r, len(namePartsB))]
 }
 
 func (g *Game) KingHome() string {
@@ -149,12 +153,17 @@ func (g *Game) findPage() {
 	g.log(EvPage, strconv.Itoa(p), "")
 }
 
-// gateOpen: Turm des Königs zu betreten?
+// gateOpen: Turm des Königs zu betreten? Erst mit den Siegeln und der Wahl,
+// denn die gewählte Seite bestimmt das Ende.
 func (g *Game) gateOpen(i int) bool {
-	if i != g.FinalTower() || g.Seals() >= g.sealsNeeded() {
+	if i != g.FinalTower() || g.S.World.Story.Side != "" {
 		return true
 	}
-	g.log(EvGateShut, strconv.Itoa(g.Seals()), strconv.Itoa(g.sealsNeeded()))
+	if g.Seals() >= g.NeedSeals() {
+		g.log(EvGateSide, "", "")
+		return false
+	}
+	g.log(EvGateShut, strconv.Itoa(g.Seals()), strconv.Itoa(g.NeedSeals()))
 	return false
 }
 

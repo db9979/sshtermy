@@ -1368,13 +1368,13 @@
   },
   "glyph": "R",
   "level": 3,
-  "hp": 40,
+  "hp": 38,
   "ac": 13,
-  "hit": 4,
+  "hit": 3,
   "dmg": {
    "die": 6,
    "n": 1,
-   "bonus": 2
+   "bonus": 1
   },
   "range": 1,
   "speed": 2,
@@ -1398,13 +1398,13 @@
   },
   "glyph": "K",
   "level": 5,
-  "hp": 70,
-  "ac": 15,
-  "hit": 6,
+  "hp": 50,
+  "ac": 14,
+  "hit": 5,
   "dmg": {
    "die": 8,
    "n": 1,
-   "bonus": 3
+   "bonus": 2
   },
   "range": 1,
   "speed": 1,
@@ -1431,7 +1431,7 @@
     "en": "Bone Storm"
    },
    "die": 6,
-   "n": 3,
+   "n": 2,
    "shape": "ring",
    "len": 2
   }
@@ -1444,13 +1444,13 @@
   },
   "glyph": "S",
   "level": 6,
-  "hp": 85,
-  "ac": 14,
-  "hit": 6,
+  "hp": 52,
+  "ac": 12,
+  "hit": 5,
   "dmg": {
-   "die": 8,
+   "die": 6,
    "n": 2,
-   "bonus": 1
+   "bonus": 0
   },
   "range": 1,
   "speed": 2,
@@ -1474,11 +1474,11 @@
   },
   "glyph": "W",
   "level": 7,
-  "hp": 90,
-  "ac": 14,
-  "hit": 7,
+  "hp": 64,
+  "ac": 13,
+  "hit": 6,
   "dmg": {
-   "die": 8,
+   "die": 6,
    "n": 2,
    "bonus": 0
   },
@@ -1505,7 +1505,7 @@
     "en": "Bog Lightning"
    },
    "die": 8,
-   "n": 3,
+   "n": 2,
    "shape": "cone",
    "len": 4
   }
@@ -1518,11 +1518,11 @@
   },
   "glyph": "P",
   "level": 8,
-  "hp": 110,
-  "ac": 15,
-  "hit": 8,
+  "hp": 85,
+  "ac": 14,
+  "hit": 7,
   "dmg": {
-   "die": 10,
+   "die": 8,
    "n": 2,
    "bonus": 0
   },
@@ -1552,11 +1552,11 @@
   },
   "glyph": "F",
   "level": 9,
-  "hp": 130,
-  "ac": 16,
-  "hit": 8,
+  "hp": 100,
+  "ac": 15,
+  "hit": 7,
   "dmg": {
-   "die": 10,
+   "die": 8,
    "n": 2,
    "bonus": 3
   },
@@ -1599,13 +1599,13 @@
   },
   "glyph": "I",
   "level": 10,
-  "hp": 150,
-  "ac": 16,
-  "hit": 9,
+  "hp": 118,
+  "ac": 15,
+  "hit": 8,
   "dmg": {
    "die": 10,
    "n": 2,
-   "bonus": 2
+   "bonus": 0
   },
   "range": 1,
   "speed": 1,
@@ -1646,13 +1646,13 @@
   },
   "glyph": "Z",
   "level": 12,
-  "hp": 220,
-  "ac": 18,
-  "hit": 10,
+  "hp": 150,
+  "ac": 16,
+  "hit": 8,
   "dmg": {
-   "die": 12,
+   "die": 10,
    "n": 2,
-   "bonus": 4
+   "bonus": 2
   },
   "range": 1,
   "speed": 1,
@@ -1662,10 +1662,10 @@
   "salt": 200,
   "boss": true,
   "home": "tower",
-  "summon": "todesritter",
+  "summon": "ghul",
   "lore": {
-   "de": "Man begrub ihn ohne Salz. Seitdem holt er es sich von allen Gräbern dieser Welt.",
-   "en": "They buried him without salt. Since then he takes it from every grave in this world."
+   "de": "In ihm ist kein Salz mehr. Darum holt er es sich von allen Gräbern dieser Welt.",
+   "en": "There is no salt left in him. So he takes it from every grave in this world."
   },
   "final": true,
   "resist": [
@@ -1679,7 +1679,7 @@
     "de": "Salzsturm",
     "en": "Salt Storm"
    },
-   "die": 10,
+   "die": 8,
    "n": 3,
    "shape": "ring",
    "len": 3

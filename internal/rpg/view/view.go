@@ -637,7 +637,7 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 			out = append(out, wr(st.ok, fmt.Sprintf(i18n.T("%s ist besiegt"), b.Name.S()))...)
 		} else if ok && containsInt(g.S.World.BossSeen, i) {
 			d := g.Danger(b.Level, true)
-			out = append(out, wr(dangerStyle(d), fmt.Sprintf(i18n.T("Herr: %s, Stufe %d"), b.Name.S(), b.Level)+" · "+dangerName(d))...)
+			out = append(out, wr(dangerStyle(d), bossLine(b)+" · "+dangerName(d))...)
 		}
 	}
 	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); !g.NeedsHero() && g.PlaceFaction(i) != "" {

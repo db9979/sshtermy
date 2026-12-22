@@ -122,11 +122,19 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 			out = append(out, st.ok.Render(t(fmt.Sprintf(i18n.T("%s ist besiegt"), b.Name.S()))))
 		case g.S.World.BossSeen != nil && containsInt(g.S.World.BossSeen, c.Place):
 			d := g.Danger(b.Level, true)
-			for _, l := range wrap(fmt.Sprintf(i18n.T("Herr: %s, Stufe %d"), b.Name.S(), b.Level)+" · "+dangerName(d), w) {
+			for _, l := range wrap(bossLine(b)+" · "+dangerName(d), w) {
 				out = append(out, dangerStyle(d).Render(l))
 			}
 		default:
-			out = append(out, st.muted.Render(t(i18n.T("Ganz unten wartet ein Herr."))))
+			s := i18n.T("Ganz unten wartet ein Wächter.")
+			if g.SealPlace(c.Place) {
+				s = i18n.T("Ganz unten wartet ein Herr mit Siegel.")
+			} else if b.Final {
+				s = i18n.T("Ganz unten wartet der König.")
+			}
+			for _, l := range wrap(s, w) {
+				out = append(out, st.muted.Render(l))
+			}
 		}
 	}
 	if i := nearMob(g); i >= 0 {
@@ -140,6 +148,9 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 		style := st.danger
 		if m.Boss {
 			style = st.accent
+			if b, ok := g.BossOf(c.Place); ok && b.ID == m.Enemy {
+				e = b // Wächter sind stärker als ihresgleichen
+			}
 		}
 		info := []string{style.Render(ansi.Truncate(name, max(4, w-SpriteCols-2), "…")),
 			st.muted.Render(ansi.Truncate(fmt.Sprintf(i18n.T("Stufe %d"), e.Level), max(4, w-SpriteCols-2), "…")),
@@ -156,6 +167,14 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 		}
 	}
 	return st.withActions(g, out, w, h)
+}
+
+// bossLine: „Herr: …, Stufe n“ bzw. Wächter.
+func bossLine(b content.Enemy) string {
+	if !b.Boss {
+		return fmt.Sprintf(i18n.T("Wächter: %s, Stufe %d"), b.Name.S(), b.Level)
+	}
+	return fmt.Sprintf(i18n.T("Herr: %s, Stufe %d"), b.Name.S(), b.Level)
 }
 
 func containsInt(xs []int, v int) bool {
@@ -229,6 +248,8 @@ func cryptEntry(e game.Entry) string {
 		return fmt.Sprintf(i18n.T("%s erhebt sich!"), EnemyName(e.Arg))
 	case game.EvBossDown:
 		return fmt.Sprintf(i18n.T("%s ist gefallen. %s gehört wieder den Lebenden."), EnemyName(e.Arg), e.Arg2)
+	case game.EvGuardDown:
+		return fmt.Sprintf(i18n.T("Der Wächter von %s ist gefallen: %s. Ein Siegel trug er nicht."), e.Arg2, EnemyName(e.Arg))
 	case game.EvSummon:
 		return fmt.Sprintf(i18n.T("%s ruft Hilfe herbei (%s)."), EnemyName(e.Arg), e.Arg2)
 	case game.EvVictoryRun:

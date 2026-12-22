@@ -325,6 +325,12 @@ func (h *Hero) sanitize() {
 var namePartsA = []string{"Ilsa", "Hauke", "Brann", "Wenna", "Odo", "Mira", "Jorin", "Tess", "Alrik", "Fenna", "Gero", "Liv", "Rasmus", "Elke", "Torge", "Svea", "Ansgar", "Rike", "Bodo", "Maren"}
 var namePartsB = []string{"Sturmfels", "Moorwind", "Eschental", "Graufurt", "Salzweg", "Rabenhorst", "Kesselbrink", "Dornhag", "Lindquist", "Haldern", "Fahlberg", "Tannrode"}
 
+// Dieselben Vornamen nach Geschlecht (für die Vorgeschichte des Königs).
+var (
+	namesShe = []string{"Ilsa", "Wenna", "Mira", "Tess", "Fenna", "Liv", "Elke", "Svea", "Rike", "Maren"}
+	namesHe  = []string{"Hauke", "Brann", "Odo", "Jorin", "Alrik", "Gero", "Rasmus", "Torge", "Ansgar", "Bodo"}
+)
+
 // SuggestName: Name aus zwei Zufallszahlen.
 func SuggestName(a, b uint64) string {
 	return namePartsA[a%uint64(len(namePartsA))] + " " + namePartsB[b%uint64(len(namePartsB))]

@@ -303,7 +303,7 @@
     "en": "+5% critical hits."
    },
    "effects": {
-    "crit": 5
+    "crit": 1
    }
   },
   {
@@ -672,7 +672,7 @@
     "en": "+10% critical hits."
    },
    "effects": {
-    "crit": 10
+    "crit": 2
    }
   },
   {
@@ -1152,7 +1152,7 @@
     "en": "+5% critical hits."
    },
    "effects": {
-    "crit": 5
+    "crit": 1
    }
   },
   {
@@ -1648,7 +1648,7 @@
     "en": "+5% critical hits."
    },
    "effects": {
-    "crit": 5
+    "crit": 1
    }
   },
   {
@@ -1841,7 +1841,7 @@
     "en": "+10% critical hits."
    },
    "effects": {
-    "crit": 10
+    "crit": 2
    }
   },
   {
@@ -2417,7 +2417,7 @@
     "en": "+10% critical hits."
    },
    "effects": {
-    "crit": 10
+    "crit": 2
    }
   },
   {
@@ -2609,7 +2609,7 @@
     "en": "+10% critical hits."
    },
    "effects": {
-    "crit": 10
+    "crit": 2
    }
   },
   {
@@ -2801,7 +2801,7 @@
     "en": "+10% critical hits."
    },
    "effects": {
-    "crit": 10
+    "crit": 2
    }
   },
   {

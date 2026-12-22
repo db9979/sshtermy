@@ -89,9 +89,10 @@ func (g *Game) FinalTower() int {
 	return best
 }
 
-// BossOf: Herr einer Gruft. Je weiter der Ort vom Start liegt, desto
-// stärker der Herr; der fernste Turm gehört dem Endgegner.
-func (g *Game) BossOf(i int) (content.Enemy, bool) {
+// lordOf: Art des Herrn, der dem Rang des Ortes entspricht. Je weiter der Ort
+// vom Start liegt, desto stärker der Herr; der fernste Turm gehört dem
+// Endgegner.
+func (g *Game) lordOf(i int) (content.Enemy, bool) {
 	if g.CryptDepth(i) == 0 {
 		return content.Enemy{}, false
 	}
@@ -99,12 +100,13 @@ func (g *Game) BossOf(i int) (content.Enemy, bool) {
 	if g.W.Places[i].Kind == world.Tower {
 		kind = "tower"
 	}
+	final := g.FinalTower()
 	var pool []content.Enemy
 	for _, e := range content.Get().Enemies {
 		if e.Boss && e.Home == kind && !e.Final {
 			pool = append(pool, e)
 		}
-		if e.Final && i == g.FinalTower() {
+		if e.Final && i == final {
 			return e, true
 		}
 	}
@@ -113,22 +115,90 @@ func (g *Game) BossOf(i int) (content.Enemy, bool) {
 	}
 	slices.SortStableFunc(pool, func(a, b content.Enemy) int { return a.Level - b.Level })
 	// Rang des Ortes unter seinesgleichen nach Entfernung vom Start
-	me := Dist(g.W.Start, Point{X: g.W.Places[i].X, Y: g.W.Places[i].Y})
+	me := g.startDist(i)
 	rank, n := 0, 0
 	for j, pl := range g.W.Places {
-		if pl.Kind != g.W.Places[i].Kind || j == g.FinalTower() {
+		if pl.Kind != g.W.Places[i].Kind || j == final {
 			continue
 		}
 		n++
-		if d := Dist(g.W.Start, Point{X: pl.X, Y: pl.Y}); d < me || d == me && j < i {
+		if d := g.startDist(j); d < me || d == me && j < i {
 			rank++
 		}
 	}
 	return pool[min(len(pool)-1, rank*len(pool)/max(1, n))], true
 }
 
-// BossDown: Herr dieses Ortes schon besiegt?
-func (g *Game) BossDown(i int) bool { return slices.Contains(g.S.World.Bosses, i) }
+// startDist: Entfernung eines Ortes vom Start.
+func (g *Game) startDist(i int) int {
+	return Dist(g.W.Start, Point{X: g.W.Places[i].X, Y: g.W.Places[i].Y})
+}
+
+// lordPlaces: Orte, an denen ein echter Herr mit Siegel sitzt (dazu der König).
+// Jeden Herrn gibt es nur einmal, an seinem Ort am nächsten zum Start. In
+// älteren Ständen, die mehrere gleiche Herren kannten, zählt der schon
+// besiegte.
+func (g *Game) lordPlaces() []int {
+	if g.lords != nil {
+		return g.lords
+	}
+	at := map[string]int{}
+	for i := range g.W.Places {
+		e, ok := g.lordOf(i)
+		if !ok {
+			continue
+		}
+		j, seen := at[e.ID]
+		if !seen || !g.lordDown(j) && (g.lordDown(i) || g.startDist(i) < g.startDist(j)) {
+			at[e.ID] = i
+		}
+	}
+	g.lords = make([]int, 0, len(at))
+	for _, i := range at {
+		g.lords = append(g.lords, i)
+	}
+	slices.Sort(g.lords)
+	return g.lords
+}
+
+// SealPlace: sitzt hier ein Herr mit Siegel (nicht der König)?
+func (g *Game) SealPlace(i int) bool {
+	return i != g.FinalTower() && slices.Contains(g.lordPlaces(), i)
+}
+
+// BossOf: wer ganz unten wartet. An sieben Orten ein Herr mit Siegel, im
+// fernsten Turm der König, sonst ein Wächter: ein gestärkter Gruftbewohner,
+// etwas schwächer als der Herr, der dem Ort entspräche.
+func (g *Game) BossOf(i int) (content.Enemy, bool) {
+	lord, ok := g.lordOf(i)
+	if !ok || slices.Contains(g.lordPlaces(), i) {
+		return lord, ok
+	}
+	var pool []content.Enemy
+	for _, e := range content.Get().Enemies {
+		if !e.Boss && slices.Contains(e.Biomes, "gruft") && e.Level < lord.Level {
+			pool = append(pool, e)
+		}
+	}
+	if len(pool) == 0 {
+		return lord, true
+	}
+	// aus den drei stärksten, fest je Ort
+	slices.SortStableFunc(pool, func(a, b content.Enemy) int { return b.Level - a.Level })
+	pool = pool[:min(3, len(pool))]
+	return boosted(pool[pick(g.cryptRand(i, 0x77), len(pool))], guardRank), true
+}
+
+// guardRank: so sehr ist ein Wächter gestärkt (wie ein Erzfeind).
+const guardRank = 1
+
+// lordDown: Herr dieses Ortes schon besiegt?
+func (g *Game) lordDown(i int) bool { return slices.Contains(g.S.World.Bosses, i) }
+
+// BossDown: Herr oder Wächter dieses Ortes schon besiegt?
+func (g *Game) BossDown(i int) bool {
+	return g.lordDown(i) || slices.Contains(g.S.World.Guards, i)
+}
 
 // cryptRand: fester Zufall je Ort und Ebene.
 func (g *Game) cryptRand(place, floor int) *rand.PCG {
@@ -509,7 +579,12 @@ func (g *Game) cryptFight(i int) bool {
 	if m.Boss {
 		g.log(EvBossFight, e.ID, "")
 	}
-	return g.battleWith("gruft", e, max(1, m.N))
+	ok = g.battleWith("gruft", e, max(1, m.N))
+	if b := g.S.Battle; b != nil && m.Boss && !e.Boss {
+		b.Units[1].Guard = true
+		b.Units[1].HP = enemyOf(b.Units[1]).HP
+	}
+	return ok
 }
 
 // cryptBattleOver: nach einem Kampf in der Gruft.
@@ -529,6 +604,14 @@ func (g *Game) cryptBattleOver(won bool) {
 		return
 	}
 	e, _ := content.Get().Enemy(m.Enemy)
+	if !e.Boss {
+		// Wächter: Beute, aber kein Siegel
+		g.S.World.Guards = append(g.S.World.Guards, c.Place)
+		g.log(EvGuardDown, e.ID, g.W.Places[c.Place].Name)
+		g.gain(rollItem(g.rng, g.S.Hero.Level+1, content.RarRare, content.RarEpic))
+		g.gain(scrollItem(g.rng, g.S.Hero.Level+1, false, g.S.Hero.Class))
+		return
+	}
 	g.S.World.Bosses = append(g.S.World.Bosses, c.Place)
 	g.S.Hero.Stats.Bosses++
 	g.log(EvBossDown, e.ID, g.W.Places[c.Place].Name)
@@ -538,7 +621,7 @@ func (g *Game) cryptBattleOver(won bool) {
 	g.gain(scrollItem(g.rng, lvl+2, true, g.S.Hero.Class)) // jeder Herr hütet ein Zauberbuch
 	if !e.Final {
 		g.findPage()
-		g.log(EvSeal, strconv.Itoa(g.Seals()), strconv.Itoa(g.sealsNeeded()))
+		g.log(EvSeal, strconv.Itoa(g.Seals()), strconv.Itoa(g.NeedSeals()))
 	}
 	g.storyCheck()
 	if e.Final {

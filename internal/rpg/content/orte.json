@@ -677,8 +677,8 @@
    "en": "The raven folk asked in {place} where the old seals lie. Follow them."
   },
   "siegel": {
-   "de": "Jeder Herr unter der Erde trägt ein Siegel. Vier, heißt es, öffnen den letzten Turm. Du hast {count}.",
-   "en": "Every lord beneath the earth bears a seal. Four, they say, open the last tower. You have {count}."
+   "de": "Jeder Herr unter der Erde trägt ein Siegel. Genug davon, heißt es, öffnen den letzten Turm. Du hast {count}.",
+   "en": "Every lord beneath the earth bears a seal. Enough of them, they say, open the last tower. You have {count}."
   },
   "wahl": {
    "de": "Drei wollen deine Siegel. Hör dir alle an, bevor du wählst: {side} ist nur eine davon.",

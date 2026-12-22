@@ -24,6 +24,7 @@ type Side struct {
 type Figure struct {
 	ID    string `json:"id"`
 	Title Text   `json:"title"`
+	Sex   string `json:"sex,omitempty"` // m, f, leer = offen (bestimmt den Vornamen)
 	Pages []Text `json:"pages"`
 }
 

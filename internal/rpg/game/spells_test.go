@@ -49,7 +49,10 @@ func classGame(t *testing.T, class string, lvl int) *Game {
 // üblicherweise hat: getragene Startsachen werden ab Stufe 4 ungewöhnlich,
 // ab Stufe 8 selten (mit Affixen seiner Stufe), Talentpunkte (alle 5 Stufen)
 // gehen der Reihe nach in beide Bäume.
-func typicalHero(g *Game) {
+func typicalHero(g *Game) { gearHero(g, 7) }
+
+// gearHero: wie typicalHero, mit anderen Zaubern auf der Ausrüstung je seed.
+func gearHero(g *Game, seed uint64) {
 	h := &g.S.Hero
 	rar := content.RarCommon
 	switch {
@@ -58,7 +61,7 @@ func typicalHero(g *Game) {
 	case h.Level >= 4:
 		rar = content.RarUncommon
 	}
-	r := rand.NewPCG(uint64(h.Level), 7)
+	r := rand.NewPCG(uint64(h.Level), seed)
 	for _, it := range h.Equip {
 		if it == nil || rar == content.RarCommon {
 			continue

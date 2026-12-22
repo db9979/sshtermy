@@ -7,8 +7,8 @@
     "en": "Prologue: The Graves Do Not Hold"
    },
    "text": {
-    "de": "Seit Menschengedenken streut man Salz auf die Gräber, damit die Toten liegen bleiben. In diesem Herbst hält es nicht mehr. In der ersten Nacht deiner Reise träumst du von einem König ohne Gesicht, der Salz aus den Gräbern trinkt, und von einer Ruine, in der jemand das Salz falsch herum streut.",
-    "en": "Since time out of mind, salt has been strewn on graves so the dead stay down. This autumn it no longer holds. On the first night of your journey you dream of a faceless king drinking salt from the graves, and of a ruin where someone strews the salt the wrong way round."
+    "de": "Seit Menschengedenken streut man Salz auf die Gräber, damit die Toten liegen bleiben. In diesem Herbst hält es nicht mehr. In der Nacht vor deinem Aufbruch träumst du von einem König ohne Gesicht, der Salz aus den Gräbern trinkt, und von einer Ruine, in der jemand das Salz falsch herum streut.",
+    "en": "Since time out of mind, salt has been strewn on graves so the dead stay down. This autumn it no longer holds. The night before you set out you dream of a faceless king drinking salt from the graves, and of a ruin where someone strews the salt the wrong way round."
    },
    "goal": {
     "de": "Folge dem Traum zur Gruft unter %s.",
@@ -22,8 +22,8 @@
     "en": "Act 1: The Wrong Hand"
    },
    "text": {
-    "de": "Der Herr der ersten Gruft trug ein Siegel aus grauem Salz, kalt wie Eis. Der Rabenkult hat solche Siegel verteilt, sieben an der Zahl, an alles, was in den Grüften haust. Wer die Siegel hält, hält die Toten. Und wer sie alle hält, hält den König.",
-    "en": "The lord of the first crypt wore a seal of grey salt, cold as ice. The Raven Cult handed out such seals, seven of them, to whatever dwells in the crypts. Whoever holds the seals holds the dead. And whoever holds them all holds the king."
+    "de": "Der erste Herr trug ein Siegel aus grauem Salz, kalt wie Eis. Der Rabenkult hat solche Siegel verteilt, {total} an der Zahl, an alles, was in den Grüften haust. Wer die Siegel hält, hält die Toten. Und wer genug davon hält, hält den König.",
+    "en": "The first lord wore a seal of grey salt, cold as ice. The Raven Cult handed out such seals, {total} of them, to whatever dwells in the crypts. Whoever holds the seals holds the dead. And whoever holds enough of them holds the king."
    },
    "goal": {
     "de": "Nimm den Herren der Grüfte ihre Siegel: %d von %d. Der nächste wartet unter %s.",
@@ -33,12 +33,12 @@
   {
    "id": "siegel",
    "title": {
-    "de": "Akt 2: Sieben Siegel",
-    "en": "Act 2: Seven Seals"
+    "de": "Akt 2: Die Siegel der Herren",
+    "en": "Act 2: The Lords' Seals"
    },
    "text": {
-    "de": "Mit jedem Siegel hörst du den König deutlicher. Er klingt nicht böse, nur hungrig. In den Grüften liegen Seiten einer alten Chronik, und langsam begreifst du, wer er einmal war. Vier Siegel reichen, um das Tor seines Turms zu öffnen.",
-    "en": "With every seal you hear the king more clearly. He does not sound evil, only hungry. Pages of an old chronicle lie in the crypts, and slowly you understand who he once was. Four seals are enough to open the gate of his tower."
+    "de": "Mit jedem Siegel hörst du den König deutlicher. Er klingt nicht böse, nur hungrig. In den Grüften liegen Seiten einer alten Chronik, und langsam begreifst du, wer er einmal war. {Need} Siegel reichen, um das Tor seines Turms zu öffnen.",
+    "en": "With every seal you hear the king more clearly. He does not sound evil, only hungry. Pages of an old chronicle lie in the crypts, and slowly you understand who he once was. {Need} seals are enough to open the gate of his tower."
    },
    "goal": {
     "de": "Siegel %d von %d. Der nächste Herr wartet unter %s.",
@@ -67,8 +67,8 @@
     "en": "Finale: The Saltless King"
    },
    "text": {
-    "de": "Mit den Siegeln und einem Versprechen im Rücken stehst du vor dem Turm. Oben wartet, was einmal %s war. Was du tust, wenn du vor ihm stehst, hast du schon entschieden.",
-    "en": "With the seals and a promise at your back you stand before the tower. Up there waits what was once %s. What you will do when you face him, you have already decided."
+    "de": "Die Siegel sind vergeben, das Tor steht offen. Tief unter dem Turm wartet, was einmal {name} war. Was du tust, wenn du vor ihm stehst, hast du schon entschieden.",
+    "en": "The seals are given away and the gate stands open. Deep beneath the tower waits what was once {name}. What you will do when you face him, you have already decided."
    },
    "goal": {
     "de": "Steig in %s hinab und stell dich dem Salzlosen König.",
@@ -118,29 +118,30 @@
     "en": "You destroy the king"
    },
    "endtext": {
-    "de": "Der Orden zerschlug die Siegel auf dem Turm, und mit ihnen den König, bis nichts von ihm blieb. Die Gräber halten. Niemand erinnert sich, wer er war, und der Orden sorgt dafür, dass es so bleibt.",
-    "en": "The Order shattered the seals atop the tower, and the king with them, until nothing of him remained. The graves hold. Nobody remembers who he was, and the Order makes sure it stays that way."
+    "de": "Der Orden zerschlug die Siegel vor dem Turm, und mit ihnen den König, bis nichts von ihm blieb. Die Gräber halten. Niemand erinnert sich, wer er war, und der Orden sorgt dafür, dass es so bleibt.",
+    "en": "The Order shattered the seals before the tower, and the king with them, until nothing of him remained. The graves hold. Nobody remembers who he was, and the Order makes sure it stays that way."
    }
   },
   {
    "faction": "haintreue",
    "pitch": {
-    "de": "„Er war einer von uns, bevor der Hunger kam. Gebt uns die Siegel, und wir geben ihm zurück, was ihm fehlt.“",
-    "en": "“He was one of us before the hunger came. Give us the seals and we will give back to him what he lacks.”"
+    "de": "„Er war ein Mensch, bevor der Hunger kam. Gebt uns die Siegel, und wir geben ihm zurück, was ihm fehlt.“",
+    "en": "“He was human before the hunger came. Give us the seals and we will give back to him what he lacks.”"
    },
    "ending": {
     "de": "Du erlöst den König",
     "en": "You redeem the king"
    },
    "endtext": {
-    "de": "Unter der Linde streuten die Haintreuen das Salz der Siegel auf den König, richtig herum diesmal. Er schlief ein wie ein müder Mann. Im Frühling wuchs an der Stelle ein Baum mit grauen Blättern.",
-    "en": "Beneath the linden the Grove-Faithful strewed the salt of the seals over the king, the right way round this time. He fell asleep like a tired man. In spring a tree with grey leaves grew on the spot."
+    "de": "Unter der Linde streuten die Haintreuen das Salz der Siegel auf den König, richtig herum diesmal. Er schlief ein wie jemand, der sehr müde ist. Im Frühling wuchs an der Stelle ein Baum mit grauen Blättern.",
+    "en": "Beneath the linden the Grove-Faithful strewed the salt of the seals over the king, the right way round this time. He fell asleep like someone very tired. In spring a tree with grey leaves grew on the spot."
    }
   }
  ],
  "figures": [
   {
    "id": "salzmeister",
+   "sex": "m",
    "title": {
     "de": "der Salzmeister",
     "en": "the Salt Master"
@@ -170,6 +171,7 @@
   },
   {
    "id": "grauer_bruder",
+   "sex": "m",
    "title": {
     "de": "der Graue Bruder",
     "en": "the Grey Brother"
@@ -257,6 +259,7 @@
   },
   {
    "id": "kroenung",
+   "sex": "m",
    "title": {
     "de": "der Gekrönte aus Salz",
     "en": "the One Crowned in Salt"
@@ -286,6 +289,7 @@
   },
   {
    "id": "seefahrerin",
+   "sex": "f",
    "title": {
     "de": "die Seefahrerin",
     "en": "the Seafarer"
