@@ -61,6 +61,9 @@ func HardName(hard int) string {
 	case game.HardHard:
 		return i18n.T("Schwer")
 	}
+	if n := game.GradeOf(hard); n > 0 {
+		return fmt.Sprintf(i18n.T("Salzgrad %d"), n)
+	}
 	return i18n.T("Normal")
 }
 
@@ -70,6 +73,9 @@ func hardDesc(hard int) string {
 		return i18n.T("Schwächere Gegner. Für alle, die vor allem die Geschichte erleben wollen.")
 	case game.HardHard:
 		return i18n.T("Zähere Gegner, die Abstand halten und öfter ausholen. Dafür lassen sie bessere Beute.")
+	}
+	if n := game.GradeOf(hard); n > 0 {
+		return gradeDesc(n)
 	}
 	return i18n.T("Ausgewogen. Wer sich vorbereitet, besiegt auch die Herren der Grüfte.")
 }

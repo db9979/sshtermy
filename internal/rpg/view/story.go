@@ -57,6 +57,9 @@ func upFirst(s string) string {
 
 // StoryGoalText: das Hauptziel als Satz (mit Weg, wenn der Ort bekannt ist).
 func StoryGoalText(g *game.Game) string {
+	if g.Won() {
+		return abyssGoal(g) + goalWay(g, g.StoryGoal())
+	}
 	id := g.Act()
 	a, ok := content.Get().Act(id)
 	if !ok {
@@ -78,14 +81,20 @@ func StoryGoalText(g *game.Game) string {
 	default:
 		s = a.Goal.S()
 	}
-	if goal >= 0 {
-		pl := g.W.Places[goal]
-		dx, dy := pl.X-g.S.Pos.X, pl.Y-g.S.Pos.Y
-		if d := game.Dist(g.S.Pos, game.Point{X: pl.X, Y: pl.Y}); d > 0 {
-			s += " " + fmt.Sprintf(i18n.T("(%s nach %s)"), fields(d), DirName(game.DirKey(dx, dy)))
-		}
+	return s + goalWay(g, goal)
+}
+
+// goalWay: Entfernung und Richtung zum Ziel, mit Leerzeichen davor.
+func goalWay(g *game.Game, goal int) string {
+	if goal < 0 {
+		return ""
 	}
-	return s
+	pl := g.W.Places[goal]
+	d := game.Dist(g.S.Pos, game.Point{X: pl.X, Y: pl.Y})
+	if d == 0 {
+		return ""
+	}
+	return " " + fmt.Sprintf(i18n.T("(%s nach %s)"), fields(d), DirName(game.DirKey(pl.X-g.S.Pos.X, pl.Y-g.S.Pos.Y)))
 }
 
 // pageText: Chronikseite mit eingesetzten Namen.

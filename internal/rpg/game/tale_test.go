@@ -241,7 +241,8 @@ func TestTaleVictory(t *testing.T) {
 		if _, x, ok := content.Get().EndingOf(g.S.Death.CauseArg); !ok || x.ID != tale.ID {
 			t.Errorf("%s: Ende %q gehört zu %q", tale.ID, g.S.Death.CauseArg, x.ID)
 		}
-		if !g.NeedsHero() || !g.ChooseTale(TaleWinter, HardHard) {
+		g.leaveWorld(*g.S.Death)
+		if !g.ChooseTale(TaleWinter, HardHard) {
 			t.Errorf("%s: keine neue Geschichte wählbar", tale.ID)
 		}
 	}

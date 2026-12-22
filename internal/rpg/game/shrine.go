@@ -169,6 +169,9 @@ func (g *Game) feud() {
 	if g.Deep() {
 		lvl = min(lvl, deepLevel(c.Floor)+1)
 	}
+	if g.InAbyss() {
+		lvl = abyssStart // die Tiefe hebt sie an
+	}
 	var pool []content.Enemy
 	for _, e := range content.Get().Enemies {
 		if !e.Boss && slices.Contains(e.Biomes, "gruft") && e.Level <= lvl {

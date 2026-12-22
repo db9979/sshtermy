@@ -779,7 +779,12 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 		out = append(out, wr(st.muted, l)...)
 	}
 	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); !g.NeedsHero() && g.CryptDepth(i) > 0 {
-		if g.Deep() {
+		if g.AbyssHere(i) {
+			out = append(out, wr(st.gold, fmt.Sprintf(i18n.T("> Hinab in den Abgrund, ab Ebene %d"), g.S.World.Abyss.Rope+1))...)
+			if w >= SpriteCols {
+				out = append(out, spriteLines("x/abgrund", st.base)...)
+			}
+		} else if g.Deep() {
 			out = append(out, wr(st.gold, fmt.Sprintf(i18n.T("> Hinab in den Schacht, ab Ebene %d"), g.Anchor()+1))...)
 		} else {
 			out = append(out, wr(st.gold, fmt.Sprintf(i18n.T("> Gewölbe betreten (%d Ebenen)"), g.CryptDepth(i)))...)
@@ -1326,6 +1331,9 @@ func entryText(e game.Entry) string {
 		return s
 	}
 	if s := shrineEntry(e); s != "" {
+		return s
+	}
+	if s := abyssEntry(e); s != "" {
 		return s
 	}
 	if s := cryptEntry(e); s != "" {

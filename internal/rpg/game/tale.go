@@ -46,7 +46,7 @@ func (g *Game) ChooseTale(id string, hard int) bool {
 		id = "" // wie in alten Spielständen
 	}
 	g.S.World.Story.ID = id
-	g.S.Hard = min(max(hard, HardTale), HardHard)
+	g.S.Hard = min(max(hard, HardTale), HardMax)
 	return true
 }
 
@@ -113,8 +113,8 @@ func (g *Game) settlements() []int {
 
 // storyPass: die Zeit in der Geschichte läuft weiter (vorher, jetzt).
 func (g *Game) storyPass(before int64) {
-	if g.NeedsHero() {
-		return
+	if g.NeedsHero() || g.Won() {
+		return // die Geschichte ist erzählt
 	}
 	switch g.Tale() {
 	case TaleWinter:
@@ -151,7 +151,7 @@ func (g *Game) sanitizeTale() {
 	if _, ok := content.Get().Tale(st.ID); !ok {
 		st.ID = ""
 	}
-	g.S.Hard = min(max(g.S.Hard, HardTale), HardHard)
+	g.S.Hard = min(max(g.S.Hard, HardTale), HardMax)
 	st.Saved = slices.DeleteFunc(st.Saved, func(i int) bool { return i < 0 || i >= len(g.W.Places) })
 	bad := func(i int) bool { return i < 0 || i >= Suspects }
 	st.Asked, st.Dead, st.Wrong = slices.DeleteFunc(st.Asked, bad), slices.DeleteFunc(st.Dead, bad), slices.DeleteFunc(st.Wrong, bad)
@@ -167,15 +167,18 @@ func (g *Game) sanitizeTale() {
 
 // tuned: Werte eines Gegners für Schwierigkeit und Geschichte.
 func tuned(e content.Enemy, hard, pct int) content.Enemy {
-	switch hard {
-	case HardTale:
+	switch {
+	case hard == HardTale:
 		e.HP = max(1, e.HP*3/4)
 		e.Hit--
 		e.Dmg.Bonus--
-	case HardHard:
+	case hard >= HardHard:
 		e.HP = e.HP * 5 / 4
 		e.Hit++
 		e.Dmg.Bonus++
+		if n := GradeOf(hard); n > 0 {
+			e = graded(e, n)
+		}
 	}
 	if pct != 0 {
 		e.HP = max(1, e.HP*(100+pct)/100)
@@ -191,6 +194,12 @@ func (g *Game) tuneUnits(us []Unit) {
 			continue
 		}
 		u.Hard = g.S.Hard
+		if g.InAbyss() {
+			u.Deep = AbyssLevel(g.AbyssFloor())
+			if e, _ := content.Get().Enemy(u.Enemy); e.Boss {
+				u.Deep++
+			}
+		}
 		u.Known = g.Mastered(u.Enemy) || g.knowsWeak(u.Enemy)
 		if e, ok := content.Get().Enemy(u.Enemy); ok && e.Final {
 			switch e.Tale {

@@ -609,8 +609,8 @@ func (g *Game) dropFrom(e content.Enemy) {
 	if g.S.Hero.Blessed("gluecksfund") {
 		chance, floor = chance+15, content.RarUncommon
 	}
-	if g.S.Hard == HardHard { // mehr Gefahr, mehr Beute
-		chance += 12
+	if g.S.Hard >= HardHard { // mehr Gefahr, mehr Beute
+		chance += 12 + 2*g.Grade()
 		if e.Level%2 == 0 {
 			floor = max(floor, content.RarUncommon)
 		}
@@ -936,6 +936,9 @@ func (g *Game) Use(i int) bool {
 			return true
 		}
 		n := roll()
+		if g.Grade() >= 4 {
+			n = max(1, n*4/5)
+		}
 		h.HP = min(h.MaxHP(), h.HP+n)
 		g.log(EvUse, h.takeOne(i).Key(), strconv.Itoa(n))
 	case "mana":

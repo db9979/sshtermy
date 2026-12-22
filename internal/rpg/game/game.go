@@ -197,6 +197,9 @@ type WorldState struct {
 	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
 	Pins     []Pin          `json:"pins,omitempty"`      // Wegmarken (n)
 	Heirs    []Heir         `json:"heirs,omitempty"`     // Erbtruhe, bleibt über alle Helden
+
+	Abyss     *Abyss `json:"abyss,omitempty"`      // Abgrund, nach dem Sieg dieses Helden
+	AbyssBest int    `json:"abyss_best,omitempty"` // tiefste Ebene aller Helden dieser Welt
 }
 
 // State: alles, was gespeichert wird.
@@ -219,7 +222,7 @@ type State struct {
 	Death       *Report         `json:"death,omitempty"`     // Bericht, der gerade gezeigt wird
 	HallPending []Report        `json:"hall_pending,omitempty"`
 	Finds       map[string]Find `json:"finds,omitempty"` // Fundbuch, bleibt über alle Helden
-	Hard        int             `json:"hard,omitempty"`  // Schwierigkeit (HardTale … HardHard)
+	Hard        int             `json:"hard,omitempty"`  // Schwierigkeit (HardTale … HardMax)
 	Snap        bool            `json:"snap,omitempty"`  // Rückblick-Stand fällig
 	Battle      *Battle         `json:"battle,omitempty"`
 	After       *Aftermath      `json:"after,omitempty"` // letzter Kampf: Beute und Zahlen
@@ -391,6 +394,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		s.Stock = stock
 	}
 	g.sanitizeQuests()
+	g.sanitizeAbyss()
 	g.sanitizeCrypt()
 	g.sanitizeShrine()
 	g.sanitizeMutations()
@@ -455,6 +459,7 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	// Neue Herren hüten die Siegel: jeder Held erlebt die Geschichte von
 	// vorn. Gefundene Chronikseiten bleiben der Welt erhalten.
 	g.S.World.Bosses, g.S.World.BossSeen, g.S.World.Guards, g.S.World.Chests, g.S.StoryDone = nil, nil, nil, nil, nil
+	g.S.World.Abyss = nil
 	g.lords = nil
 	g.beginTale()
 	g.storyCheck()

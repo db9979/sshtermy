@@ -171,7 +171,10 @@ func (g *Game) report(end, cause, arg string, roll, dc int) Report {
 		{DeedSteps, h.Stats.Steps}, {DeedDays, int64(g.Day())}, {DeedKills, int64(h.Stats.Kills)},
 		{DeedBosses, int64(h.Stats.Bosses)},
 	}
-	weight := map[string]int64{DeedLevel: 40, DeedVisited: 12, DeedFound: 8, DeedClimbs: 10, DeedGraves: 25, DeedScars: 15, DeedSteps: 0, DeedDays: 3, DeedKills: 6, DeedBosses: 60}
+	if g.Won() {
+		cand = append(cand, Deed{DeedAbyss, int64(g.S.World.Abyss.Best)})
+	}
+	weight := map[string]int64{DeedLevel: 40, DeedVisited: 12, DeedFound: 8, DeedClimbs: 10, DeedGraves: 25, DeedScars: 15, DeedSteps: 0, DeedDays: 3, DeedKills: 6, DeedBosses: 60, DeedAbyss: 80}
 	score := func(d Deed) int64 {
 		if d.Kind == DeedLevel && d.N <= 1 {
 			return 0
@@ -199,7 +202,7 @@ func (g *Game) die(cause, arg string, roll, dc int) {
 	g.log(EvDeath, cause, arg)
 	r := g.report(EndDeath, cause, arg, roll, dc)
 	floor := 0
-	if g.Deep() && g.InCrypt() {
+	if (g.Deep() || g.InAbyss()) && g.InCrypt() {
 		floor = g.S.Crypt.Floor + 1 // das Grab bleibt unten
 	}
 	g.S.Crypt = nil // man erwacht draußen bzw. die Gruft bleibt ohne einen
@@ -254,6 +257,7 @@ func (g *Game) endRun(r Report) {
 func (g *Game) leaveWorld(r Report) {
 	g.chronicle(EvRunEnd, r.Name, r.End)
 	g.S.Hero = Hero{}
+	g.S.World.Abyss = nil
 	g.S.Pos, g.S.Home = g.W.Start, g.W.Start
 	clear(g.S.World.Seen)
 	g.S.World.Found, g.S.World.Visited, g.S.World.Pins = nil, nil, nil
@@ -316,7 +320,7 @@ const confirmRetire = "retire"
 // takeGrave: Salz aus einem Grab auf dem Feld holen.
 func (g *Game) takeGrave() {
 	for i, gr := range g.S.World.Graves {
-		if gr.X == g.S.Pos.X && gr.Y == g.S.Pos.Y && (gr.Floor == 0 || !g.Deep()) {
+		if gr.X == g.S.Pos.X && gr.Y == g.S.Pos.Y && (gr.Floor == 0 || !g.Deep() && gr.Floor <= AbyssBase) {
 			g.emptyGrave(i)
 			return
 		}
@@ -326,7 +330,7 @@ func (g *Game) takeGrave() {
 // deepGraves: Gräber auf dieser Ebene des Schachts.
 func (g *Game) deepGraves() {
 	for i, gr := range g.S.World.Graves {
-		if g.Deep() && gr.Floor == g.S.Crypt.Floor+1 && (gr.Salt > 0 || len(gr.Items) > 0) {
+		if (g.Deep() || g.InAbyss()) && gr.Floor == g.S.Crypt.Floor+1 && (gr.Salt > 0 || len(gr.Items) > 0) {
 			g.emptyGrave(i)
 		}
 	}
@@ -477,7 +481,7 @@ func (g *Game) Synced(device string) { g.log(EvSynced, device, "") }
 // EndFromHall: dieser Lauf ist auf einem anderen Rechner zu Ende gegangen
 // (Eisen-Tod gilt überall). Der Held verlässt auch diesen Stand.
 func (g *Game) EndFromHall(r Report) bool {
-	if g.NeedsHero() || g.S.Hero.Run == "" || g.S.Hero.Run != r.Run {
+	if g.NeedsHero() || g.S.Hero.Run == "" || g.S.Hero.Run != r.Run || r.End == EndVictory {
 		return false
 	}
 	if r.End == EndDeath && r.Mode == Iron && g.GraveAt(g.S.Pos.X, g.S.Pos.Y) < 0 {

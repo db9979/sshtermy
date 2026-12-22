@@ -105,6 +105,9 @@ func (g *Game) Act() string {
 // unbesiegte Herr, bei gleicher Stufe der nähere zum Start, im Finale der Turm
 // des Königs. So führt die Geschichte nie zuerst zu einem übermächtigen Herrn.
 func (g *Game) StoryGoal() int {
+	if g.Won() {
+		return g.S.World.Abyss.Place
+	}
 	switch g.Tale() {
 	case TaleCrime:
 		return g.crimeGoal()

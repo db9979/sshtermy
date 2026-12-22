@@ -222,8 +222,8 @@ func TestTalesChoice(t *testing.T) {
 		for _, o := range []Options{{}, {Plain: true}, {Square: true, English: true}} {
 			var outs []string
 			for sel := range NewTales(nil, 0, true).Count() {
-				for _, hd := range Hards {
-					c := Tales{Sel: sel, Hard: hd, Back: true, Seen: []string{"w_frueh", "w_still"}}
+				for _, hd := range []int{game.HardTale, game.HardNormal, game.HardHard, game.HardHard + 1, game.HardMax} {
+					c := Tales{Sel: sel, Hard: hd, Back: true, Seen: []string{"w_frueh", "w_still"}, Grades: max(0, hd-1)}
 					out := RenderTales(c, sz[0], sz[1], pal, o)
 					checkFit(t, "wahl", out, sz[0], sz[1], o)
 					outs = append(outs, out)

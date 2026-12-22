@@ -314,6 +314,18 @@ func shots(t *testing.T) []shot {
 	bg.Key("i")
 	put("waage", Render(bg, 132, 40, pal, Options{}))
 	mg = mutGame()
+	ag := abyssGame(5)
+	ag.S.Hard = game.HardHard + 3
+	put("abgrund-tor", Render(ag, 132, 40, pal, Options{}))
+	ag.Key(">")
+	put("abgrund", Render(ag, 132, 40, pal, Options{}))
+	ar := testReport(game.EndVictory, game.Normal)
+	ar.Cause, ar.CauseArg = "salzloser_koenig", "haintreue"
+	ag.S.Crypt, ag.S.Death, ag.S.UI.Screen = nil, &ar, game.ScrDeath
+	put("sieg-weiter", Render(ag, 132, 44, pal, Options{}))
+	at := NewTales([]string{"haintreue"}, game.HardHard+7, true)
+	at.Grades = 7
+	put("salzgrade", RenderTales(*at, 132, 40, pal, Options{}))
 	put("mutation", Render(mg, 132, 40, pal, Options{}))
 	put("mutation80", Render(mg, 80, 24, pal, Options{}))
 	mg.Key("esc")

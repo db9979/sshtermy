@@ -781,7 +781,7 @@ func (g *Game) RoomPrice() int {
 	if g.S.Hero.Effect("guest") > 0 {
 		return 0
 	}
-	return RoomCost
+	return g.dearer(RoomCost)
 }
 
 // fence: der Hehler kauft alles Unerkannte zum vollen Wert. Die Salzgilde

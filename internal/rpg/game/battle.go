@@ -72,6 +72,7 @@ type Unit struct {
 	Pct    int            `json:"pct,omitempty"`    // Lebenspunkte in Prozent mehr (Geschichte)
 	Lvl    int            `json:"lvl,omitempty"`    // Besatzung einer Siedlung auf dieser Stufe
 	Echo   int            `json:"echo,omitempty"`   // Wiedergänger im Zweikampf (der wievielte)
+	Deep   int            `json:"deep,omitempty"`   // von der Tiefe auf diese Stufe gehoben
 	Traits []string       `json:"traits,omitempty"` // Anführer mit diesen Eigenschaften
 	Moved  bool           `json:"moved,omitempty"`  // in diesem Zug gegangen (Blutung)
 }
@@ -306,6 +307,9 @@ func (g *Game) encounterChance(b world.Biome) int {
 	}
 	if b == world.Forest || b == world.Swamp {
 		c += 20
+	}
+	if g.Grade() >= 6 {
+		c += c / 4
 	}
 	return c * (100 - min(10*g.S.Hero.Effect("stealth"), 50)) / 100
 }
@@ -603,7 +607,7 @@ func enemyOf(u Unit) content.Enemy {
 	if u.Guard {
 		r = guardRank
 	}
-	return tuned(echoed(levelled(led(boosted(e, r), u.Traits), u.Lvl), u.Echo), u.Hard, u.Pct)
+	return tuned(echoed(levelled(led(boosted(deepened(e, u.Deep), r), u.Traits), u.Lvl), u.Echo), u.Hard, u.Pct)
 }
 
 // prof: Übungsbonus.

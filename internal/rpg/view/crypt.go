@@ -68,7 +68,7 @@ func cryptRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
 			if i := g.MobAt(x, y); i >= 0 && lit {
 				m := c.Mobs[i]
 				e, _ := content.Get().Enemy(m.Enemy)
-				gl, fg, bold = []rune(e.Glyph)[0], dangerColor(g.Danger(e.Level, m.Boss)), true
+				gl, fg, bold = []rune(e.Glyph)[0], dangerColor(g.Danger(g.MobLevel(m), m.Boss)), true
 				switch {
 				case m.Boss:
 					fg = cBossFg
@@ -118,7 +118,7 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 		st.text.Render(t(fmt.Sprintf(i18n.T("Ebene %d von %d"), c.Floor+1, g.CryptDepth(c.Place))))}
 	switch g.CryptAt(c.Pos.X, c.Pos.Y) {
 	case game.CUp:
-		if c.Floor == 0 {
+		if c.Floor == 0 || g.InAbyss() && g.AbyssFloor()%game.AbyssRope == 0 {
 			out = append(out, st.gold.Render(t(i18n.T("< hinaus ins Freie"))))
 		} else {
 			out = append(out, st.gold.Render(t(i18n.T("< eine Ebene zurück"))))
@@ -132,7 +132,9 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 			out = append(out, st.keyRows(st.gold, i18n.T("Enter Schrein ansehen"), w)...)
 		}
 	}
-	if b, ok := g.BossOf(c.Place); ok {
+	if g.InAbyss() {
+		out = append(abyssSide(g, w, st), out[2:]...)
+	} else if b, ok := g.BossOf(c.Place); ok {
 		switch {
 		case g.BossDown(c.Place):
 			out = append(out, st.ok.Render(t(fmt.Sprintf(i18n.T("%s ist besiegt"), b.Name.S()))))
@@ -174,6 +176,9 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 				e = b // Wächter sind stärker als ihresgleichen
 			}
 		}
+		if g.InAbyss() {
+			e.Level = g.MobLevel(m)
+		}
 		info := []string{style.Render(ansi.Truncate(name, max(4, w-SpriteCols-2), "…")),
 			st.muted.Render(ansi.Truncate(fmt.Sprintf(i18n.T("Stufe %d"), e.Level), max(4, w-SpriteCols-2), "…")),
 			dangerStyle(g.Danger(e.Level, m.Boss)).Render(ansi.Truncate(dangerName(g.Danger(e.Level, m.Boss)), max(4, w-SpriteCols-2), "…"))}
@@ -188,6 +193,9 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 			}
 		}
 		out = append(out, traitLines(m.Traits(), w, st)...)
+	}
+	if g.InAbyss() && nearMob(g) < 0 && w >= SpriteCols {
+		out = append(append(out, ""), spriteLines("x/abgrund", st.base)...)
 	}
 	return st.withActions(g, out, w, h)
 }
@@ -249,10 +257,14 @@ func cryptView(g *game.Game, w, h int, st sty, o Options) []string {
 		mapW--
 	}
 	iw, ih := max(1, mapW-2), max(1, mapH-2)
-	c := g.S.Crypt
+	c, place := g.S.Crypt, i18n.T("Gruft")
 	title := fmt.Sprintf(i18n.T("Gruft · %s · Ebene %d/%d"), g.W.Places[c.Place].Name, c.Floor+1, g.CryptDepth(c.Place))
 	if g.Deep() {
 		title = fmt.Sprintf(i18n.T("Schacht · Ebene %d von %d"), c.Floor+1, game.ShaftDepth)
+	}
+	if g.InAbyss() {
+		place = i18n.T("Abgrund")
+		title = fmt.Sprintf(i18n.T("Abgrund unter %s · Ebene %d"), g.W.Places[c.Place].Name, g.AbyssFloor()+1)
 	}
 	box := tightFrame(cryptRows(g, iw, ih, st.base, o), iw, title, st, o)
 	if side > 0 {
@@ -262,7 +274,7 @@ func cryptView(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 		col := frame(hl, side-4, i18n.T("Held · c"), st, o)
 		hereH := max(1, mapH-2-len(col))
-		col = append(col, frame(steady(cryptSide(g, side-4, hereH, st), nil, hereH), side-4, i18n.T("Gruft"), st, o)...)
+		col = append(col, frame(steady(cryptSide(g, side-4, hereH, st), nil, hereH), side-4, place, st, o)...)
 		box = joinH(box, col, 1)
 	}
 	if logH > 0 {

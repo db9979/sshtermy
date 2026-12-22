@@ -58,7 +58,7 @@ func causeText(r game.Report) string {
 		if r.Tale != "" {
 			return fmt.Sprintf(i18n.T("Endgegner besiegt: %s."), EnemyName(r.Cause))
 		}
-		return fmt.Sprintf(i18n.T("Hat %s besiegt. Die Gräber dieser Welt behalten ihr Salz."), EnemyName(r.Cause))
+		return fmt.Sprintf(i18n.T("Endgegner besiegt: %s. Die Gräber dieser Welt behalten ihr Salz."), EnemyName(r.Cause))
 	}
 	switch r.Cause {
 	case game.CauseCombat:
@@ -102,6 +102,8 @@ func deedText(d game.Deed) string {
 		return fmt.Sprintf(i18n.T("überlebte %d Tode"), d.N)
 	case game.DeedKills:
 		return fmt.Sprintf(i18n.T("besiegte %d Gegner"), d.N)
+	case game.DeedAbyss:
+		return fmt.Sprintf(i18n.T("stieg %d Ebenen in den Abgrund"), d.N)
 	case game.DeedBosses:
 		return fmt.Sprintf(i18n.T("bezwang %d Herren der Grüfte"), d.N)
 	}
@@ -210,7 +212,14 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			}
 			lines = append(lines, "")
 		}
-		lines = append(lines, st.gold.Render(t(i18n.T("Sieg! Der Lauf steht in den Hallen. Hybridklassen sind jetzt frei."))))
+		for _, l := range wrap(i18n.T("Sieg! Er steht in den Hallen. Hybridklassen und Salzgrade sind jetzt frei."), iw) {
+			lines = append(lines, st.gold.Render(l))
+		}
+		if g.Won() {
+			for _, l := range wrap(fmt.Sprintf(i18n.T("%s zieht weiter. Unter %s ist der Boden weggebrochen: ein Abgrund ohne Boden. Wer genug hat, geht in einer Siedlung mit R in den Ruhestand."), g.S.Hero.Name, g.W.Places[g.S.World.Abyss.Place].Name), iw) {
+				lines = append(lines, st.ok.Render(l))
+			}
+		}
 	case r.Mode == game.Iron:
 		lines = append(lines, st.danger.Render(t(i18n.T("Eisen: der Lauf ist zu Ende. Die Welt bleibt mit deinem Grab, ein neuer Held kann hier anfangen."))))
 	case r.Mode == game.Lenient:
@@ -222,6 +231,9 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 	}
 	keys := i18n.T("Enter weiter · H Hallen")
+	if r.End == game.EndVictory && g.Won() {
+		keys = i18n.T("Enter weiterziehen · H Hallen")
+	}
 	if r.Mode != game.Iron && r.End == game.EndDeath && !g.NeedsHero() {
 		keys += i18n.T(" · r zurückspulen")
 	}

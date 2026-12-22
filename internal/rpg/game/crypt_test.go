@@ -271,7 +271,7 @@ func TestVictory(t *testing.T) {
 		b.Units[j].HP = 0
 	}
 	g.kill(1)
-	if g.S.Death == nil || g.S.Death.End != EndVictory || g.InCrypt() || len(g.S.HallPending) != 1 {
+	if g.S.Death == nil || g.S.Death.End != EndVictory || g.InCrypt() || len(g.S.HallPending) != 1 || g.NeedsHero() || !g.Won() {
 		t.Fatalf("kein Sieg: %+v", g.S.Death)
 	}
 }
