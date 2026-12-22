@@ -28,6 +28,7 @@ const (
 	EvSiege     = "siege"     // Arg: Siedlung
 	WarNeed     = 8           // so viele Siedlungen öffnen den Turm
 	warPlaces   = 12          // umkämpfte Siedlungen
+	warTop      = 10          // Stufe der stärksten Besatzung
 	warEvery    = 4           // Tage zwischen zwei Gegenschlägen
 	WarAshes    = 14          // so viele Schlachten, und das Land ist Asche
 	garrisonMax = 3           // Zahl der Verteidiger
@@ -116,9 +117,14 @@ func (g *Game) Held(f string) int {
 	return n
 }
 
-// GarrisonLevel: Stufe der Besatzung an Platz k, von nah nach fern.
+// GarrisonLevel: Stufe der Besatzung an Platz k, von nah nach fern. Wer
+// führt, dem stellen sie bessere Leute entgegen: jede Siedlung über dem
+// eigenen Drittel zwei Stufen. Sonst stünde der Turm schon auf Stufe 5 offen
+// und bis zu seinem Herrn (Stufe 11) fehlte jedes Ziel.
 func (g *Game) GarrisonLevel(k int) int {
-	return 2 + k*8/max(1, len(g.WarPlaces())-1)
+	n := len(g.WarPlaces())
+	lead := g.Held(g.Banner()) - n/3
+	return min(warTop, max(2+k*(warTop-2)/max(1, n-1), 2+2*lead))
 }
 
 // garrisonN: Zahl der Verteidiger, mit Befestigung einer mehr.

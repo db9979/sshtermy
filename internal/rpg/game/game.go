@@ -115,6 +115,7 @@ const (
 	EvCryptOut    = "crypt_out"    // Arg: Ort
 	EvCryptNo     = "crypt_no"     // hier gibt es keine Gruft
 	EvCryptFloor  = "crypt_floor"  // Arg: Ebene, Arg2: Ebenen
+	EvCryptWoke   = "crypt_woke"   // beim Rasten geweckt
 	EvCryptStairs = "crypt_stairs" // hier ist keine Treppe
 	EvCryptChest  = "crypt_chest"  // Arg: Salz
 	EvBossSeen    = "boss_seen"    // Arg: Gegner

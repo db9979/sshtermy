@@ -3,7 +3,8 @@ package i18n
 // Deimelis: eigene Geschichten, Ansicht und Editor.
 func init() {
 	for de, e := range map[string]string{
-		"Alles gut: Die Geschichte lässt sich spielen.": "All good: the story can be played.",
+		"Irgendwo in der Tiefe scharrt etwas. Es kommt näher.": "Somewhere in the deep, something scrapes. It is coming closer.",
+		"Alles gut: Die Geschichte lässt sich spielen.":        "All good: the story can be played.",
 		"Antwort %d": "Answer %d",
 		"Besiege, wer ganz unten in der Gruft %s wartet.": "Defeat whoever waits at the bottom of the crypt %s.",
 		"Bild": "Picture",
