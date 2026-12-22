@@ -79,6 +79,8 @@ func shots(t *testing.T) []shot {
 		g.Key("l")
 		g.Key("l")
 		put("kampf", Render(g, 132, 40, pal, Options{}))
+		put("kampf-gross", Render(g, 180, 50, pal, Options{}))
+		put("kampf100", Render(g, 100, 34, pal, Options{}))
 		put("kampf80", Render(g, 80, 24, pal, Options{}))
 		b := g.S.Battle
 		if b != nil {
@@ -122,6 +124,13 @@ func shots(t *testing.T) []shot {
 	put("gruft80", Render(cg, 80, 24, pal, Options{}))
 	bumpBoss(t, cg)
 	put("herrkampf", Render(cg, 132, 40, pal, Options{}))
+	if b := cg.S.Battle; b != nil && len(b.Units) > 1 { // näher, angeschlagen, holt aus
+		u := &b.Units[1]
+		u.Enemy, u.X, u.Y, u.HP, u.Wind = "knochenfuerst", 5, 4, 18, true
+		u.Area = []game.Point{{X: 1, Y: 4}, {X: 2, Y: 4}, {X: 3, Y: 4}, {X: 4, Y: 4}, {X: 3, Y: 3}, {X: 3, Y: 5}}
+		put("herrkampf-gross", Render(cg, 180, 50, pal, Options{}))
+		u.Wind, u.Area = false, nil
+	}
 	vr := testReport(game.EndVictory, game.Normal)
 	vr.Cause, vr.CauseArg, vr.Last = "salzloser_koenig", "", []game.Entry{{Kind: game.EvBossDown, Arg: "salzloser_koenig", Arg2: "Graufurt"}}
 	cg.S.Death, cg.S.UI.Screen = &vr, game.ScrDeath

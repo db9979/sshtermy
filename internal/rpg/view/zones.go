@@ -1,6 +1,7 @@
 package view
 
 import (
+	"math"
 	"strconv"
 	"strings"
 
@@ -23,7 +24,7 @@ type Grid struct {
 
 // WorldAt: Feld der Welt unter Spalte dx, Zeile r der Übersicht.
 func (gr Grid) WorldAt(dx, r int) (int, int) {
-	return int(float64(dx-gr.OX) * gr.Scale), int(float64(r*2+1-gr.OY) * gr.Scale)
+	return gr.X0 + int(math.Floor(float64(dx-gr.OX)*gr.Scale)), gr.Y0 + int(math.Floor(float64(r*2+1-gr.OY)*gr.Scale))
 }
 
 // cell: Kartenzeile r anklickbar machen (ohne Maus unverändert).

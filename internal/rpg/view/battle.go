@@ -46,6 +46,9 @@ var (
 	frozenBg  = hexc("#cfe6ff")
 	shotFg    = hexc("#ffe8a0")
 	heroPlate = hexc("#e0c068")
+	hpHero    = hexc("#3f9a3a")
+	hpEnemy   = hexc("#d8303e")
+	hpEmpty   = hexc("#17171d")
 )
 
 // TerrainName: Gelände im Kampf mit Namen.
@@ -73,18 +76,14 @@ func unitLabel(u game.Unit) string {
 func battle(g *game.Game, w, h int, st sty, o Options) []string {
 	b := g.S.Battle
 	out := []string{initiative(g, w, st)}
-	// großes Fenster: Kampffeld doppelt so groß (je Feld 4×2 Zeichen)
-	z := 1
-	if w-(game.ArenaW*4+2)-1 >= 48 && h-1-2-5 >= game.ArenaH*2 {
-		z = 2
-	}
+	z := arenaScale(w, h)
 	arena := tightFrame(arenaRows(g, o, z), game.ArenaW*2*z, fmt.Sprintf(i18n.T("Kampf · Runde %d"), b.Round), st, o)
 	side := w - (game.ArenaW*2*z + 2) - 1
 	if side >= 24 {
 		// feste Höhe: das Protokoll darunter springt nicht, wenn das Ziel
 		// wechselt oder ein Gegner ausholt
 		n := max(game.ArenaH*z, min(16, h-1-2-5))
-		body, foot := battleSide(g, side-4, st)
+		body, foot := battleSide(g, side-4, n, st)
 		col := frame(steady(body, foot, n), side-4, i18n.T("Ziel und Lage"), st, o)
 		arena = joinH(steady(arena, nil, n+2), col, 1)
 	}
@@ -95,10 +94,21 @@ func battle(g *game.Game, w, h int, st sty, o Options) []string {
 	return out
 }
 
+// arenaScale: so groß wie möglich (je Feld 2z×z Zeichen). Daneben bleibt
+// Platz für die Lage, darunter für ein paar Zeilen Protokoll.
+func arenaScale(w, h int) int {
+	for z := 4; z > 1; z-- {
+		if w-(game.ArenaW*2*z+2)-1 >= 36 && h-1-2-5 >= game.ArenaH*z {
+			return z
+		}
+	}
+	return 1
+}
+
 // initiative: Reihenfolge, wer dran ist, steht vorn.
 func initiative(g *game.Game, w int, st sty) string {
 	b := g.S.Battle
-	parts := []string{st.muted.Render(i18n.T("Reihenfolge "))}
+	var parts []string
 	for k, i := range b.Order {
 		u := b.Units[i]
 		if !u.Alive() {
@@ -118,7 +128,7 @@ func initiative(g *game.Game, w int, st sty) string {
 		}
 		parts = append(parts, s.Render(name))
 	}
-	return ansi.Truncate(strings.Join(parts, st.muted.Render(" · ")), w, "…")
+	return ansi.Truncate(st.muted.Render(" "+i18n.T("Reihenfolge "))+strings.Join(parts, st.muted.Render(" · ")), w, "…")
 }
 
 // arenaRows: das Kampffeld, je Feld zwei Zeichen.
@@ -131,6 +141,10 @@ func arenaRows(g *game.Game, o Options, z int) []string {
 	if b.Target > 0 && b.Target < len(b.Units) && b.Units[b.Target].Alive() {
 		tgt = game.Point{X: b.Units[b.Target].X, Y: b.Units[b.Target].Y}
 		line = game.Line(hero, tgt)
+	}
+	lineFg := shotFg
+	if line != nil && (game.Dist(hero, tgt) > reach || !g.HeroSight(hero, tgt)) {
+		lineFg = hpEnemy // zu weit oder verdeckt: Schusslinie in Rot
 	}
 	var danger []game.Point
 	for _, u := range b.Units[1:] {
@@ -162,7 +176,7 @@ func arenaRows(g *game.Game, o Options, z int) []string {
 			}
 			bold := false
 			if slices.Contains(line, p) && p != tgt {
-				a, c, fg, bold = '·', ' ', shotFg, true
+				a, c, fg, bold = '•', ' ', lineFg, true
 			}
 			if slices.Contains(danger, p) {
 				bg, fg, a, c, bold = dangerBg, dangerFg, '!', '!', true
@@ -195,8 +209,11 @@ func arenaRows(g *game.Game, o Options, z int) []string {
 			grid[y] = append(grid[y], mcell{a, fg, bg, bold}, mcell{c, fg, bg, bold})
 		}
 	}
-	if z == 2 {
-		grid = arenaZoom(grid)
+	if z > 1 {
+		grid = arenaZoom(grid, z)
+		for i := range b.Units {
+			drawUnit(grid, g, i, z)
+		}
 	}
 	fxNumbers(grid, b, z)
 	rows := make([]string, len(grid))
@@ -210,25 +227,136 @@ func arenaRows(g *game.Game, o Options, z int) []string {
 	return o.cells(rows, Grid{Plane: "kampf", CW: 2 * z, CH: z})
 }
 
-// arenaZoom: jedes Feld (zwei Zeichen) auf 4×2 Zeichen. Gelände wiederholt
-// sein Muster versetzt, Figuren und Marken stehen einmal oben links.
-func arenaZoom(grid [][]mcell) [][]mcell {
-	out := make([][]mcell, 0, len(grid)*2)
+// arenaZoom: jedes Feld (zwei Zeichen) auf 2z×z Zeichen. Gelände wiederholt
+// sein Muster versetzt, Figuren und Marken stehen einmal in der Mitte.
+func arenaZoom(grid [][]mcell, z int) [][]mcell {
+	out := make([][]mcell, 0, len(grid)*z)
 	for _, row := range grid {
-		top := make([]mcell, 0, len(row)*2)
-		bot := make([]mcell, 0, len(row)*2)
-		for x := 0; x+1 < len(row); x += 2 {
-			a, c := row[x], row[x+1]
-			if a.bold {
-				sp := mcell{' ', a.fg, a.bg, false}
-				top = append(top, a, c, sp, sp)
-				bot = append(bot, sp, sp, sp, sp)
-				continue
+		for dy := range z {
+			line := make([]mcell, 0, len(row)*z)
+			for x := 0; x+1 < len(row); x += 2 {
+				a, c := row[x], row[x+1]
+				for dx := range 2 * z {
+					m := a
+					if (dx+dy)%2 == 1 {
+						m = c
+					}
+					if a.bold {
+						m = mcell{' ', a.fg, a.bg, false}
+						switch {
+						case dy == (z-1)/2 && dx == z-1:
+							m = a
+						case dy == (z-1)/2 && dx == z:
+							m = c
+						}
+					}
+					line = append(line, m)
+				}
 			}
-			top = append(top, a, c, a, c)
-			bot = append(bot, c, a, c, a)
+			out = append(out, line)
 		}
-		out = append(out, top, bot)
+	}
+	return out
+}
+
+// drawUnit: Lebensbalken am unteren Rand des Feldes, ganz groß dazu das
+// Pixelbild. So sieht man Freund, Feind und Zustand auf dem Feld selbst.
+func drawUnit(grid [][]mcell, g *game.Game, i, z int) {
+	b := g.S.Battle
+	u := b.Units[i]
+	if !u.Alive() {
+		return
+	}
+	hp, top := u.HP, game.EnemyOf(u).HP
+	id, full := u.Enemy, hpEnemy
+	if i == 0 {
+		hp, top = g.S.Hero.HP, g.S.Hero.MaxHP()
+		id, full = "k/"+g.S.Hero.Class, hpHero
+	}
+	x0, y0, w := u.X*2*z, u.Y*z, 2*z
+	if z >= 4 {
+		if px := smallSprite(id); px != nil {
+			for r := range content.SpriteH / 4 {
+				for c := range w {
+					m := &grid[y0+r][x0+c]
+					bg := m.bg
+					*m = mcell{' ', bg, bg, false}
+					t, u := px[r*2][c], px[r*2+1][c]
+					switch {
+					case t.ok && u.ok:
+						*m = mcell{'▀', t.c, u.c, false}
+					case t.ok:
+						*m = mcell{'▀', t.c, bg, false}
+					case u.ok:
+						*m = mcell{'▄', u.c, bg, false}
+					}
+				}
+			}
+			if i > 0 { // Nummer für „Ziel r1“ oben rechts
+				for k, l := range []rune(unitLabel(u)) {
+					m := &grid[y0][x0+w-2+min(k, 1)]
+					*m = mcell{l, heroFg, targetBg, true}
+					if i != b.Target {
+						m.fg, m.bg = enemyFg, enemyBg
+					}
+				}
+			}
+		}
+	}
+	n := 0
+	if top > 0 {
+		n = min(w, (hp*w+top-1)/top)
+	}
+	for c := range w {
+		m := &grid[y0+z-1][x0+c]
+		fg := hpEmpty
+		if c < n {
+			fg = full
+		}
+		*m = mcell{'▄', fg, m.bg, false}
+	}
+}
+
+type spx struct {
+	c  rgb
+	ok bool
+}
+
+// smallSprite: Pixelbild auf halbe Größe (8×6 Punkte). Von je vier Punkten
+// zählt der häufigste, bei Gleichstand der erste.
+func smallSprite(id string) [][]spx {
+	sp, ok := content.Get().Sprite(id)
+	if !ok || len(sp.Px) < content.SpriteH {
+		return nil
+	}
+	out := make([][]spx, content.SpriteH/2)
+	for y := range out {
+		out[y] = make([]spx, content.SpriteW/2)
+		for x := range out[y] {
+			var n [4]int
+			var ch [4]byte
+			best := -1
+			for k := range 4 {
+				if row := sp.Px[y*2+k/2]; x*2+k%2 < len(row) {
+					ch[k] = row[x*2+k%2]
+				}
+				if _, solid := sp.Pal[string(ch[k])]; !solid {
+					continue
+				}
+				for j := range k + 1 {
+					if ch[j] == ch[k] {
+						n[j]++
+						if best < 0 || n[j] > n[best] {
+							best = j
+						}
+						break
+					}
+				}
+			}
+			if best >= 0 {
+				out[y][x] = spx{hexc(sp.Pal[string(ch[best])]), true}
+			}
+		}
 	}
 	return out
 }
@@ -277,16 +405,20 @@ func fxNumbers(grid [][]mcell, b *game.Battle, z int) {
 	}
 }
 
-// battleSide: Held, Ziel mit Chance, Ansagen, Gelände, Tasten.
-func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
+// battleSide: Held, Ziel mit Chance, Ansagen, Gelände, Tasten (n Zeilen).
+func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 	b := g.S.Battle
 	h := &g.S.Hero
 	t := func(s string) string { return ansi.Truncate(s, w, "…") }
 	out := []string{st.gold.Render(t(h.Name))}
 	if b.Ambush && b.Round <= 2 {
 		// Hinterhalt: nicht zu übersehen, solange es zählt
+		warn := i18n.T("! Hinterhalt: sie stehen schon nah")
+		if lipgloss.Width(warn)+2 > w {
+			warn = i18n.T("! Hinterhalt")
+		}
 		banner := lipgloss.NewStyle().Background(lipgloss.Color(flashBg.hex())).Foreground(lipgloss.Color("#ffffff")).Bold(true)
-		out = append([]string{banner.Render(t(" " + i18n.T("! Hinterhalt: sie stehen schon nah") + " "))}, out...)
+		out = append([]string{banner.Render(t(" " + warn + " "))}, out...)
 	}
 	out = append(out, bar(i18n.T("LP "), h.HP, h.MaxHP(), w, st.ok, st))
 	if h.MaxMP() > 0 {
@@ -299,6 +431,7 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 	} else if b.Weather == game.WRain && !g.InCrypt() {
 		out = append(out, st.muted.Render(t(i18n.T("Regen: Gras brennt nicht"))))
 	}
+	top := len(out)
 	out = append(out, "")
 	if i := b.Target; i > 0 && i < len(b.Units) && b.Units[i].Alive() {
 		from := len(out)
@@ -307,6 +440,13 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 		if sprite != nil && w >= SpriteCols+2+22 {
 			tw = w - SpriteCols - 2 // Bild links, Werte rechts daneben
 			t = func(s string) string { return ansi.Truncate(s, tw, "…") }
+		} else if n >= game.ArenaH*3 && sprite != nil {
+			for _, l := range sprite { // schmal, aber hoch: Bild darüber
+				if strings.TrimSpace(ansi.Strip(l)) != "" {
+					out = append(out, l)
+				}
+			}
+			from, sprite = len(out), nil
 		} else {
 			sprite = nil
 		}
@@ -351,15 +491,25 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 			out = append(out, st.muted.Render(t(n)))
 		}
 		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Treffer gegen dich: %d %%"), dice.Chance(e.Hit, g.HeroAC(e.Range > 1 && d > 1), dice.Plain)))))
+		up := game.Point{X: u.X, Y: u.Y}
+		hp := game.Point{X: hu.X, Y: hu.Y}
+		switch near := d <= 1 || d <= e.Range && b.Sight(up, hp); {
+		case u.Wind || u.Frozen > 0:
+		case near:
+			out = append(out, st.danger.Render(t(i18n.T("kann dich jetzt treffen"))))
+		default:
+			out = append(out, st.muted.Render(t(i18n.T("kommt noch nicht an dich heran"))))
+		}
 		if sprite != nil {
 			out = append(out[:from:from], joinH(sprite, out[from:], 2)...)
 		}
 		t = func(s string) string { return ansi.Truncate(s, w, "…") }
 	}
+	var warn []string
 	for _, u := range b.Units[1:] {
 		if u.Alive() && u.Wind {
 			e, _ := content.Get().Enemy(u.Enemy)
-			out = append(out, "", st.danger.Render(t(fmt.Sprintf(i18n.T("! %s holt aus: %s"), unitLabel(u), e.Telegraph.Name.S()))),
+			warn = append(warn, "", st.danger.Render(t(fmt.Sprintf(i18n.T("! %s holt aus: %s"), unitLabel(u), e.Telegraph.Name.S()))),
 				st.text.Render(t(i18n.T("Gegenmittel: die Felder !! verlassen"))))
 		}
 	}
@@ -378,7 +528,39 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 		foot = append(foot, st.keyRows(st.muted, i18n.T("hjkl gehen · auf Gegner: angreifen"), w)...)
 	}
 	foot = append(foot, kr...)
-	return out, append(foot, st.muted.Render(t(i18n.T("über den Rand: fliehen"))))
+	foot = append(foot, st.muted.Render(t(i18n.T("über den Rand: fliehen"))))
+	if len(out)+len(warn)+len(foot) <= n {
+		out = append(out, warn...)
+	} else { // eng: die Warnung geht vor
+		out = append(append(out[:top:top], warn...), out[top:]...)
+	}
+	// Gelände auf diesem Feld erklären, wenn dafür Platz ist
+	if lg := terrainLegend(b, w, st); len(out)+len(lg)+1+len(foot) <= n {
+		out = append(append(out, ""), lg...)
+	}
+	return out, foot
+}
+
+// terrainLegend: Zeichen und Wirkung des Geländes, das hier vorkommt.
+func terrainLegend(b *game.Battle, w int, st sty) []string {
+	var seen [game.NumTerrain]bool
+	for y := range game.ArenaH {
+		for x := range game.ArenaW {
+			seen[b.At(x, y)] = true
+		}
+	}
+	out := []string{st.accent.Render(i18n.T("Gelände"))}
+	for t, ok := range seen {
+		if !ok || t == int(game.TFloor) {
+			continue
+		}
+		l := terrainLooks[t]
+		var cw cellWriter
+		cw.put(l.ch, l.fg, l.bg, true)
+		cw.put(' ', l.fg, l.bg, true)
+		out = append(out, cw.String()+" "+st.muted.Render(ansi.Truncate(TerrainName(game.Terrain(t)), max(1, w-3), "…")))
+	}
+	return out
 }
 
 func rangedName(r content.Ranged) string {

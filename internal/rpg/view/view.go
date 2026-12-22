@@ -7,6 +7,7 @@ package view
 import (
 	"fmt"
 	"image/color"
+	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -151,6 +152,11 @@ func (st sty) keys(base lipgloss.Style, s string) string {
 	if !strings.Contains(s, " · ") {
 		return keytext.Render(base, st.key, s)
 	}
+	return st.keyList(base, s)
+}
+
+// keyList: Tastenliste, auch mit nur einem Eintrag („Tab Ziel“).
+func (st sty) keyList(base lipgloss.Style, s string) string {
 	parts := strings.Split(s, " · ")
 	for i, p := range parts {
 		lead := len(p) - len(strings.TrimLeft(p, " "))
@@ -200,14 +206,14 @@ func (st sty) keyRows(base lipgloss.Style, s string, w int) []string {
 		if cur != "" {
 			next = cur + " · " + seg
 		}
-		if cur != "" && lipgloss.Width(st.keys(base, next)) > w {
-			rows = append(rows, st.keys(base, cur))
+		if cur != "" && lipgloss.Width(st.keyList(base, next)) > w {
+			rows = append(rows, st.keyList(base, cur))
 			next = seg
 		}
 		cur = next
 	}
 	if cur != "" {
-		rows = append(rows, ansi.Truncate(st.keys(base, cur), w, "…"))
+		rows = append(rows, ansi.Truncate(st.keyList(base, cur), w, "…"))
 	}
 	return rows
 }
@@ -375,15 +381,20 @@ func region(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	if i, d := g.W.Nearest(g.S.Pos.X, g.S.Pos.Y); i >= 0 && g.Found(i) && d < 40 {
 		title += " · " + g.W.Places[i].Name
 	}
-	rows, gr := mapRowsRaw(g, iw, ih, toRGB(p.Bg))
 	from := ih
+	var rows []string
+	var gr Grid
 	if card := tourLines(g, min(iw, 88), st, o); len(card) > 0 && len(card) < ih/2-1 { // der Held (Mitte) bleibt frei
 		// Rundgang: Karte unten links über der Landschaft
 		from = ih - len(card)
 		cw := ansi.StringWidth(card[0])
+		rows, gr = mapRowsRaw(g, iw, ih, from, toRGB(p.Bg))
 		for k, l := range card {
 			rows[from+k] = l + ansi.Cut(rows[from+k], cw, iw)
 		}
+	}
+	if rows == nil {
+		rows, gr = mapRowsRaw(g, iw, ih, ih, toRGB(p.Bg))
 	}
 	for r := range from {
 		rows[r] = o.cell(rows[r], gr, r)
@@ -470,8 +481,9 @@ func zoomed(wg [][]mcell, cw, ch, iw, ih int, base rgb) [][]mcell {
 	return grid
 }
 
-// mapRowsRaw: Kartenzeilen ohne Mausmarken, dazu der Ausschnitt.
-func mapRowsRaw(g *game.Game, iw, ih int, base rgb) ([]string, Grid) {
+// mapRowsRaw: Kartenzeilen ohne Mausmarken, dazu der Ausschnitt. Unter den
+// ersten free Zeilen liegt eine Karte des Rundgangs, Wegweiser bleiben darüber.
+func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 	cw, ch := mapZoom(g.S.UI.Zoom)
 	vw, vh := max(1, iw/cw), max(1, ih/ch)
 	x0, y0 := view0(g.S.Pos.X, vw, g.W.W), view0(g.S.Pos.Y, vh, g.W.H)
@@ -556,10 +568,30 @@ func mapRowsRaw(g *game.Game, iw, ih int, base rgb) ([]string, Grid) {
 			grid[sr][sc] = mcell{'!', questFg, grid[sr][sc].bg, true}
 		}
 	}
-	if p := g.StoryGoal(); !g.NeedsHero() && p >= 0 && g.Found(p) {
-		if c, r, ok := in(g.W.Places[p].X, g.W.Places[p].Y); ok && c*cw+cw < iw {
-			sc, sr := c*cw+cw, r*ch
-			grid[sr][sc] = mcell{'◎', storyFg, grid[sr][sc].bg, true}
+	// Hauptziel: am Ort selbst, außerhalb des Ausschnitts als Wegweiser am
+	// Rand mit Pfeil und Entfernung; ebenso angenommene Aufträge
+	mark := func(place int, sign rune, col rgb) {
+		pl := g.W.Places[place]
+		if c, r, ok := in(pl.X, pl.Y); ok {
+			if sign == '◎' && c*cw+cw < iw {
+				m := &grid[r*ch][c*cw+cw]
+				if !g.Found(place) {
+					m = &grid[r*ch][c*cw]
+				}
+				*m = mcell{sign, col, m.bg, true}
+			}
+			return
+		}
+		signpost(grid, min(ih, free), iw, float64((pl.X-x0)*cw), float64((pl.Y-y0)*ch), sign, col, game.Dist(g.S.Pos, game.Point{X: pl.X, Y: pl.Y}))
+	}
+	if !g.NeedsHero() {
+		for _, q := range g.S.Quests {
+			if p := q.QuestGoal(); p >= 0 && p < len(g.W.Places) {
+				mark(p, '!', questFg)
+			}
+		}
+		if p := g.StoryGoal(); p >= 0 {
+			mark(p, '◎', storyFg)
 		}
 	}
 	out := make([]string, ih)
@@ -571,6 +603,47 @@ func mapRowsRaw(g *game.Game, iw, ih int, base rgb) ([]string, Grid) {
 		out[r] = w.String()
 	}
 	return out, Grid{Plane: "welt", X0: x0, Y0: y0, CW: cw, CH: ch}
+}
+
+// signpost: Wegweiser am Kartenrand zu einem Ziel bei Zeichen tx/ty
+// außerhalb: „◎ ↓ 51“. Er steht dort, wo die Linie von der Mitte zum Ziel den
+// Rand schneidet.
+func signpost(grid [][]mcell, h, w int, tx, ty float64, sign rune, col rgb, dist int) {
+	if h < 5 || w < 20 {
+		return
+	}
+	mx, my := float64(w)/2, float64(h)/2
+	dx, dy := tx-mx, ty-my
+	f := 1.0
+	if dx != 0 {
+		f = min(f, mx/math.Abs(dx))
+	}
+	if dy != 0 {
+		f = min(f, my/math.Abs(dy))
+	}
+	arrow := '→'
+	switch {
+	case math.Abs(dy)/float64(h) >= math.Abs(dx)/float64(w) && dy < 0:
+		arrow = '↑'
+	case math.Abs(dy)/float64(h) >= math.Abs(dx)/float64(w):
+		arrow = '↓'
+	case dx < 0:
+		arrow = '←'
+	}
+	text := []rune(fmt.Sprintf(" %c %c %d ", sign, arrow, dist))
+	x := min(max(0, int(mx+dx*f)-len(text)/2), w-len(text))
+	y := min(max(0, int(my+dy*f)), h-1)
+	for k := range text { // zwei Wegweiser an derselben Stelle: nur der erste
+		if grid[y][x+k].bold && grid[y][x+k].bg == labelBg {
+			if y += 1; y >= h {
+				y -= 2
+			}
+			break
+		}
+	}
+	for k, r := range text {
+		grid[y][x+k] = mcell{r, col, labelBg, true}
+	}
 }
 
 // hereParts: Inhalt des Kastens „Hier“ nach Wichtigkeit: Ort und Ziele
@@ -844,6 +917,29 @@ func actionLines(g *game.Game, w int, st sty) []string {
 
 // ---------------------------------------------------------------- Übersicht
 
+// knownArea: Ausschnitt der Welt mit allem, was der Held gesehen hat, und dem
+// Hauptziel, mit etwas Rand (linke obere Ecke, Breite, Höhe).
+func knownArea(g *game.Game) (x0, y0, w, h int) {
+	x0, y0 = g.S.Pos.X, g.S.Pos.Y
+	x1, y1 := x0, y0
+	add := func(x, y int) {
+		x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x), max(y1, y)
+	}
+	for y := range g.W.H {
+		for x := range g.W.W {
+			if g.Seen(x, y) {
+				add(x, y)
+			}
+		}
+	}
+	if p := g.StoryGoal(); !g.NeedsHero() && p >= 0 {
+		add(g.W.Places[p].X, g.W.Places[p].Y)
+	}
+	const pad = 4
+	x0, y0 = max(0, x0-pad), max(0, y0-pad)
+	return x0, y0, min(g.W.W-1, x1+pad) - x0 + 1, min(g.W.H-1, y1+pad) - y0 + 1
+}
+
 func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	side := 0
 	if w >= 96 {
@@ -857,14 +953,17 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	}
 	base := toRGB(p.Bg)
 	// Maßstab: ganze Welt passt hinein, Halbblöcke = zwei Pixel je Zeichen
-	sx := float64(g.W.W) / float64(iw)
-	sy := float64(g.W.H) / float64(ih*2)
-	s := max(sx, sy, 1)
-	pw, ph := int(float64(g.W.W)/s), int(float64(g.W.H)/s)
+	// Gezeigt wird, was der Held kennt (dazu das Hauptziel), damit ein kleiner
+	// bekannter Fleck nicht in einer leeren Karte verschwindet.
+	x0, y0, kw, kh := knownArea(g)
+	sx := float64(kw) / float64(iw)
+	sy := float64(kh) / float64(ih*2)
+	s := max(sx, sy, 0.5)
+	pw, ph := int(float64(kw)/s), int(float64(kh)/s)
 	ox, oy := (iw-pw)/2, (ih*2-ph)/2
 	px := func(c, sub int) rgb {
-		x, y := int(float64(c-ox)*s), int(float64(sub-oy)*s)
-		if c < ox || sub < oy || !g.W.In(x, y) {
+		x, y := x0+int(math.Floor(float64(c-ox)*s)), y0+int(math.Floor(float64(sub-oy)*s))
+		if !g.W.In(x, y) {
 			return base
 		}
 		if !g.Seen(x, y) {
@@ -880,7 +979,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 			grid[r][c] = mcell{'▀', px(c, r*2), px(c, r*2+1), false}
 		}
 	}
-	at := func(x, y int) (int, int) { return ox + int(float64(x)/s), (oy + int(float64(y)/s)) / 2 }
+	at := func(x, y int) (int, int) { return ox + int(float64(x-x0)/s), (oy + int(float64(y-y0)/s)) / 2 }
 	for i, pl := range g.W.Places {
 		if !g.Found(i) {
 			continue
@@ -913,6 +1012,15 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 			grid[r][c] = mcell{'◆', pinFg, labelBg, true}
 		}
 	}
+	if p := g.StoryGoal(); !g.NeedsHero() && p >= 0 {
+		pl := g.W.Places[p]
+		if c, r := at(pl.X, pl.Y); r >= 0 && r < ih && c > 0 && c < iw {
+			if g.Found(p) {
+				c--
+			}
+			grid[r][c] = mcell{'◎', storyFg, labelBg, true}
+		}
+	}
 	if len(ts) > 0 { // gewähltes Ziel hervorheben
 		t := ts[min(g.S.UI.Sel, len(ts)-1)]
 		if c, r := at(t.P.X, t.P.Y); c >= 0 && r >= 0 && c < iw && r < ih {
@@ -929,7 +1037,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	if c, r := at(g.S.Pos.X, g.S.Pos.Y); c >= 0 && r >= 0 && c < iw && r < ih {
 		grid[r][c] = mcell{'@', heroFg, heroBg, true}
 	}
-	gr := Grid{Plane: "uebersicht", CW: 1, CH: 1, Scale: s, OX: ox, OY: oy}
+	gr := Grid{Plane: "uebersicht", X0: x0, Y0: y0, CW: 1, CH: 1, Scale: s, OX: ox, OY: oy}
 	rows := make([]string, 0, ih+1)
 	for _, row := range grid {
 		var cw cellWriter
@@ -940,12 +1048,16 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	}
 	// Legende: Farbfeld + Name, Farbe nie allein
 	var lg cellWriter
+	if !g.NeedsHero() && g.StoryGoal() >= 0 {
+		lg.text("◎", storyFg, base, true)
+		lg.text(" "+i18n.T("Hauptziel")+"  ", toRGB(p.Muted), base, false)
+	}
 	for _, b := range []world.Biome{world.Forest, world.Plain, world.Steppe, world.Swamp, world.Hill, world.Mount, world.Snow, world.Sand, world.Water} {
-		if lg.n+4+len([]rune(BiomeName(b))) > iw {
+		if lg.n+3+len([]rune(BiomeName(b))) > iw {
 			break
 		}
 		l := looks[b]
-		lg.text("██", l.hi, base, false)
+		lg.text("█", l.hi, base, false)
 		lg.text(" "+BiomeName(b)+"  ", toRGB(p.Muted), base, false)
 	}
 	rows = append(rows, lg.String())
