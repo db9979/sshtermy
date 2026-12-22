@@ -113,7 +113,7 @@ func (w *window) drawUnder(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, c
 	cx := func(x int) float64 { return pad + float64(x)*w.cellW }
 	cy := func(y int) float64 { return pad + float64(y)*w.cellH }
 	at := func(x, y int) *uv.Cell { return &cells[y*cw+x] }
-	s := w.scale
+	s, lay := w.scale, gfx.CurrentLayout()
 	for _, f := range sh.frames {
 		l, r := cx(f.x0)+w.cellW/2, cx(f.x1)+w.cellW/2
 		t, b := cy(f.y0)+w.cellH/2, cy(f.y1)+w.cellH/2
@@ -126,6 +126,10 @@ func (w *window) drawUnder(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, c
 			}
 		}
 		_, inner, _ := cellColors(&at(min(f.x0+1, f.x1), min(f.y0+1, f.y1)).Style, dFg, dBg)
+		if tome(lay, f.x0, f.y0) {
+			w.tomeFill(dst, l, t, r, b, w.cellH*0.2, inner)
+			continue
+		}
 		roundRect(dst, l, t, r-l, b-t, rad, inner)
 	}
 }
@@ -135,7 +139,7 @@ func (w *window) drawShapes(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, 
 	cx := func(x int) float64 { return pad + float64(x)*w.cellW }
 	cy := func(y int) float64 { return pad + float64(y)*w.cellH }
 	at := func(x, y int) *uv.Cell { return &cells[y*cw+x] }
-	s := w.scale
+	s, lay := w.scale, gfx.CurrentLayout()
 
 	for _, f := range sh.frames {
 		l, r := cx(f.x0)+w.cellW/2, cx(f.x1)+w.cellW/2
@@ -146,6 +150,10 @@ func (w *window) drawShapes(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, 
 		width := math.Max(1, math.Round(1.25*s))
 		if f.heavy {
 			width = math.Max(2, math.Round(2*s))
+		}
+		if tome(lay, f.x0, f.y0) {
+			w.tomeFrame(dst, f, l, t, r, b, w.cellH*0.2, inner, fg, cx)
+			continue
 		}
 		strokeRoundRect(dst, l, t, r-l, b-t, rad, width, fg)
 		// Titel in der oberen Kante: Grund der Titelzellen darüber, damit
@@ -174,7 +182,9 @@ func (w *window) drawShapes(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, 
 				outer = right
 			}
 		}
-		w.rect(dst, x, y, full, w.cellH, outer)
+		if outer != dBg || !tome(lay, br.x0, br.y) {
+			w.rect(dst, x, y, full, w.cellH, outer)
+		}
 		roundRect(dst, x+s, top, full-2*s, h, h/2, bg)
 		if br.fill > 0 && fg.A > 0 && fg != bg { // fg = bg: leerer Balken (smoothBar)
 			fw := math.Max(h, br.fill*w.cellW-2*s)
@@ -354,6 +364,7 @@ func strokeRoundRect(dst *ebiten.Image, x, y, w, h, r, width float64, c color.RG
 // drawBlocks malt die runden Flächen (blocks.go): erst der Grund daneben
 // (für die Ecken), dann die Fläche mit runden Ecken.
 func (w *window) drawBlocks(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, ch int, pad float64, dFg, dBg color.RGBA) {
+	lay := gfx.CurrentLayout()
 	for _, b := range sh.blocks {
 		x, y := pad+float64(b.x0)*w.cellW, pad+float64(b.y0)*w.cellH
 		wd, ht := float64(b.x1-b.x0+1)*w.cellW, float64(b.y1-b.y0+1)*w.cellH
@@ -366,6 +377,9 @@ func (w *window) drawBlocks(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, 
 			x -= o
 		}
 		half := wd / 2
+		if book := tome(lay, b.x0, b.y0); book { // Leder und Landschaft scheinen an den Ecken durch
+			b.outerLSet, b.outerRSet = b.outerLSet && b.outerL != dBg, b.outerRSet && b.outerR != dBg
+		}
 		if b.outerLSet {
 			w.rect(dst, x, y, half, ht, b.outerL)
 		}
@@ -380,6 +394,9 @@ func (w *window) drawBlocks(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, 
 			rad = (w.cellH - 2*inset) * 0.32
 		}
 		w.fastRoundRect(dst, x, y+inset, wd, ht-2*inset, rad, b.roundL, b.roundR, b.bg)
+		if b.y0 == b.y1 && b.roundL && b.roundR && b.x1-b.x0 < 40 && tome(lay, b.x0, b.y0) {
+			w.tomeButton(dst, x, y+inset, wd, ht-2*inset, rad, b.bg)
+		}
 	}
 }
 

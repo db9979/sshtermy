@@ -12,6 +12,7 @@ import (
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/figure"
 	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/paint"
 )
 
 // Einzelbilder: ein Gegner, ein Mensch, ein Gegenstand oder ein Zauber groß
@@ -76,7 +77,12 @@ func (s *Still) scenery(f *frame, now time.Time) {
 	id := s.place()
 	b := backdrops[id]
 	w, h := max(min(int(f.W), 520), 24), max(min(int(f.H), 520), 24)
-	p := s.lib.get(stillKey{"grund:" + id, w, h}, 0, now, func() (*image.NRGBA, float64, float64) { return b.paint(w, h, len(id)), 0, 0 })
+	p := s.lib.get(stillKey{"grund:" + id, w, h}, 0, now, func() (*image.NRGBA, float64, float64) {
+		if img := paint.Cover("grund/"+id, w, h, 0.6); img != nil {
+			return img, 0, 0
+		}
+		return b.paint(w, h, len(id)), 0, 0
+	})
 	if p == nil {
 		f.Next = 60 * time.Millisecond
 		return

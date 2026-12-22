@@ -229,6 +229,8 @@ type window struct {
 	prose, proseBold text.Face // Inter für Texte der Oberfläche (prose.go)
 	proseAscent      float64
 	white            *ebiten.Image
+	leather, back    *ebiten.Image // Buchkleid (tome.go)
+	backID           string
 
 	cols, rows int
 	resize     chan [2]int
@@ -733,6 +735,7 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 	// erst alle Hintergründe, dann Schrift: breite Zeichen dürfen in die
 	// Nachbarzelle ragen. Mit Grafik: außen → Rahmenflächen → innen →
 	// Rahmenlinien, Balken, Kurven → runde Flächen (blocks.go).
+	lay := gfx.CurrentLayout()
 	bgPass := func(inner bool) {
 		for y := 0; y < ch; y++ {
 			for x := 0; x < cw; x++ {
@@ -749,6 +752,9 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 				_, bg, set := cellColors(&c.Style, dFg, dBg)
 				if sh != nil && sh.flag[y*cw+x]&skipBorder != 0 {
 					bg, set = w.borderBg(sh, w.cells, cw, ch, x, y, dFg, dBg), true
+				}
+				if inner && bg == dBg && tome(lay, x, y) {
+					set = false // Leder scheint durch
 				}
 				if curVis && x == curX && y == curY {
 					bg, set = cursorColor(curClr, dFg, bg), true
@@ -773,6 +779,9 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 	}
 	bgPass(false)
 	if sh != nil {
+		if gfx.CurrentLayout().Tome {
+			w.tomeBack(screen, w.cells, cw, ch, pad, dFg, dBg)
+		}
 		w.drawUnder(screen, sh, w.cells, cw, ch, pad, dFg, dBg)
 		bgPass(true)
 		w.drawShapes(screen, sh, w.cells, cw, ch, pad, dFg, dBg)

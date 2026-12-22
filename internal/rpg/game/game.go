@@ -1165,6 +1165,29 @@ func biomeKey(b world.Biome) string {
 	return [...]string{"tief", "wasser", "sand", "wiese", "heide", "wald", "moor", "huegel", "fels", "schnee"}[b]
 }
 
+// Scenery: Landschaft, in der der Held steht (Bilder grund/<name>).
+func (g *Game) Scenery() string {
+	if g.InCrypt() {
+		return "gruft"
+	}
+	if g.InTown() {
+		return "dorf"
+	}
+	switch g.W.At(g.S.Pos.X, g.S.Pos.Y).Biome {
+	case world.Snow:
+		return "schnee"
+	case world.Forest:
+		return "wald"
+	case world.Swamp:
+		return "moor"
+	case world.Sand, world.Water, world.Deep:
+		return "kueste"
+	case world.Hill, world.Mount:
+		return "berge"
+	}
+	return "heide"
+}
+
 // BiomeOfKey: Gegenstück zu biomeKey (fürs Protokoll).
 func BiomeOfKey(k string) (world.Biome, bool) {
 	for b := range world.NumBiomes {

@@ -29,6 +29,7 @@ import (
 	"github.com/db9979/sshtermy/internal/rpg/adventure"
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/paint"
 	"github.com/db9979/sshtermy/internal/rpg/round"
 	"github.com/db9979/sshtermy/internal/rpg/save"
 	"github.com/db9979/sshtermy/internal/rpg/scene"
@@ -644,15 +645,35 @@ func (a *App) viewRPG() string {
 	view.SetArt(rpgArt)
 	stills.begin()
 	a.rpg.staged = false
-	img := view.MarkChips(a.viewRPG0(p, o), p, func(s, label string) string { return a.keyZone(label, s) })
+	img := view.MarkChips(view.Readable(a.viewRPG0(p, o), p.Bg), p, func(s, label string) string { return a.keyZone(label, s) })
 	if !a.rpg.staged {
 		gfx.SetScene(rpgSlot, nil, 0, 0)
 	}
 	stills.end()
 	if gfx.On() {
+		a.rpgBackdrop()
 		img = view.MarkPixels(img, func(s string) string { return a.z.Mark(s, clickzone.Action{Raw: true}) })
 	}
 	return img
+}
+
+// rpgBackdrop: gemalte Landschaft hinter den Fenstern, passend zum Ort.
+func (a *App) rpgBackdrop() {
+	id := "ruine"
+	if g := a.rpg.g; g != nil {
+		id = g.Scenery()
+	}
+	name := "grund/" + id
+	if _, old := gfx.Backdrop(); old == name {
+		return
+	}
+	if !paint.Has(name) {
+		gfx.SetBackdrop("", nil)
+		return
+	}
+	if img := paint.Cover(name, 960, 540, 0.5); img != nil {
+		gfx.SetBackdrop(name, img)
+	}
 }
 
 func (a *App) viewRPG0(p view.Palette, o view.Options) string {
