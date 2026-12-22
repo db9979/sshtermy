@@ -753,6 +753,22 @@
   "cure": {
    "de": "Letzte Mutation austreiben ({cost} Salz)",
    "en": "Cast out the latest mutation ({cost} salt)"
+  },
+  "dish": {
+   "de": "{dish} bestellen und nach dem Rezept fragen ({cost} Salz)",
+   "en": "Order {dish} and ask for the recipe ({cost} salt)"
+  },
+  "basket": {
+   "de": "Einen Korb Zutaten kaufen ({cost} Salz)",
+   "en": "Buy a basket of ingredients ({cost} salt)"
+  },
+  "hear": {
+   "de": "Ein Geheimnis kaufen ({cost} Salz)",
+   "en": "Buy a secret ({cost} salt)"
+  },
+  "tell": {
+   "de": "Geheimnisse verkaufen",
+   "en": "Sell secrets"
   }
  }
 }

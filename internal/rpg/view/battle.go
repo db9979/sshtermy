@@ -592,6 +592,18 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 		foot = append(foot, st.keyRows(st.muted, i18n.T("hjkl gehen · auf Gegner: angreifen"), w)...)
 	}
 	foot = append(foot, kr...)
+	if p := g.PersuadeChance(); p > 0 {
+		talk := fmt.Sprintf(i18n.T("a ansprechen: %d %%"), p)
+		switch k, n := g.PersuadeGift(); k {
+		case "fleisch":
+			talk += i18n.T(" (kostet Fleisch)")
+		case "salz":
+			talk += fmt.Sprintf(i18n.T(" (kostet %d Salz)"), n)
+		}
+		if rows := st.keyRows(st.muted, talk, w); len(out)+len(warn)+len(foot)+1+len(rows) <= n {
+			foot = append(foot, rows...)
+		}
+	}
 	foot = append(foot, st.press(st.muted.Render(t(i18n.T("über den Rand: fliehen"))), game.KeyFlee))
 	if len(out)+len(warn)+len(foot) <= n {
 		out = append(out, warn...)

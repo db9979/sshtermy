@@ -9,7 +9,7 @@ import (
 )
 
 // Die Seitenleiste zeigt in jeder Größe alle Aktionen der Gegend als Knöpfe,
-// mit Platz auch mit Namen.
+// ab 120×40 auch mit Namen.
 func TestActionsShown(t *testing.T) {
 	g := testGame()
 	for range 10 {
@@ -31,7 +31,7 @@ func actionsShown(t *testing.T, g *game.Game) {
 				t.Errorf("%d×%d: Aktion %q fehlt", w, h, a[0])
 			}
 		}
-		if h >= 56 {
+		if h >= 56 || w >= 120 && h >= 40 {
 			plain := ansi.Strip(out)
 			for _, a := range worldActions(g) {
 				if !strings.Contains(plain, a[1]) {

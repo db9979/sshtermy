@@ -81,6 +81,7 @@ func (u Unit) Alive() bool { return u.Enemy == "" || u.HP > 0 }
 
 // Battle: laufender Kampf (wird mitgespeichert, Parken mitten im Kampf geht).
 type Battle struct {
+	Talked  bool           `json:"talked,omitempty"` // schon geredet
 	Biome   string         `json:"biome"`
 	Cells   []Terrain      `json:"cells"`
 	Timer   []uint8        `json:"timer"` // Restrunden für Feuer und Eis
@@ -716,6 +717,8 @@ func (g *Game) battleKey(k string) bool {
 			return g.Cast(sp.ID)
 		}
 		return g.heroRanged()
+	case "a":
+		return g.persuade()
 	case "z":
 		g.S.UI.Screen, g.S.UI.Sel = ScrSpells, g.activeIndex()
 		return true
@@ -937,6 +940,7 @@ func (g *Game) kill(i int) {
 	}
 	g.dropFrom(e)
 	g.matDrop(e)
+	g.foodDrop(e)
 	if u.Nem > 0 {
 		g.nemesisDown()
 	}
@@ -1555,6 +1559,7 @@ func (g *Game) endBattle(won bool) {
 		g.identifyWorn()
 	}
 	g.boonFight()
+	g.mealFight()
 	g.cryptBattleOver(won)
 	if won && b.Units[1].Echo > 0 {
 		g.duelWon()

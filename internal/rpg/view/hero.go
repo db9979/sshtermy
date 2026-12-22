@@ -93,6 +93,9 @@ func heroLines(g *game.Game, w int, st sty) []string {
 	if h.Boon != nil {
 		out = append(out, boonLine(h, w, st))
 	}
+	if h.Meal != nil {
+		out = append(out, mealLine(h, w, st))
+	}
 	if len(h.MutOffer) > 0 {
 		out = append(out, st.pointsLine(i18n.T("Mutation wartet"), "M", w)...)
 	}

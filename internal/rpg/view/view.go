@@ -96,6 +96,10 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(craftScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrVault && !g.NeedsHero():
 		lines = append(lines, place(vaultScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrSecrets && !g.NeedsHero():
+		lines = append(lines, place(secretScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrCook && !g.NeedsHero():
+		lines = append(lines, place(cookScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrMut && len(g.S.Hero.MutOffer) > 0:
 		lines = append(lines, place(mutScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrBeasts && !g.NeedsHero():
@@ -119,6 +123,7 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 }
 
 type sty struct {
+	low                                                bool // Aktionen stehen unten neben dem Protokoll
 	text, muted, accent, gold, danger, ok, border, bar lipgloss.Style
 	base                                               rgb            // Grund für Pixelbilder
 	key                                                lipgloss.Style // Tasten im Text (keytext)
@@ -414,6 +419,9 @@ func region(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	case h >= 18:
 		logH = 3
 	}
+	if side > 0 && actsLow(w, h) {
+		st.low, logH = true, 7
+	}
 	mapH := h
 	if logH > 0 {
 		mapH = h - logH - 2
@@ -462,7 +470,7 @@ func region(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 		box = joinH(box, col, 1)
 	}
 	if logH > 0 {
-		box = append(box, frame(logLines(g, w-4, logH, st), w-4, i18n.T("Protokoll · [ ] blättern"), st, o)...)
+		box = append(box, logRow(g, w, logH, st, o)...)
 	}
 	return box
 }
@@ -864,6 +872,9 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 // in Zeilen zusammen.
 func hereLines(g *game.Game, w, h int, st sty) []string {
 	core, info, legend, acts := hereParts(g, w, st)
+	if st.low {
+		acts = nil
+	}
 	// Himmelsband mit Restzeit: bleibt, solange irgend Platz ist
 	day := []string{"", dayStrip(g, w), st.muted.Render(ansi.Truncate(dayLeft(g), w, "…"))}
 	need := func() int { return len(core) + len(info) + len(legend) + 1 + len(acts) }
@@ -889,8 +900,40 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	return st.withActions(g, append(append(core, info...), legend...), w, h)
 }
 
+// actsLow: In breiten, nicht sehr hohen Fenstern reicht die Seitenleiste nicht
+// für alle Namen; dann stehen die Aktionen unten rechts neben dem Protokoll.
+// Hängt nur von der Größe ab, damit nichts springt.
+func actsLow(w, h int) bool { return w >= 120 && h >= 30 && h < 53 }
+
+// logRow: Protokoll, bei st.low mit den Aktionen daneben.
+func logRow(g *game.Game, w, h int, st sty, o Options) []string {
+	title := i18n.T("Protokoll · [ ] blättern")
+	if !st.low {
+		return frame(logLines(g, w-4, h, st), w-4, title, st, o)
+	}
+	const cw = 15
+	acts := worldActions(g)
+	cols := max(4, (len(acts)+h-1)/h)
+	aw := cols*(cw+1) - 1
+	rows := make([]string, h)
+	for i, a := range acts {
+		r, c := i%h, i/h // spaltenweise, so bleiben verwandte Tasten beisammen
+		k := st.key.Render(a[0])
+		cell := st.press(k+" "+st.text.Render(ansi.Truncate(a[1], max(1, cw-lipgloss.Width(k)-1), "…")), a[0])
+		if c > 0 {
+			rows[r] += strings.Repeat(" ", max(0, c*(cw+1)-lipgloss.Width(rows[r])))
+		}
+		rows[r] += cell
+	}
+	lw := w - aw - 4 - 1 - 4
+	return joinH(frame(logLines(g, lw, h, st), lw, title, st, o), frame(rows, aw, i18n.T("Aktionen"), st, o), 1)
+}
+
 // fitActions: die ausführlichste Form der Aktionen, die unter n Zeilen passt.
 func (st sty) fitActions(g *game.Game, n, w, h int) []string {
+	if st.low {
+		return nil
+	}
 	acts := actionLines(g, w, st)
 	if n+1+len(acts) > h {
 		acts = st.actionRows(g, w)
@@ -925,10 +968,10 @@ func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
 // Als ganze Liste übersetzt, damit kurze Wörter nicht mit anderen Stellen
 // kollidieren.
 func worldActions(g *game.Game) [][2]string {
-	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
+	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
 	if g.InCrypt() {
 		// Gruft: Zoom passt sich selbst an, keine Zeichenerklärung
-		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · F1 Hilfe")
+		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · F1 Hilfe")
 	}
 	if len(g.S.Hero.MutOffer) > 0 {
 		list = i18n.T("M Mutation") + " · " + list
@@ -1273,6 +1316,12 @@ func entryText(e game.Entry) string {
 	if e.Kind == game.EvGamble {
 		return fmt.Sprintf(i18n.T("Der Händler deckt auf: %s (%s Salz)."), itemArg(e.Arg), e.Arg2)
 	}
+	if s := parleyEntry(e); s != "" {
+		return s
+	}
+	if s := cookEntry(e); s != "" {
+		return s
+	}
 	if s := mutEntry(e); s != "" {
 		return s
 	}
@@ -1349,6 +1398,9 @@ func helpBox(g *game.Game, w, h int, st sty, o Options) []string {
 		{"w", i18n.T("Werkbank: Rezepte, Steine sockeln, Beutel (am Amboss in Siedlungen auch Ausrüstung)")},
 		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
 		{"w", i18n.T("im Kampf: nächsten Zauber auf f legen")},
+		{"a", i18n.T("ansprechen: im Kampf zum Abzug überreden, sonst mit fast allem reden")},
+		{"G", i18n.T("Geheimnisse: selbst nutzen oder an Barden und Hehler verkaufen")},
+		{"K", i18n.T("Kochen: Zutaten vom Rasten und Jagen, Rezepte von den Wirten")},
 		{"F", i18n.T("Fundbuch: Vitrine mit allen besonderen Stücken, über alle Helden hinweg")},
 		{"B", i18n.T("Bestiarium: alle Wesen mit Bild, Schwächen und Werten; wer eine Art oft besiegt, wird zum Kenner")},
 		{"L", i18n.T("Lebenslauf: die großen Augenblicke deines Helden als Zeitleiste")},

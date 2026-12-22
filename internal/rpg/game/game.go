@@ -374,7 +374,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -394,6 +394,8 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeCrypt()
 	g.sanitizeShrine()
 	g.sanitizeMutations()
+	g.sanitizeFood()
+	g.sanitizeSecrets()
 	g.S.Hero.sanitizeVial()
 	g.sanitizeStory()
 	g.sanitizeTown()
@@ -623,6 +625,7 @@ func (g *Game) Key(k string) (changed bool) {
 		}
 		g.log(EvWait, "", "")
 		g.gather()
+		g.forage()
 		h := &g.S.Hero
 		h.HP, h.MP, h.SP = min(h.HP+1, h.MaxHP()), min(h.MP+1, h.MaxMP()), min(h.SP+2, h.MaxSP())
 		return true
@@ -672,6 +675,14 @@ func (g *Game) Key(k string) (changed bool) {
 			return confirm != ""
 		}
 		g.S.UI.Screen, g.S.UI.Sel = ScrMut, 0
+		return true
+	case "G":
+		g.S.UI.Screen, g.S.UI.Sel = ScrSecrets, 0
+		return true
+	case "a":
+		return g.speak()
+	case "K":
+		g.S.UI.Screen, g.S.UI.Sel = ScrCook, 0
 		return true
 	case "B":
 		g.S.UI.Screen, g.S.UI.Sel = ScrBeasts, 0
@@ -803,6 +814,7 @@ func (g *Game) step(d Point, confirmed bool) bool {
 	g.pass(cost)
 	g.look()
 	g.takeGrave()
+	g.dig()
 	if h := &g.S.Hero; h.Overloaded() && h.Stats.Steps%20 == 1 {
 		g.log(EvOverload, "", "")
 	}
@@ -964,6 +976,10 @@ func (g *Game) screenKey(k string) bool {
 	case ScrMut:
 		ui.Confirm = confirm
 		return g.mutKey(k)
+	case ScrSecrets:
+		return g.secretKey(k)
+	case ScrCook:
+		return g.cookKey(k)
 	case ScrLife:
 		return g.listKey(k, "L", len(g.S.Hero.Life))
 	case ScrRise:

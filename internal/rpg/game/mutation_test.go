@@ -126,9 +126,9 @@ func TestMutationCure(t *testing.T) {
 	}
 }
 
-// mutFights: Siege in % gegen Gegner, die dem Helden zwei bis drei Stufen
+// toughFights: Siege in % gegen Gegner, die dem Helden zwei bis drei Stufen
 // voraus sind (gegen ebenbürtige gewinnt fast jeder, da fiele nichts auf).
-func mutFights(t *testing.T, lvl int, muts []string) int {
+func toughFights(t *testing.T, lvl int, prep func(g *Game)) int {
 	won, n := 0, 0
 	var pool []content.Enemy
 	for _, e := range content.Get().Enemies {
@@ -140,7 +140,9 @@ func mutFights(t *testing.T, lvl int, muts []string) int {
 		for r := range 12 {
 			g := classGame(t, cl.ID, lvl)
 			gearHero(g, uint64(r%6))
-			g.S.Hero.Muts = muts
+			if prep != nil {
+				prep(g)
+			}
 			g.S.Hero.Restore()
 			g.S.Hero.Inv = nil
 			g.rng = rand.NewPCG(uint64(r), uint64(lvl*100+ci))
@@ -165,11 +167,11 @@ func TestMutationBalance(t *testing.T) {
 	for _, lvl := range []int{5, 8} {
 		t.Run(strconv.Itoa(lvl), func(t *testing.T) {
 			t.Parallel()
-			base := mutFights(t, lvl, nil)
+			base := toughFights(t, lvl, nil)
 			for _, m := range content.Get().Mutations {
 				t.Run(m.ID, func(t *testing.T) {
 					t.Parallel()
-					got := mutFights(t, lvl, []string{m.ID})
+					got := toughFights(t, lvl, func(g *Game) { g.S.Hero.Muts = []string{m.ID} })
 					t.Logf("Stufe %d %s: %d%% → %d%%", lvl, m.ID, base, got)
 					if got > base+15 || got < base-10 {
 						t.Errorf("aus dem Rahmen")

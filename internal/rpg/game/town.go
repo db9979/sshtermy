@@ -434,10 +434,19 @@ func (g *Game) TalkOptions() []string {
 	ro, _ := content.Get().Role(p.NPCs[t.NPC].Role)
 	opts := []string{ro.Act}
 	if ro.ID == "wirt" {
-		opts = append(opts, "dice")
+		opts = append(opts, "dish", "dice")
 	}
 	if ro.ID == "priester" && len(g.S.Hero.Muts) > 0 {
 		opts = append(opts, "cure")
+	}
+	if ro.ID == "barde" {
+		opts = append(opts, "hear")
+	}
+	if ro.ID == "barde" || ro.ID == "hehler" {
+		opts = append(opts, "tell")
+	}
+	if ro.ID == "bauer" {
+		opts = append(opts, "basket")
 	}
 	return append(opts, "news", "king", "bye")
 }
@@ -590,6 +599,14 @@ func (g *Game) Talk(opt string) bool {
 		g.teach(pay)
 	case "fence":
 		g.fence()
+	case "hear":
+		g.buySecret(t, pay)
+	case "tell":
+		g.S.UI.Screen, g.S.UI.Sel = ScrSecrets, 0
+	case "dish":
+		g.orderDish(p, pay)
+	case "basket":
+		g.buyBasket(t, pay)
 	case "cure":
 		g.cureMutation(pay)
 	default:

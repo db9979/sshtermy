@@ -178,7 +178,7 @@ type Find struct {
 // KeepFinds: das Fundbuch einer früheren Welt kommt mit in die neue.
 func (g *Game) KeepFinds(old map[string]Find) {
 	for id, f := range old {
-		if _, ok := content.Get().Unique(id); !ok && !isWord(id) && !isBeast(id) {
+		if _, ok := content.Get().Unique(id); !ok && !isWord(id) && !isBeast(id) && !isDish(id) {
 			continue
 		}
 		if g.S.Finds == nil {

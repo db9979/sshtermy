@@ -237,6 +237,9 @@ func cryptView(g *game.Game, w, h int, st sty, o Options) []string {
 	case h >= 18:
 		logH = 3
 	}
+	if side > 0 && actsLow(w, h) {
+		st.low, logH = true, 7
+	}
 	mapH := h
 	if logH > 0 {
 		mapH = h - logH - 2
@@ -263,7 +266,7 @@ func cryptView(g *game.Game, w, h int, st sty, o Options) []string {
 		box = joinH(box, col, 1)
 	}
 	if logH > 0 {
-		box = append(box, frame(logLines(g, w-4, logH, st), w-4, i18n.T("Protokoll · [ ] blättern"), st, o)...)
+		box = append(box, logRow(g, w, logH, st, o)...)
 	}
 	return box
 }
