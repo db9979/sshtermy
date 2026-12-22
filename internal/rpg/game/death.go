@@ -96,6 +96,7 @@ type Report struct {
 	Daily      string    `json:"daily,omitempty"` // Tageslauf dieses Datums
 	Score      int       `json:"score,omitempty"`
 	Player     string    `json:"player,omitempty"` // Mitspieler der Runde (leer: ich)
+	Saga       string    `json:"saga,omitempty"`   // Heldengeschichte (KI-Text)
 	Device     string    `json:"device,omitempty"` // Rechner (setzt die Oberfläche)
 	At         time.Time `json:"at"`
 }
@@ -502,15 +503,21 @@ func (g *Game) EndFromHall(r Report) bool {
 
 // MergeHalls: beide Hallen vereinigt, neueste zuerst. changed: a hat sich geändert.
 func MergeHalls(a, b []Report) (out []Report, changed bool) {
-	seen := map[string]bool{}
+	seen := map[string]int{}
 	for _, r := range a {
-		seen[hallKey(r)] = true
+		seen[hallKey(r)] = len(out)
 		out = append(out, r)
 	}
 	for _, r := range b {
-		if k := hallKey(r); !seen[k] {
-			seen[k] = true
+		k := hallKey(r)
+		i, ok := seen[k]
+		switch {
+		case !ok:
+			seen[k] = len(out)
 			out = append(out, r)
+			changed = true
+		case out[i].Saga == "" && r.Saga != "": // auf dem anderen Rechner erzählt
+			out[i].Saga = r.Saga
 			changed = true
 		}
 	}

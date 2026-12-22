@@ -359,6 +359,10 @@ func (a *App) rpgRoundDo(x view.RoundRow) tea.Cmd {
 		}
 	case view.RoundGo:
 		return a.rpgRoundJoin()
+	case view.RoundFriend:
+		if s, ok := view.FriendSaga(r.round.Friends[x.I]); ok {
+			r.saga = &view.Saga{R: s.Report()}
+		}
 	case view.RoundIn:
 		in := r.round.Incoming()
 		if x.I >= len(in) || r.g == nil {

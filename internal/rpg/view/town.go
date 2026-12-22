@@ -122,7 +122,10 @@ func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 	}
 	keys := i18n.T("hjkl gehen · auf eine Person zugehen oder Enter: ansprechen · ≡ Anschlag · Esc oder Rand: hinaus")
-	if t.NPC >= 0 {
+	switch {
+	case t.NPC >= 0 && g.Voice.Typing:
+		keys = i18n.T("Enter fragen · Strg+U leeren · Esc abbrechen")
+	case t.NPC >= 0:
 		keys = i18n.T("↑↓ wählen · Enter sagen · Esc Gespräch beenden")
 	}
 	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
@@ -172,10 +175,27 @@ func talkPanel(g *game.Game, p *game.TownPlan, w, h int, st sty) []string {
 		out = head
 	}
 	out = append(out, "")
-	for _, l := range wrap("„"+SayText(g)+"“", w) {
+	say := wrap("„"+SayText(g)+"“", w)
+	if room := h - len(out) - 1 - len(g.TalkOptions()); t.Say == "ask" && len(say) > room { // erst weicht das Bild, dann das Ende der Rede
+		if len(out) > 3 {
+			out = append(head[:2:2], "")
+			room = h - len(out) - 1 - len(g.TalkOptions())
+		}
+		if room = max(room, 2); len(say) > room {
+			say = say[:room]
+			say[room-1] = ansi.Truncate(say[room-1], max(1, w-2), "") + " …"
+		}
+	}
+	for _, l := range say {
 		out = append(out, st.text.Render(l))
 	}
 	out = append(out, "")
+	if v := g.Voice; v.Typing {
+		for _, l := range wrap(i18n.T("Du fragst: ")+v.Input+"▏", w) {
+			out = append(out, st.gold.Render(l))
+		}
+		return out
+	}
 	for i, opt := range g.TalkOptions() {
 		mark := "  "
 		s := st.muted
@@ -189,6 +209,9 @@ func talkPanel(g *game.Game, p *game.TownPlan, w, h int, st sty) []string {
 
 // OptionText: Antwort zur Auswahl.
 func OptionText(g *game.Game, opt string) string {
+	if opt == "ask" {
+		return i18n.T("Eigene Frage stellen …")
+	}
 	a := content.Get().Towns.Acts[opt].S()
 	if t, ok := content.Get().Tale(g.Tale()); ok && opt == "king" {
 		a = t.Ask.S()
@@ -222,6 +245,14 @@ func SayText(g *game.Game) string {
 		return vs[min(max(t.Var, 0), len(vs)-1)].S()
 	}
 	switch t.Say {
+	case "ask":
+		switch {
+		case g.Voice.Busy:
+			return i18n.T("Hm. Lass mich überlegen …")
+		case g.Voice.Answer != "":
+			return g.Voice.Answer
+		}
+		return i18n.T("Darauf weiß ich keine Antwort. Frag mich lieber nach Neuigkeiten.")
 	case "greet":
 		ro, _ := content.Get().Role(p.NPCs[t.NPC].Role)
 		return fill(ro.Greet[min(g.Mood(), len(ro.Greet)-1)].S(), "hero", g.S.Hero.Name) + " " + fill(ro.About.S(), "place", g.W.Places[t.Place].Name)

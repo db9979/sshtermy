@@ -257,6 +257,7 @@ type Game struct {
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 	leaping          bool              // Kraft „sprung“ wirkt gerade (kein Sprung vom Sprung)
+	Voice            Voice             // freies Gespräch (voice.go)
 	traces           []Trace           // Spuren der Mitspieler (traces.go)
 	fresh            []string          // gerade geschaffte Erfolge (Meldung)
 	palNext          bool              // der Gefährte kämpft mit (Herren werden zäher)

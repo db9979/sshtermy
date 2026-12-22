@@ -28,11 +28,13 @@ const (
 type Nemesis struct {
 	Enemy string `json:"enemy"`
 	Name  string `json:"name"`
-	Title int    `json:"title"`          // Beiname (Index)
-	Rank  int    `json:"rank"`           // 1 … maxNemesis
-	Kills int    `json:"kills"`          // erschlagene Helden
-	Last  string `json:"last,omitempty"` // letztes Opfer
-	Day   int    `json:"day,omitempty"`  // letzter Auftritt
+	Title int    `json:"title"`           // Beiname (Index)
+	Rank  int    `json:"rank"`            // 1 … maxNemesis
+	Kills int    `json:"kills"`           // erschlagene Helden
+	Last  string `json:"last,omitempty"`  // letztes Opfer
+	Day   int    `json:"day,omitempty"`   // letzter Auftritt
+	Met   string `json:"met,omitempty"`   // letzte Begegnung (voice.go)
+	Taunt string `json:"taunt,omitempty"` // Spruch für das nächste Treffen
 }
 
 var nemesisNames = []string{"Grimm", "Narbe", "Fahlzahn", "Kralle", "Schorf", "Asch", "Rotauge", "Knirsch", "Mork", "Hagel", "Dorn", "Splitter"}
@@ -77,6 +79,7 @@ func (g *Game) markNemesis(enemy string, nem bool) {
 		return
 	}
 	w.Nemesis.Kills++
+	w.Nemesis.Met, w.Nemesis.Taunt = MetKill, ""
 	w.Nemesis.Last = g.S.Hero.Name
 	w.Nemesis.Day = g.Day()
 	g.log(EvNemesis, w.Nemesis.Enemy, w.Nemesis.Name)
@@ -101,6 +104,7 @@ func (g *Game) nemesisBattle(bk string) bool {
 	b.Units[1].Nem = n.Rank
 	b.Units[1].HP = enemyOf(b.Units[1]).HP
 	g.log(EvNemesisSeen, n.Name, "")
+	g.taunt()
 	return true
 }
 

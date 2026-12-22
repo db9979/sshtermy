@@ -26,6 +26,7 @@ import (
 const (
 	NameLen    = 20
 	TextLen    = 90
+	SagaLen    = 1600 // Zeichen einer Heldengeschichte
 	maxShades  = 12
 	maxNotes   = 5
 	MaxParcels = 5 // unterwegs, von einem Mitspieler
@@ -193,6 +194,7 @@ func sane(m Member) (Member, bool) {
 		s.ID, s.Name, s.Place, s.Player = cleanID(s.ID), Clean(s.Name, 24), Clean(s.Place, 40), m.Name
 		s.End, s.Cause, s.CauseArg = Clean(s.End, 20), Clean(s.Cause, 20), Clean(s.CauseArg, 40)
 		s.Day = min(max(s.Day, 1), 99999)
+		s.Saga = CleanText(s.Saga, SagaLen)
 		return s, s.Valid()
 	}
 	if m.Now != nil {
@@ -249,6 +251,14 @@ func Merge(a, b Member) Member {
 		out.Sent = b.Sent
 	}
 	out.Shades = union(b.Shades, a.Shades, maxShades, func(s game.Shade) string { return s.ID }, func(s game.Shade) time.Time { return s.At })
+	for i := range out.Shades { // die Saga kommt oft erst später dazu
+		s := &out.Shades[i]
+		for _, x := range append(slices.Clone(a.Shades), b.Shades...) {
+			if x.ID == s.ID && s.Saga == "" {
+				s.Saga = x.Saga
+			}
+		}
+	}
 	out.Notes = union(b.Notes, a.Notes, maxNotes, func(s game.Note) string { return s.ID }, func(s game.Note) time.Time { return s.At })
 	out.Parcels = union(b.Parcels, a.Parcels, MaxParcels, func(s Parcel) string { return s.ID }, func(s Parcel) time.Time { return s.At })
 	// je Tag zählt der erste Versuch
@@ -482,7 +492,10 @@ func (r *Round) Bottle() (string, error) {
 	}
 	m := r.Me
 	last := func(n, l int) int { return max(0, l-n) }
-	m.Shades = m.Shades[last(3, len(m.Shades)):]
+	m.Shades = slices.Clone(m.Shades[last(3, len(m.Shades)):])
+	for i := range m.Shades {
+		m.Shades[i].Saga = "" // zu lang für den Chat
+	}
 	m.Notes = m.Notes[last(3, len(m.Notes)):]
 	m.Daily = m.Daily[last(7, len(m.Daily)):]
 	m.Got = m.Got[last(20, len(m.Got)):]
@@ -610,4 +623,16 @@ func Parse(data []byte) (*Round, error) {
 		return nil, ErrCode
 	}
 	return &r, nil
+}
+
+// CleanText: wie Clean, aber Absätze bleiben (eine Leerzeile dazwischen).
+func CleanText(s string, n int) string {
+	var out []string
+	for _, p := range strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n") {
+		if p = Clean(p, n); p != "" && n > 0 {
+			out = append(out, p)
+			n -= len([]rune(p)) + 2
+		}
+	}
+	return strings.Join(out, "\n\n")
 }

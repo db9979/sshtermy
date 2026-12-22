@@ -467,6 +467,9 @@ func shots(t *testing.T) []shot {
 	put("runde_einrichten", RenderRound(roundV, roundG, 132, 44, pal, Options{}))
 	put("runde80", RenderRound(roundV, roundG, 80, 24, pal, Options{}))
 	put("runde_neu", RenderRound(Round{Name: "Dominik", Loc: "~/OneDrive", Sel: 1, Now: roundNow}, roundG, 132, 44, pal, Options{}))
+	put("ki_schalter", RenderTell(Tell{On: [TellCount]bool{true, true}, Sel: 1, Ready: true, Where: "claude-sonnet-5-6 · api.anthropic.com"}, 132, 44, pal, Options{}))
+	put("ki_saga", RenderSaga(Saga{R: game.Report{Name: "Ilsa Sturmfels", Race: "elf", Class: "waldlaeufer", Level: 11, Day: 42, End: game.EndVictory, Saga: testSaga}}, 132, 44, pal, Options{}))
+	put("ki_gespraech", Render(askGame(), 132, 44, pal, Options{}))
 	put("runde_grab", Render(atTrace(0), 132, 44, pal, Options{}))
 	put("runde_stein", Render(atTrace(2), 132, 44, pal, Options{}))
 	return out

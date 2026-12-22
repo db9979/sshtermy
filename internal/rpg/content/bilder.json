@@ -10588,5 +10588,30 @@
    "gggggggggggggggg",
    ".gggggggggggggg."
   ]
+ },
+ "n/g_feder": {
+  "pal": {
+   "b": "#e8dcc0",
+   "c": "#c8b890",
+   "k": "#3a4a6a",
+   "f": "#7dcfff",
+   "g": "#c0eaff",
+   "s": "#5a6a8a",
+   "l": "#6b4a35"
+  },
+  "px": [
+   "............gf..",
+   "...........gff..",
+   "..........gff...",
+   ".........gff....",
+   "........gff.....",
+   ".......gs.......",
+   "......s.........",
+   ".bbbbbkbbbbbbb..",
+   ".bkkbkbblbkkbb..",
+   ".bbbbbbblbbbbb..",
+   ".bkkkkbblbkkkb..",
+   ".cccccccclccccc."
+  ]
  }
 }

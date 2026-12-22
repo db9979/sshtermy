@@ -2,6 +2,7 @@ package view
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -260,6 +261,10 @@ func (d Round) keys(g *game.Game) string {
 		}
 	case RoundGo:
 		ks = append(ks, i18n.T("Enter los"))
+	case RoundFriend:
+		if _, ok := FriendSaga(d.R.Friends[x.I]); ok {
+			ks = append(ks, i18n.T("Enter Saga lesen"))
+		}
 	case RoundTo:
 		ks = append(ks, i18n.T("← → Empfänger"))
 	case RoundIn:
@@ -415,6 +420,16 @@ func roundInfo(d Round, g *game.Game, w, h int, st sty) []string {
 		add(st.text, i18n.T("Löscht die Runde von diesem Rechner. Deine Datei im Ordner bleibt liegen, mit demselben Code und Namen kommst du zurück."))
 	}
 	return out
+}
+
+// FriendSaga: jüngste Heldengeschichte eines Mitspielers.
+func FriendSaga(m round.Member) (game.Shade, bool) {
+	for _, s := range slices.Backward(m.Shades) {
+		if s.Saga != "" {
+			return s, true
+		}
+	}
+	return game.Shade{}, false
 }
 
 func deaths(m round.Member) int {

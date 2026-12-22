@@ -44,12 +44,13 @@ type Shade struct {
 	Place    string    `json:"place,omitempty"`
 	Day      int       `json:"day,omitempty"`
 	Epitaph  int       `json:"epitaph,omitempty"`
+	Saga     string    `json:"saga,omitempty"`
 	At       time.Time `json:"at"`
 }
 
 // Report: als Bericht, damit die Texte dieselben sind.
 func (s Shade) Report() Report {
-	return Report{Name: s.Name, Race: s.Race, Class: s.Class, Level: s.Level, End: s.End, Cause: s.Cause, CauseArg: s.CauseArg, Place: s.Place, Day: s.Day, Epitaph: s.Epitaph}
+	return Report{Name: s.Name, Race: s.Race, Class: s.Class, Level: s.Level, End: s.End, Cause: s.Cause, CauseArg: s.CauseArg, Place: s.Place, Day: s.Day, Epitaph: s.Epitaph, Saga: s.Saga, At: s.At}
 }
 
 // Valid: Volk, Klasse und Stufe sind bekannt.
@@ -62,7 +63,7 @@ func (s Shade) Valid() bool {
 // ShadeOf: Spur eines Berichts.
 func ShadeOf(r Report) Shade {
 	return Shade{ID: r.Run + "/" + strconv.FormatUint(r.Turn, 36), Name: r.Name, Race: r.Race, Class: r.Class, Level: r.Level, End: r.End,
-		Cause: r.Cause, CauseArg: r.CauseArg, Place: r.Place, Day: r.Day, Epitaph: r.Epitaph, At: r.At}
+		Cause: r.Cause, CauseArg: r.CauseArg, Place: r.Place, Day: r.Day, Epitaph: r.Epitaph, Saga: r.Saga, At: r.At}
 }
 
 // Note: Nachricht auf einem Stein.

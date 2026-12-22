@@ -793,6 +793,9 @@ func (g *Game) heroMove(d Point) bool {
 			return true
 		}
 		g.log(EvFlee, "", "")
+		if n := g.S.World.Nemesis; n != nil && g.NemesisHere() {
+			n.Met, n.Taunt = MetFled, ""
+		}
 		g.endBattle(false)
 		return true
 	}

@@ -88,6 +88,10 @@ type rpgState struct {
 	traced                *game.Game           // hier stehen die Spuren schon
 	roundTry              time.Time            // letzter Abgleich
 	roundBusy, roundDirty bool
+	tell                  rpgTell      // KI-Texte (rpgtell.go)
+	tells                 *view.Tell   // Bildschirm „KI-Texte“ offen
+	sagaCmd               tea.Cmd      // wartet auf den Rückweg aus dem Zug
+	saga                  *view.Saga   // Saga offen
 	halls                 *view.Halls  // Hallen der Gefallenen offen
 	rewind                *view.Rewind // Rückblick-Auswahl offen
 	walk                  []string     // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
@@ -193,7 +197,9 @@ func (a *App) openRPG(force bool) tea.Cmd {
 	}
 	a.rpgFromHalls(g)
 	r.halls, r.rewind, r.worlds, r.daily, r.rounds = nil, nil, nil, nil, nil
+	r.tells, r.saga = nil, nil
 	a.rpgLoadRound()
+	a.rpgLoadTell()
 	a.rpgUse(g)
 	r.w = save.NewWriter(r.st, time.Now)
 	r.back = a.scr
@@ -355,6 +361,10 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		a.scr = scrManager
 		return nil
 	}
+	if pm, ok := msg.(tea.PasteMsg); ok && r.rounds == nil && r.g != nil && r.g.Voice.Typing {
+		a.rpgAskType(pm.Content)
+		return nil
+	}
 	if pm, ok := msg.(tea.PasteMsg); ok && r.rounds != nil {
 		return a.rpgRoundPaste(pm.Content)
 	}
@@ -366,6 +376,13 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 	r.walk = nil // jede Taste hält einen Weg an
 	if r.conflict && a.rpgIn != nil && !a.keys.is(actManager, key) {
 		return a.rpgConflictKey(key)
+	}
+	if r.saga != nil && !a.keys.is(actManager, key) {
+		return a.rpgSagaKey(key)
+	}
+	if r.tells != nil && !a.keys.is(actManager, key) {
+		a.rpgTellKey(key)
+		return nil
 	}
 	if r.rounds != nil && !a.keys.is(actManager, key) {
 		return a.rpgRoundKey(k)
@@ -416,6 +433,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 	if r.g == nil {
 		return nil
 	}
+	if r.g.Voice.Typing {
+		return a.rpgAskKey(k)
+	}
 	if key == "ctrl+n" {
 		r.setup = newSetup(true)
 		return nil
@@ -423,13 +443,19 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 	if !r.g.S.UI.Help {
 		switch {
 		case key == "H" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
-			r.halls = &view.Halls{List: rpgHalls(r.st)}
+			r.halls = &view.Halls{List: rpgHalls(r.st), Tell: a.rpgTellOn(view.TellSaga)}
 			return nil
 		case key == "W" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
 			a.rpgOpenWorlds()
 			return nil
 		case key == "D" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
 			a.rpgOpenDaily()
+			return nil
+		case key == "I" && r.g.S.UI.Screen == "":
+			a.rpgOpenTell()
+			return nil
+		case key == "S" && r.g.S.UI.Screen == game.ScrDeath && r.g.S.Death != nil && r.g.S.Death.Saga != "":
+			a.rpgOpenSaga(*r.g.S.Death)
 			return nil
 		case key == "N" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
 			return a.rpgOpenRound()
@@ -477,7 +503,23 @@ func (a *App) rpgAfterTurn() {
 		r.roundDirty = true
 		a.rpgSaveRound()
 	}
+	if d := r.g.S.Death; r.round != nil && d != nil && d.End == game.EndDeath && d.Daily == "" {
+		s := *d // auch wer wieder aufwacht, hinterlässt den anderen ein Grab
+		if s.At.IsZero() {
+			s.At = now
+		}
+		if n := len(r.round.Me.Shades); n == 0 || r.round.Me.Shades[n-1].ID != game.ShadeOf(s).ID {
+			r.round.Share([]game.Report{s})
+			r.round.Me.At, r.roundDirty = now, true
+			a.rpgSaveRound()
+		}
+	}
 	if done := r.g.TakeHalls(); len(done) > 0 {
+		for _, d := range done {
+			if d.Daily == "" && a.rpgTellOn(view.TellSaga) {
+				r.sagaCmd = a.rpgSagaStart(d)
+			}
+		}
 		defer a.rpgShareRound()
 		if d := r.g.S.Death; d != nil {
 			d.At, d.Device = now, deviceName()
@@ -508,6 +550,10 @@ func rpgHalls(st *save.Store) []game.Report {
 func (a *App) rpgHallsKey(key string) {
 	h := a.rpg.halls
 	switch key {
+	case "S":
+		if h.Sel < len(h.List) && (h.List[h.Sel].Saga != "" || h.Tell) {
+			a.rpgOpenSaga(h.List[h.Sel])
+		}
 	case "esc", "q", "H", "enter":
 		a.rpg.halls = nil
 	case "j", "down":
@@ -575,6 +621,12 @@ func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 	if a.rpg.conflict && a.rpgIn != nil {
 		return view.RenderConflict(a.rpgConflictView(), a.w, max(1, a.h-2), p, o)
 	}
+	if d := a.rpg.saga; d != nil {
+		return view.RenderSaga(*d, a.w, max(1, a.h-2), p, o)
+	}
+	if a.rpg.tells != nil {
+		return view.RenderTell(a.rpgTellView(), a.w, max(1, a.h-2), p, o)
+	}
 	if a.rpg.rounds != nil {
 		return view.RenderRound(a.rpgRoundView(), a.rpg.g, a.w, max(1, a.h-2), p, o)
 	}
@@ -607,6 +659,12 @@ func (a *App) rpgKeys() [][2]string {
 		switch {
 		case r.conflict && a.rpgIn != nil:
 			return [][2]string{{"1", i18n.T("diesen behalten")}, {"2", i18n.T("anderen nehmen")}, {"Esc", i18n.T("später")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.saga != nil:
+			return [][2]string{{"↑/↓", i18n.T("blättern")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.tells != nil:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("umschalten")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.Voice.Typing:
+			return [][2]string{{"⏎", i18n.T("fragen")}, {"Esc", i18n.T("abbrechen")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.rounds != nil:
 			return [][2]string{{"⏎", i18n.T("wählen")}, {"Tab", i18n.T("Seite")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrTrace && !r.g.S.UI.Help:
@@ -792,6 +850,10 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 
 // rpgMsg: Nachrichten des Spiels, egal welche Ansicht gerade offen ist.
 func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
+	if m, ok := msg.(rpgTellMsg); ok {
+		a.rpgTellReady(m)
+		return nil, true
+	}
 	if m, ok := msg.(rpgRoundMsg); ok {
 		a.rpgRoundReady(m)
 		return nil, true

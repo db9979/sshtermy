@@ -13,6 +13,7 @@ import (
 
 // Halls: Hallen der Gefallenen (H), Auswahl in der Liste.
 type Halls struct {
+	Tell bool // die KI kann fehlende Sagas schreiben
 	List []game.Report
 	Sel  int
 }
@@ -244,9 +245,15 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			lines = append(lines, st.ok.Render(t(fmt.Sprintf(i18n.T("Auch deine Ausrüstung (%d Gegenstände) liegt dort. Hol sie, bevor sie rostet."), r.LostItems))))
 		}
 	}
+	if r.Saga != "" {
+		lines = append(lines, st.accent.Render(t(i18n.T("Am Feuer erzählt man schon davon: S öffnet die Saga."))))
+	}
 	keys := i18n.T("Enter weiter · H Hallen")
 	if r.End == game.EndVictory && g.Won() {
 		keys = i18n.T("Enter weiterziehen · H Hallen")
+	}
+	if r.Saga != "" {
+		keys += i18n.T(" · S Saga")
 	}
 	if r.Mode != game.Iron && r.End == game.EndDeath && !g.NeedsHero() {
 		keys += i18n.T(" · r zurückspulen")
@@ -303,6 +310,9 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 		if r.Daily != "" {
 			row += fmt.Sprintf(i18n.T(" · %d Punkte"), r.Score)
 		}
+		if r.Saga != "" {
+			row += " · " + i18n.T("Saga")
+		}
 		if r.Device != "" {
 			row += " · " + r.Device
 		}
@@ -315,7 +325,13 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 	}
 	title := fmt.Sprintf(i18n.T("Hallen der Gefallenen · %d"), len(hs.List))
 	// feste Höhe: der Rahmen bleibt, wenn ein kürzerer Bericht gewählt wird
-	return fit(place(frame(steady(lines, nil, h-2), iw, title, st, o), w, full), w, full)
+	var foot []string
+	if hs.Sel >= 0 && hs.Sel < len(hs.List) && (hs.List[hs.Sel].Saga != "" || hs.Tell) {
+		foot = append([]string{""}, st.keyRows(st.muted, i18n.T("↑↓ wählen · S Saga · Esc zurück"), iw)...)
+	} else if len(hs.List) > 0 {
+		foot = append([]string{""}, st.keyRows(st.muted, i18n.T("↑↓ wählen · Esc zurück"), iw)...)
+	}
+	return fit(place(frame(steady(lines, foot, h-2), iw, title, st, o), w, full), w, full)
 }
 
 // RenderRewind: frühere Stände zur Auswahl.
