@@ -265,6 +265,8 @@ func (g *Game) palTurn() {
 		n := min(h.MaxHP()-h.HP, dice.D(g.rng, 6)+g.PalLevel()/2+p.Trust())
 		h.HP += n
 		u.Cool = 3
+		g.act(Act{By: ByPal, To: hero, Kind: ActMend})
+		g.fx(0, n, FxHeal)
 		g.log(EvPalHeal, p.Name, strconv.Itoa(n))
 		return
 	}
@@ -314,6 +316,14 @@ func (g *Game) palTurn() {
 	}
 	ranged := Dist(u.pos(), at) > 1
 	foe := b.Units[i].Enemy
+	how := ActMelee
+	switch {
+	case p.Kind == "funke":
+		how = ActBolt
+	case ranged:
+		how = ActShot
+	}
+	g.act(Act{By: ByPal, To: at, Kind: how, El: map[bool]string{true: "fire"}[p.Kind == "funke"]})
 	if r := dice.Check(g.rng, st.Hit, b.UnitAC(i, ranged), 0); !r.OK {
 		g.fx(i, 0, FxMiss)
 		g.log(EvPalMiss, p.Name, foe)

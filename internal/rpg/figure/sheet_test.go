@@ -50,7 +50,7 @@ func TestSheet(t *testing.T) {
 	if one := os.Getenv("ONLY"); one != "" {
 		var ms []*model
 		for _, id := range strings.Split(one, ",") {
-			ms = append(ms, enemies[id](Pose{}))
+			ms = append(ms, look(id)(Pose{}))
 		}
 		sheet(t, dir+"/nur.png", 118, ms)
 		return
@@ -58,7 +58,7 @@ func TestSheet(t *testing.T) {
 	for k := 0; k < len(ids); k += 24 {
 		var ms []*model
 		for _, id := range ids[k:min(k+24, len(ids))] {
-			ms = append(ms, enemies[id](Pose{}))
+			ms = append(ms, look(id)(Pose{}))
 		}
 		t.Log(k/24, ids[k:min(k+24, len(ids))])
 		sheet(t, fmt.Sprintf("%s/gegner%d.png", dir, k/24), 118, ms)
@@ -128,5 +128,23 @@ func TestShow(t *testing.T) {
 	defer f.Close()
 	if err := png.Encode(f, im); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestBuildings(t *testing.T) {
+	dir := os.Getenv("SCENE_OUT")
+	if dir == "" {
+		t.Skip()
+	}
+	for i, k := range []string{"haus", "taverne", "schmiede", "laden", "tempel", "turm", "gildenhaus"} {
+		p := Building(k, 5+i%3, 0, i != 0, i, 60)
+		f, err := os.Create(fmt.Sprintf("%s/h_%d.png", dir, i))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := png.Encode(f, p.Img); err != nil {
+			t.Fatal(err)
+		}
+		f.Close()
 	}
 }

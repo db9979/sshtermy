@@ -177,9 +177,6 @@ func hill(v int) *model {
 	c := m("#7f8f48", foliage)
 	o.ball(V{0, -0.10, 0}, V{0.62, 0.40, 0.42}, c, 0.1)
 	o.ball(V{0.30 * rnd(v, 1), -0.08, 0.10}, V{0.42, 0.26, 0.34}, c, 0.1)
-	for i := range len(o.ps) { // nichts unter dem Boden
-		_ = i
-	}
 	return o
 }
 

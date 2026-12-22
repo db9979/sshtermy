@@ -29,6 +29,7 @@ import (
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/round"
 	"github.com/db9979/sshtermy/internal/rpg/save"
+	"github.com/db9979/sshtermy/internal/rpg/scene"
 	"github.com/db9979/sshtermy/internal/rpg/seed"
 	"github.com/db9979/sshtermy/internal/rpg/view"
 	"github.com/db9979/sshtermy/internal/rpg/world"
@@ -96,10 +97,12 @@ type rpgState struct {
 	rewind                *view.Rewind // Rückblick-Auswahl offen
 	walk                  []string     // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
 	walkSeq               int
-	pulse                 bool // Phase des Pulsierens (freie Punkte)
-	pulsing               bool // Takt läuft
-	flash                 bool // Getroffene blitzen gerade auf
-	flashing              bool // Takt zum Ausblenden läuft
+	pulse                 bool         // Phase des Pulsierens (freie Punkte)
+	pulsing               bool         // Takt läuft
+	flash                 bool         // Getroffene blitzen gerade auf
+	stage                 *scene.Stage // Karte, Gruft, Ort und Kampf im eigenen Fenster (rpgscene.go)
+	staged                bool         // im letzten Bild zu sehen
+	flashing              bool         // Takt zum Ausblenden läuft
 }
 
 // StartRPG: nach dem Entsperren gleich Deimelis öffnen (`sshtermy -rpg`).
@@ -269,6 +272,7 @@ func (a *App) parkRPG() {
 	r.w = nil
 	r.st.Unlock()
 	r.active, r.parkedAt = false, now
+	gfx.SetScene(rpgSlot, nil, 0, 0)
 	if a.rpgIn != nil {
 		a.rpgTakeIncoming(r.st) // wartender Stand von einem anderen Rechner
 	}
@@ -610,7 +614,14 @@ func (a *App) viewRPG() string {
 		Gold: t.Warn, Danger: t.Danger, OK: t.OK, Border: t.Border}
 	o := view.Options{Square: framesSetting != framesRund, English: i18n.English(), Cell: a.rpgCellZone,
 		Press: a.rpgPressZone, Pick: a.rpgPickZone, Pulse: a.rpg.pulse, Flash: a.rpg.flash, Alert: a.rpgAlert()}
+	if gfx.On() {
+		o.Scene = a.rpgScene
+	}
+	a.rpg.staged = false
 	img := view.MarkChips(a.viewRPG0(p, o), p, func(s, label string) string { return a.keyZone(label, s) })
+	if !a.rpg.staged {
+		gfx.SetScene(rpgSlot, nil, 0, 0)
+	}
 	if gfx.On() {
 		img = view.MarkPixels(img, func(s string) string { return a.z.Mark(s, clickzone.Action{Raw: true}) })
 	}

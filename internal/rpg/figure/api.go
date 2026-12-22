@@ -18,12 +18,19 @@ const (
 )
 
 // Known: gibt es zu dieser Kennung eine Figur?
-func Known(id string) bool { return enemies[id] != nil }
+func Known(id string) bool { return look(id) != nil }
+
+func look(id string) maker {
+	if mk := enemies[id]; mk != nil {
+		return mk
+	}
+	return folk[id]
+}
 
 // Enemy malt einen Gegner; px sind Bildpunkte je Menschenlänge (etwa 1,75
 // Einheiten), left lässt ihn nach links schauen.
 func Enemy(id string, px float64, left bool, po Pose) (Pic, bool) {
-	mk := enemies[id]
+	mk := look(id)
 	if mk == nil {
 		return Pic{}, false
 	}

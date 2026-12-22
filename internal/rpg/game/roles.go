@@ -109,6 +109,7 @@ func (g *Game) roleTurn(i int, e content.Enemy) bool {
 		n := min(full-o.HP, max(1, full*mendPct/100), mendLevel*e.Level)
 		o.HP += n
 		u.Cool = mendEvery
+		g.act(Act{By: i, To: o.pos(), Kind: ActMend})
 		g.fx(best, n, FxHeal)
 		g.log(EvMend, u.Enemy, strconv.Itoa(n)+"|"+o.Enemy)
 		return true

@@ -193,6 +193,7 @@ func (g *Game) blast(p Point) {
 			hit = append(hit, i)
 		}
 	}
+	g.act(Act{To: p, Kind: ActBlast, El: "fire", Radius: 1})
 	g.log(EvKegBlast, strconv.Itoa(len(hit)), "")
 	slices.Reverse(hit) // Gegner vor dem Helden
 	for _, i := range hit {

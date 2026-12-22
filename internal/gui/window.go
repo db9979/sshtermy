@@ -254,6 +254,8 @@ type window struct {
 	script *script
 	gfxGen uint64 // Stand der Grafik-Hinweise beim letzten Bild
 
+	stage sceneDraw // Szenen (scene_draw.go)
+
 	discs map[int]*ebiten.Image // weiße Kreise je Radius (fastRoundRect)
 
 	// Bewegung (motion.go): fertiges Bild, Stand davor, nächstes Bild
@@ -686,7 +688,8 @@ func (w *window) mouse() {
 func (w *window) Draw(screen *ebiten.Image) {
 	gen := w.dirty.Load()
 	render := gen != w.drawn || w.forceDraw
-	if !render && !w.animLive {
+	live := !render && !w.animLive && w.sceneDue(time.Now())
+	if !render && !w.animLive && !live {
 		return
 	}
 	if w.white == nil {
@@ -697,6 +700,9 @@ func (w *window) Draw(screen *ebiten.Image) {
 	if render {
 		w.drawn, w.forceDraw = gen, false
 		w.renderFrame(screen.Bounds().Dx(), screen.Bounds().Dy(), now)
+	}
+	if live { // nur die Szene bewegt sich
+		w.drawScenes(w.cur, now)
 	}
 	w.present(screen, now)
 	if w.script != nil {
@@ -714,6 +720,7 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 		w.followScroll()
 	}
 	w.cells, cw, ch = w.term.SnapshotAt(w.cells, w.scroll)
+	w.stage.find(w.cells, cw, ch)
 	pad := math.Round(padding * w.scale)
 	curX, curY, curVis := w.term.Cursor()
 	if w.scroll > 0 {
@@ -776,6 +783,9 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 			c := &w.cells[y*cw+x]
 			if sh != nil && sh.flag[y*cw+x]&skipGlyph != 0 {
 				continue
+			}
+			if _, _, ok := gfx.SceneSlot(c.Content); ok {
+				continue // drawScenes
 			}
 			fg, bg, _ := cellColors(&c.Style, dFg, dBg)
 			if curVis && x == curX && y == curY {

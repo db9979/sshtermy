@@ -1,0 +1,815 @@
+package scene
+
+import (
+	"fmt"
+	"image/color"
+	"math"
+	"slices"
+	"strconv"
+
+	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/world"
+)
+
+// Window: der Ausschnitt, den die Ansicht zeigt.
+type Window struct {
+	Plane      string
+	X0, Y0     int     // Feld links oben
+	CW, CH     int     // Zeichen je Feld
+	Cols, Rows float64 // sichtbare Felder
+}
+
+// Build übersetzt den Spielstand in eine Szene. Nur lesen, nichts merken:
+// das Fenster malt nebenher, während das Spiel weitergeht.
+func Build(g *game.Game, w Window) *Model {
+	m := &Model{Plane: w.Plane, X0: float64(w.X0), Y0: float64(w.Y0), CW: w.CW, CH: w.CH, Ambient: col{1, 1, 1}}
+	const edge = 4 // so viel Rand, dass der Blick gleiten kann
+	fl := func(v int) int { return int(math.Floor(float64(v)/chunkN)) * chunkN }
+	m.RX, m.RY = fl(w.X0-edge)-1, fl(w.Y0-edge)-1
+	m.RW = fl(w.X0+int(w.Cols+1)+edge) + chunkN + 1 - m.RX
+	m.RH = fl(w.Y0+int(w.Rows+1)+edge) + chunkN + 1 - m.RY
+	m.Ground = make([]Mat, m.RW*m.RH)
+	m.Vis = make([]float32, m.RW*m.RH)
+	switch w.Plane {
+	case "kampf":
+		buildArena(g, m)
+	case "gruft":
+		buildCrypt(g, m)
+	case "ort":
+		buildTown(g, m)
+	default:
+		buildWorld(g, m)
+	}
+	return m
+}
+
+// fill: Boden und Sicht je Feld.
+func (m *Model) fill(fn func(x, y int) (Mat, float32)) {
+	for y := range m.RH {
+		for x := range m.RW {
+			q, v := fn(m.RX+x, m.RY+y)
+			if q.Shade == 0 {
+				q.Shade = 1
+			}
+			m.Ground[y*m.RW+x], m.Vis[y*m.RW+x] = q, v
+		}
+	}
+}
+
+// each: alle Felder im Bereich.
+func (m *Model) each(fn func(x, y int)) {
+	for y := m.RY; y < m.RY+m.RH; y++ {
+		for x := m.RX; x < m.RX+m.RW; x++ {
+			fn(x, y)
+		}
+	}
+}
+
+func heroLook(h *game.Hero) *content.Look {
+	l := content.Look{Race: h.Race, Class: h.Class, Muts: slices.Clone(h.Muts)}
+	base := func(s int) string {
+		if it := h.Equip[s]; it != nil {
+			return it.Base
+		}
+		return ""
+	}
+	l.Head, l.Weapon, l.Offhand = base(game.EqHead), base(game.EqWeapon), base(game.EqOffhand)
+	return &l
+}
+
+// daylight: Grundlicht der Uhrzeit.
+func daylight(minute int64, weather string) col {
+	h := float64(minute%(24*60)) / 60
+	night, day := hx("#3a4672"), col{1, 1, 1}
+	dawn, dusk := hx("#d8b0a0"), hx("#e8a878")
+	keys := []struct {
+		h float64
+		c col
+	}{{0, night}, {4.5, night}, {6, dawn}, {8, day}, {17.5, day}, {19.5, dusk}, {21, hx("#5a5a88")}, {22, night}, {24, night}}
+	c := night
+	for i := 1; i < len(keys); i++ {
+		if h <= keys[i].h {
+			a, b := keys[i-1], keys[i]
+			c = a.c.mix(b.c, float32((h-a.h)/(b.h-a.h)))
+			break
+		}
+	}
+	switch weather {
+	case game.WRain:
+		c = c.grey(0.4).mul(0.82)
+	case game.WStorm:
+		c = c.grey(0.5).mul(0.66)
+	case game.WFog:
+		c = c.grey(0.6).mul(0.90)
+	}
+	return c
+}
+
+func (m *Model) sky(g *game.Game) {
+	m.Outdoor, m.Weather, m.Winter, m.Night = true, g.Weather(), g.Season() == game.Winter, g.Night()
+	m.Ambient = daylight(g.S.Minute, m.Weather)
+}
+
+var (
+	cGold  = color.RGBA{240, 208, 120, 255}
+	cQuest = color.RGBA{255, 215, 95, 255}
+	cStory = color.RGBA{255, 190, 90, 255}
+	cName  = color.RGBA{236, 226, 204, 255}
+	cCalm  = color.RGBA{190, 200, 214, 255}
+	danger = []color.RGBA{{168, 206, 128, 255}, {236, 214, 120, 255}, {240, 158, 88, 255}, {240, 104, 96, 255}}
+)
+
+func dangerRGB(d int) color.RGBA { return danger[min(max(d, 0), len(danger)-1)] }
+
+func toCol(c color.RGBA) col {
+	return col{float32(c.R) / 255, float32(c.G) / 255, float32(c.B) / 255}
+}
+
+// ---------------------------------------------------------------- Gegend
+
+func seasonMat(b world.Biome, s int, q Mat) Mat {
+	switch s {
+	case game.Autumn:
+		switch b {
+		case world.Forest:
+			q.C, q.Blades = q.C.mix(hx("#8a5a2a"), 0.40), q.Blades.mix(hx("#c88a3a"), 0.5)
+		case world.Plain, world.Swamp, world.Hill:
+			q.C, q.Blades = q.C.mix(hx("#9a7a3a"), 0.30), q.Blades.mix(hx("#d0a858"), 0.4)
+		}
+	case game.Winter:
+		switch b {
+		case world.Water, world.Deep:
+			if b == world.Water { // zugefroren
+				return Mat{C: hx("#b4cede"), Rough: 0.2, Shade: q.Shade}
+			}
+		case world.Mount:
+			q.C = q.C.mix(hx("#e0e6ee"), 0.45)
+		case world.Snow:
+		default:
+			q.C, q.Blades = q.C.mix(hx("#e2e8f0"), 0.72), q.Blades.mix(hx("#c8d0d8"), 0.7)
+		}
+	case game.Summer:
+		if b == world.Plain || b == world.Steppe {
+			q.C, q.Blades = q.C.mix(hx("#b0a048"), 0.16), q.Blades.mix(hx("#e0d070"), 0.2)
+		}
+	}
+	return q
+}
+
+func buildWorld(g *game.Game, m *Model) {
+	m.Key = "welt:" + g.S.ID
+	m.sky(g)
+	m.HeroGlow = true
+	season, frost := g.Season(), g.FrostMap()
+	known := func(x, y int) bool { return g.W.In(x, y) && g.Seen(x, y) }
+	m.fill(func(x, y int) (Mat, float32) {
+		if g.Mist(x, y) {
+			return Mat{C: hx("#3a4048"), Rough: 0.3}, 0.35
+		}
+		if !g.W.In(x, y) {
+			return Mat{C: hx("#1d4a7a"), Water: true}, 0
+		}
+		cell := g.W.At(x, y)
+		q := biomeMat[cell.Biome]
+		q.Shade = 1 + (float32(cell.Shade)/100-1)*0.6
+		q = seasonMat(cell.Biome, season, q)
+		if frost(x, y) {
+			q.C, q.Blades = q.C.mix(hx("#a8c8e0"), 0.55), q.Blades.mix(hx("#d8ecf8"), 0.6)
+		}
+		if z := g.Zone(x, y); z >= game.ZoneBad { // gefährliches Land wirkt verdorben
+			q.C, q.Blades = q.C.mix(hx("#5a3034"), 0.16*float32(z-game.ZoneBad+1)), q.Blades.mix(hx("#7a4038"), 0.3)
+		}
+		switch {
+		case !g.Seen(x, y):
+			return q, 0
+		case !g.Visible(x, y):
+			return q, 0.46
+		}
+		return q, 1
+	})
+	places := map[game.Point]int{}
+	for i, p := range g.W.Places {
+		if g.Found(i) {
+			places[game.Point{X: p.X, Y: p.Y}] = i
+		}
+	}
+	spots := map[game.Point]game.Spot{}
+	for _, s := range g.Spots() {
+		spots[s.P] = s
+	}
+	tree := func(x, y int, conifer bool) string {
+		switch {
+		case season == game.Winter || frost(x, y):
+			return map[bool]string{true: "schneetanne", false: "schneebaum"}[conifer]
+		case conifer:
+			return "tanne"
+		case season == game.Autumn:
+			return "herbstbaum"
+		}
+		return "laubbaum"
+	}
+	m.each(func(x, y int) {
+		if !known(x, y) || g.Mist(x, y) {
+			return
+		}
+		b := g.W.At(x, y).Biome
+		fx, fy := float64(x)+0.5, float64(y)+0.85
+		seed := (x*7919 + y*104729) & 0xffff
+		put := func(fig string, x, y, size float64, v int, sway bool) {
+			m.Props = append(m.Props, Prop{Fig: fig, V: v % 6, X: x, Y: y, Size: size, Sway: sway})
+		}
+		if i, ok := places[game.Point{X: x, Y: y}]; ok {
+			m.place(g, i, fx, fy, seed)
+			return
+		}
+		if s, ok := spots[game.Point{X: x, Y: y}]; ok {
+			m.spot(s.Kind, s.Grand, fx, fy)
+			return
+		}
+		near := false // vor Siedlungen und dem Helden kein Baum
+		for _, d := range [][2]int{{0, -1}, {1, 0}, {-1, 0}, {1, -1}, {-1, -1}} {
+			p := game.Point{X: x + d[0], Y: y + d[1]}
+			_, ok := places[p]
+			_, ok2 := spots[p]
+			near = near || ok || ok2
+		}
+		switch b {
+		case world.Forest, world.Plain, world.Swamp:
+			n := 0
+			if b == world.Forest && !near {
+				n = 2
+			} else if b != world.Forest && hash(x, y, 40) > 0.88 {
+				n = 1
+			}
+			for k := range n {
+				tx := fx + (hash(x, y, 41+k)-0.5+float64(k)*0.5-0.25)*0.8
+				ty := fy + (hash(x, y, 44+k)-0.7)*0.6
+				if b == world.Swamp {
+					put("totbaum", tx, ty, 0.95, seed+k, false)
+					continue
+				}
+				put(tree(x, y, g.W.At(x, y).Elev > 150 || hash(x/6, y/6, 50) > 0.6), tx, ty, 0.95+0.33*hash(x, y, 47+k), seed+k, true)
+			}
+			if b == world.Swamp && hash(x, y, 54) > 0.5 {
+				put("schilf", fx, fy, 1, seed, true)
+			}
+			if b == world.Plain && n == 0 && hash(x, y, 62) > 0.90 {
+				put("busch", fx, fy, 0.8, seed, true)
+			}
+		case world.Mount:
+			if hash(x, y, 55) > 0.62 { // lückenhaft und versetzt, sonst stehen die Gipfel in Reihen
+				return
+			}
+			inner := 0
+			for _, d := range [][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}} {
+				if q := g.W.At(x+d[0], y+d[1]).Biome; q == world.Mount || q == world.Snow {
+					inner++
+				}
+			}
+			fig := "berg"
+			if inner >= 7 || season == game.Winter {
+				fig = "schneeberg"
+			}
+			put(fig, fx+(hash(x, y, 56)-0.5)*0.8, fy+(hash(x, y, 57)-0.5)*0.7, 0.80+0.115*float64(inner)+0.35*hash(x, y, 58), seed, false)
+		case world.Snow:
+			if hash(x, y, 52) > 0.6 {
+				put("schneetanne", fx, fy, 1, seed, true)
+			}
+		case world.Hill:
+			if hash(x, y, 53) > 0.45 {
+				put("huegel", fx+(hash(x, y, 59)-0.5)*0.7, fy+(hash(x, y, 60)-0.5)*0.6, 0.8+0.6*hash(x, y, 61), seed, false)
+			}
+		case world.Steppe:
+			if hash(x, y, 62) > 0.93 {
+				put("fels", fx, fy, 0.7, seed, false)
+			}
+		}
+	})
+	in := func(p game.Point) bool { return known(p.X, p.Y) && !g.Mist(p.X, p.Y) }
+	for _, q := range g.S.World.Graves {
+		if in(game.Point{X: q.X, Y: q.Y}) {
+			m.Props = append(m.Props, Prop{Fig: "grab", X: float64(q.X) + 0.5, Y: float64(q.Y) + 0.8, Size: 0.9})
+		}
+	}
+	for _, t := range g.Traces() {
+		if in(t.P) {
+			fig := "grab"
+			if t.Note != nil {
+				fig = "stein"
+			}
+			m.Props = append(m.Props, Prop{Fig: fig, V: 1, X: float64(t.P.X) + 0.5, Y: float64(t.P.Y) + 0.8, Size: 0.9})
+			m.Lamps = append(m.Lamps, Lamp{X: float64(t.P.X) + 0.5, Y: float64(t.P.Y) + 0.4, R: 1.4, C: hx("#90e0d0"), A: 0.5, Halo: 0.3})
+		}
+	}
+	if c := g.S.Hero.Camp; c != nil && in(game.Point{X: c.X, Y: c.Y}) {
+		m.Props = append(m.Props, Prop{Fig: "zelt", X: float64(c.X) + 0.4, Y: float64(c.Y) + 0.6, Size: 1.3})
+		m.spot(game.StFire, false, float64(c.X)+0.75, float64(c.Y)+0.95)
+	}
+	for _, p := range g.S.World.Pins {
+		if in(game.Point{X: p.X, Y: p.Y}) && g.W.PlaceAt(p.X, p.Y) < 0 {
+			m.Props = append(m.Props, Prop{Fig: "wegweiser", X: float64(p.X) + 0.5, Y: float64(p.Y) + 0.9, Size: 0.9})
+		}
+	}
+	m.each(func(x, y int) { // frische Fährten
+		if known(x, y) && g.Visible(x, y) && g.Track(x, y) {
+			e, _ := content.Get().Enemy(g.TrackEnemy(x, y))
+			m.Tiles = append(m.Tiles, Tile{X: x, Y: y, C: toCol(dangerRGB(g.Danger(e.Level, false))).mul(0.8), A: 0.85, Kind: tileTrack})
+		}
+	})
+	for _, r := range g.S.Roam {
+		if !g.Visible(r.X, r.Y) || !in(game.Point{X: r.X, Y: r.Y}) {
+			continue
+		}
+		a := Actor{Fig: r.ID, X: float64(r.X) + 0.5, Y: float64(r.Y) + 0.9, Size: 1.5, HP: -1, Left: r.X > g.S.Pos.X}
+		a.Wind = r.Mood == game.MoodHunt
+		m.Actors = append(m.Actors, a)
+		if e, ok := content.Get().Enemy(r.ID); ok {
+			m.Labels = append(m.Labels, Label{X: a.X, Y: a.Y + 0.25, Text: e.Name.S(), C: dangerRGB(g.Danger(g.WildLevel(e, r.X, r.Y), false)), Small: true})
+		}
+	}
+	m.Actors = append(m.Actors, Actor{ID: "held", Hero: true, Friend: true, Look: heroLook(&g.S.Hero), X: float64(g.S.Pos.X) + 0.5, Y: float64(g.S.Pos.Y) + 0.95, Size: 1.6, HP: -1})
+	if m.Night {
+		m.HeroLamp = []Lamp{{R: 4.6, C: warm, A: 0.85}}
+	}
+	if g.NeedsHero() {
+		return
+	}
+	goals := map[string]bool{}
+	sign := func(place int, mark string, c color.RGBA) {
+		if place < 0 || place >= len(g.W.Places) {
+			return
+		}
+		p := g.W.Places[place]
+		k := mark + strconv.Itoa(place)
+		if goals[k] {
+			return
+		}
+		goals[k] = true
+		m.Signs = append(m.Signs, Sign{X: float64(p.X) + 0.5, Y: float64(p.Y) + 0.5, Mark: mark, C: c, Dist: game.Dist(g.S.Pos, game.Point{X: p.X, Y: p.Y})})
+	}
+	sign(g.StoryGoal(), "◎", cStory)
+	for _, q := range g.S.Quests {
+		sign(q.QuestGoal(), "!", cQuest)
+	}
+}
+
+// place: Siedlung, Ruine, Turm oder Schrein auf der Karte.
+func (m *Model) place(g *game.Game, i int, x, y float64, seed int) {
+	p := g.W.Places[i]
+	put := func(fig string, dx, dy, s float64, v int) {
+		m.Props = append(m.Props, Prop{Fig: fig, V: (seed + v) % 6, X: x + dx, Y: y + dy, Size: s, Smoke: fig == "haus" && v == 0 && !g.FrozenPlace(i), FireY: 0.9})
+	}
+	lit := true
+	switch p.Kind {
+	case world.Ruin:
+		put("ruine", 0, 0, 1.25, 0)
+		lit = false
+	case world.Tower:
+		put("turm", 0, 0, 1.35, 0)
+	case world.Shrine:
+		put("schrein", 0, 0, 1.25, 0)
+		m.Lamps = append(m.Lamps, Lamp{X: x, Y: y - 0.5, R: 2.2, C: hx("#80d0ff"), A: 0.5, Halo: 0.25})
+		lit = false
+	case world.Town:
+		put("haus", -0.85, -0.50, 1.0, 1)
+		put("haus", 0.92, -0.45, 1.0, 2)
+		put("turm", 0, -0.35, 1.15, 0)
+		put("haus", -0.75, 0.22, 1.15, 0)
+		put("haus", 0.70, 0.28, 1.15, 3)
+	default:
+		put("haus", 0.52, -0.42, 1.0, 1)
+		put("haus", -0.60, -0.08, 1.15, 0)
+		put("haus", 0.60, 0.28, 1.0, 2)
+	}
+	if lit && !g.FrozenPlace(i) {
+		m.Lamps = append(m.Lamps, Lamp{X: x, Y: y - 0.2, R: 3.0, C: warm, A: 0.75 * (1.15 - lum(m.Ambient)), Flicker: true})
+	}
+	c := cName
+	if k := g.WarIndex(i); k >= 0 {
+		c = cQuest
+	}
+	m.Labels = append(m.Labels, Label{X: x, Y: y + 0.55, Text: p.Name, C: c})
+}
+
+// spot: Feuerstelle, Amboss oder Kessel.
+func (m *Model) spot(kind string, grand bool, x, y float64) {
+	p := Prop{Fig: "feuerstelle", X: x, Y: y, Size: 1.1}
+	switch kind {
+	case game.StAnvil:
+		p.Fig = "amboss"
+	case game.StKettle:
+		p.Fig = "kessel"
+	default:
+		p.Fire, p.FireY = 0.7, 0.10
+	}
+	l := Lamp{X: x, Y: y - 0.3, R: 2.6, C: warm, A: 0.7, Flicker: true}
+	if grand {
+		p.Size, l.R, l.A, l.C, l.Halo = 1.45, 3.4, 0.9, hx("#ffd070"), 0.35
+	}
+	m.Props = append(m.Props, p)
+	m.Lamps = append(m.Lamps, l)
+}
+
+// ---------------------------------------------------------------- Gruft
+
+func buildCrypt(g *game.Game, m *Model) {
+	c := g.S.Crypt
+	m.Key = fmt.Sprint("gruft:", g.S.ID, ":", c.Place, ":", c.Floor)
+	m.Ambient = hx("#34344e")
+	if g.InAbyss() {
+		m.Ambient = hx("#402a48")
+	}
+	in := func(x, y int) bool { return x >= 0 && y >= 0 && x < game.CryptW && y < game.CryptH }
+	at := func(x, y int) game.CTile {
+		if !in(x, y) {
+			return game.CWall
+		}
+		return g.CryptAt(x, y)
+	}
+	seen := func(x, y int) bool { return in(x, y) && g.CryptSeen(x, y) }
+	m.fill(func(x, y int) (Mat, float32) {
+		q := Mat{Kind: matSlab}
+		if at(x, y) == game.CWall {
+			q.Kind = matRock
+			if at(x, y+1) != game.CWall {
+				q.Kind = matFace
+			}
+		}
+		switch {
+		case !seen(x, y):
+			return q, 0
+		case !g.CryptVisible(x, y):
+			return q, 0.42
+		}
+		return q, 1
+	})
+	m.each(func(x, y int) {
+		if !seen(x, y) {
+			return
+		}
+		fx, fy := float64(x)+0.5, float64(y)+0.85
+		put := func(p Prop) { p.X, p.Y = fx, fy; m.Props = append(m.Props, p) }
+		light := func(r float64, c string, a float32, halo float32) {
+			m.Lamps = append(m.Lamps, Lamp{X: fx, Y: fy - 0.4, R: r, C: hx(c), A: a, Flicker: true, Halo: halo})
+		}
+		used := float32(0)
+		switch at(x, y) {
+		case game.CWall:
+			if at(x, y+1) == game.CFloor && hash(x, y, 75) > 0.82 {
+				put(Prop{Fig: "fackel", Size: 1, Fire: 0.42, FireY: 0.22})
+				light(3.8, "#ffb060", 0.95, 0.12)
+			}
+		case game.CUp:
+			put(Prop{Fig: "treppe_hinauf", Size: 1})
+			light(2.0, "#a8c0ff", 0.55, 0)
+		case game.CDown:
+			put(Prop{Fig: "treppe_hinab", Size: 1})
+		case game.CChest:
+			put(Prop{Fig: "truhe", Size: 1.2})
+			light(1.3, "#ffd070", 0.45, 0.10)
+		case game.CAltar:
+			put(Prop{Fig: "altar", Size: 1.25})
+			light(2.8, "#ff7a50", 0.85, 0.15)
+		case game.CBones:
+			put(Prop{Fig: "knochen", V: (x*13 + y) % 6, Size: 1})
+		case game.CShrine:
+			if g.ShrineUsed() {
+				used = 0.45
+			} else {
+				light(2.6, "#70d0ff", 0.95, 0.25)
+			}
+			put(Prop{Fig: "schrein", Size: 1.1, Dim: used})
+		case game.CRiddle:
+			if g.RiddleDone() {
+				used = 0.45
+			} else {
+				light(2.2, "#c0a0ff", 0.8, 0.2)
+			}
+			put(Prop{Fig: "raetsel", Size: 1.1, Dim: used})
+		case game.CForge:
+			if g.ForgeUsed() {
+				used = 0.45
+			} else {
+				light(3, "#ff8040", 1, 0.15)
+			}
+			put(Prop{Fig: "schmiede", Size: 1.15, Dim: used})
+		case game.CFloor:
+			if hash(x, y, 76) > 0.965 {
+				put(Prop{Fig: "stein", V: (x + y) % 6, Size: 0.45})
+			}
+		}
+	})
+	for _, b := range c.Mobs {
+		if !g.CryptVisible(b.X, b.Y) {
+			continue
+		}
+		a := Actor{Fig: b.Enemy, X: float64(b.X) + 0.5, Y: float64(b.Y) + 0.92, Size: 1.45, HP: -1, Boss: b.Boss || b.Lead != "", Left: b.X > c.Pos.X, Wind: b.Awake}
+		if b.Boss {
+			a.Size = 1.6
+		}
+		m.Actors = append(m.Actors, a)
+		if e, ok := content.Get().Enemy(b.Enemy); ok {
+			t := e.Name.S()
+			if b.N > 1 {
+				t = fmt.Sprintf("%d× %s", b.N, t)
+			}
+			m.Labels = append(m.Labels, Label{X: a.X, Y: a.Y + 0.25, Text: t, C: dangerRGB(g.Danger(g.MobLevel(b), b.Boss)), Small: true})
+		}
+	}
+	m.Actors = append(m.Actors, Actor{ID: "held", Hero: true, Friend: true, Look: heroLook(&g.S.Hero), X: float64(c.Pos.X) + 0.5, Y: float64(c.Pos.Y) + 0.92, Size: 1.5, HP: -1})
+	m.HeroLamp = []Lamp{{R: float64(max(g.CryptLight(), 2)) * 1.15, C: warm.mix(col{1, 1, 1}, 0.25), A: 1.1}}
+}
+
+// ---------------------------------------------------------------- Ort
+
+// buildingName: Schild am Haus.
+func buildingName(kind string) string {
+	if t, ok := content.Get().Towns.Buildings[kind]; ok {
+		return t.S()
+	}
+	return ""
+}
+
+func buildTown(g *game.Game, m *Model) {
+	t, p := g.S.Town, g.TownPlanNow()
+	m.Key = fmt.Sprint("ort:", g.S.ID, ":", t.Place)
+	m.sky(g)
+	m.HeroGlow = true
+	frozen := g.FrozenPlace(t.Place)
+	winter := m.Winter || frozen
+	grass := seasonMat(world.Plain, g.Season(), biomeMat[world.Plain])
+	if frozen {
+		grass = seasonMat(world.Plain, game.Winter, grass)
+	}
+	road := Mat{C: hx("#9a8260"), Rough: 0.9, Kind: matRoad}
+	if winter {
+		road.C = road.C.mix(hx("#e0e4ea"), 0.4)
+	}
+	inPlan := func(x, y int) bool { return x >= 0 && y >= 0 && x < p.W && y < p.H }
+	roadAt := func(x, y int) bool { // die Straße läuft über den Rand hinaus
+		return p.At(min(max(x, 0), p.W-1), y) == game.ORoad && y >= 0 && y < p.H
+	}
+	within := func(b game.Building, x, y int) bool { return x >= b.X && x < b.X+b.W && y >= b.Y && y < b.Y+b.H }
+	indoors := func(x, y int) bool { // im selben Haus wie der Held
+		for _, b := range p.Buildings {
+			if within(b, t.X, t.Y) {
+				return within(b, x, y)
+			}
+		}
+		return false
+	}
+	m.fill(func(x, y int) (Mat, float32) {
+		if roadAt(x, y) {
+			return road, 1
+		}
+		if !inPlan(x, y) {
+			return grass, 0.75
+		}
+		switch t := p.At(x, y); {
+		case t == game.OWell:
+			return road, 1
+		case (t == game.OWall || t == game.OFloor || t == game.ODoor) && !indoors(x, y):
+			return grass, 1 // das Haus steht darüber
+		case t == game.OWall:
+			return Mat{Kind: matBeam}, 1
+		case t == game.OFloor || t == game.ODoor:
+			return Mat{Kind: matPlank}, 1
+		}
+		for _, d := range [][2]int{{0, 1}, {0, -1}} { // Trampelpfad zur Tür
+			if p.At(x+d[0], y+d[1]) == game.ODoor {
+				return road, 1
+			}
+		}
+		return grass, 1
+	})
+	for i, b := range p.Buildings {
+		front := b.Door.Y == b.Y+b.H-1
+		mid := float64(b.X) + float64(b.W)/2
+		inside := within(b, t.X, t.Y)
+		m.Props = append(m.Props, Prop{House: &House{Kind: b.Kind, W: b.W, Door: float64(b.Door.X) + 0.5 - mid, Front: front}, V: i,
+			X: mid, Y: float64(b.Y) + 2.12, Size: 1, Fade: inside, Smoke: b.Kind != "tempel" && b.Kind != "turm" && !frozen, FireY: 2.2})
+		if !frozen {
+			ly := float64(b.Y+b.H) - 0.2
+			m.Lamps = append(m.Lamps, Lamp{X: mid, Y: ly, R: float64(b.W)*0.5 + 1.2, C: warm, A: 0.85 * (1.1 - lum(m.Ambient)), Flicker: true})
+		}
+		if n := buildingName(b.Kind); n != "" && b.Kind != "haus" {
+			l := Label{X: float64(b.Door.X) + 0.5, Y: float64(b.Y) + 1.0, Text: n, C: cGold}
+			if !front {
+				l.Y = float64(b.Y) + 0.35
+			}
+			m.Labels = append(m.Labels, l)
+		}
+	}
+	m.each(func(x, y int) {
+		fx, fy, seed := float64(x)+0.5, float64(y)+0.85, (x*31+y*997)&0xffff
+		tr := "laubbaum"
+		switch {
+		case winter:
+			tr = "schneebaum"
+		case g.Season() == game.Autumn:
+			tr = "herbstbaum"
+		}
+		if !inPlan(x, y) {
+			if !roadAt(x, y) && hash(x, y, 77) > 0.72 {
+				m.Props = append(m.Props, Prop{Fig: tr, V: seed % 6, X: fx, Y: fy, Size: 1.3 + 0.4*hash(x, y, 78), Sway: true})
+			}
+			return
+		}
+		switch p.At(x, y) {
+		case game.OTree:
+			m.Props = append(m.Props, Prop{Fig: tr, V: seed % 6, X: fx, Y: fy, Size: 1.35, Sway: true})
+		case game.OBoard:
+			m.Props = append(m.Props, Prop{Fig: "tafel", X: fx, Y: fy, Size: 1.2})
+		case game.OWell:
+			m.Props = append(m.Props, Prop{Fig: "brunnen", X: fx, Y: fy, Size: 1.3})
+		case game.OGrass:
+			if hash(x, y, 79) > 0.90 {
+				m.Props = append(m.Props, Prop{Fig: "busch", V: seed % 6, X: fx, Y: fy, Size: 0.7, Sway: true})
+			}
+		}
+	})
+	if !frozen {
+		for i, n := range p.NPCs {
+			x, y, ok := townSpot(g, p, i)
+			if !ok {
+				continue
+			}
+			a := Actor{ID: "p" + strconv.Itoa(i), Fig: "p/" + n.Role, X: float64(x) + 0.5, Y: float64(y) + 0.92, Size: 1.5, HP: -1, Friend: true, Bright: t.NPC == i, Left: x > t.X}
+			m.Actors = append(m.Actors, a)
+			c := cCalm
+			if a.Bright {
+				c = cGold
+			}
+			ro, _ := content.Get().Role(n.Role)
+			m.Labels = append(m.Labels, Label{X: a.X, Y: a.Y + 0.27, Text: ro.Name.S(), C: c, Small: true})
+		}
+	}
+	m.Actors = append(m.Actors, Actor{ID: "held", Hero: true, Friend: true, Look: heroLook(&g.S.Hero), X: float64(t.X) + 0.5, Y: float64(t.Y) + 0.95, Size: 1.55, HP: -1})
+	if m.Night {
+		m.HeroLamp = []Lamp{{R: 4, C: warm, A: 0.75}}
+	}
+}
+
+// townSpot: wo steht Person i gerade (nachts schlafen die meisten)?
+func townSpot(g *game.Game, p *game.TownPlan, i int) (x, y int, ok bool) {
+	n := p.NPCs[i]
+	return n.X, n.Y, g.NPCAt(p, n.X, n.Y) == i
+}
+
+// ---------------------------------------------------------------- Kampf
+
+func buildArena(g *game.Game, m *Model) {
+	b := g.S.Battle
+	names := make([]string, len(b.Units))
+	for i, u := range b.Units {
+		names[i] = u.Enemy + strconv.Itoa(u.N)
+	}
+	m.Key = fmt.Sprint("kampf:", g.S.ID, ":", g.S.Pos, ":", names, b.Order)
+	m.Grid = true
+	tile := func(x, y int) game.Terrain {
+		return game.Terrain(b.Cells[min(max(y, 0), game.ArenaH-1)*game.ArenaW+min(max(x, 0), game.ArenaW-1)])
+	}
+	if g.InCrypt() {
+		m.Ambient = hx("#a49cac")
+	} else {
+		m.sky(g)
+		m.Ambient = m.Ambient.mix(col{1, 1, 1}, 0.35) // Kampf bleibt auch nachts lesbar
+	}
+	m.fill(func(x, y int) (Mat, float32) {
+		q, v := arenaMat[tile(x, y)], float32(1)
+		if g.InCrypt() && (q.C == arenaMat[game.TFloor].C) {
+			q = Mat{Kind: matSlab}
+		}
+		if x < 0 || y < 0 || x >= game.ArenaW || y >= game.ArenaH {
+			v = 0.6
+		}
+		return q, v
+	})
+	hero := game.Point{X: b.Units[0].X, Y: b.Units[0].Y}
+	reach := g.RangedReach()
+	target := b.Target > 0 && b.Target < len(b.Units) && b.Units[b.Target].Alive()
+	for y := range game.ArenaH {
+		for x := range game.ArenaW {
+			fx, fy, seed := float64(x)+0.5, float64(y)+0.88, (x*31+y*997)&0xffff
+			switch tile(x, y) {
+			case game.TTree:
+				m.Props = append(m.Props, Prop{Fig: map[bool]string{true: "schneebaum", false: "laubbaum"}[m.Winter], V: seed % 6, X: fx, Y: fy, Size: 1.15, Sway: true})
+			case game.TRock:
+				m.Props = append(m.Props, Prop{Fig: "fels", V: seed % 6, X: fx, Y: fy, Size: 1.15})
+			case game.TFire:
+				m.Props = append(m.Props, Prop{Fig: "stein", V: seed % 6, X: fx, Y: fy, Size: 0.2, Fire: 1.0})
+				m.Lamps = append(m.Lamps, Lamp{X: fx, Y: fy - 0.4, R: 2.4, C: hx("#ff7a40"), A: 0.6, Flicker: true})
+			case game.TKeg:
+				m.Props = append(m.Props, Prop{Fig: "fass", X: fx, Y: fy, Size: 1})
+			case game.TSpore:
+				m.Props = append(m.Props, Prop{Fig: "pilze", V: seed % 6, X: fx, Y: fy, Size: 1})
+			}
+			p := game.Point{X: x, Y: y}
+			if game.Dist(hero, p) <= reach && g.HeroSight(hero, p) { // Reichweite
+				m.Tiles = append(m.Tiles, Tile{X: x, Y: y, C: hx("#a8c0ff"), A: 0.07})
+			}
+		}
+	}
+	if target {
+		to := game.Point{X: b.Units[b.Target].X, Y: b.Units[b.Target].Y}
+		c := hx("#ffe49a")
+		if game.Dist(hero, to) > reach || !g.HeroSight(hero, to) {
+			c = hx("#ff6a5a")
+		}
+		for _, p := range game.Line(hero, to) {
+			if p != to && p != hero {
+				m.Tiles = append(m.Tiles, Tile{X: p.X, Y: p.Y, C: c, A: 0.9, Kind: tileDot})
+			}
+		}
+	}
+	set := content.Get()
+	for i, u := range b.Units {
+		a := Actor{ID: "u" + strconv.Itoa(i), Fig: u.Enemy, X: float64(u.X) + 0.5, Y: float64(u.Y) + 0.93, Size: 1.38, Dead: !u.Alive()}
+		if i == 0 {
+			a.Hero, a.Friend, a.Look, a.Size, a.Dead = true, true, heroLook(&g.S.Hero), 1.45, false
+			a.HP = float64(g.S.Hero.HP) / float64(max(1, g.S.Hero.MaxHP()))
+		} else {
+			e, _ := set.Enemy(u.Enemy)
+			a.HP = float64(u.HP) / float64(max(1, game.EnemyOf(u).HP))
+			a.Target, a.Boss = target && i == b.Target, e.Boss || len(u.Traits) > 0
+			a.Frozen = u.Frozen > 0 || u.Cond[game.CondFreeze] > 0
+			a.Wind = u.Wind
+			a.Left = u.X > hero.X
+			if u.Alive() && u.Wind {
+				for _, p := range u.Area {
+					m.Tiles = append(m.Tiles, Tile{X: p.X, Y: p.Y, C: hx("#e0382c"), A: 0.38, Warn: true})
+				}
+			}
+		}
+		m.Actors = append(m.Actors, a)
+	}
+	if p := g.S.Hero.Pal; b.Pal != nil && p != nil {
+		a := Actor{ID: "pal", Fig: "c/" + p.Kind, X: float64(b.Pal.X) + 0.5, Y: float64(b.Pal.Y) + 0.93, Size: 1.38, Friend: true, HP: -1}
+		if top := g.PalStats(*p).HP; top > 0 {
+			a.HP = float64(p.HP) / float64(top)
+		}
+		m.Actors = append(m.Actors, a)
+	}
+	m.Seq = b.Seq
+	who := func(by int) string {
+		if by == game.ByPal {
+			return "pal"
+		}
+		return "u" + strconv.Itoa(by)
+	}
+	mid := func(p game.Point) [2]float64 { return [2]float64{float64(p.X) + 0.5, float64(p.Y) + 0.93} }
+	for _, a := range b.Acts {
+		m.Acts = append(m.Acts, Act{By: who(a.By), From: mid(a.From), To: mid(a.To), Kind: a.Kind, Style: actStyle(a), Radius: a.Radius})
+	}
+	for _, f := range b.Fx {
+		if f.Unit < 0 || f.Unit >= len(b.Units) {
+			continue
+		}
+		u := b.Units[f.Unit]
+		h := Hit{Who: "u" + strconv.Itoa(f.Unit), X: float64(u.X) + 0.5, Y: float64(u.Y) + 0.93, Kind: f.Kind, Act: f.Act - 1}
+		switch f.Kind {
+		case game.FxMiss:
+			h.Text = i18n.T("daneben")
+		case game.FxHeal:
+			h.Text = "+" + strconv.Itoa(f.Dmg)
+		default:
+			h.Text = "−" + strconv.Itoa(f.Dmg)
+		}
+		m.Hits = append(m.Hits, h)
+	}
+}
+
+// actStyle: Aussehen einer Aktion: Schule des Zaubers, sonst sein Element.
+func actStyle(a game.Act) string {
+	if a.Spell != "" {
+		if sp, ok := content.Get().Spell(a.Spell); ok {
+			if sp.School == "natur" && a.El == "poison" {
+				return "gift"
+			}
+			if _, ok := styles[sp.School]; ok && (sp.School != "kniffe" || a.El == "") {
+				return sp.School
+			}
+		}
+	}
+	switch a.El {
+	case "fire":
+		return "feuer"
+	case "cold":
+		return "eis"
+	case "lightning":
+		return "blitz"
+	case "radiant":
+		return "licht"
+	case "necrotic":
+		return "schatten"
+	case "poison":
+		return "gift"
+	case "force", "wild":
+		return "rune"
+	case "sonic":
+		return "klang"
+	}
+	return "stahl"
+}

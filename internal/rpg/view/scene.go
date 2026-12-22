@@ -1,0 +1,55 @@
+package view
+
+import (
+	"github.com/db9979/sshtermy/internal/rpg/game"
+)
+
+// Im eigenen Fenster malt eine Szene Karte, Gruft, Ort und Kampf (rpg/scene).
+// Die Ansicht legt dafür nur Platzhalter in die Zellen (Options.Scene) und
+// rechnet mit größeren Feldern; Rahmen, Seitenleiste und Klicks bleiben.
+
+// sceneField: Zeichen je Feld für eine Fläche von iw×ih Zeichen, so dass
+// etwa rows Felder übereinander passen. zoom 0 … 2 wie auf der Karte.
+func sceneField(ih, rows, zoom int) (cw, ch int) {
+	ch = min(max((ih+rows/2)/rows, 2), 4)
+	switch {
+	case zoom <= 0:
+		ch = max(1, ch/2)
+	case zoom >= 2:
+		ch += max(1, ch/2)
+	}
+	return 2 * ch, ch
+}
+
+// sceneMap: die Gegend als Szene.
+func sceneMap(g *game.Game, iw, ih int, o Options) ([]string, Grid) {
+	cw, ch := sceneField(ih, 13, g.S.UI.Zoom)
+	if g.Deep() { // das Lager füllt das Fenster
+		ch = max(ch, min(ih/9, iw/52))
+		cw = 2 * ch
+	}
+	gr := Grid{Plane: "welt", X0: view0(g.S.Pos.X, max(1, iw/cw), g.W.W), Y0: view0(g.S.Pos.Y, max(1, ih/ch), g.W.H), CW: cw, CH: ch}
+	return o.Scene(gr, iw, ih), gr
+}
+
+// sceneCrypt: die Gruft als Szene.
+func sceneCrypt(g *game.Game, iw, ih int, o Options) []string {
+	cw, ch := sceneField(ih, 11, 1)
+	p := g.S.Crypt.Pos
+	gr := Grid{Plane: "gruft", X0: view0(p.X, max(1, iw/cw), game.CryptW), Y0: view0(p.Y, max(1, ih/ch), game.CryptH), CW: cw, CH: ch}
+	return o.cells(o.Scene(gr, iw, ih), gr)
+}
+
+// sceneTown: der Ort als Szene, der Blick folgt dem Helden.
+func sceneTown(g *game.Game, p *game.TownPlan, iw, ih int, o Options) []string {
+	cw, ch := sceneField(ih, 11, 1)
+	t := g.S.Town
+	gr := Grid{Plane: "ort", X0: view0(t.X, max(1, iw/cw), p.W), Y0: view0(t.Y, max(1, ih/ch), p.H), CW: cw, CH: ch}
+	return o.cells(o.Scene(gr, iw, ih), gr)
+}
+
+// sceneArena: das Kampffeld als Szene.
+func sceneArena(o Options, z int) []string {
+	gr := Grid{Plane: "kampf", CW: 2 * z, CH: z}
+	return o.cells(o.Scene(gr, game.ArenaW*2*z, game.ArenaH*z), gr)
+}

@@ -10,6 +10,7 @@ type Mat struct {
 	Shade  float32 // Licht der Hänge, 1 = normal
 	Blades col     // Halme (Rough 0: keine)
 	Grass  bool
+	Kind   uint8 // matOpen …
 }
 
 // ground malt cols × rows Felder mit T Punkten je Feld ab Weltfeld (x0, y0).

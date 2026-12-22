@@ -27,6 +27,7 @@ func (w *window) renderFrame(sw, sh int, now time.Time) {
 		w.anim, w.prevCells = motionAnim{}, nil // neue Größe: nichts überblenden
 	}
 	cw, ch, dBg := w.drawCells(w.next)
+	w.drawScenes(w.next, now)
 
 	l := gfx.CurrentLayout()
 	start := w.startMotion(l, cw, ch, dBg, now)

@@ -86,12 +86,26 @@ func townMap(g *game.Game, p *game.TownPlan, st sty, o Options) []string {
 	return o.cells(out, Grid{Plane: "ort", CW: 1, CH: 1})
 }
 
+// townH: Höhe des Ortes; als Szene darf er das ganze Fenster füllen.
+func townH(h int, o Options) int {
+	if o.Scene != nil {
+		return h
+	}
+	return dlgH(h)
+}
+
 func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	t := g.S.Town
 	p := g.TownPlanNow()
 	pl := g.W.Places[t.Place]
 	iw := min(w-4, 116)
 	sideW := max(0, iw-p.W-3)
+	if o.Scene != nil { // Bild so groß wie möglich, daneben das Gespräch
+		iw = w - 4
+		if sideW = 0; iw >= 78 {
+			sideW = min(max(iw/3, 34), 46)
+		}
+	}
 	if sideW < 24 {
 		sideW = 0
 	}
@@ -101,7 +115,26 @@ func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		kind = i18n.T("Stadt")
 	}
 	head := st.muted.Render(ansi.Truncate(fmt.Sprintf(i18n.T("%s · %s · Schutzheilige(r): %s"), kind, FactionName(g.PlaceFaction(t.Place)), c.Saints[p.Saint].S()), iw, "…"))
-	left := townMap(g, p, st, o)
+	keys := i18n.T("hjkl gehen · auf eine Person zugehen oder Enter: ansprechen · ≡ Anschlag · Esc oder Rand: hinaus")
+	switch {
+	case t.NPC >= 0 && g.Voice.Typing:
+		keys = i18n.T("Enter fragen · Strg+U leeren · Esc abbrechen")
+	case t.NPC >= 0:
+		keys = i18n.T("↑↓ wählen · Enter sagen · Esc Gespräch beenden")
+	}
+	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
+	var left []string
+	if o.Scene != nil {
+		mapW, mapH := iw, h-4-len(foot)
+		if sideW > 0 {
+			mapW = iw - sideW - 3
+		} else if t.NPC >= 0 {
+			mapH -= 9
+		}
+		left = sceneTown(g, p, mapW, max(3, mapH), o)
+	} else {
+		left = townMap(g, p, st, o)
+	}
 	var right []string
 	if sideW > 0 {
 		if t.NPC >= 0 {
@@ -121,14 +154,6 @@ func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			lines = append(lines, talkPanel(g, p, iw, 8, st)...)
 		}
 	}
-	keys := i18n.T("hjkl gehen · auf eine Person zugehen oder Enter: ansprechen · ≡ Anschlag · Esc oder Rand: hinaus")
-	switch {
-	case t.NPC >= 0 && g.Voice.Typing:
-		keys = i18n.T("Enter fragen · Strg+U leeren · Esc abbrechen")
-	case t.NPC >= 0:
-		keys = i18n.T("↑↓ wählen · Enter sagen · Esc Gespräch beenden")
-	}
-	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
 	return frame(steady(lines, foot, h-2), iw, pl.Name, st, o)
 }
 
