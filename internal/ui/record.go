@@ -49,18 +49,19 @@ func (a *App) toggleRecording(s *session) tea.Cmd {
 	return nil
 }
 
-// stopRecording speichert die Aufnahme als .cast im Download-Ordner.
+// stopRecording speichert die Aufnahme verschlüsselt im Datenordner
+// (castvault.go); als .cast exportieren: im Player x.
 func (a *App) stopRecording(s *session) {
 	r := s.rec.Swap(nil)
 	if r == nil {
 		return
 	}
-	p := exportPath(s.conn.Alias, s.recStart, ".cast")
-	if err := os.WriteFile(p, r.Cast(), 0o600); err != nil {
+	name := filepath.Base(exportPath(s.conn.Alias, s.recStart, ".cast"))
+	if _, err := saveCast(a.st, name, r.Cast()); err != nil {
 		a.flashErr(i18n.T("Aufnahme nicht gespeichert: ") + humanErr(err))
 		return
 	}
-	msg := fmt.Sprintf(i18n.T("Aufnahme gespeichert (%s): %s · abspielen: Palette › Aufnahme abspielen"), bcDur(r.Duration().Round(time.Second)), p)
+	msg := fmt.Sprintf(i18n.T("Aufnahme verschlüsselt gespeichert (%s): %s · abspielen: Palette › Aufnahme abspielen, dort x = als .cast exportieren"), bcDur(r.Duration().Round(time.Second)), name)
 	if r.Truncated() {
 		msg += i18n.T(" · gekürzt (Größengrenze)")
 	}

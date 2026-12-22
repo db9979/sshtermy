@@ -27,4 +27,8 @@ var enCrypto = map[string]string{
 	"Steuernachricht verändert oder vertauscht":                  "Control message altered or out of order",
 	"update: quantensichere Signatur fehlt":                      "update: quantum-safe signature missing",
 	"update: quantensichere Signatur ungültig, Update abgelehnt": "update: quantum-safe signature invalid, update rejected",
+	"Vertraute Host-Keys nicht lesbar: ":                         "Trusted host keys not readable: ",
+	"Als .cast exportiert (unverschlüsselt): ":                   "Exported as .cast (unencrypted): ",
+	"Aufnahme verschlüsselt gespeichert (%s): %s · abspielen: Palette › Aufnahme abspielen, dort x = als .cast exportieren":                    "Recording saved encrypted (%s): %s · play: palette › Play recording, x there = export as .cast",
+	"Verschlüsselte Aufnahmen und .cast-Dateien aus %s (Palette › Aufnahme starten nimmt einen Tab auf; im Player x = als .cast exportieren).": "Encrypted recordings and .cast files from %s (palette › Start recording records a tab; x in the player = export as .cast).",
 }

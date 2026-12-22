@@ -5,7 +5,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -34,6 +33,7 @@ const playIdle = 2.0
 
 type playerState struct {
 	cast    *recording.Cast
+	data    []byte // Rohdaten (für x = exportieren)
 	path    string
 	term    *termemu.Term
 	pos     int     // nächstes Ereignis
@@ -56,28 +56,21 @@ func (a *App) playTick() tea.Cmd {
 	return tea.Tick(playFrame, func(time.Time) tea.Msg { return playTickMsg{seq: seq} })
 }
 
-// openPlayerPicker: .cast-Dateien im Download-Ordner, neueste zuerst.
+// openPlayerPicker: verschlüsselte Aufnahmen und .cast-Dateien im
+// Download-Ordner, neueste zuerst.
 func (a *App) openPlayerPicker() tea.Cmd {
 	dir := exportDir()
-	type f struct {
-		path string
-		mod  time.Time
-		size int64
-	}
-	var fs []f
-	matches, _ := filepath.Glob(filepath.Join(dir, "*.cast"))
-	for _, p := range matches {
-		if st, err := os.Stat(p); err == nil && !st.IsDir() {
-			fs = append(fs, f{p, st.ModTime(), st.Size()})
-		}
-	}
-	sort.Slice(fs, func(i, j int) bool { return fs[i].mod.After(fs[j].mod) })
+	fs := castFiles(a.st, "*.cast")
 	items := []pickItem{{value: "\x00other", label: i18n.T("Andere Datei …"), hint: i18n.T("Pfad eingeben")}}
 	for i, x := range fs {
 		if i >= 200 {
 			break
 		}
-		items = append(items, pickItem{value: x.path, label: filepath.Base(x.path), detail: localTime(x.mod), hint: humanSize(x.size)})
+		hint := humanSize(x.size)
+		if x.sealed {
+			hint = ic("lock") + " " + hint
+		}
+		items = append(items, pickItem{value: x.path, label: x.name, detail: localTime(x.mod), hint: hint})
 	}
 	cur := ""
 	if len(fs) > 0 {
@@ -92,7 +85,7 @@ func (a *App) openPlayerPicker() tea.Cmd {
 		}
 		return a.openPlayer(it.value)
 	})
-	a.pick.help = fmt.Sprintf(i18n.T("Aufnahmen aus %s (Palette › Aufnahme starten nimmt einen Tab auf)."), dir)
+	a.pick.help = fmt.Sprintf(i18n.T("Verschlüsselte Aufnahmen und .cast-Dateien aus %s (Palette › Aufnahme starten nimmt einen Tab auf; im Player x = als .cast exportieren)."), dir)
 	return nil
 }
 
@@ -122,12 +115,12 @@ func (a *App) openPlayer(path string) tea.Cmd {
 		a.flash(i18n.T("Aufnahme zu groß"))
 		return nil
 	}
-	data, err := os.ReadFile(path)
+	data, err := loadCastFile(a.st, path)
 	if err != nil {
-		a.flash(err.Error())
+		a.flash(humanErr(err))
 		return nil
 	}
-	return a.playCast(path, data)
+	return a.playCast(strings.TrimSuffix(path, castSealedExt), data)
 }
 
 // playCast spielt eine Aufnahme aus dem Speicher ab (name: Anzeige).
@@ -145,7 +138,7 @@ func (a *App) playCast(name string, data []byte) tea.Cmd {
 	if back == scrPlayer {
 		back = p.back
 	}
-	*p = playerState{cast: c, path: name, seq: p.seq + 1, back: back, speed: 2, playing: true, last: time.Now()}
+	*p = playerState{cast: c, data: data, path: name, seq: p.seq + 1, back: back, speed: 2, playing: true, last: time.Now()}
 	p.reset()
 	a.scr = scrPlayer
 	return a.playTick()
@@ -253,6 +246,13 @@ func (a *App) updatePlayer(msg tea.Msg) tea.Cmd {
 	switch k.String() {
 	case "esc", "q":
 		a.closePlayer()
+		return nil
+	case "x": // Klartext-Kopie in den Download-Ordner
+		if dst, err := exportCast(filepath.Base(p.path), p.data); err != nil {
+			p.note = i18n.T("Export fehlgeschlagen: ") + humanErr(err)
+		} else {
+			p.note = i18n.T("Als .cast exportiert (unverschlüsselt): ") + dst
+		}
 		return nil
 	case "space", " ", "k", "p":
 		if p.pos >= len(p.cast.Events) {

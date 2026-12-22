@@ -132,10 +132,11 @@ lets them in. The AI status report treats syslog lines as hints, not as proof. T
   runs them (a bar fills up, a short ⏎ is not enough), Esc leaves the line in place. The agent asks before every change
   there too. Only the switch “Protection” in the connection form turns this off, one connection at a time (for test and
   lab systems; the header then shows “Protection off”). “prod”/“live” in folder, tag or alias still shows the red ▲ PRODUCTION badge.
-- **Export recordings:** palette “Start recording” records the tab as an asciinema file (`.cast`, with colors and
-  vim/htop), playable with `asciinema play` or right inside sshTermy. Session logs (`l`, then `x`) export as Markdown, text or a rebuilt
-  recording; “Export terminal history as text” saves the scrollback. Everything goes to your Downloads folder.
-- **Recording player** (palette *Play recording*, or “Play it here” in the log export): plays `.cast` files (asciicast v2 and v3) in sshTermy itself: Space pause, ←/→ 5 s (⇧ 30 s), ↑/↓ speed 0.25× to 16×, `1`…`9` jump to 10…90 %, `/` searches text that was on screen at some point and stops there (`n` next match), `m` next marker, `.` single step, `i` shortens long pauses to 2 s. Nothing is sent to a server.
+- **Export recordings:** palette “Start recording” records the tab as an asciinema recording (with colors and
+  vim/htop). It is stored **encrypted** in the data folder (screen contents can include secrets) and plays right
+  inside sshTermy; `x` in the player exports it as a `.cast` file for `asciinema play`. Session logs (`l`, then `x`) export as Markdown, text or a rebuilt
+  recording; “Export terminal history as text” saves the scrollback. Exports go to your Downloads folder.
+- **Recording player** (palette *Play recording*, or “Play it here” in the log export): plays `.cast` files (asciicast v2 and v3) in sshTermy itself: Space pause, ←/→ 5 s (⇧ 30 s), ↑/↓ speed 0.25× to 16×, `1`…`9` jump to 10…90 %, `/` searches text that was on screen at some point and stops there (`n` next match), `m` next marker, `.` single step, `i` shortens long pauses to 2 s, `x` exports as `.cast` (unencrypted, Downloads folder). Nothing is sent to a server.
 - **Network scan** (f in the manager): search a subnet for SSH devices (only port and SSH banner, no login),
   recognize switches and routers by their banner and create the hits as connections with one key press. Connections you already saved (same IP, same host name, or a name that points to that IP) are skipped, so nothing shows up twice.
   With *Windows* on (default) it also finds Windows servers without SSH: WinRM (5985/5986) and Remote Desktop (3389) are checked without a login. Machines with WinRM are created as PowerShell connections (own *Windows user*, e.g. `CORP\admin`; the password is asked when connecting); machines with only Remote Desktop are listed but not created.
@@ -719,6 +720,11 @@ Windows login ──DPAPI CryptProtectData────────────�
 
 - **Host keys:** trust on first use with a SHA-256 fingerprint in the dialog, own `known_hosts`. A **changed**
   host key aborts the connection, without “connect anyway” (possible man-in-the-middle).
+- **No plaintext leftovers** (since December 2026): `known_hosts` (server names and addresses), recordings, the
+  list of tabs to restore and recently closed tabs are sealed with the data key (`known_hosts.enc`,
+  `aufnahmen/*.cast.sta`). The audit log keeps number, time and kind of event readable for checking the chain;
+  account, computer, target and details (e.g. typed commands) are encrypted per entry (XChaCha20-Poly1305).
+  Older plaintext files are taken over on the next unlock.
 - Agent auth preferred: private keys stay in the agent. Embedded keys are only stored encrypted in the store.
 - Tunnels bind to `127.0.0.1` by default. SOCKS5 resolves names on the server (no local DNS leaks).
 - **SSH keys (`c` in the manager):** generates ed25519 or RSA-4096 keys (like `ssh-keygen`, optionally with a

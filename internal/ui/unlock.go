@@ -74,6 +74,10 @@ func (a *App) updateUnlock(msg tea.Msg) tea.Cmd {
 		a.lookSig = ""
 		a.applyLook()
 		a.startDebugLog()
+		// known_hosts ab jetzt verschlüsselt (Klartext von früher wird übernommen)
+		if err := a.hostKeys.EnableSeal(a.st); err != nil {
+			a.pushToast(toastWarn, i18n.T("Vertraute Host-Keys nicht lesbar: ")+humanErr(err))
+		}
 		a.startAudit()
 		a.startMCP()
 		a.afterSyncSettings() // Audit für alle, MCP-Angebot, Schrift je System

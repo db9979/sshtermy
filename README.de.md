@@ -134,10 +134,11 @@ nicht als Beweis. Die Liste: Palette *Logwache: Meldungen* oder `w` im Log-Blick
   Auch der Agent fragt dort bei jeder Änderung. Abschalten geht nur einzeln mit dem Schalter „Schutz“ im
   Verbindungsformular (für Test- und Laborsysteme; die Kopfzeile zeigt dann „Schutz aus“). „prod“/„live“ in Ordner,
   Tag oder Alias zeigt weiterhin die rote Marke ▲ PRODUKTIV.
-- **Aufzeichnung exportieren:** Palette „Aufnahme starten“ nimmt den Tab als asciinema-Datei (`.cast`, mit Farben und
-  vim/htop) auf, abspielbar mit `asciinema play` oder direkt in sshTermy. Protokolle (`l`, dann `x`) gehen als Markdown, Text oder nachgebaute
-  Aufnahme raus; „Terminal-Verlauf als Text exportieren“ speichert den Verlauf. Alles landet im Download-Ordner.
-- **Aufnahmen abspielen** (Palette *Aufnahme abspielen*, oder „Gleich hier abspielen“ beim Protokoll-Export): spielt `.cast`-Dateien (asciicast v2 und v3) in sshTermy selbst ab: Leertaste Pause, ←/→ 5 s (⇧ 30 s), ↑/↓ Tempo 0,25× bis 16×, `1`…`9` springt auf 10…90 %, `/` sucht Text, der irgendwann auf dem Bildschirm stand, und hält dort an (`n` nächster Treffer), `m` nächste Marke, `.` Einzelschritt, `i` kürzt lange Pausen auf 2 s. Nichts geht an einen Server.
+- **Aufzeichnung exportieren:** Palette „Aufnahme starten“ nimmt den Tab als asciinema-Aufnahme (mit Farben und
+  vim/htop) auf. Sie liegt **verschlüsselt** im Datenordner (der Bildschirm kann Geheimnisse zeigen) und spielt direkt
+  in sshTermy; `x` im Player exportiert sie als `.cast`-Datei für `asciinema play`. Protokolle (`l`, dann `x`) gehen als Markdown, Text oder nachgebaute
+  Aufnahme raus; „Terminal-Verlauf als Text exportieren“ speichert den Verlauf. Exporte landen im Download-Ordner.
+- **Aufnahmen abspielen** (Palette *Aufnahme abspielen*, oder „Gleich hier abspielen“ beim Protokoll-Export): spielt `.cast`-Dateien (asciicast v2 und v3) in sshTermy selbst ab: Leertaste Pause, ←/→ 5 s (⇧ 30 s), ↑/↓ Tempo 0,25× bis 16×, `1`…`9` springt auf 10…90 %, `/` sucht Text, der irgendwann auf dem Bildschirm stand, und hält dort an (`n` nächster Treffer), `m` nächste Marke, `.` Einzelschritt, `i` kürzt lange Pausen auf 2 s, `x` exportiert als `.cast` (unverschlüsselt, Download-Ordner). Nichts geht an einen Server.
 - **Netzwerk-Scan** (f im Manager): ein Subnetz nach SSH-Geräten durchsuchen (nur Port und SSH-Kennung, ohne Anmeldung),
   Switches und Router am Banner erkennen und die Funde mit einem Druck als Verbindungen anlegen. Schon gespeicherte Verbindungen (gleiche IP, gleicher Hostname oder Name, der auf diese IP zeigt) werden übersprungen, damit nichts doppelt erscheint.
   Mit *Windows* (Standard an) findet er auch Windows-Server ohne SSH: geprüft werden WinRM (5985/5986) und Remotedesktop (3389), ohne Anmeldung. Rechner mit WinRM werden als PowerShell-Verbindung angelegt (eigener *Windows-Benutzer*, z. B. `FIRMA\admin`; das Passwort fragt sshTermy beim Verbinden), Rechner mit nur Remotedesktop werden angezeigt, aber nicht angelegt.
@@ -731,6 +732,11 @@ Windows-Anmeldung ──DPAPI CryptProtectData───────────�
 
 - **Host-Keys:** Trust On First Use mit SHA-256-Fingerprint im Dialog, eigene `known_hosts`. Ein **geänderter**
   Host-Key bricht die Verbindung ab, ohne „trotzdem verbinden“ (möglicher Man-in-the-Middle).
+- **Keine Klartext-Reste** (seit Dezember 2026): `known_hosts` (Servernamen und Adressen), Aufnahmen, die Liste der
+  wiederherzustellenden und der zuletzt geschlossenen Tabs sind mit dem Datenschlüssel versiegelt (`known_hosts.enc`,
+  `aufnahmen/*.cast.sta`). Im Audit-Protokoll bleiben Nummer, Zeit und Art des Ereignisses lesbar, damit sich die
+  Kette prüfen lässt; Konto, Rechner, Ziel und Details (z. B. getippte Befehle) sind je Eintrag verschlüsselt
+  (XChaCha20-Poly1305). Ältere Klartextdateien übernimmt sshTermy beim nächsten Entsperren.
 - Agent-Auth bevorzugt: Private Keys bleiben im Agent. Eingebettete Keys liegen nur verschlüsselt im Store.
 - Tunnel binden standardmäßig auf `127.0.0.1`. SOCKS5 löst Namen auf dem Server auf (keine lokalen DNS-Leaks).
 - **SSH-Schlüssel (`c` im Manager):** erzeugt ed25519- oder RSA-4096-Keys (wie `ssh-keygen`, wahlweise mit

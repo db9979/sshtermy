@@ -19,6 +19,7 @@ var enPlay = map[string]string{
 	"m · .":                          "m · .",
 	"nächste Marke · Einzelschritt":  "next marker · single step",
 	"lange Pausen kürzen":            "shorten long pauses",
+	"als .cast exportieren":          "export as .cast",
 	"Andere Datei …":                 "Other file …",
 	"Pfad eingeben":                  "enter path",
 	"Datei suchen …":                 "Search file …",
