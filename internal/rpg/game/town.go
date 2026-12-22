@@ -510,21 +510,22 @@ func (g *Game) Talk(opt string) bool {
 	case "king":
 		g.kingTalk()
 	case "room":
-		if !pay(RoomCost) {
+		cost := g.RoomPrice()
+		if !pay(cost) {
 			return true
 		}
 		h.Restore()
 		for g.Hour() != 7 {
 			g.pass(10)
 		}
-		g.log(EvRoom, strconv.Itoa(RoomCost), "")
+		g.log(EvRoom, strconv.Itoa(cost), "")
 		g.say("room")
 	case "dice":
 		if !pay(DiceStake) {
 			return true
 		}
 		r := g.talkRng(0xd1ce)
-		me, him := dice.D(r, 20)+h.mod("cha"), dice.D(r, 20)+2
+		me, him := dice.D(r, 20)+h.talk(), dice.D(r, 20)+2
 		if me > him {
 			h.Salt += 2 * DiceStake
 			g.log(EvDice, "win", strconv.Itoa(DiceStake))
@@ -598,7 +599,7 @@ func (g *Game) news(t *TownVisit, p *TownPlan) {
 	g.talked(key, g.Day())
 	dc := []int{8, 11, 15}[g.Mood()]
 	r := g.talkRng(0x9e95)
-	if dice.D(r, 20)+g.S.Hero.mod("cha") < dc {
+	if dice.D(r, 20)+g.S.Hero.talk() < dc && g.S.Hero.Effect("rumours") == 0 {
 		g.say("fail")
 		return
 	}
@@ -738,6 +739,14 @@ func (g *Game) teach(pay func(int) bool) {
 	g.say("teach", sp.ID)
 }
 
+// RoomPrice: ein Zimmer in der Herberge.
+func (g *Game) RoomPrice() int {
+	if g.S.Hero.Effect("guest") > 0 {
+		return 0
+	}
+	return RoomCost
+}
+
 // fence: der Hehler kauft alles Unerkannte zum vollen Wert. Die Salzgilde
 // sieht das nicht gern.
 func (g *Game) fence() {
@@ -745,7 +754,7 @@ func (g *Game) fence() {
 	n, salt := 0, 0
 	kept := h.Inv[:0:0]
 	for _, it := range h.Inv {
-		if it.Unknown {
+		if it.Unknown && !h.Locked(it) {
 			n++
 			salt += it.Value()
 			continue
@@ -757,8 +766,12 @@ func (g *Game) fence() {
 		return
 	}
 	h.Inv = kept
+	if h.Effect("fence") > 0 {
+		salt += salt / 2 // unter Freunden, und die Gilde erfährt nichts
+	} else {
+		g.addRep("salzgilde", -3)
+	}
 	h.Salt += salt
-	g.addRep("salzgilde", -3)
 	g.log(EvFence, strconv.Itoa(n), strconv.Itoa(salt))
 	g.say("fence", strconv.Itoa(n), strconv.Itoa(salt))
 }

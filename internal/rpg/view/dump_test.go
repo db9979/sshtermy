@@ -66,7 +66,17 @@ func shots(t *testing.T) []shot {
 	put("held100", Render(g, 100, 40, pal, Options{}))
 	put("held80", Render(g, 80, 24, pal, Options{}))
 	g.S.UI.Screen = game.ScrTalents
+	g.S.Hero.TalentPts = 1
 	put("talente", Render(g, 132, 40, pal, Options{}))
+	tl := lootGame()
+	tl.S.Hero.Level, tl.S.Hero.TalentPts = 9, 5
+	cl, _ := content.Get().Class(tl.S.Hero.Class)
+	for _, x := range content.Get().TreeTalents(cl.Trees[0])[:4] {
+		tl.S.Hero.Learn(x.ID)
+	}
+	tl.S.UI.Screen, tl.S.UI.Sel = game.ScrTalents, 5
+	put("talente-kniff", Render(tl, 132, 40, pal, Options{}))
+	put("talente80", Render(tl, 80, 24, pal, Options{}))
 	put("erschaffen", RenderCreate(Create{Focus: CrClass, Name: "Ilsa Sturmfels", Base: [6]int{8, 14, 13, 15, 12, 10}, Mode: 1, Race: 2, Class: 3}, 132, 40, pal, Options{}))
 	r := testReport(game.EndDeath, game.Normal)
 	g.S.Death, g.S.UI.Screen = &r, game.ScrDeath
@@ -88,6 +98,12 @@ func shots(t *testing.T) []shot {
 		put("kampf100", Render(g, 100, 34, pal, Options{}))
 		put("kampf80", Render(g, 80, 24, pal, Options{}))
 		b := g.S.Battle
+		b.Units[0].Cond = map[string]int{game.CondBless: 3, game.CondPoison: 2}
+		if b.Target > 0 {
+			b.Units[b.Target].Cond = map[string]int{game.CondStun: 1, game.CondCurse: 3, game.CondBleed: 2}
+		}
+		put("kampf-zustand", Render(g, 132, 40, pal, Options{}))
+		b = g.S.Battle
 		if b != nil {
 			b.Fx = []game.Fx{{Unit: 0, Dmg: 3, Kind: game.FxHurt}, {Unit: 1, Dmg: 7, Kind: game.FxHit}}
 			b.Ambush, b.Round = true, 1

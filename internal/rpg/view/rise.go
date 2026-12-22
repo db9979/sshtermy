@@ -127,6 +127,9 @@ func riseGain(g *game.Game, i int) string {
 
 // nextGoals: die nächsten Punkte.
 func nextGoals(h *game.Hero) string {
-	next := func(n int) int { return (h.Level/n + 1) * n }
-	return fmt.Sprintf(i18n.T("Als Nächstes: Attributpunkt auf Stufe %d, Talentpunkt auf Stufe %d."), next(4), next(5))
+	attr := (h.Level/4 + 1) * 4
+	if t := h.NextTalent(); t > 0 {
+		return fmt.Sprintf(i18n.T("Als Nächstes: Attributpunkt auf Stufe %d, Talentpunkt auf Stufe %d."), attr, t)
+	}
+	return fmt.Sprintf(i18n.T("Als Nächstes: Attributpunkt auf Stufe %d."), attr)
 }

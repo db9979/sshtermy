@@ -1901,6 +1901,888 @@
    "attr": "dex",
    "cost": 4,
    "range": 0
+  },
+  {
+   "id": "t_zweiter_atem",
+   "school": "kniffe",
+   "kind": "heal",
+   "level": 1,
+   "name": {
+    "de": "Zweiter Atem",
+    "en": "Second Wind"
+   },
+   "desc": {
+    "de": "Einmal tief Luft holen, dann geht es wieder.",
+    "en": "One deep breath, then on you go."
+   },
+   "pct": 25,
+   "rest": true,
+   "field": true,
+   "cost": 1,
+   "range": 0,
+   "class": "krieger",
+   "talent": "bollwerk.zweiter_atem",
+   "attr": "dex"
+  },
+  {
+   "id": "t_pfeilregen",
+   "school": "kniffe",
+   "kind": "area",
+   "level": 1,
+   "name": {
+    "de": "Pfeilregen",
+    "en": "Arrow Rain"
+   },
+   "desc": {
+    "de": "Der Himmel wird kurz dunkel.",
+    "en": "The sky darkens for a moment."
+   },
+   "die": 6,
+   "n": 1,
+   "grow": 3,
+   "radius": 1,
+   "cool": 3,
+   "cost": 5,
+   "range": 8,
+   "class": "waldlaeufer",
+   "talent": "schuetze.pfeilregen",
+   "attr": "dex"
+  },
+  {
+   "id": "t_tiergefaehrte",
+   "school": "kniffe",
+   "kind": "ally",
+   "level": 1,
+   "name": {
+    "de": "Ruf der Wildnis",
+    "en": "Call of the Wild"
+   },
+   "desc": {
+    "de": "Etwas mit Zähnen hört auf dich.",
+    "en": "Something with teeth listens to you."
+   },
+   "die": 6,
+   "n": 1,
+   "grow": 5,
+   "turns": 5,
+   "once": true,
+   "cost": 4,
+   "range": 0,
+   "class": "waldlaeufer",
+   "talent": "wildnis.tiergefaehrte",
+   "attr": "dex"
+  },
+  {
+   "id": "t_verschwinden",
+   "school": "kniffe",
+   "kind": "buff",
+   "level": 1,
+   "name": {
+    "de": "Verschwinden",
+    "en": "Vanish"
+   },
+   "desc": {
+    "de": "Eben noch da.",
+    "en": "Here a moment ago."
+   },
+   "cond": "unsichtbar",
+   "turns": 2,
+   "once": true,
+   "cost": 3,
+   "range": 0,
+   "class": "schurke",
+   "talent": "meuchler.verschwinden",
+   "attr": "dex"
+  },
+  {
+   "id": "t_frostnova",
+   "school": "eis",
+   "kind": "nova",
+   "level": 1,
+   "name": {
+    "de": "Frostring",
+    "en": "Frost Ring"
+   },
+   "desc": {
+    "de": "Kälte in alle Richtungen, nur nicht in deine.",
+    "en": "Cold in every direction but yours."
+   },
+   "die": 6,
+   "n": 1,
+   "grow": 5,
+   "radius": 2,
+   "element": "cold",
+   "cond": "starr",
+   "turns": 1,
+   "cool": 3,
+   "cost": 4,
+   "range": 0,
+   "class": "magier",
+   "talent": "elementar.frostnova"
+  },
+  {
+   "id": "t_feuerwand",
+   "school": "feuer",
+   "kind": "wall",
+   "level": 1,
+   "name": {
+    "de": "Feuerwand",
+    "en": "Wall of Fire"
+   },
+   "desc": {
+    "de": "Bis hierher und nicht weiter.",
+    "en": "This far and no further."
+   },
+   "die": 6,
+   "n": 1,
+   "grow": 4,
+   "element": "fire",
+   "cool": 3,
+   "cost": 4,
+   "range": 6,
+   "class": "magier",
+   "talent": "elementar.feuerwand"
+  },
+  {
+   "id": "t_sternenfall",
+   "school": "feuer",
+   "kind": "area",
+   "level": 1,
+   "name": {
+    "de": "Sternenfall",
+    "en": "Starfall"
+   },
+   "desc": {
+    "de": "Wünsch dir was.",
+    "en": "Make a wish."
+   },
+   "die": 6,
+   "n": 2,
+   "grow": 2,
+   "radius": 3,
+   "element": "fire",
+   "rest": true,
+   "cost": 6,
+   "range": 8,
+   "class": "magier",
+   "talent": "elementar.sternenfall"
+  },
+  {
+   "id": "t_blinzeln",
+   "school": "blitz",
+   "kind": "blink",
+   "level": 1,
+   "name": {
+    "de": "Blinzeln",
+    "en": "Blink"
+   },
+   "desc": {
+    "de": "Ein Lidschlag, und du bist woanders.",
+    "en": "One blink and you are elsewhere."
+   },
+   "range": 5,
+   "cool": 2,
+   "cost": 2,
+   "class": "magier",
+   "talent": "arkan.blinzeln"
+  },
+  {
+   "id": "t_gegenzauber",
+   "school": "blitz",
+   "kind": "counter",
+   "level": 1,
+   "name": {
+    "de": "Gegenzauber",
+    "en": "Counterspell"
+   },
+   "desc": {
+    "de": "Ein Wort zur rechten Zeit.",
+    "en": "A word at the right time."
+   },
+   "range": 8,
+   "cool": 2,
+   "cost": 3,
+   "class": "magier",
+   "talent": "arkan.gegenzauber"
+  },
+  {
+   "id": "t_zeitstille",
+   "school": "eis",
+   "kind": "buff",
+   "level": 1,
+   "name": {
+    "de": "Zeitstille",
+    "en": "Time Stop"
+   },
+   "desc": {
+    "de": "Alles wartet. Du nicht.",
+    "en": "Everything waits. You do not."
+   },
+   "cond": "zeit",
+   "turns": 2,
+   "rest": true,
+   "cost": 5,
+   "range": 0,
+   "class": "magier",
+   "talent": "arkan.zeitstille"
+  },
+  {
+   "id": "t_segen",
+   "school": "licht",
+   "kind": "buff",
+   "level": 1,
+   "name": {
+    "de": "Segen",
+    "en": "Blessing"
+   },
+   "desc": {
+    "de": "Leiser Rückenwind.",
+    "en": "A quiet tailwind."
+   },
+   "cond": "segen",
+   "turns": 4,
+   "cool": 5,
+   "cost": 2,
+   "range": 0,
+   "class": "priester",
+   "talent": "licht.segen"
+  },
+  {
+   "id": "t_reinigung",
+   "school": "licht",
+   "kind": "cleanse",
+   "level": 1,
+   "name": {
+    "de": "Reinigung",
+    "en": "Cleanse"
+   },
+   "desc": {
+    "de": "Was nicht zu dir gehört, geht.",
+    "en": "What is not yours leaves."
+   },
+   "die": 8,
+   "n": 1,
+   "grow": 4,
+   "cool": 2,
+   "cost": 3,
+   "range": 0,
+   "class": "priester",
+   "talent": "licht.reinigung"
+  },
+  {
+   "id": "t_goetterzorn",
+   "school": "licht",
+   "kind": "area",
+   "level": 1,
+   "name": {
+    "de": "Götterzorn",
+    "en": "Wrath of Gods"
+   },
+   "desc": {
+    "de": "Von ganz oben.",
+    "en": "From the very top."
+   },
+   "die": 8,
+   "n": 2,
+   "grow": 3,
+   "radius": 0,
+   "element": "radiant",
+   "rest": true,
+   "cost": 5,
+   "range": 8,
+   "class": "priester",
+   "talent": "busse.goetterzorn"
+  },
+  {
+   "id": "t_wolfsgestalt",
+   "school": "natur",
+   "kind": "buff",
+   "level": 1,
+   "name": {
+    "de": "Wolfsgestalt",
+    "en": "Wolf Form"
+   },
+   "desc": {
+    "de": "Vier Pfoten, ein Gedanke.",
+    "en": "Four paws, one thought."
+   },
+   "cond": "wolf",
+   "turns": 6,
+   "cool": 8,
+   "cost": 4,
+   "range": 0,
+   "class": "druide",
+   "talent": "gestalt.wolfsgestalt"
+  },
+  {
+   "id": "t_baerengestalt",
+   "school": "natur",
+   "kind": "buff",
+   "level": 1,
+   "name": {
+    "de": "Bärengestalt",
+    "en": "Bear Form"
+   },
+   "desc": {
+    "de": "Schwer, zottig, schlecht gelaunt.",
+    "en": "Heavy, shaggy, in a bad mood."
+   },
+   "cond": "baer",
+   "turns": 6,
+   "cool": 8,
+   "cost": 4,
+   "range": 0,
+   "class": "druide",
+   "talent": "gestalt.baerengestalt"
+  },
+  {
+   "id": "t_urgestalt",
+   "school": "natur",
+   "kind": "buff",
+   "level": 1,
+   "name": {
+    "de": "Urgestalt",
+    "en": "Primal Form"
+   },
+   "desc": {
+    "de": "Älter als die Namen der Tiere.",
+    "en": "Older than the names of beasts."
+   },
+   "cond": "urgestalt",
+   "turns": 6,
+   "rest": true,
+   "cost": 6,
+   "range": 0,
+   "class": "druide",
+   "talent": "gestalt.urgestalt"
+  },
+  {
+   "id": "t_ranken",
+   "school": "natur",
+   "kind": "hold",
+   "level": 1,
+   "name": {
+    "de": "Ranken",
+    "en": "Vines"
+   },
+   "desc": {
+    "de": "Der Boden greift zu.",
+    "en": "The ground takes hold."
+   },
+   "turns": 1,
+   "cool": 3,
+   "cost": 2,
+   "range": 6,
+   "class": "druide",
+   "talent": "wetter.ranken"
+  },
+  {
+   "id": "t_regenruf",
+   "school": "natur",
+   "kind": "rain",
+   "level": 1,
+   "name": {
+    "de": "Regenruf",
+    "en": "Call Rain"
+   },
+   "desc": {
+    "de": "Löscht Feuer, macht Beine schwer.",
+    "en": "Puts out fires, makes legs heavy."
+   },
+   "turns": 4,
+   "cool": 6,
+   "cost": 2,
+   "range": 0,
+   "class": "druide",
+   "talent": "wetter.regenruf"
+  },
+  {
+   "id": "t_gewitter",
+   "school": "blitz",
+   "kind": "nova",
+   "level": 1,
+   "name": {
+    "de": "Gewitter",
+    "en": "Thunderstorm"
+   },
+   "desc": {
+    "de": "Wer im Wasser steht, hat Pech.",
+    "en": "Bad luck for those standing in water."
+   },
+   "die": 6,
+   "n": 1,
+   "grow": 4,
+   "radius": 99,
+   "element": "lightning",
+   "cool": 3,
+   "cost": 5,
+   "range": 0,
+   "class": "druide",
+   "talent": "wetter.gewitter"
+  },
+  {
+   "id": "t_erdbeben",
+   "school": "natur",
+   "kind": "nova",
+   "level": 1,
+   "name": {
+    "de": "Erdbeben",
+    "en": "Earthquake"
+   },
+   "desc": {
+    "de": "Niemand bleibt stehen.",
+    "en": "Nobody stays standing."
+   },
+   "die": 8,
+   "n": 1,
+   "grow": 3,
+   "radius": 99,
+   "cond": "betaeubt",
+   "turns": 1,
+   "rest": true,
+   "cost": 6,
+   "range": 0,
+   "class": "druide",
+   "talent": "wetter.erdbeben"
+  },
+  {
+   "id": "t_mutlied",
+   "school": "klang",
+   "kind": "buff",
+   "level": 1,
+   "name": {
+    "de": "Mutlied",
+    "en": "Song of Courage"
+   },
+   "desc": {
+    "de": "Man summt es noch Tage später.",
+    "en": "You hum it for days."
+   },
+   "cond": "segen",
+   "turns": 4,
+   "cool": 5,
+   "cost": 2,
+   "range": 0,
+   "class": "barde",
+   "talent": "lied.mutlied"
+  },
+  {
+   "id": "t_schlaflied",
+   "school": "klang",
+   "kind": "hold",
+   "level": 1,
+   "name": {
+    "de": "Schlaflied",
+    "en": "Lullaby"
+   },
+   "desc": {
+    "de": "Drei Strophen braucht keiner.",
+    "en": "Nobody needs three verses."
+   },
+   "turns": 2,
+   "cool": 5,
+   "cost": 3,
+   "range": 6,
+   "class": "barde",
+   "talent": "lied.schlaflied"
+  },
+  {
+   "id": "t_spottvers",
+   "school": "klang",
+   "kind": "weaken",
+   "level": 1,
+   "name": {
+    "de": "Spottvers",
+    "en": "Mocking Verse"
+   },
+   "desc": {
+    "de": "Es reimt sich auf seine Mutter.",
+    "en": "It rhymes with his mother."
+   },
+   "amount": 3,
+   "turns": 3,
+   "cool": 1,
+   "cost": 1,
+   "range": 7,
+   "class": "barde",
+   "talent": "lied.spottvers"
+  },
+  {
+   "id": "t_letztes_lied",
+   "school": "klang",
+   "kind": "nova",
+   "level": 1,
+   "name": {
+    "de": "Das letzte Lied",
+    "en": "The Last Song"
+   },
+   "desc": {
+    "de": "Danach will keiner eine Zugabe.",
+    "en": "Nobody asks for an encore."
+   },
+   "die": 8,
+   "n": 1,
+   "grow": 3,
+   "radius": 99,
+   "cond": "furcht",
+   "turns": 2,
+   "element": "sonic",
+   "rest": true,
+   "cost": 5,
+   "range": 0,
+   "class": "barde",
+   "talent": "lied.letztes_lied"
+  },
+  {
+   "id": "t_heiliger_zorn",
+   "school": "licht",
+   "kind": "buff",
+   "level": 1,
+   "name": {
+    "de": "Heiliger Zorn",
+    "en": "Holy Fury"
+   },
+   "desc": {
+    "de": "Der Eid führt die Klinge.",
+    "en": "The oath guides the blade."
+   },
+   "cond": "zorn",
+   "turns": 3,
+   "rest": true,
+   "cost": 3,
+   "range": 0,
+   "class": "eidritter",
+   "talent": "schwur.heiliger_zorn"
+  },
+  {
+   "id": "t_schildstoss",
+   "school": "rune",
+   "kind": "push",
+   "level": 1,
+   "name": {
+    "de": "Schildstoß",
+    "en": "Shield Bash"
+   },
+   "desc": {
+    "de": "Erst der Schild, dann die Worte.",
+    "en": "First the shield, then the words."
+   },
+   "die": 6,
+   "n": 1,
+   "grow": 4,
+   "cool": 2,
+   "cost": 2,
+   "range": 1,
+   "class": "eidritter",
+   "talent": "schild.schildstoss"
+  },
+  {
+   "id": "t_sprungtritt",
+   "school": "kniffe",
+   "kind": "leap",
+   "level": 1,
+   "name": {
+    "de": "Sprungtritt",
+    "en": "Leaping Kick"
+   },
+   "desc": {
+    "de": "Der kürzeste Weg führt durch die Luft.",
+    "en": "The shortest way is through the air."
+   },
+   "die": 8,
+   "n": 1,
+   "grow": 4,
+   "cool": 2,
+   "cost": 3,
+   "range": 5,
+   "class": "faustmoench",
+   "talent": "faust.sprungtritt"
+  },
+  {
+   "id": "t_tausend_faeuste",
+   "school": "kniffe",
+   "kind": "flurry",
+   "level": 1,
+   "name": {
+    "de": "Tausend Fäuste",
+    "en": "Thousand Fists"
+   },
+   "desc": {
+    "de": "Gezählt hat sie keiner.",
+    "en": "Nobody has counted them."
+   },
+   "amount": 6,
+   "rest": true,
+   "cost": 5,
+   "range": 1,
+   "class": "faustmoench",
+   "talent": "faust.tausend_faeuste",
+   "attr": "dex"
+  },
+  {
+   "id": "t_leerer_koerper",
+   "school": "kniffe",
+   "kind": "buff",
+   "level": 1,
+   "name": {
+    "de": "Leerer Körper",
+    "en": "Empty Body"
+   },
+   "desc": {
+    "de": "Wo nichts ist, trifft nichts.",
+    "en": "Where nothing is, nothing hits."
+   },
+   "cond": "unsichtbar",
+   "turns": 2,
+   "once": true,
+   "cost": 3,
+   "range": 0,
+   "class": "faustmoench",
+   "talent": "stille.leerer_koerper",
+   "attr": "dex"
+  },
+  {
+   "id": "t_fluch",
+   "school": "schatten",
+   "kind": "curse",
+   "level": 1,
+   "name": {
+    "de": "Fluch",
+    "en": "Curse"
+   },
+   "desc": {
+    "de": "Ein Name, rückwärts gesprochen.",
+    "en": "A name spoken backwards."
+   },
+   "cond": "fluch",
+   "turns": 4,
+   "cool": 2,
+   "cost": 2,
+   "range": 7,
+   "class": "paktierer",
+   "talent": "pakt.fluch"
+  },
+  {
+   "id": "t_ruf_des_patrons",
+   "school": "schatten",
+   "kind": "ally",
+   "level": 1,
+   "name": {
+    "de": "Ruf des Paktherrn",
+    "en": "Call of the Patron"
+   },
+   "desc": {
+    "de": "Er schickt jemanden. Er schreibt es an.",
+    "en": "He sends someone. He puts it on your tab."
+   },
+   "die": 8,
+   "n": 1,
+   "grow": 5,
+   "turns": 5,
+   "once": true,
+   "cost": 4,
+   "range": 0,
+   "class": "paktierer",
+   "talent": "pakt.ruf_des_patrons"
+  },
+  {
+   "id": "t_finsternisse",
+   "school": "schatten",
+   "kind": "buff",
+   "level": 1,
+   "name": {
+    "de": "Ewige Nacht",
+    "en": "Eternal Night"
+   },
+   "desc": {
+    "de": "Nur du findest dich noch zurecht.",
+    "en": "Only you still find your way."
+   },
+   "cond": "dunkel",
+   "turns": 5,
+   "rest": true,
+   "cost": 4,
+   "range": 0,
+   "class": "paktierer",
+   "talent": "finsternis.finsternisse"
+  },
+  {
+   "id": "t_weltriss",
+   "school": "blut",
+   "kind": "area",
+   "level": 1,
+   "name": {
+    "de": "Weltriss",
+    "en": "World Rift"
+   },
+   "desc": {
+    "de": "Dahinter ist auch nichts.",
+    "en": "There is nothing behind it either."
+   },
+   "die": 8,
+   "n": 2,
+   "grow": 2,
+   "radius": 3,
+   "element": "wild",
+   "rest": true,
+   "cost": 6,
+   "range": 8,
+   "class": "wildmagier",
+   "talent": "chaos.weltriss"
+  },
+  {
+   "id": "t_schwingen",
+   "school": "blut",
+   "kind": "blink",
+   "level": 1,
+   "name": {
+    "de": "Schwingen",
+    "en": "Wings"
+   },
+   "desc": {
+    "de": "Kurz, aber oben.",
+    "en": "Brief, but up there."
+   },
+   "range": 7,
+   "cool": 2,
+   "cost": 2,
+   "class": "wildmagier",
+   "talent": "blut.schwingen"
+  },
+  {
+   "id": "t_bruellen",
+   "school": "kniffe",
+   "kind": "nova",
+   "level": 1,
+   "name": {
+    "de": "Kriegsbrüllen",
+    "en": "War Cry"
+   },
+   "desc": {
+    "de": "Laut genug für zwei Täler.",
+    "en": "Loud enough for two valleys."
+   },
+   "radius": 3,
+   "cond": "furcht",
+   "turns": 2,
+   "cool": 5,
+   "cost": 3,
+   "range": 0,
+   "class": "berserker",
+   "talent": "wut.bruellen"
+  },
+  {
+   "id": "t_blutrausch",
+   "school": "kniffe",
+   "kind": "buff",
+   "level": 1,
+   "name": {
+    "de": "Blutrausch",
+    "en": "Blood Frenzy"
+   },
+   "desc": {
+    "de": "Rot ist eine warme Farbe.",
+    "en": "Red is a warm colour."
+   },
+   "cond": "rausch",
+   "turns": 4,
+   "rest": true,
+   "cost": 3,
+   "range": 0,
+   "class": "berserker",
+   "talent": "wut.blutrausch",
+   "attr": "dex"
+  },
+  {
+   "id": "t_bindung",
+   "school": "rune",
+   "kind": "hold",
+   "level": 1,
+   "name": {
+    "de": "Bindung",
+    "en": "Binding"
+   },
+   "desc": {
+    "de": "Ein Zeichen im Staub, und keiner geht.",
+    "en": "A mark in the dust, and nobody leaves."
+   },
+   "turns": 1,
+   "cool": 3,
+   "cost": 2,
+   "range": 6,
+   "class": "runenschmied",
+   "talent": "rune.bindung"
+  },
+  {
+   "id": "t_urrune",
+   "school": "rune",
+   "kind": "nova",
+   "level": 1,
+   "name": {
+    "de": "Urrune",
+    "en": "First Rune"
+   },
+   "desc": {
+    "de": "Das erste Zeichen, das je geritzt wurde.",
+    "en": "The first sign ever carved."
+   },
+   "die": 8,
+   "n": 1,
+   "grow": 2,
+   "radius": 2,
+   "element": "force",
+   "cond": "betaeubt",
+   "turns": 1,
+   "rest": true,
+   "cost": 5,
+   "range": 0,
+   "class": "runenschmied",
+   "talent": "rune.urrune"
+  },
+  {
+   "id": "t_klingenwind",
+   "school": "kniffe",
+   "kind": "flurry",
+   "level": 1,
+   "name": {
+    "de": "Klingenwind",
+    "en": "Blade Wind"
+   },
+   "desc": {
+    "de": "Überall zugleich, für einen Moment.",
+    "en": "Everywhere at once, for a moment."
+   },
+   "amount": 1,
+   "radius": 99,
+   "rest": true,
+   "cost": 5,
+   "range": 1,
+   "class": "klingensturm",
+   "talent": "sturm.klingenwind",
+   "attr": "dex"
+  },
+  {
+   "id": "t_glutodem",
+   "school": "kniffe",
+   "kind": "nova",
+   "level": 1,
+   "name": {
+    "de": "Glutodem",
+    "en": "Ember Breath"
+   },
+   "desc": {
+    "de": "Das Erbe räuspert sich.",
+    "en": "The heritage clears its throat."
+   },
+   "die": 6,
+   "n": 1,
+   "grow": 3,
+   "radius": 2,
+   "element": "fire",
+   "rest": true,
+   "cost": 2,
+   "range": 0,
+   "race": "drachenblut"
   }
  ]
 }

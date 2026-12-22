@@ -119,6 +119,13 @@ type Enemy struct {
 	Lore      Text       `json:"lore,omitempty"`
 	XP        int64      `json:"xp"`
 	Salt      int        `json:"salt"`
+	Inflict   *Inflict   `json:"inflict,omitempty"` // Treffer hängen einen Zustand an
+}
+
+// Inflict: Zustand für so viele Runden.
+type Inflict struct {
+	Cond  string `json:"cond"`
+	Turns int    `json:"turns"`
 }
 
 // Background: Hintergrund mit Folge.
@@ -146,7 +153,8 @@ type Talent struct {
 	Tier    int            `json:"tier"`
 	Name    Text           `json:"name"`
 	Desc    Text           `json:"desc"`
-	Effects map[string]int `json:"effects"`
+	Effects map[string]int `json:"effects,omitempty"`
+	Spell   string         `json:"spell,omitempty"` // bringt diesen Kniff (t_…)
 }
 
 // Set: alle Inhalte.

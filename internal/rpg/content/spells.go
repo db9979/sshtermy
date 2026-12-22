@@ -39,12 +39,34 @@ type Spell struct {
 	Field   bool   `json:"field,omitempty"` // auch außerhalb des Kampfes
 	Attr    string `json:"attr,omitempty"`  // Kniffe: Attribut (sonst das der Klasse)
 	Class   string `json:"class,omitempty"` // nur diese Klasse lernt ihn (Grundzauber)
+	// Kniffe aus Talenten und Volk
+	Talent string `json:"talent,omitempty"` // kommt mit diesem Talent
+	Race   string `json:"race,omitempty"`   // hat dieses Volk
+	Grow   int    `json:"grow,omitempty"`   // alle so viele Stufen ein Würfel mehr
+	Cond   string `json:"cond,omitempty"`   // Zustand
+	Pct    int    `json:"pct,omitempty"`    // heilt Prozent der Lebenspunkte
+	Rest   bool   `json:"rest,omitempty"`   // danach acht Stunden Pause
+	Once   bool   `json:"once,omitempty"`   // einmal je Kampf
 }
 
 // Arten, die ein Ziel im Kampf brauchen.
 func (sp Spell) Targeted() bool {
 	switch sp.Kind {
-	case "bolt", "area", "chain", "drain", "hold", "weaken":
+	case "bolt", "area", "chain", "drain", "hold", "weaken", "wall", "counter", "curse", "push", "leap":
+		return true
+	case "flurry":
+		return sp.Radius == 0
+	}
+	return false
+}
+
+// Granted: kommt mit einem Talent oder Volk, nicht durch Lernen.
+func (sp Spell) Granted() bool { return sp.Talent != "" || sp.Race != "" }
+
+// Sure: trifft ohne Wurf.
+func (sp Spell) Sure() bool {
+	switch sp.Kind {
+	case "area", "wall", "nova":
 		return true
 	}
 	return false
@@ -95,9 +117,20 @@ func (s *Set) ClassSpells(class string) []Spell {
 	var out []Spell
 	for _, sc := range s.Spells.Classes[class] {
 		for _, sp := range s.Spells.List {
-			if sp.School == sc && (sp.Class == "" || sp.Class == class) {
+			if !sp.Granted() && sp.School == sc && (sp.Class == "" || sp.Class == class) {
 				out = append(out, sp)
 			}
+		}
+	}
+	return out
+}
+
+// GrantedSpells: Kniffe, die Talente dieser Klasse und das Volk bringen.
+func (s *Set) GrantedSpells(class, race string) []Spell {
+	var out []Spell
+	for _, sp := range s.Spells.List {
+		if sp.Race != "" && sp.Race == race || sp.Talent != "" && sp.Class == class {
+			out = append(out, sp)
 		}
 	}
 	return out
@@ -109,7 +142,7 @@ func (s *Set) CanLearn(class, spell string) bool {
 	if !ok {
 		return false
 	}
-	if sp.Class != "" && sp.Class != class {
+	if sp.Granted() || sp.Class != "" && sp.Class != class {
 		return false
 	}
 	for _, sc := range s.Spells.Classes[class] {

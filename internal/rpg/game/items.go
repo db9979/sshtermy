@@ -670,6 +670,9 @@ func (g *Game) wear(slot, n int) {
 	if it == nil || it.MaxDur == 0 || it.Dur <= 0 || pick(g.rng, n) != 0 {
 		return
 	}
+	if d := g.S.Hero.Effect("durability"); d > 0 && pick(g.rng, 100+d) >= 100 {
+		return // gehärtet
+	}
 	it.Dur--
 	if it.Dur == 0 {
 		g.log(EvBroken, it.Key(), "")
@@ -1004,7 +1007,7 @@ func (g *Game) throw(i int, u *content.Use, roll func() int) bool {
 	it := h.takeOne(i)
 	g.log(EvThrow, it.Key(), "")
 	ac := b.UnitAC(t, true)
-	r := dice.Check(g.rng, h.prof()+h.mod("dex"), ac, dice.Plain)
+	r := g.check(h.prof()+h.mod("dex")+g.condHit(), ac, g.heroAdv(true))
 	if r.OK {
 		g.damageUnit(t, max(1, roll()), u.Element, r, ac)
 	} else {

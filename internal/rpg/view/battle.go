@@ -190,7 +190,7 @@ func arenaRows(g *game.Game, o Options, z int) []string {
 					switch {
 					case i == b.Target:
 						bg, fg = targetBg, heroFg
-					case u.Frozen > 0:
+					case u.Frozen > 0 || u.Cond[game.CondStun] > 0:
 						bg, fg = frozenBg, heroFg
 					default:
 						bg = enemyBg
@@ -489,6 +489,11 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 		if u.Frozen > 0 {
 			out = append(out, st.accent.Render(t(i18n.T("festgefroren"))))
 		}
+		if c := condText(u); c != "" {
+			for _, l := range wrap(c, tw) {
+				out = append(out, st.accent.Render(l))
+			}
+		}
 		var notes []string
 		if len(e.Resist) > 0 {
 			notes = append(notes, i18n.T("widersteht ")+elements(e.Resist))
@@ -504,7 +509,7 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 		up := game.Point{X: u.X, Y: u.Y}
 		hp := game.Point{X: hu.X, Y: hu.Y}
 		switch near := d <= 1 || d <= e.Range && b.Sight(up, hp); {
-		case u.Wind || u.Frozen > 0:
+		case u.Wind || u.Frozen > 0 || u.Cond[game.CondStun] > 0:
 		case near && foe.Kill > 0:
 			out = append(out, st.danger.Render(t(fmt.Sprintf(i18n.T("kann dich töten! (%d %%)"), foe.Kill))))
 		case near:
@@ -527,6 +532,14 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 	}
 	if ShieldUp(g) {
 		out = append(out, "", st.accent.Render(t(fmt.Sprintf(i18n.T("Schutz: Rüstung +%d, noch %d Runden"), b.Shield, b.ShieldT))))
+	}
+	if c := condText(hu); c != "" {
+		for i, l := range wrap(i18n.T("Auf dir: ")+c, w) {
+			if i == 0 && !ShieldUp(g) {
+				out = append(out, "")
+			}
+			out = append(out, st.gold.Render(l))
+		}
 	}
 	keys := i18n.T("f Fernangriff · Tab Ziel · . warten")
 	if sp, ok := h.ActiveSpell(); ok {
@@ -720,5 +733,5 @@ func battleEntry(e game.Entry) string {
 	case game.EvNoTarget:
 		return i18n.T("Kein Ziel.")
 	}
-	return ""
+	return talentEntry(e)
 }

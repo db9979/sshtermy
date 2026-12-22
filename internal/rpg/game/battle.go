@@ -48,21 +48,23 @@ const (
 // Unit: eine Figur im Kampf. Units[0] ist der Held (seine Lebenspunkte
 // stehen im Helden).
 type Unit struct {
-	Enemy  string  `json:"enemy,omitempty"`
-	N      int     `json:"n,omitempty"` // Nummer in der Anzeige (W1, W2 …)
-	X      int     `json:"x"`
-	Y      int     `json:"y"`
-	HP     int     `json:"hp,omitempty"`
-	Init   int     `json:"init"`
-	Frozen int     `json:"frozen,omitempty"` // Runden festgefroren
-	Wind   bool    `json:"wind,omitempty"`   // Ansage läuft: schlägt im nächsten Zug zu
-	Area   []Point `json:"area,omitempty"`   // Felder der Ansage
-	Cool   int     `json:"cool,omitempty"`   // Runden bis zur nächsten Ansage
-	Called bool    `json:"called,omitempty"` // Boss hat Hilfe gerufen
-	Weak   int     `json:"weak,omitempty"`   // Rüstung weniger (Zauber)
-	WeakT  int     `json:"weak_t,omitempty"` // Restrunden davon
-	Nem    int     `json:"nem,omitempty"`    // Erzfeind (Rang)
-	Guard  bool    `json:"guard,omitempty"`  // Wächter einer Gruft
+	Enemy  string         `json:"enemy,omitempty"`
+	N      int            `json:"n,omitempty"` // Nummer in der Anzeige (W1, W2 …)
+	X      int            `json:"x"`
+	Y      int            `json:"y"`
+	HP     int            `json:"hp,omitempty"`
+	Init   int            `json:"init"`
+	Frozen int            `json:"frozen,omitempty"` // Runden festgefroren
+	Wind   bool           `json:"wind,omitempty"`   // Ansage läuft: schlägt im nächsten Zug zu
+	Area   []Point        `json:"area,omitempty"`   // Felder der Ansage
+	Cool   int            `json:"cool,omitempty"`   // Runden bis zur nächsten Ansage
+	Called bool           `json:"called,omitempty"` // Boss hat Hilfe gerufen
+	Weak   int            `json:"weak,omitempty"`   // Rüstung weniger (Zauber)
+	WeakT  int            `json:"weak_t,omitempty"` // Restrunden davon
+	Nem    int            `json:"nem,omitempty"`    // Erzfeind (Rang)
+	Guard  bool           `json:"guard,omitempty"`  // Wächter einer Gruft
+	Cond   map[string]int `json:"cond,omitempty"`   // Zustände: Kennung → Restrunden
+	Moved  bool           `json:"moved,omitempty"`  // in diesem Zug gegangen (Blutung)
 }
 
 // Alive: Figur lebt noch (der Held: Lebenspunkte im Helden).
@@ -93,6 +95,10 @@ type Battle struct {
 	Struck bool `json:"struck,omitempty"` // erster Treffer schon gelandet
 	Rose   bool `json:"rose,omitempty"`   // schon einmal wieder aufgestanden
 	Gust   bool `json:"gust,omitempty"`   // zusätzlicher Zug schon gehabt
+	// Talente (talents.go)
+	Ally    string `json:"ally,omitempty"`    // Kniff, der den Helfer rief
+	Riposte int    `json:"riposte,omitempty"` // Runde des letzten Gegenschlags
+	Caught  int    `json:"caught,omitempty"`  // Runde des letzten gefangenen Pfeils
 	// Fx: Treffer und Fehlschläge seit der letzten Eingabe (Schadenszahlen,
 	// Aufblitzen); wird nicht gespeichert
 	Fx []Fx `json:"-"`
@@ -291,7 +297,7 @@ func (g *Game) encounterChance(b world.Biome) int {
 	if b == world.Forest || b == world.Swamp {
 		c += 20
 	}
-	return c
+	return c * (100 - min(10*g.S.Hero.Effect("stealth"), 50)) / 100
 }
 
 // maybeEncounter: nach einem Schritt in der Wildnis.
@@ -455,6 +461,7 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	if bt.Ambush {
 		g.log(EvAmbush, e.ID, "")
 	}
+	g.battleTalents()
 	g.advance()
 	return true
 }
@@ -571,6 +578,7 @@ func (g *Game) HeroAC(ranged bool) int {
 		if b.ShieldT > 0 {
 			ac += b.Shield
 		}
+		ac += b.condAC()
 	}
 	return ac
 }
@@ -601,14 +609,14 @@ func (b *Battle) UnitAC(i int, ranged bool) int {
 // MeleeBonus und RangedBonus: Trefferbonus des Helden.
 func (g *Game) MeleeBonus() int {
 	h := &g.S.Hero
-	_, _, attr := h.MeleeDice()
-	return h.prof() + h.mod(attr) + h.Effect("hit")
+	_, _, attr := g.MeleeDice()
+	return h.prof() + h.mod(attr) + h.Effect("hit") + g.condHit()
 }
 
 func (g *Game) RangedBonus() int {
 	h := &g.S.Hero
 	r := h.Ranged()
-	return h.prof() + h.mod(r.Attr) + h.Effect("hit") + h.Effect("hit_ranged") - g.battleWeatherHit()
+	return h.prof() + h.mod(r.Attr) + h.Effect("hit") + h.Effect("hit_ranged") + g.condHit() - g.battleWeatherHit()
 }
 
 // battleWeatherHit: Abzug für Fernangriffe durch das Wetter dieses Kampfes.
@@ -631,9 +639,9 @@ func (g *Game) Chance(i int) (pct int, ranged bool) {
 		return 0, false
 	}
 	if Dist(b.Units[0].pos(), b.Units[i].pos()) <= 1 {
-		return dice.Chance(g.MeleeBonus(), b.UnitAC(i, false), dice.Plain), false
+		return dice.Chance(g.MeleeBonus(), b.UnitAC(i, false), g.heroAdv(false)), false
 	}
-	return dice.Chance(g.RangedBonus(), b.UnitAC(i, true), dice.Plain), true
+	return dice.Chance(g.RangedBonus(), b.UnitAC(i, true), g.heroAdv(true)), true
 }
 
 // battleKey: Taste im Kampf.
@@ -691,10 +699,10 @@ func (g *Game) heroMove(d Point) bool {
 	n := Point{X: hu.X + d.X, Y: hu.Y + d.Y}
 	if n.X < 0 || n.Y < 0 || n.X >= ArenaW || n.Y >= ArenaH {
 		// Flucht: Gegner daneben schlagen vorher zu
-		for i := 1; i < len(b.Units); i++ {
-			if b.Units[i].Alive() && Dist(b.Units[i].pos(), hu.pos()) <= 1 && b.Units[i].Frozen == 0 {
+		for i := 1; i < len(b.Units) && g.S.Hero.Effect("disengage") == 0; i++ {
+			if b.Units[i].Alive() && Dist(b.Units[i].pos(), hu.pos()) <= 1 && b.Units[i].Frozen == 0 && !b.has(i, CondStun) {
 				g.enemyAttack(i)
-				if g.S.Hero.HP <= 0 {
+				if g.S.Battle == nil {
 					return true
 				}
 			}
@@ -705,9 +713,10 @@ func (g *Game) heroMove(d Point) bool {
 	}
 	if i := b.UnitAt(n.X, n.Y); i > 0 {
 		b.Target = i
-		g.heroMelee(i)
-		if g.S.Hero.Effect("extra_attack") > 0 && g.S.Battle != nil && b.Units[i].Alive() {
-			g.heroMelee(i)
+		for range g.strikes() {
+			if g.S.Battle != nil && b.Units[i].Alive() {
+				g.heroMelee(i)
+			}
 		}
 		if g.S.Battle != nil {
 			g.endHeroTurn()
@@ -720,7 +729,7 @@ func (g *Game) heroMove(d Point) bool {
 		}
 		return false
 	}
-	hu.X, hu.Y = n.X, n.Y
+	hu.X, hu.Y, hu.Moved = n.X, n.Y, true
 	g.endHeroTurn()
 	return true
 }
@@ -728,27 +737,29 @@ func (g *Game) heroMove(d Point) bool {
 func (g *Game) heroMelee(i int) {
 	b := g.S.Battle
 	h := &g.S.Hero
-	n, die, attr := h.MeleeDice()
+	n, die, attr := g.MeleeDice()
 	ac := b.UnitAC(i, false)
-	r := dice.Check(g.rng, g.MeleeBonus(), ac, dice.Plain)
+	r := g.check(g.MeleeBonus(), ac, g.heroAdv(false))
 	if !r.OK {
 		g.fx(i, 0, FxMiss)
 		g.log(EvMiss, b.Units[i].Enemy, strconv.Itoa(r.Total())+"/"+strconv.Itoa(ac))
 		return
 	}
 	dmg := dice.Roll(g.rng, n, die) + h.mod(attr) + h.Effect("dmg")
-	if g.crit(r) {
+	if g.crit(r, viaMelee) {
 		dmg += dice.Roll(g.rng, n, die)
 	}
 	g.wear(EqWeapon, 6)
 	g.damageUnit(i, max(1, dmg), "", r, ac)
+	g.onHit(i, viaMelee)
+	g.cleave(i, dmg)
 }
 
 // maxCrit: um so viel sinkt die Schwelle höchstens (je Schritt 5 %).
 const maxCrit = 4
 
 // crit: natürliche 20 (Talente und Ausrüstung senken die Schwelle).
-func (g *Game) crit(r dice.Result) bool {
+func (g *Game) crit(r dice.Result, via string) bool {
 	b := g.S.Battle
 	first := b != nil && !b.Struck
 	if first {
@@ -758,7 +769,7 @@ func (g *Game) crit(r dice.Result) bool {
 	if first {
 		g.log(EvPower, "erstschlag", "")
 	}
-	if !first && r.Die < 20-min(g.S.Hero.Effect("crit"), maxCrit) {
+	if !first && r.Die < 20-g.S.Hero.critSteps(via) {
 		return false
 	}
 	if b != nil {
@@ -796,7 +807,11 @@ func (g *Game) heroRanged() bool {
 		el = []string{"fire", "cold", "lightning"}[pick(g.rng, 3)]
 	}
 	ac := b.UnitAC(i, true)
-	r := dice.Check(g.rng, g.RangedBonus(), ac, dice.Plain)
+	r := g.check(g.RangedBonus(), ac, g.heroAdv(true))
+	via := viaBow
+	if ra.Kind == "spell" {
+		via = viaSpell
+	}
 	if r.OK {
 		dmg := dice.Roll(g.rng, ra.N, ra.Die) + h.mod(ra.Attr)
 		if ra.Kind == "spell" {
@@ -804,16 +819,20 @@ func (g *Game) heroRanged() bool {
 		} else {
 			dmg += h.Effect("dmg")
 		}
-		if g.crit(r) {
+		if g.crit(r, via) {
 			dmg += dice.Roll(g.rng, ra.N, ra.Die)
 		}
 		if ra.Kind == "bow" {
 			g.wear(EqWeapon, 6)
 		}
 		g.damageUnit(i, max(1, dmg), el, r, ac)
+		g.onHit(i, via)
 	} else {
 		g.fx(i, 0, FxMiss)
 		g.log(EvMiss, b.Units[i].Enemy, strconv.Itoa(r.Total())+"/"+strconv.Itoa(ac))
+	}
+	if ra.Kind != "spell" {
+		g.secondArrow(i, ra)
 	}
 	if g.S.Battle != nil {
 		g.element(el, to, r.OK)
@@ -827,7 +846,7 @@ func (g *Game) damageUnit(i, dmg int, el string, r dice.Result, ac int) {
 	b := g.S.Battle
 	u := &b.Units[i]
 	e := enemyOf(*u)
-	dmg = scaled(dmg, el, e)
+	dmg = scaled(g.bonusDmg(i, dmg, el), el, e)
 	u.HP -= dmg
 	g.fx(i, dmg, FxHit)
 	g.log(EvHit, u.Enemy, strconv.Itoa(dmg)+"|"+strconv.Itoa(r.Total())+"/"+strconv.Itoa(ac))
@@ -858,6 +877,12 @@ func (g *Game) kill(i int) {
 	e := enemyOf(*u)
 	b.XP += e.XP
 	b.Salt += e.Salt
+	if g.S.Hero.Effect("pickpocket") > 0 {
+		b.Salt += e.Salt / 2
+	}
+	if b.has(0, CondFrenzy) { // Blutrausch: jeder Tote hält ihn wach
+		b.Units[0].Cond[CondFrenzy] += 2
+	}
 	g.dropFrom(e)
 	g.matDrop(e)
 	if u.Nem > 0 {
@@ -1004,19 +1029,23 @@ func (b *Battle) waterFrom(at Point) []bool {
 // hurtHero: Schaden am Helden (Talente mindern), Tod beendet den Kampf.
 func (g *Game) hurtHero(dmg int, by, el string) {
 	h := &g.S.Hero
-	if el != "" && h.Effect(el+"_res") > 0 {
-		dmg = max(1, dmg/2)
-	}
+	dmg = h.resist(dmg, el)
 	dmg = max(1, dmg-h.Effect("dmg_reduce"))
+	if by != "" && h.Effect("rage_dmg") > 0 && g.S.Battle != nil {
+		g.buff(CondRage, 4) // der laufende Zug zählt nicht
+	}
 	if by != "" {
 		g.wearArmor()
 	}
 	healthy := h.HP*2 > h.MaxHP()
 	h.HP -= dmg
 	g.fx(0, dmg, FxHurt)
-	if by != "" {
+	switch {
+	case by != "":
 		g.log(EvHurt, by, strconv.Itoa(dmg))
-	} else {
+	case el == CondPoison || el == CondBleed:
+		g.log(EvDot, "", el+"|"+strconv.Itoa(dmg))
+	default:
 		g.log(EvBurn, "", strconv.Itoa(dmg))
 	}
 	if h.HP <= 0 && healthy && g.S.Battle != nil {
@@ -1032,7 +1061,7 @@ func (g *Game) hurtHero(dmg int, by, el string) {
 		h.HP = max(1, h.MaxHP()/5)
 		g.log(EvPower, "phoenix", strconv.Itoa(h.HP))
 	}
-	if h.HP <= 0 && g.S.Battle != nil {
+	if h.HP <= 0 && g.S.Battle != nil && !g.deathDoor() {
 		nem := false
 		for _, u := range g.S.Battle.Units[1:] {
 			nem = nem || u.Nem > 0 && u.Enemy == by
@@ -1057,6 +1086,17 @@ func (g *Game) endHeroTurn() {
 	if g.S.Battle == nil {
 		return
 	}
+	g.allyBite()
+	if g.S.Battle == nil {
+		return
+	}
+	if hu := &g.S.Battle.Units[0]; hu.Cond[CondTime] > 0 { // die Zeit steht für die anderen
+		if hu.Cond[CondTime]--; hu.Cond[CondTime] == 0 {
+			delete(hu.Cond, CondTime)
+		}
+		return
+	}
+	g.S.Battle.tickCond(0)
 	if b := g.S.Battle; !b.Gust && g.S.Hero.Blessed("wind") {
 		b.Gust = true
 		g.log(EvPower, "wind", "")
@@ -1110,13 +1150,28 @@ func (g *Game) advance() {
 				}
 			}
 		}
-		if i == 0 {
+		if !g.dots(i) {
+			if g.S.Battle == nil {
+				return
+			}
+			b.Cur++
+			continue
+		}
+		if i == 0 && !b.has(0, CondStun) {
 			return // Held ist dran
 		}
-		g.enemyTurn(i)
+		switch {
+		case i == 0:
+			g.log(EvStuns, "", "")
+			b.Units[0].setCond(CondSteady, 3)
+		case b.has(i, CondStun):
+		default:
+			g.enemyTurn(i)
+		}
 		if g.S.Battle == nil {
 			return
 		}
+		b.tickCond(i)
 		b.Cur++
 	}
 }
@@ -1198,11 +1253,16 @@ func (g *Game) enemyTurn(i int) {
 		u.Area, u.Cool = nil, 3
 		if slices.Contains(area, hero) {
 			dmg := dice.Roll(g.rng, e.Telegraph.N, e.Telegraph.Die)
+			dmg = max(1, dmg*(10-min(g.S.Hero.Effect("save"), 5))/10)
 			g.log(EvSmash, u.Enemy, strconv.Itoa(dmg))
 			g.hurtHero(dmg, u.Enemy, "")
 		} else {
 			g.log(EvSmash, u.Enemy, "0")
 		}
+		return
+	}
+	if b.has(i, CondFear) && !e.Boss {
+		g.stepAway(i, e)
 		return
 	}
 	d := Dist(u.pos(), hero)
@@ -1217,12 +1277,16 @@ func (g *Game) enemyTurn(i int) {
 		return
 	}
 	// näher heran (Fernkämpfer bis in Reichweite mit Sicht)
-	for range e.Speed {
+	speed := e.Speed
+	if b.has(i, CondSlow) {
+		speed = min(speed-1, 1) // wer nur ein Feld weit kommt, bleibt stehen
+	}
+	for range speed {
 		next, ok := b.stepToward(*u, hero, e.Swim)
 		if !ok {
 			break
 		}
-		u.X, u.Y = next.X, next.Y
+		u.X, u.Y, u.Moved = next.X, next.Y, true
 		if dd := Dist(u.pos(), hero); dd <= 1 || dd <= e.Range && b.Sight(u.pos(), hero) {
 			break
 		}
@@ -1240,10 +1304,29 @@ func (g *Game) enemyAttack(i int) {
 	if ranged {
 		hit -= g.battleWeatherHit()
 	}
-	r := dice.Check(g.rng, hit, ac, dice.Plain)
+	h := &g.S.Hero
+	if ranged && h.Effect("arrow_catch") > 0 && b.Caught != b.Round {
+		b.Caught = b.Round
+		g.fx(0, 0, FxMiss)
+		g.log(EvProc, "arrow_catch", u.Enemy)
+		return
+	}
+	r := dice.Check(g.rng, hit, ac, g.enemyAdv(i, ranged))
 	if !r.OK {
 		g.fx(0, 0, FxMiss)
 		g.log(EvMiss, "", u.Enemy+"|"+strconv.Itoa(r.Total())+"/"+strconv.Itoa(ac))
+		g.riposte(i)
+		return
+	}
+	if n := h.Effect("block"); n > 0 && !ranged && pick(g.rng, 100) < min(n, 40) {
+		g.fx(0, 0, FxMiss)
+		g.log(EvProc, "block", u.Enemy)
+		return
+	}
+	if b.has(0, CondWard) {
+		delete(b.Units[0].Cond, CondWard)
+		g.fx(0, 0, FxMiss)
+		g.log(EvProc, "ward", u.Enemy)
 		return
 	}
 	if dg := g.S.Hero.Effect("dodge"); dg > 0 && int(g.rng.Uint64()%100) < min(dg, 40) {
@@ -1257,6 +1340,13 @@ func (g *Game) enemyAttack(i int) {
 	}
 	g.lastRoll, g.lastAC = r.Total(), ac
 	g.hurtHero(max(1, dmg), u.Enemy, e.Element)
+	if n := h.Effect("thorns"); n > 0 && !ranged && g.S.Battle != nil {
+		g.log(EvProc, "thorns", u.Enemy)
+		if !g.hurtUnit(i, n, "") {
+			return
+		}
+	}
+	g.afflict(i)
 	if g.S.Battle != nil && g.S.Hero.Blessed("spiegel") {
 		back := max(1, dmg/6)
 		g.log(EvPower, "spiegel", strconv.Itoa(back))
@@ -1373,6 +1463,7 @@ func (g *Game) endBattle(won bool) {
 	known := len(g.S.Hero.Spells)
 	g.looting = a
 	if won {
+		b.XP = g.loreXP(b.XP)
 		a.XP, a.Salt, a.Mats = b.XP, b.Salt, b.Mats
 		g.S.Hero.Salt += b.Salt
 		g.log(EvVictory, strconv.FormatInt(b.XP, 10), strconv.Itoa(b.Salt))
@@ -1429,6 +1520,9 @@ func (b *Battle) valid() bool {
 		if t >= NumTerrain {
 			return false
 		}
+	}
+	for i := range b.Units {
+		b.Units[i].sanitizeConds()
 	}
 	loot := b.Loot[:0:0]
 	for _, it := range b.Loot {

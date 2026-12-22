@@ -744,7 +744,7 @@ func (g *Game) step(d Point, confirmed bool) bool {
 			g.log(EvClimbWarn, strconv.Itoa(h.HP), strconv.Itoa(dice.Chance(bonus, dc, dice.Plain)))
 			return true
 		}
-		r := dice.Check(g.rng, bonus, dc, dice.Plain)
+		r := g.check(bonus, dc, dice.Plain)
 		g.S.Turn++
 		g.tick()
 		if !r.OK {
@@ -820,7 +820,9 @@ func keyOf(d Point) string {
 }
 
 // ClimbBonus: Bonus der Kletterprobe.
-func (g *Game) ClimbBonus() int { return g.S.Hero.mod("str") + g.S.Hero.Effect("climb") }
+func (g *Game) ClimbBonus() int {
+	return g.S.Hero.mod("str") + g.S.Hero.Effect("climb") + g.S.Hero.Effect("all_checks")
+}
 
 // StepCost: Minuten für einen Schritt, mit Volk, Hintergrund und Talenten.
 func (g *Game) StepCost(b world.Biome) int {
@@ -842,6 +844,7 @@ func (g *Game) xp(n int64, why string) {
 	if g.NeedsHero() {
 		return
 	}
+	n = g.loreXP(n)
 	g.log(EvXP, strconv.FormatInt(n, 10), why)
 	g.climbLevels(n)
 }
@@ -975,6 +978,12 @@ func (g *Game) screenKey(k string) bool {
 			ui.Tree = 1 - ui.Tree
 		case "enter", "space":
 			if t, ok := g.SelTalent(); ok && g.S.Hero.Learn(t.ID) {
+				if t.Effects["fame"] > 0 {
+					g.famous()
+				}
+				if sp, ok := spellOf(t.Spell); ok {
+					g.log(EvLearn, sp.ID, "talent")
+				}
 				return true
 			}
 			return false

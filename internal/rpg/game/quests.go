@@ -74,6 +74,16 @@ func (g *Game) addRep(f string, d int) {
 	}
 }
 
+// famous: der Name eilt voraus, jede Fraktion hat schon Gutes gehört.
+func (g *Game) famous() {
+	if g.S.World.Rep == nil {
+		g.S.World.Rep = map[string]int{}
+	}
+	for _, f := range content.Get().Quests.Factions {
+		g.S.World.Rep[f.ID] = min(g.S.World.Rep[f.ID]+10, RepMax)
+	}
+}
+
 // PlaceFaction: Fraktion einer Siedlung ("" für andere Orte). Hängt nur von
 // der Welt ab: Städte gehören der Salzgilde, Dörfer am Wasser dem
 // Küstenvolk, im Wald der Haintreue, im Moor den Moorschwestern, sonst dem
@@ -172,7 +182,7 @@ func (g *Game) shareSalt() bool {
 		g.S.World.Rituals = map[string]int{}
 	}
 	g.S.World.Rituals[strconv.Itoa(i)] = (g.Day() - 1) / 7
-	g.addRep(f, 6)
+	g.addRep(f, 6+4*min(g.S.Hero.Effect("salt_rite"), 1))
 	g.log(EvRitual, f, strconv.Itoa(g.RitualCost()))
 	// Geheimnis: der nächste noch unbekannte Ort
 	best, bd := -1, 1<<30

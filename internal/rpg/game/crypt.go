@@ -519,11 +519,15 @@ func (g *Game) openChest() {
 	c.cells[c.Pos.Y*CryptW+c.Pos.X] = CFloor
 	lvl := g.S.Hero.Level + 1 + c.Floor
 	salt := 10 + 6*lvl
+	locks := g.S.Hero.Effect("locks") > 0 // flinke Finger finden das Geheimfach
+	if locks {
+		salt += salt / 2
+	}
 	g.S.Hero.Salt += salt
 	g.log(EvCryptChest, strconv.Itoa(salt), "")
 	g.gain(rollItem(g.rng, lvl, content.RarUncommon, content.RarSet))
 	g.gainMythic(mythCrypt)
-	if pick(g.rng, 2) == 0 {
+	if pick(g.rng, 2) == 0 || locks {
 		g.gain(rollUse(g.rng, lvl))
 	}
 	if pick(g.rng, 3) == 0 {

@@ -190,7 +190,7 @@ func talkPanel(g *game.Game, p *game.TownPlan, w, h int, st sty) []string {
 // OptionText: Antwort zur Auswahl.
 func OptionText(g *game.Game, opt string) string {
 	a := content.Get().Towns.Acts[opt].S()
-	cost := map[string]int{"room": game.RoomCost, "dice": game.DiceStake, "song": game.SongCost, "chronicle": game.ChronicleCost, "teach": g.TeachCost()}
+	cost := map[string]int{"room": g.RoomPrice(), "dice": game.DiceStake, "song": game.SongCost, "chronicle": game.ChronicleCost, "teach": g.TeachCost()}
 	if c, ok := cost[opt]; ok {
 		a = fill(a, "cost", strconv.Itoa(c))
 	}
