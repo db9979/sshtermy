@@ -100,6 +100,7 @@ func (w *window) proseRuns(sh *shapes, cells []uv.Cell, cw, ch, curX, curY int, 
 			}
 			r.sx = room / adv // knapp: etwas schmaler setzen, damit alles gleich aussieht
 		}
+		r.adv = text.AdvanceAt(r.text, len(r.text), face) * r.sx
 		for x := r.x0; x <= r.x1; x++ {
 			sh.flag[r.y*cw+x] |= skipProse
 		}
@@ -141,7 +142,7 @@ func (w *window) drawProse(dst *ebiten.Image, runs []proseRun, cells []uv.Cell, 
 		if r.sx > 0 && r.sx < 1 {
 			op.GeoM.Scale(r.sx, 1)
 		}
-		px, py := pad+float64(r.x0)*w.cellW, pad+float64(r.y)*w.cellH
+		px, py := pad+float64(r.x0)*w.cellW-w.shiftAt(r.x0, r.y, cw), pad+float64(r.y)*w.cellH
 		if c.Style.Attrs&uv.AttrItalic != 0 {
 			op.GeoM.Skew(-0.2, 0)
 			op.GeoM.Translate(w.ascent*0.2, 0)

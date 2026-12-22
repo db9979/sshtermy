@@ -21,6 +21,7 @@ type proseRun struct {
 	y, x0, x1 int
 	text      string
 	sx        float64 // waagrecht gestaucht, falls Inter knapp nicht passt (1 = normal)
+	adv       float64 // gemalte Breite in Pixeln (für den Satzfluss, flow.go)
 }
 
 const skipProse = 4 // Zelle gehört zu einem Inter-Text (Unterstrich bleibt)

@@ -357,6 +357,14 @@ func (w *window) drawBlocks(dst *ebiten.Image, sh *shapes, cells []uv.Cell, cw, 
 	for _, b := range sh.blocks {
 		x, y := pad+float64(b.x0)*w.cellW, pad+float64(b.y0)*w.cellH
 		wd, ht := float64(b.x1-b.x0+1)*w.cellW, float64(b.y1-b.y0+1)*w.cellH
+		if o := w.shiftAt(b.x0, b.y0, cw); o > 0 && b.y0 == b.y1 {
+			// Satzfluss (flow.go): der Knopf rückt nach links, seine alte
+			// Stelle bekommt den Grund daneben
+			if b.outerRSet {
+				w.rect(dst, x, y, wd, ht, b.outerR)
+			}
+			x -= o
+		}
 		half := wd / 2
 		if b.outerLSet {
 			w.rect(dst, x, y, half, ht, b.outerL)
