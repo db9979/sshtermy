@@ -287,7 +287,7 @@ func (g *Game) cryptCells() []CTile {
 	first, last := rooms[0], rooms[len(rooms)-1]
 	put := func(p Point, t CTile) { cells[p.Y*CryptW+p.X] = t }
 	put(first.center(), CUp)
-	if c.Floor+1 < g.CryptDepth(c.Place) {
+	if c.Floor+1 < g.CryptDepth(c.Place) || g.InAbyss() {
 		put(last.center(), CDown)
 	} else {
 		put(last.center(), CAltar)
@@ -317,6 +317,10 @@ func (g *Game) InCrypt() bool { return g.S.Crypt != nil }
 // enterCrypt: an einer Ruine oder einem Turm hinab (bzw. hinauf).
 func (g *Game) enterCrypt() bool {
 	i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y)
+	if g.AbyssHere(i) {
+		g.enterAbyss()
+		return true
+	}
 	if g.CryptDepth(i) == 0 {
 		g.log(EvCryptNo, "", "")
 		return true
@@ -352,11 +356,20 @@ func (g *Game) newFloor(floor int, fromBelow bool) {
 	r := rand.NewPCG(splitmix(g.S.Seed.Value()^uint64(c.Place)<<20^uint64(floor)<<36^uint64(g.S.Turn)), 0x6b07)
 	_, rooms := g.layout(c.Place, floor)
 	lvl, low := g.S.Hero.Level+floor/2, 0
-	if g.Deep() {
+	if g.Deep() && !g.InAbyss() {
 		lvl = deepLevel(floor)
 		low = lvl - 4
 		g.S.World.Story.Best = max(g.S.World.Story.Best, floor)
 		defer g.storyCheck()
+	}
+	count, deep := 2+floor, g.InAbyss()
+	if g.Grade() >= 8 {
+		count++
+	}
+	if deep {
+		n := g.AbyssFloor()
+		count += g.abyssMobs(n) - 2 - floor
+		lvl, low = abyssStart, 3
 	}
 	var pool []content.Enemy
 	for _, e := range content.Get().Enemies {
@@ -372,7 +385,7 @@ func (g *Game) newFloor(floor int, fromBelow bool) {
 			}
 		}
 	}
-	for k := 0; k < 2+floor+pick(r, 2) && len(rooms) > 2; k++ {
+	for k := 0; k < count+pick(r, 2) && len(rooms) > 2; k++ {
 		rm := rooms[1+pick(r, len(rooms)-2)]
 		p := Point{X: rm.x + pick(r, rm.w), Y: rm.y + pick(r, rm.h)}
 		if cells[p.Y*CryptW+p.X] != CFloor && cells[p.Y*CryptW+p.X] != CBones || g.mobAt(p) >= 0 {
@@ -380,14 +393,14 @@ func (g *Game) newFloor(floor int, fromBelow bool) {
 		}
 		e := pool[pick(r, len(pool))]
 		n := 1
-		if e.Level+1 < lvl {
+		if e.Level+1 < lvl && !deep || deep && e.Level <= 5 {
 			n = 2
 		}
 		c.Mobs = append(c.Mobs, Mob{Enemy: e.ID, X: p.X, Y: p.Y, N: n})
 	}
 	if lr := g.leadRng(0x54 + uint64(floor)); g.S.Hero.Level >= leadLevel {
 		for k := range c.Mobs {
-			if pick(lr, 100) < leadCrypt {
+			if pick(lr, 100) < g.leadChance(leadCrypt) {
 				e, _ := content.Get().Enemy(c.Mobs[k].Enemy)
 				c.Mobs[k].Lead, c.Mobs[k].N = joinTraits(rollTraits(lr, g.S.Hero.Level, e.Level)), 1
 			}
@@ -399,9 +412,15 @@ func (g *Game) newFloor(floor int, fromBelow bool) {
 			c.Mobs = append(c.Mobs, Mob{Enemy: b.ID, X: last.X, Y: last.Y, N: 1, Boss: true})
 		}
 	}
-	if b, ok := g.DeepLord(floor); ok && g.Deep() && !g.DeepLordDown(floor) {
+	if b, ok := g.DeepLord(floor); ok && g.Deep() && !deep && !g.DeepLordDown(floor) {
 		last := rooms[len(rooms)-1].center()
 		c.Mobs = append(c.Mobs, Mob{Enemy: b.ID, X: last.X, Y: last.Y, N: 1, Boss: true})
+	}
+	if n := floor - AbyssBase; deep && !g.AbyssLordDown(n) {
+		if b, ok := g.AbyssLord(n); ok {
+			last := rooms[len(rooms)-1].center()
+			c.Mobs = append(c.Mobs, Mob{Enemy: b.ID, X: last.X, Y: last.Y, N: 1, Boss: true})
+		}
 	}
 	g.cryptLook()
 	g.deepGraves()
@@ -429,6 +448,12 @@ const cryptTorch = 6
 
 // CryptLight: Sichtweite in der Gruft (Fackel, Fackellicht reicht weiter).
 func (g *Game) CryptLight() int {
+	if g.moodIs(MoodDark) {
+		if g.S.Light > 0 {
+			return cryptTorch
+		}
+		return cryptTorch / 2
+	}
 	if g.S.Light > 0 {
 		return cryptTorch + lightBonus
 	}
@@ -536,6 +561,10 @@ func (g *Game) cryptStep(d Point) bool {
 // cryptStairs: Treppe nehmen (Ebene 1 hinauf = hinaus).
 func (g *Game) cryptStairs(t CTile) bool {
 	c := g.S.Crypt
+	if g.InAbyss() {
+		g.abyssStairs(t)
+		return true
+	}
 	switch {
 	case t == CDown:
 		g.newFloor(c.Floor+1, false)
@@ -562,7 +591,13 @@ func (g *Game) openChest() {
 	g.S.World.Chests = append(g.S.World.Chests, chestKey(c.Place, c.Floor))
 	c.cells[c.Pos.Y*CryptW+c.Pos.X] = CFloor
 	lvl := g.S.Hero.Level + 1 + c.Floor
+	if g.InAbyss() {
+		lvl = max(g.S.Hero.Level, min(AbyssLevel(g.AbyssFloor()), g.S.Hero.Level+5))
+	}
 	salt := 10 + 6*lvl
+	if g.moodIs(MoodSalt) {
+		salt *= 4
+	}
 	locks := g.S.Hero.Effect("locks") > 0 // flinke Finger finden das Geheimfach
 	if locks {
 		salt += salt / 2
@@ -630,6 +665,15 @@ func (g *Game) cryptFight(i int) bool {
 		g.log(EvBossFight, e.ID, "")
 	}
 	g.leadNext = goodTraits(m.Traits())
+	if m.N > 1 {
+		var pool []content.Enemy
+		for _, x := range content.Get().Enemies {
+			if slices.Contains(x.Biomes, "gruft") {
+				pool = append(pool, x)
+			}
+		}
+		g.mateNext = g.mateFor(e, pool)
+	}
 	ok = g.battleWith("gruft", e, max(1, m.N))
 	if b := g.S.Battle; b != nil && m.Boss && !e.Boss {
 		b.Units[1].Guard = true
@@ -655,6 +699,10 @@ func (g *Game) cryptBattleOver(won bool) {
 		return
 	}
 	e, _ := content.Get().Enemy(m.Enemy)
+	if g.InAbyss() {
+		g.abyssLordFalls(e)
+		return
+	}
 	if g.Deep() && !e.Final {
 		g.deepLordFalls(e)
 		return
@@ -692,16 +740,26 @@ func (g *Game) lordLoot(e content.Enemy) {
 	} else {
 		g.gainMythic(mythLord)
 	}
+	if !e.Final {
+		g.offerMutation()
+	}
 	g.gain(scrollItem(g.rng, lvl+2, true, g.S.Hero.Class)) // jeder Herr hütet ein Zauberbuch
 }
 
-// victory: der Salzlose König ist gefallen; der Lauf endet als Sieg.
+// victory: der Endgegner ist gefallen. Der Sieg steht in den Hallen, der Held
+// zieht weiter, und unter dem Ort öffnet sich der Abgrund (abyss.go).
 func (g *Game) victory(e content.Enemy) {
 	h := &g.S.Hero
 	g.log(EvVictoryRun, h.Name, e.ID)
 	r := g.report(EndVictory, e.ID, g.ending(), 0, 0)
+	g.S.HallPending = append(g.S.HallPending, r)
+	g.chronicle(EvVictoryRun, h.Name, e.ID)
+	place := g.S.Crypt.Place
 	g.S.Crypt = nil
-	g.endRun(r)
+	h.Restore()
+	h.Run = g.runID() // was jetzt noch kommt, ist ein neuer Eintrag in den Hallen
+	g.S.Snap, g.S.Calm = true, calmAfter
+	g.openAbyss(place)
 	g.S.Death = &r
 	g.S.UI.Screen, g.S.UI.Help, g.S.UI.Confirm = ScrDeath, false, ""
 }
@@ -712,7 +770,7 @@ func (g *Game) sanitizeCrypt() {
 	if c == nil {
 		return
 	}
-	if g.CryptDepth(c.Place) == 0 || c.Floor < 0 || c.Floor >= g.CryptDepth(c.Place) || len(c.Seen) != CryptW*CryptH ||
+	if g.CryptDepth(c.Place) == 0 || c.Floor < 0 || c.Floor >= g.CryptDepth(c.Place) && !(g.InAbyss() && g.AbyssHere(c.Place) && g.AbyssFloor() <= abyssMax) || len(c.Seen) != CryptW*CryptH ||
 		c.Pos.X < 0 || c.Pos.Y < 0 || c.Pos.X >= CryptW || c.Pos.Y >= CryptH || g.CryptAt(c.Pos.X, c.Pos.Y) == CWall {
 		g.S.Crypt = nil
 		return

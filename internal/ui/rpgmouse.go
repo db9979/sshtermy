@@ -78,8 +78,8 @@ func (a *App) rpgPickZone(s string, tab, i int) string {
 		case r.tales != nil:
 			t := r.tales
 			switch {
-			case tab == view.HardTab && i >= 0 && i < len(view.Hards):
-				t.Hard = view.Hards[i]
+			case tab == view.HardTab:
+				t.PickHard(i)
 			case t.Sel == i:
 				return a.pressKey("Enter")
 			default:

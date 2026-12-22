@@ -141,6 +141,7 @@ func (g *Game) keepsakes() {
 	if g.NeedsHero() {
 		return
 	}
+	g.meetBeasts()
 	h := &g.S.Hero
 	see := func(it *Item) {
 		if it == nil || it.Uniq == "" || it.Unknown {
@@ -171,18 +172,19 @@ type Find struct {
 	Hero string `json:"h,omitempty"`
 	Day  int    `json:"d,omitempty"`
 	Lvl  int    `json:"l,omitempty"`
+	N    int    `json:"n,omitempty"` // Bestiarium: Siege
 }
 
 // KeepFinds: das Fundbuch einer früheren Welt kommt mit in die neue.
 func (g *Game) KeepFinds(old map[string]Find) {
 	for id, f := range old {
-		if _, ok := content.Get().Unique(id); !ok && !isWord(id) {
+		if _, ok := content.Get().Unique(id); !ok && !isWord(id) && !isBeast(id) && !isDish(id) {
 			continue
 		}
 		if g.S.Finds == nil {
 			g.S.Finds = map[string]Find{}
 		}
-		if _, ok := g.S.Finds[id]; !ok {
+		if have, ok := g.S.Finds[id]; !ok || f.N > have.N {
 			g.S.Finds[id] = f
 		}
 	}

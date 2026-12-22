@@ -26,7 +26,10 @@ type Figures struct {
 }
 
 // Look: was die Figur zeigt (Kennungen, leer = nichts).
-type Look struct{ Race, Class, Head, Weapon, Offhand string }
+type Look struct {
+	Race, Class, Head, Weapon, Offhand string
+	Muts                               []string // Mutationen, liegen zuoberst
+}
 
 // figWeapon: Zeichnung je Waffe.
 var figWeapon = map[string]string{
@@ -58,11 +61,15 @@ func (s *Set) Figure(l Look) [][]string {
 	if w := figWeapon[l.Weapon]; w != "" {
 		weapon = w
 	}
+	layers := []Sprite{}
 	for _, id := range []string{"rb/" + l.Race, "cb/" + l.Class, "r/" + l.Race, "c/" + l.Class, "rf/" + l.Race, "h/" + head, "o/" + l.Offhand, "w/" + weapon} {
-		sp, ok := f.Layers[id]
-		if !ok {
-			continue
-		}
+		layers = append(layers, f.Layers[id])
+	}
+	for _, id := range l.Muts {
+		m, _ := s.Mutation(id)
+		layers = append(layers, m.Sprite)
+	}
+	for _, sp := range layers {
 		for y, row := range sp.Px {
 			for x := range len(row) {
 				c, ok := sp.Pal[row[x:x+1]]

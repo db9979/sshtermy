@@ -1,0 +1,436 @@
+{
+ "foods": [
+  {
+   "id": "fleisch",
+   "name": {
+    "de": "Wildfleisch",
+    "en": "game meat"
+   },
+   "from": {
+    "de": "Von Keilern, Wölfen und anderen Tieren.",
+    "en": "From boars, wolves and other beasts."
+   }
+  },
+  {
+   "id": "fisch",
+   "name": {
+    "de": "Fisch und Krebse",
+    "en": "fish and crab"
+   },
+   "from": {
+    "de": "Beim Rasten am Strand, von Küstenkrebsen und aus dem Moor.",
+    "en": "Found resting on beaches, from shore crabs and in the bog."
+   }
+  },
+  {
+   "id": "pilz",
+   "name": {
+    "de": "Pilze",
+    "en": "mushrooms"
+   },
+   "from": {
+    "de": "Beim Rasten im Wald und im Moor.",
+    "en": "Found resting in forests and bogs."
+   }
+  },
+  {
+   "id": "beere",
+   "name": {
+    "de": "Beeren",
+    "en": "berries"
+   },
+   "from": {
+    "de": "Beim Rasten in Wald und Heide.",
+    "en": "Found resting in forests and on heaths."
+   }
+  },
+  {
+   "id": "korn",
+   "name": {
+    "de": "Korn",
+    "en": "grain"
+   },
+   "from": {
+    "de": "Beim Rasten auf der Wiese oder vom Bauern.",
+    "en": "Found resting in meadows, or from farmers."
+   }
+  },
+  {
+   "id": "ruebe",
+   "name": {
+    "de": "Rüben und Kürbis",
+    "en": "turnips and pumpkin"
+   },
+   "from": {
+    "de": "Beim Rasten auf der Wiese oder vom Bauern.",
+    "en": "Found resting in meadows, or from farmers."
+   }
+  },
+  {
+   "id": "honig",
+   "name": {
+    "de": "Honig",
+    "en": "honey"
+   },
+   "from": {
+    "de": "Beim Rasten in der Heide oder vom Bauern.",
+    "en": "Found resting on heaths, or from farmers."
+   }
+  },
+  {
+   "id": "kraut",
+   "name": {
+    "de": "Heilkraut",
+    "en": "healing herb"
+   },
+   "from": {
+    "de": "Liegt im Beutel für die Werkbank.",
+    "en": "Kept in the pouch for the workbench."
+   }
+  }
+ ],
+ "dishes": [
+  {
+   "id": "hering",
+   "name": {
+    "de": "Salzhering mit Rübenmus",
+    "en": "salt herring with turnip mash"
+   },
+   "in": {
+    "fisch": 1,
+    "ruebe": 1
+   },
+   "effects": {
+    "hp": [
+     5,
+     12
+    ]
+   },
+   "start": false,
+   "lore": {
+    "de": "Satt bis in die Stiefel.",
+    "en": "Full down to your boots."
+   }
+  },
+  {
+   "id": "graupen",
+   "name": {
+    "de": "Graupeneintopf",
+    "en": "barley stew"
+   },
+   "in": {
+    "korn": 2,
+    "ruebe": 1
+   },
+   "effects": {
+    "sp": [
+     4,
+     8
+    ],
+    "hp": [
+     2,
+     5
+    ]
+   },
+   "start": true,
+   "lore": {
+    "de": "Klebt am Löffel, klebt am Bauch.",
+    "en": "Sticks to the spoon, sticks to the ribs."
+   }
+  },
+  {
+   "id": "beerenkuchen",
+   "name": {
+    "de": "Moorbeerenkuchen",
+    "en": "bog-berry cake"
+   },
+   "in": {
+    "beere": 2,
+    "korn": 1
+   },
+   "effects": {
+    "mp": [
+     4,
+     9
+    ]
+   },
+   "start": false,
+   "lore": {
+    "de": "Blaue Zähne, klarer Kopf.",
+    "en": "Blue teeth, clear head."
+   }
+  },
+  {
+   "id": "aal",
+   "name": {
+    "de": "geräucherter Aal",
+    "en": "smoked eel"
+   },
+   "in": {
+    "fisch": 2
+   },
+   "effects": {
+    "initiative": [
+     3,
+     3
+    ]
+   },
+   "start": false,
+   "lore": {
+    "de": "Wer Aal isst, wird selber einer.",
+    "en": "Eat eel and you become one."
+   }
+  },
+  {
+   "id": "nesselsuppe",
+   "name": {
+    "de": "Brennnesselsuppe",
+    "en": "nettle soup"
+   },
+   "in": {
+    "kraut": 2
+   },
+   "effects": {
+    "poison_res": [
+     50,
+     50
+    ],
+    "heal": [
+     1,
+     2
+    ]
+   },
+   "start": false,
+   "lore": {
+    "de": "Brennt zweimal. Danach brennt nichts anderes mehr.",
+    "en": "It stings twice. After that nothing else does."
+   }
+  },
+  {
+   "id": "honigbrei",
+   "name": {
+    "de": "Hirsebrei mit Honig",
+    "en": "millet porridge with honey"
+   },
+   "in": {
+    "korn": 1,
+    "honig": 1
+   },
+   "effects": {
+    "save": [
+     2,
+     2
+    ]
+   },
+   "start": false,
+   "lore": {
+    "de": "Wie bei Großmutter, nur ohne Großmutter.",
+    "en": "Like grandmother’s, only without grandmother."
+   }
+  },
+  {
+   "id": "braten",
+   "name": {
+    "de": "Wildschweinbraten",
+    "en": "roast boar"
+   },
+   "in": {
+    "fleisch": 2
+   },
+   "effects": {
+    "dmg": [
+     1,
+     1
+    ]
+   },
+   "start": true,
+   "lore": {
+    "de": "Der Keiler war zäh. Du jetzt auch.",
+    "en": "The boar was tough. So are you now."
+   }
+  },
+  {
+   "id": "schmalzbrot",
+   "name": {
+    "de": "Schwarzbrot mit Schmalz",
+    "en": "black bread with lard"
+   },
+   "in": {
+    "korn": 1,
+    "fleisch": 1
+   },
+   "effects": {
+    "block": [
+     6,
+     8
+    ]
+   },
+   "start": false,
+   "lore": {
+    "de": "Eine Scheibe hält mehr ab als mancher Schild.",
+    "en": "One slice stops more than many a shield."
+   }
+  },
+  {
+   "id": "linsen",
+   "name": {
+    "de": "Linsen mit Speck",
+    "en": "lentils with bacon"
+   },
+   "in": {
+    "ruebe": 1,
+    "fleisch": 1
+   },
+   "effects": {
+    "hp": [
+     3,
+     7
+    ],
+    "save": [
+     1,
+     1
+    ]
+   },
+   "start": true,
+   "lore": {
+    "de": "Der Magen ist beschäftigt, die Angst auch.",
+    "en": "It keeps the stomach busy, and the fear."
+   }
+  },
+  {
+   "id": "kuerbis",
+   "name": {
+    "de": "gebackener Kürbis",
+    "en": "baked pumpkin"
+   },
+   "in": {
+    "ruebe": 2
+   },
+   "effects": {
+    "cold_res": [
+     50,
+     50
+    ],
+    "hp": [
+     2,
+     4
+    ]
+   },
+   "start": false,
+   "lore": {
+    "de": "Glüht im Bauch bis zum nächsten Morgen.",
+    "en": "It glows in your belly until morning."
+   }
+  },
+  {
+   "id": "pilzpfanne",
+   "name": {
+    "de": "Pilzpfanne",
+    "en": "mushroom pan"
+   },
+   "in": {
+    "pilz": 2
+   },
+   "effects": {
+    "night_sight": [
+     1,
+     1
+    ],
+    "dodge": [
+     3,
+     4
+    ]
+   },
+   "start": true,
+   "lore": {
+    "de": "Die Farben sind normal. Die meisten.",
+    "en": "The colours are normal. Most of them."
+   }
+  },
+  {
+   "id": "krabbensuppe",
+   "name": {
+    "de": "Krabbensuppe",
+    "en": "crab soup"
+   },
+   "in": {
+    "fisch": 1,
+    "pilz": 1
+   },
+   "effects": {
+    "spell_dmg": [
+     1,
+     1
+    ],
+    "fire_res": [
+     50,
+     50
+    ]
+   },
+   "start": false,
+   "lore": {
+    "de": "Scharf genug, um Feuer albern zu finden.",
+    "en": "Hot enough to make fire look silly."
+   }
+  }
+ ],
+ "forage": {
+  "wiese": [
+   "korn",
+   "ruebe"
+  ],
+  "heide": [
+   "beere",
+   "honig"
+  ],
+  "wald": [
+   "pilz",
+   "beere"
+  ],
+  "moor": [
+   "pilz",
+   "fisch"
+  ],
+  "sand": [
+   "fisch"
+  ]
+ },
+ "kills": {
+  "ratte": {
+   "fleisch": 1
+  },
+  "wolf": {
+   "fleisch": 1
+  },
+  "wildhund": {
+   "fleisch": 1
+  },
+  "keiler": {
+   "fleisch": 2
+  },
+  "kuestenkrebs": {
+   "fisch": 2
+  },
+  "moorschlinger": {
+   "fisch": 1
+  },
+  "sumpfnatter": {
+   "fleisch": 1
+  },
+  "frostfuchs": {
+   "fleisch": 1
+  },
+  "frostwolf": {
+   "fleisch": 2
+  },
+  "harpyie": {
+   "fleisch": 1
+  },
+  "sturmadler": {
+   "fleisch": 2
+  },
+  "lindwurm": {
+   "fleisch": 3
+  }
+ }
+}

@@ -366,7 +366,7 @@ func (a *App) showKeyinvKey(fp string) {
 		lines = append(lines, fmt.Sprintf("  %-22s %-12s %s", trunc(p.Host, 22), trunc(p.User, 12), p.File))
 		fmt.Fprintf(&md, "| %s | %s | %s |\n", p.Host, p.User, p.File)
 	}
-	lines = append(lines, "", i18n.T("d = von allen diesen Hosts entfernen (fragt je Host, mit Sicherungskopie) · ← zurück zur Liste · c kopieren"))
+	lines = append(lines, "", keyHint(i18n.T("d = von allen diesen Hosts entfernen (fragt je Host, mit Sicherungskopie) · ← zurück zur Liste · c kopieren")))
 	a.modal = textModal(i18n.T("Schlüssel"), lines)
 	a.modal.copy, a.modal.keyinv = md.String(), true
 }

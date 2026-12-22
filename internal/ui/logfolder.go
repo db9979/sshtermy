@@ -398,7 +398,7 @@ func (a *App) folderLines() (lines []string, md string) {
 			fmt.Fprintf(&b, "- **%s** %s (%d×): %s\n", c.sev.Label(), c.title, c.count, hosts)
 		}
 	}
-	lines = append(lines, "", i18n.T("Einzelheiten: Tab des Hosts öffnen, Alt+E. Grundlinie für „Was ist neu?“ ist gespeichert."))
+	lines = append(lines, "", keyHint(i18n.T("Einzelheiten: Tab des Hosts öffnen, Alt+E. Grundlinie für „Was ist neu?“ ist gespeichert.")))
 	return lines, b.String()
 }
 
@@ -488,7 +488,7 @@ func (a *App) schedLogsMsg(msg tea.Msg) (tea.Cmd, bool) {
 		}
 	}
 	lines, _ := a.folderLines()
-	text := strings.Join(lines, "\n")
+	text := strings.ReplaceAll(strings.Join(lines, "\n"), hintMark, "")
 	if len(text) > 6000 {
 		text = text[:6000] + "\n…"
 	}

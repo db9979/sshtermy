@@ -33,6 +33,9 @@ var terrainLooks = [game.NumTerrain]tlook{
 	game.TIce:   {hexc("#9cc0dc"), hexc("#e8f4ff"), '·'},
 	game.TSand:  {hexc("#a08e5e"), hexc("#c8b47a"), '·'},
 	game.TAsh:   {hexc("#3e3a38"), hexc("#6a6460"), '·'},
+	game.TOil:   {hexc("#1f1a2e"), hexc("#7d6fb0"), '≈'},
+	game.TKeg:   {hexc("#6e4a26"), hexc("#f0c070"), '◉'},
+	game.TSpore: {hexc("#3d5a34"), hexc("#e07ad0"), '♠'},
 }
 
 var (
@@ -55,6 +58,7 @@ func TerrainName(t game.Terrain) string {
 	return [...]string{
 		i18n.T("Boden"), i18n.T("Gras"), i18n.T("Baum (Deckung)"), i18n.T("Fels"), i18n.T("Wasser (leitet Blitze)"),
 		i18n.T("Schlamm (−2 Rüstung)"), i18n.T("Feuer"), i18n.T("Eis (−2 Rüstung)"), i18n.T("Sand"), i18n.T("Asche"),
+		i18n.T("Öl (rutschig, brennt)"), i18n.T("Ölfass: anstoßen, zünden"), i18n.T("Giftpilze"),
 	}[min(int(t), int(game.NumTerrain)-1)]
 }
 
@@ -210,6 +214,13 @@ func arenaRows(g *game.Game, o Options, z int) []string {
 	}
 	if z > 1 {
 		grid = arenaZoom(grid, z)
+		for y := range game.ArenaH {
+			for x := range game.ArenaW {
+				if b.At(x, y) == game.TKeg {
+					drawKeg(grid, x, y, z)
+				}
+			}
+		}
 		for i := range b.Units {
 			drawUnit(grid, g, i, z)
 		}
@@ -256,6 +267,33 @@ func arenaZoom(grid [][]mcell, z int) [][]mcell {
 		}
 	}
 	return out
+}
+
+// drawKeg: Fass aus Halbblöcken, 2z×2z Punkte auf Boden.
+func drawKeg(grid [][]mcell, x, y, z int) {
+	n := 2 * z
+	floor := terrainLooks[game.TFloor].bg
+	wood, light, band := hexc("#8a5a2c"), hexc("#b07c40"), hexc("#3a3a44")
+	at := func(px, py int) rgb {
+		in := px > 0 && px < n-1
+		if py == 0 || py == n-1 {
+			in = px > n/4 && px < n-1-n/4 || z == 2 && px > 0 && px < n-1
+		}
+		switch {
+		case !in:
+			return floor
+		case py == n/4 || py == n-1-n/4:
+			return band
+		case px <= n/3:
+			return light
+		}
+		return wood
+	}
+	for r := range z {
+		for c := range n {
+			grid[y*z+r][x*2*z+c] = mcell{'▀', at(c, 2*r), at(c, 2*r+1), false}
+		}
+	}
 }
 
 // drawUnit: Lebensbalken am unteren Rand des Feldes, ganz groß dazu das
@@ -370,6 +408,12 @@ func fxNumbers(grid [][]mcell, b *game.Battle, z int) {
 		if _, ok := kind[f.Unit]; !ok {
 			order = append(order, f.Unit)
 		}
+		if f.Kind == game.FxHeal && kind[f.Unit] != "" && kind[f.Unit] != game.FxHeal {
+			continue // der Treffer geht vor
+		}
+		if f.Kind != game.FxHeal && kind[f.Unit] == game.FxHeal {
+			sum[f.Unit], kind[f.Unit] = 0, ""
+		}
 		sum[f.Unit] += f.Dmg
 		if f.Kind != game.FxMiss || kind[f.Unit] == "" {
 			kind[f.Unit] = f.Kind
@@ -384,6 +428,8 @@ func fxNumbers(grid [][]mcell, b *game.Battle, z int) {
 		switch {
 		case kind[i] == game.FxMiss:
 			text, fg = i18n.T("daneben"), missFg
+		case kind[i] == game.FxHeal:
+			text, fg = "+"+strconv.Itoa(sum[i]), healFg
 		case i == 0:
 			fg = hurtFg
 		}
@@ -494,7 +540,13 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 				out = append(out, st.accent.Render(l))
 			}
 		}
+		if b.Guarded(i) {
+			out = append(out, st.accent.Render(t(i18n.T("gedeckt: Rüstung +2"))))
+		}
 		out = append(out, traitLines(u.Traits, tw, st)...)
+		if n >= 26 {
+			out = append(out, roleLines(e, tw, st)...)
+		}
 		var notes []string
 		if len(e.Resist) > 0 {
 			notes = append(notes, i18n.T("widersteht ")+elements(e.Resist))
@@ -554,7 +606,21 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 		foot = append(foot, st.keyRows(st.muted, i18n.T("hjkl gehen · auf Gegner: angreifen"), w)...)
 	}
 	foot = append(foot, kr...)
-	foot = append(foot, st.press(st.muted.Render(t(i18n.T("über den Rand: fliehen"))), game.KeyFlee))
+	if p := g.PersuadeChance(); p > 0 {
+		talk := fmt.Sprintf(i18n.T("a ansprechen: %d %%"), p)
+		switch k, n := g.PersuadeGift(); k {
+		case "fleisch":
+			talk += i18n.T(" (kostet Fleisch)")
+		case "salz":
+			talk += fmt.Sprintf(i18n.T(" (kostet %d Salz)"), n)
+		}
+		if rows := st.keyRows(st.muted, talk, w); len(out)+len(warn)+len(foot)+1+len(rows) <= n {
+			foot = append(foot, rows...)
+		}
+	}
+	for _, l := range fleeLines(g, w) {
+		foot = append(foot, st.press(st.muted.Render(t(l)), game.KeyFlee))
+	}
 	if len(out)+len(warn)+len(foot) <= n {
 		out = append(out, warn...)
 	} else { // eng: die Warnung geht vor
@@ -717,6 +783,22 @@ func battleEntry(e game.Entry) string {
 			return fmt.Sprintf(i18n.T("Es brennt unter dir: %s Schaden."), e.Arg2)
 		}
 		return fmt.Sprintf(i18n.T("%s brennt: %s Schaden."), EnemyName(e.Arg), e.Arg2)
+	case game.EvKegRoll:
+		return i18n.T("Das Fass rollt los.")
+	case game.EvKegHit:
+		return fmt.Sprintf(i18n.T("Das Fass rammt %s: %s Schaden."), EnemyName(e.Arg), e.Arg2)
+	case game.EvKegSpill:
+		return i18n.T("Das Fass bricht, Öl läuft aus.")
+	case game.EvKegBlast:
+		if e.Arg == "0" {
+			return i18n.T("Das Ölfass fliegt in die Luft.")
+		}
+		return fmt.Sprintf(i18n.T("Das Ölfass fliegt in die Luft und trifft %s."), hitCount(e.Arg))
+	case game.EvSpore:
+		if e.Arg == "" {
+			return i18n.T("Du atmest Pilzsporen ein: vergiftet.")
+		}
+		return fmt.Sprintf(i18n.T("%s steht in Pilzsporen."), EnemyName(e.Arg))
 	case game.EvIgnite:
 		return i18n.T("Es fängt Feuer.")
 	case game.EvFreeze:
@@ -735,4 +817,12 @@ func battleEntry(e game.Entry) string {
 		return i18n.T("Kein Ziel.")
 	}
 	return talentEntry(e)
+}
+
+// hitCount: „einen“, „3 Figuren“.
+func hitCount(n string) string {
+	if n == "1" {
+		return i18n.T("eine Figur")
+	}
+	return fmt.Sprintf(i18n.T("%s Figuren"), n)
 }

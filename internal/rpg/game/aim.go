@@ -281,8 +281,8 @@ func (g *Game) AimFoe(i int) (Aim, bool) {
 		return Aim{}, false
 	}
 	h := &g.S.Hero
-	e := enemyOf(u)
 	ranged := Dist(u.pos(), g.S.Battle.Units[0].pos()) > 1
+	e := g.S.Battle.foe(i, ranged)
 	bonus := e.Hit
 	if ranged {
 		bonus -= g.battleWeatherHit()

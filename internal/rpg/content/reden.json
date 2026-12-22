@@ -1,0 +1,366 @@
+{
+ "foes": {
+  "ratte": {
+   "de": "Sie schnuppert an deinem Gepäck, nicht an dir.",
+   "en": "It sniffs at your pack, not at you."
+  },
+  "wolf": {
+   "de": "Er knurrt in ganzen Sätzen.",
+   "en": "It growls in complete sentences."
+  },
+  "irrlicht": {
+   "de": "„Hier lang. Oder hier. Alle Wege führen ins Moor.“",
+   "en": "“This way. Or this way. All paths lead into the bog.”"
+  },
+  "wegelagerer": {
+   "de": "„Salz oder Leben. Beides wäre gierig.“",
+   "en": "“Salt or your life. Both would be greedy.”"
+  },
+  "armbruster": {
+   "de": "„Bleib stehen, dann treffe ich besser.“",
+   "en": "“Stand still, I aim better that way.”"
+  },
+  "moorschlinger": {
+   "de": "Blubb. Es klingt gekränkt.",
+   "en": "Blub. It sounds offended."
+  },
+  "keiler": {
+   "de": "Er hat dir nichts zu sagen, das aber sehr laut.",
+   "en": "It has nothing to say to you, but says it loudly."
+  },
+  "skelett": {
+   "de": "Klapp. Klapp klapp. Du glaubst, es hat dich verstanden.",
+   "en": "Clack. Clack clack. You think it took your point."
+  },
+  "kuestenkrebs": {
+   "de": "Er öffnet eine Schere. Es könnte ein Gruß sein.",
+   "en": "It opens a claw. It might be a greeting."
+  },
+  "harpyie": {
+   "de": "„Dein Haar gäbe ein hübsches Nest.“",
+   "en": "“Your hair would make a lovely nest.”"
+  },
+  "feuerschrat": {
+   "de": "„Hast du Holz? Du siehst nach Holz aus.“",
+   "en": "“Got wood? You look like wood.”"
+  },
+  "steinoger": {
+   "de": "„Ich denke. Störe nicht. Ich bin bei zwei.“",
+   "en": "“Me thinking. No bother. Me at two.”"
+  },
+  "nachtmahr": {
+   "de": "„Wir kennen uns. Du hast nur die Augen zugehabt.“",
+   "en": "“We have met. You merely had your eyes shut.”"
+  },
+  "waldtroll": {
+   "de": "„Mein Wald. Mein Baum. Mein Mittagessen.“",
+   "en": "“My wood. My tree. My lunch.”"
+  },
+  "wildhund": {
+   "de": "Er wedelt, aber nur links.",
+   "en": "It wags, but only to the left."
+  },
+  "schleuderkobold": {
+   "de": "„Neun Steine habe ich! Frag mich nicht, wo der zehnte ist.“",
+   "en": "“Nine stones I have! Do not ask about the tenth.”"
+  },
+  "sumpfnatter": {
+   "de": "Sie lispelt nicht. Das ist ein Vorurteil.",
+   "en": "It does not lisp. That is a prejudice."
+  },
+  "frostfuchs": {
+   "de": "Er legt den Kopf schief und wartet auf die Pointe.",
+   "en": "It tilts its head and waits for the punchline."
+  },
+  "frostwolf": {
+   "de": "Sein Atem schreibt etwas in die Luft. Es ist kein Kompliment.",
+   "en": "Its breath writes something in the air. It is no compliment."
+  },
+  "kraehenschwarm": {
+   "de": "Alle reden zugleich, und alle über dich.",
+   "en": "They all talk at once, and all about you."
+  },
+  "eisgeist": {
+   "de": "„Leise. Du weckst den Schnee.“",
+   "en": "“Quiet. You will wake the snow.”"
+  },
+  "raubritter": {
+   "de": "„Ich raube mit Anstand. Bitte leg das Salz dort ab.“",
+   "en": "“I rob with manners. Kindly put the salt down there.”"
+  },
+  "schneetroll": {
+   "de": "„Kalt. Gut. Du warm. Nicht gut.“",
+   "en": "“Cold. Good. You warm. Not good.”"
+  },
+  "werwolf": {
+   "de": "„Entschuldige das Fell. Es ist nicht mein Monat.“",
+   "en": "“Pardon the fur. It is not my month.”"
+  },
+  "sturmadler": {
+   "de": "„Von oben siehst du aus wie ein Kaninchen mit Plänen.“",
+   "en": "“From above you look like a rabbit with plans.”"
+  },
+  "moorkoloss": {
+   "de": "„Ich war ein Hügel. Dann hat jemand auf mir gepicknickt.“",
+   "en": "“I was a hill. Then someone had a picnic on me.”"
+  },
+  "salzgolem": {
+   "de": "„Befehl fehlt. Befehl fehlt. Hast du einen?“",
+   "en": "“Order missing. Order missing. Do you have one?”"
+  },
+  "lindwurm": {
+   "de": "„Ich habe schon bessere Helden gegessen. Mit Senf.“",
+   "en": "“I have eaten better heroes. With mustard.”"
+  },
+  "schwarzer_reiter": {
+   "de": "„Du stehst nicht auf meiner Liste. Noch ist Platz.“",
+   "en": "“You are not on my list. There is still room.”"
+  },
+  "frostriese": {
+   "de": "„Sprich lauter, kleine Kerze.“",
+   "en": "“Speak up, little candle.”"
+  },
+  "knochenwaechter": {
+   "de": "„Halt. Wer da. Ach, egal, ich bin seit hundert Jahren allein.“",
+   "en": "“Halt. Who goes. Oh, never mind, I have been alone a hundred years.”"
+  },
+  "gruftspinne": {
+   "de": "„Komm näher, ich höre auf keinem meiner acht Beine gut.“",
+   "en": "“Come closer, I hear poorly on all eight legs.”"
+  },
+  "kultist": {
+   "de": "„Hast du einen Augenblick für den Raben?“",
+   "en": "“Do you have a moment for the raven?”"
+  },
+  "ghul": {
+   "de": "„Du riechst so frisch. Das gibt sich.“",
+   "en": "“You smell so fresh. It will pass.”"
+  },
+  "knochenschuetze": {
+   "de": "„Meine Hand zittert nicht mehr. Ein Vorteil.“",
+   "en": "“My hand no longer shakes. One advantage.”"
+  },
+  "schatten": {
+   "de": "„Ich war mal deiner.“",
+   "en": "“I used to be yours.”"
+  },
+  "gruftwurm": {
+   "de": "Er hat kein Ohr, aber er nickt.",
+   "en": "It has no ear, but it nods."
+  },
+  "mumie": {
+   "de": "„Vorsicht, ich löse mich leicht auf.“",
+   "en": "“Careful, I unravel easily.”"
+  },
+  "salzgeist": {
+   "de": "„Sie haben uns das Salz genommen. Hast du welches?“",
+   "en": "“They took our salt. Have you any?”"
+  },
+  "todesritter": {
+   "de": "„Ich habe geschworen, niemanden vorbeizulassen. Ich weiß nur nicht mehr, wem.“",
+   "en": "“I swore to let no one pass. I only forgot to whom.”"
+  },
+  "gildensoeldner": {
+   "de": "„Reden kostet extra.“",
+   "en": "“Talking costs extra.”"
+  },
+  "ordenswache": {
+   "de": "„Dein Schuhwerk verstößt gegen die Ordnung.“",
+   "en": "“Your boots offend regulations.”"
+  },
+  "hainwaechter": {
+   "de": "„Du stehst auf einer Schlüsselblume.“",
+   "en": "“You are standing on a cowslip.”"
+  }
+ },
+ "yes": {
+  "wildnis": {
+   "de": "Es überlegt es sich, dreht um und verschwindet im Gebüsch.",
+   "en": "It thinks better of it, turns and slips into the brush."
+  },
+  "rabenkult": {
+   "de": "Es senkt die Waffe und geht dorthin zurück, wo es still ist.",
+   "en": "It lowers its weapon and goes back to where it is quiet."
+  },
+  "freie_klingen": {
+   "de": "Sie lachen, spucken aus und lassen dich ziehen.",
+   "en": "They laugh, spit and let you go."
+  },
+  "": {
+   "de": "Sie nicken und machen den Weg frei.",
+   "en": "They nod and clear the way."
+  }
+ },
+ "no": {
+  "wildnis": {
+   "de": "Es hat dir zugehört. Es hat trotzdem Hunger.",
+   "en": "It listened to you. It is still hungry."
+  },
+  "rabenkult": {
+   "de": "Der Tod hat Zeit, sagt es. Du nicht.",
+   "en": "Death has time, it says. You do not."
+  },
+  "freie_klingen": {
+   "de": "Netter Versuch, sagen sie, und kommen näher.",
+   "en": "Nice try, they say, and come closer."
+  },
+  "": {
+   "de": "Sie hören höflich zu. Dann geht es weiter.",
+   "en": "They listen politely. Then it goes on."
+  },
+  "herr": {
+   "de": "Ein Herr verhandelt nicht.",
+   "en": "A lord does not negotiate."
+  }
+ },
+ "things": {
+  "brunnen": [
+   {
+    "de": "Der Brunnen antwortet mit deiner Stimme, nur klüger.",
+    "en": "The well answers in your voice, only wiser."
+   },
+   {
+    "de": "Unten platscht etwas. Es war kein Stein.",
+    "en": "Something splashes below. It was not a stone."
+   },
+   {
+    "de": "Der Eimer knarrt. Er hat heute schon viel gehört.",
+    "en": "The bucket creaks. It has heard a lot today."
+   }
+  ],
+  "baum": [
+   {
+    "de": "Der Baum hört zu. Er hat ja nichts vor.",
+    "en": "The tree listens. It has no other plans."
+   },
+   {
+    "de": "Ein Blatt fällt genau auf deine Nase. Das heißt nein.",
+    "en": "A leaf lands right on your nose. That means no."
+   },
+   {
+    "de": "In der Rinde steht: Hier war Odo. Odo war offenbar oft hier.",
+    "en": "The bark says: Odo was here. Odo was here a lot, it seems."
+   }
+  ],
+  "tuer": [
+   {
+    "de": "Die Tür bleibt verschlossen, wirkt aber interessiert.",
+    "en": "The door stays shut but seems interested."
+   },
+   {
+    "de": "Hinter der Tür sagt jemand: Wir sind nicht da.",
+    "en": "Someone behind the door says: We are not in."
+   }
+  ],
+  "wand": [
+   {
+    "de": "Die Wand ist eine gute Zuhörerin.",
+    "en": "The wall is a good listener."
+   },
+   {
+    "de": "Die Wand hat Ohren. Du hast sie gekitzelt.",
+    "en": "The wall has ears. You tickled them."
+   }
+  ],
+  "knochen": [
+   {
+    "de": "Der Schädel grinst. Er kennt den Witz schon.",
+    "en": "The skull grins. It has heard this one."
+   },
+   {
+    "de": "Wer warst du? Der Schädel weiß es auch nicht mehr.",
+    "en": "Who were you? The skull has forgotten too."
+   },
+   {
+    "de": "Es klappert leise. Links, glaubst du, hat es gesagt.",
+    "en": "It rattles softly. Left, you think it said."
+   }
+  ],
+  "dunkel": [
+   {
+    "de": "Die Dunkelheit antwortet nicht. Das ist fast schlimmer.",
+    "en": "The darkness does not answer. That is almost worse."
+   },
+   {
+    "de": "Dein Echo kommt zurück und bringt jemanden mit. Nein, doch nicht.",
+    "en": "Your echo returns and brings a friend. No, it does not."
+   }
+  ],
+  "schrein": [
+   {
+    "de": "Der Altar mag keine Fragen. Er mag Salz.",
+    "en": "The altar dislikes questions. It likes salt."
+   }
+  ],
+  "wiese": [
+   {
+    "de": "Das Gras wispert. Es geht um Schafe.",
+    "en": "The grass whispers. It is about sheep."
+   },
+   {
+    "de": "Eine Grille widerspricht dir in allem.",
+    "en": "A cricket contradicts you on everything."
+   }
+  ],
+  "heide": [
+   {
+    "de": "Der Wind nimmt deine Worte mit und bringt schlechtere zurück.",
+    "en": "The wind takes your words and brings back worse ones."
+   },
+   {
+    "de": "Ein Hase hält inne, nickt und rennt weiter.",
+    "en": "A hare pauses, nods and runs on."
+   }
+  ],
+  "wald": [
+   {
+    "de": "Der Wald schweigt, aber sehr viele schweigen dabei mit.",
+    "en": "The forest is silent, but a great many are silent with it."
+   },
+   {
+    "de": "Ein Specht klopft deine letzten Worte mit.",
+    "en": "A woodpecker taps out your last words."
+   }
+  ],
+  "moor": [
+   {
+    "de": "Das Moor sagt: Bleib doch.",
+    "en": "The bog says: Do stay."
+   },
+   {
+    "de": "Eine Kröte beantwortet eine Frage, die du nicht gestellt hast.",
+    "en": "A toad answers a question you did not ask."
+   }
+  ],
+  "sand": [
+   {
+    "de": "Das Meer erzählt dieselbe Geschichte wie gestern. Du hörst zu Ende.",
+    "en": "The sea tells the same tale as yesterday. You hear it out."
+   },
+   {
+    "de": "Eine Möwe schreit dich an. Sie meint es persönlich.",
+    "en": "A gull screams at you. It is personal."
+   }
+  ],
+  "huegel": [
+   {
+    "de": "Der Hügel ist alt und schläft im Reden ein.",
+    "en": "The hill is old and nods off mid-sentence."
+   },
+   {
+    "de": "Du rufst. Drei Hügel weiter ruft jemand zurück: Ruhe!",
+    "en": "You shout. Three hills over someone shouts back: Quiet!"
+   }
+  ],
+  "fels": [
+   {
+    "de": "Der Fels denkt über deine Frage nach. Komm in tausend Jahren wieder.",
+    "en": "The rock considers your question. Come back in a thousand years."
+   },
+   {
+    "de": "Ein Kiesel rollt. Du nimmst es als Zustimmung.",
+    "en": "A pebble rolls. You take that as agreement."
+   }
+  ]
+ }
+}

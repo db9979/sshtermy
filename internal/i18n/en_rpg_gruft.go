@@ -24,7 +24,7 @@ func init() {
 		"%s (Wächter)":                           "%s (guardian)",
 		"Gruft · %s · Ebene %d/%d":               "Crypt · %s · level %d/%d",
 		"Gruft":                                  "Crypt",
-		"Hat %s besiegt. Die Gräber dieser Welt behalten ihr Salz.": "Defeated %s. The graves of this world keep their salt.",
+		"Endgegner besiegt: %s. Die Gräber dieser Welt behalten ihr Salz.": "Defeated %s. The graves of this world keep their salt.",
 		"Herr: %s, Stufe %d": "Lord: %s, level %d",
 		"Hier gibt es keinen Weg hinab. Gewölbe haben nur Ruinen und Türme.": "There is no way down here. Only ruins and towers have vaults.",
 		"Hier ist keine Treppe.": "There are no stairs here.",

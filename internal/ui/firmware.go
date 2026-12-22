@@ -392,7 +392,7 @@ func (a *App) showFirmware() {
 			lines = append(lines, fmt.Sprintf("%-22s %-14s %-16s %4d %5d %5d  %s %s", name, vend, trunc(r.rep.Raw, 16), c.KEV, c.Critical, c.High, orDefault(r.rep.MinFixed, "–"), note))
 			fmt.Fprintf(&md, "| %s | %s | %s | %d | %d | %d | %s | %s |\n", r.t.conn.Alias, vend, r.rep.Raw, c.KEV, c.Critical, c.High, r.rep.MinFixed, note)
 		}
-		lines = append(lines, "", i18n.T("Einzelheiten: Tab des Geräts öffnen, F6 › s. Firmware-Stand aus der letzten Abfrage in F6."))
+		lines = append(lines, "", keyHint(i18n.T("Einzelheiten: Tab des Geräts öffnen, F6 › s. Firmware-Stand aus der letzten Abfrage in F6.")))
 	}
 	lines = append(lines, "", i18n.T("Quelle: NVD (NIST) und CISA-Liste aktiv ausgenutzter Lücken. Die NVD ordnet Versionen nicht immer genau zu: Hersteller-Meldung prüfen."))
 	scroll := 0

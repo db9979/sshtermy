@@ -20,11 +20,10 @@ type Tales struct {
 	Seen []string // schon erlebte Enden (Kennungen)
 	// Blood: gefallener Held für „Das eigene Blut“ (nil: noch verschlossen)
 	Blood *game.Blood
-	Back  bool // Esc führt zurück zu „Neue Welt“
+	// Grades: höchster freier Salzgrad (0: noch keiner)
+	Grades int
+	Back   bool // Esc führt zurück zu „Neue Welt“
 }
-
-// Hards: wählbare Schwierigkeiten in Reihenfolge.
-var Hards = []int{game.HardTale, game.HardNormal, game.HardHard}
 
 // HardTab: Reiter-Kennung der Schwierigkeit für die Maus.
 const HardTab = 1
@@ -149,7 +148,19 @@ func RenderTales(c Tales, w, h int, p Palette, o Options) string {
 		}
 	}
 	left = append(left, "", st.accent.Render(ansi.Truncate(i18n.T("Schwierigkeit"), lw, "…")))
-	for i, hd := range Hards {
+	for i, hd := range []int{game.HardTale, game.HardNormal, game.HardHard, max(c.Hard, game.HardHard+1)} {
+		name := HardName(hd)
+		if i == 3 {
+			switch {
+			case c.Grades == 0:
+				left = append(left, st.muted.Render(padCell("    "+i18n.T("Salzgrade nach einem Sieg"), lw)))
+				continue
+			case hd == c.Hard:
+				name = fmt.Sprintf(i18n.T("Salzgrad ‹%d› von %d"), game.GradeOf(hd), c.Grades)
+			default:
+				name = fmt.Sprintf(i18n.T("Salzgrad 1 bis %d"), c.Grades)
+			}
+		}
 		box, style := "○ ", st.muted
 		if o.Plain {
 			box = "- "
@@ -160,7 +171,7 @@ func RenderTales(c Tales, w, h int, p Palette, o Options) string {
 				box = "* "
 			}
 		}
-		left = append(left, o.pick(style.Render(padCell("  "+box+HardName(hd), lw)), HardTab, i))
+		left = append(left, o.pick(style.Render(padCell("  "+box+name, lw)), HardTab, i))
 	}
 	if wide {
 		for _, l := range wrap(hardDesc(c.Hard), lw-2) {

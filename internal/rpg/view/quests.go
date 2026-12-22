@@ -304,7 +304,13 @@ func abs0(v int) int {
 }
 
 func repScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	iw := min(w-4, 104)
+	full := min(w-4, 116)
+	iw := min(full, 104)
+	netW := 0
+	if full >= 110 && h >= 28 { // rechts das Netz der Fraktionen
+		netW = 50
+		iw = full - netW - 3
+	}
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	facs := content.Get().Quests.Factions
 	sel := min(max(g.S.UI.Sel, 0), max(0, len(facs)-1))
@@ -352,6 +358,14 @@ func repScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		lines = append(lines, "",
 			st.ok.Render(t(i18n.T("Verbündet: ")+names(f.Allies))),
 			st.danger.Render(t(i18n.T("Verfeindet: ")+names(f.Foes))))
+	}
+	if netW > 0 {
+		net := append(factionNet(g, sel, netW, 21, st, o), "",
+			st.ok.Render("█ "+i18n.T("durchgezogen: verbündet")), st.danger.Render("▪ "+i18n.T("gestrichelt: verfeindet")))
+		for i := range lines {
+			lines[i] += strings.Repeat(" ", max(0, iw-lipgloss.Width(lines[i])))
+		}
+		lines, iw = joinH(lines, net, 3), full
 	}
 	foot := []string{""}
 	for _, l := range wrap(i18n.T("Ruf bringt bessere Preise. Ab feindselig gibt es keinen Handel und keine Herberge. Salz teilen (s) in einer Siedlung hilft."), iw) {

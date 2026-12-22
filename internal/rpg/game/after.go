@@ -108,7 +108,7 @@ func (g *Game) aftermath(b *Battle, won bool) *Aftermath {
 			k = len(a.Foes) - 1
 		}
 		a.Foes[k].N++
-		if !u.Alive() {
+		if !u.Alive() && !u.Gone {
 			a.Foes[k].Killed++
 		}
 	}

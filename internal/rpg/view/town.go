@@ -193,7 +193,10 @@ func OptionText(g *game.Game, opt string) string {
 	if t, ok := content.Get().Tale(g.Tale()); ok && opt == "king" {
 		a = t.Ask.S()
 	}
-	cost := map[string]int{"room": g.RoomPrice(), "dice": game.DiceStake, "song": game.SongCost, "chronicle": game.ChronicleCost, "teach": g.TeachCost()}
+	cost := map[string]int{"room": g.RoomPrice(), "dice": game.DiceStake, "song": game.SongCost, "chronicle": game.ChronicleCost, "teach": g.TeachCost(), "cure": g.CureCost(), "dish": g.DishCost(), "basket": g.BasketCost(), "hear": g.HearCost()}
+	if d, ok := g.TownDish(); ok && opt == "dish" {
+		a = fill(a, "dish", d.Name.S())
+	}
 	if c, ok := cost[opt]; ok {
 		a = fill(a, "cost", strconv.Itoa(c))
 	}
@@ -267,6 +270,20 @@ func SayText(g *game.Game) string {
 		return fmt.Sprintf(i18n.T("Nimm diese Fibel: %s. Lies sie, dann sitzt der Zauber."), SpellName(arg(0)))
 	case "teachnone":
 		return i18n.T("Ich kann dir gerade nichts beibringen, was du nicht schon kannst.")
+	case "cure":
+		return fmt.Sprintf(i18n.T("Halt still. So. %s ist fort, und du bist wieder ein Stück mehr du."), mutName(arg(0)))
+	case "secret":
+		return i18n.T("Beug dich vor. Das hast du nicht von mir. Schau unter G nach, wenn du allein bist.")
+	case "headfull":
+		return i18n.T("Du platzt ja schon vor Geheimnissen. Werd erst eins los.")
+	case "dish":
+		d, _ := content.Get().Dish(arg(0))
+		if arg(1) != "" {
+			return fmt.Sprintf(i18n.T("%s, frisch vom Herd. Und weil du so nett fragst, verrate ich dir, wie es geht."), d.Name.S())
+		}
+		return fmt.Sprintf(i18n.T("%s, frisch vom Herd. Wie es geht, weißt du ja."), d.Name.S())
+	case "basket":
+		return i18n.T("Korn, Rüben und ein Glas Honig. Die Schnecke ist umsonst.")
 	case "full":
 		return i18n.T("Du trägst schon zu viel.")
 	case "fence":
