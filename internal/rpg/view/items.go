@@ -469,7 +469,7 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 		if r.Idx >= 0 && !g.InBattle() {
 			tag = verdictTag(g, hero.Inv[r.Idx], st)
 		}
-		left = append(left, tagged(mark+line, tag, leftW))
+		left = append(left, st.pick(i == sel, tagged(mark+line, tag, leftW), leftW))
 	}
 	if len(rows) == 0 {
 		left = append(left, st.muted.Render(i18n.T("Nichts dabei.")))
@@ -572,7 +572,7 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 			if v := verdictTag(g, items[i], st); v != "" {
 				tag = v + "  " + tag
 			}
-			out = append(out, tagged(mark+itemLabel(items[i], st), tag, colW))
+			out = append(out, st.pick(g.S.UI.Side == side && i == sel, tagged(mark+itemLabel(items[i], st), tag, colW), colW))
 		}
 		if len(items) == 0 {
 			out = append(out, st.muted.Render(i18n.T("  leer")))

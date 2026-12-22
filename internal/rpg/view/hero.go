@@ -228,9 +228,9 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 			style = st.accent
 		}
 		if doll || iw < 70 {
-			attrs = append(attrs, ansi.Truncate(style.Render(row)+st.muted.Render("  "+attrUse(i)), leftW, "…"))
+			attrs = append(attrs, st.pick(g.S.UI.Sel == i, style.Render(row)+st.muted.Render("  "+attrUse(i)), leftW))
 		} else {
-			attrs = append(attrs, style.Render(row))
+			attrs = append(attrs, st.pick(g.S.UI.Sel == i, style.Render(row), leftW))
 		}
 	}
 	pts := st.wrapKeys(st.muted, i18n.T("Alle vier Stufen gibt es einen Attributpunkt."), leftW)

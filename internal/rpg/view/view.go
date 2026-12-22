@@ -109,8 +109,28 @@ type sty struct {
 	text, muted, accent, gold, danger, ok, border, bar lipgloss.Style
 	base                                               rgb            // Grund für Pixelbilder
 	key                                                lipgloss.Style // Tasten im Text (keytext)
+	row                                                lipgloss.Style // Balken unter der gewählten Zeile
 	pts, pts2                                          lipgloss.Style // freie Punkte, zwei Phasen
 	o                                                  Options        // Maus und Takt (nur Render)
+}
+
+// pick: Zeile einer Liste. Die gewählte liegt über die ganze Breite w auf
+// einem Balken, damit man rechts (Preis, Urteil) nicht in der Zeile verrutscht.
+func (st sty) pick(on bool, line string, w int) string {
+	line = ansi.Truncate(line, w, "…")
+	if !on {
+		return line
+	}
+	line += strings.Repeat(" ", max(0, w-lipgloss.Width(line)))
+	bg, reset, ok := strings.Cut(st.row.Render("x"), "x")
+	if !ok || bg == "" {
+		return line
+	}
+	// jede Farbe in der Zeile endet mit einem Rücksetzen: danach geht der Balken weiter
+	for _, r := range []string{"\x1b[m", "\x1b[0m"} {
+		line = strings.ReplaceAll(line, r, r+bg)
+	}
+	return bg + line + reset
 }
 
 // press: Text anklickbar, ein Klick drückt key (ohne Maus unverändert).
@@ -258,6 +278,7 @@ func styles(p Palette) sty {
 		border: n.Foreground(p.Border), bar: n.Background(p.Surface).Foreground(p.Text),
 		base: toRGB(p.Bg),
 		key:  n.Background(p.Surface).Foreground(p.Accent).Bold(true).Padding(0, 1),
+		row:  n.Background(lipgloss.Color(toRGB(p.Bg).mix(toRGB(p.Accent), 0.18).hex())),
 		pts:  n.Background(p.Gold).Foreground(p.Bg).Bold(true),
 		pts2: n.Background(lipgloss.Color(toRGB(p.Gold).mix(rgb{255, 255, 255}, 0.35).hex())).Foreground(p.Bg).Bold(true),
 	}

@@ -182,7 +182,7 @@ func talkPanel(g *game.Game, p *game.TownPlan, w, h int, st sty) []string {
 		if i == t.Sel {
 			mark, s = st.accent.Render("▶ "), st.text
 		}
-		out = append(out, ansi.Truncate(mark+s.Render(OptionText(g, opt)), w, "…"))
+		out = append(out, st.pick(i == t.Sel, mark+s.Render(OptionText(g, opt)), w))
 	}
 	return out
 }

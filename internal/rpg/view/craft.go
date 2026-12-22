@@ -229,7 +229,7 @@ func recipePage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 		default:
 			s = st.muted
 		}
-		left = append(left, ansi.Truncate(mark+s.Render(RecipeName(r))+tag, leftW, "…"))
+		left = append(left, st.pick(i == sel, mark+s.Render(RecipeName(r))+tag, leftW))
 	}
 	if len(rs) == 0 {
 		return []string{st.muted.Render(i18n.T("Noch keine Rezepte."))}, nil
@@ -285,7 +285,7 @@ func socketPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 		if sl := socketLine(*it); sl != "" {
 			s = st.gold.Render(sl) + " "
 		}
-		left = append(left, ansi.Truncate(mark+lab+s+itemLabel(*it, st), leftW, "…"))
+		left = append(left, st.pick(i == sel, mark+lab+s+itemLabel(*it, st), leftW))
 	}
 	if len(rows) == 0 {
 		return []string{st.muted.Render(i18n.T("Nichts zum Sockeln dabei."))}, nil
@@ -333,7 +333,7 @@ func pouchPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left, 
 		if i == sel {
 			mark = st.accent.Render("▶ ")
 		}
-		left = append(left, ansi.Truncate(mark+st.text.Render(fmt.Sprintf("%2d  %s", hero.Mats[rows[i]], MatName(rows[i]))), leftW, "…"))
+		left = append(left, st.pick(i == sel, mark+st.text.Render(fmt.Sprintf("%2d  %s", hero.Mats[rows[i]], MatName(rows[i]))), leftW))
 	}
 	if len(rows) == 0 {
 		var out []string

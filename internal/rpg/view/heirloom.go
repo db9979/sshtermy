@@ -96,7 +96,7 @@ func chestScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		if i == sel && side == 0 {
 			at = len(left)
 		}
-		left = append(left, tagged(mark(0, i)+itemLabel(r.Item, st), verdictTag(g, r.Item, st), colW))
+		left = append(left, st.pick(side == 0 && i == sel, tagged(mark(0, i)+itemLabel(r.Item, st), verdictTag(g, r.Item, st), colW), colW))
 	}
 	if len(g.S.World.Heirs) == 0 && len(hero.Gifts) == 0 {
 		left = append(left, title(0, fmt.Sprintf(i18n.T("Erbstücke (%d von %d)"), 0, game.MaxHeirs)), st.muted.Render(i18n.T("  leer")))
@@ -116,7 +116,7 @@ func chestScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			first = max(0, min(sel-n/2, len(hero.Inv)-n))
 		}
 		for i := first; i < min(len(hero.Inv), first+n); i++ {
-			right = append(right, tagged(mark(1, i)+itemLabel(hero.Inv[i], st), verdictTag(g, hero.Inv[i], st), rightW))
+			right = append(right, st.pick(side == 1 && i == sel, tagged(mark(1, i)+itemLabel(hero.Inv[i], st), verdictTag(g, hero.Inv[i], st), rightW), rightW))
 		}
 		if len(hero.Inv) == 0 {
 			right = append(right, st.muted.Render(i18n.T("  leer")))

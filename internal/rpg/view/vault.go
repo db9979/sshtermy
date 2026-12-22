@@ -173,7 +173,7 @@ func vaultScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			if rows[i].Found {
 				name = itemLabel(vaultItem(rows[i], 0), st)
 			}
-			body = append(body, ansi.Truncate(mark+name, iw, "…"))
+			body = append(body, st.pick(i == sel, mark+name, iw))
 		}
 	}
 	lines := append([]string{head, ""}, steady(body, nil, bodyH)...)

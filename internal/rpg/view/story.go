@@ -145,7 +145,7 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			if i == sel {
 				mark = st.accent.Render("▶ ")
 			}
-			left = append(left, mark+st.gold.Render(t(fmt.Sprintf("%s · %s", FactionName(sd.Faction), sd.Ending.S()))))
+			left = append(left, st.pick(i == sel, mark+st.gold.Render(t(fmt.Sprintf("%s · %s", FactionName(sd.Faction), sd.Ending.S()))), leftW))
 			if i == sel {
 				for _, l := range wrap(sd.Pitch.S(), leftW-2) {
 					left = append(left, "  "+st.muted.Render(l))
