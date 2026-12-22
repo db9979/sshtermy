@@ -2,13 +2,22 @@
 // den Port, SSH-Kennung (Banner) lesen, wieder schließen. Es gibt keine
 // Anmeldung und keinen Schlüsselaustausch. Am Banner wird erkannt, ob es ein
 // Server oder ein Netzwerkgerät (Switch, Router, Firewall) ist.
+//
+// Mit Options.Windows werden zusätzlich WinRM (5985 HTTP, 5986 HTTPS) und
+// Remotedesktop (3389) geprüft, damit auch Windows-Server ohne SSH gefunden
+// werden. Auch dort gibt es keine Anmeldung: WinRM bekommt eine leere
+// Anfrage an /wsman und antwortet mit „401“ und dem Microsoft-HTTPAPI-Kopf,
+// RDP bekommt die erste Paketanfrage (X.224) und antwortet mit TPKT.
 package netscan
 
 import (
 	"bufio"
+	"bytes"
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/netip"
 	"sort"
@@ -25,22 +34,73 @@ import (
 // MaxHosts: mehr Adressen auf einmal werden nicht gescannt (/20).
 const MaxHosts = 4096
 
+// Standard-Ports der Windows-Dienste.
+const (
+	PortWinRM      = 5985
+	PortWinRMHTTPS = 5986
+	PortRDP        = 3389
+)
+
 // Host ist ein Fund.
 type Host struct {
 	IP      string
-	Port    int
+	Port    int    // Port der Verbindung: SSH, sonst WinRM, sonst RDP
 	Name    string // Reverse-DNS, ohne Punkt am Ende (leer, wenn unbekannt)
-	Banner  string // z. B. "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13"
+	Banner  string // z. B. "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13" (leer ohne SSH)
 	Network bool   // Banner sieht nach Switch/Router aus
+	WinRM   int    // 5985 oder 5986, wenn WinRM antwortet (sonst 0)
+	TLS     bool   // WinRM über HTTPS
+	RDP     bool   // Remotedesktop antwortet
 }
 
-// Label: kurzer Name des Geräts aus dem Banner, z. B. "OpenSSH 9.6p1 (Ubuntu)".
-func (h Host) Label() string { return Describe(h.Banner) }
+// SSH: Der Fund hat einen SSH-Dienst.
+func (h Host) SSH() bool { return h.Banner != "" }
 
-// Kind: "Netzwerkgerät" oder "Server".
+// Windows: WinRM, Remotedesktop oder ein SSH-Banner von Windows.
+func (h Host) Windows() bool {
+	return h.WinRM > 0 || h.RDP || strings.Contains(strings.ToLower(h.Banner), "windows")
+}
+
+// Connectable: sshTermy kann sich verbinden (SSH oder PowerShell über
+// WinRM). Rechner mit nur Remotedesktop werden nur angezeigt.
+func (h Host) Connectable() bool { return h.SSH() || h.WinRM > 0 }
+
+// Ports: alle Ports, unter denen der Fund schon als Verbindung gespeichert
+// sein könnte (SSH und WinRM).
+func (h Host) Ports() []int {
+	p := []int{h.Port}
+	if h.WinRM > 0 && h.WinRM != h.Port {
+		p = append(p, h.WinRM)
+	}
+	return p
+}
+
+// Label: kurzer Name des Geräts aus dem Banner, z. B. "OpenSSH 9.6p1 (Ubuntu)",
+// dazu die gefundenen Windows-Dienste.
+func (h Host) Label() string {
+	var parts []string
+	if h.SSH() {
+		parts = append(parts, Describe(h.Banner))
+	}
+	switch {
+	case h.WinRM > 0 && h.TLS:
+		parts = append(parts, "WinRM HTTPS")
+	case h.WinRM > 0:
+		parts = append(parts, "WinRM")
+	}
+	if h.RDP {
+		parts = append(parts, "RDP")
+	}
+	return strings.Join(parts, " · ")
+}
+
+// Kind: "Netzwerkgerät", "Windows" oder "Server".
 func (h Host) Kind() string {
-	if h.Network {
+	switch {
+	case h.Network:
 		return i18n.T("Netzwerkgerät")
+	case h.Windows():
+		return "Windows"
 	}
 	return "Server"
 }
@@ -179,6 +239,10 @@ type Options struct {
 	Banner   time.Duration // Warten auf die SSH-Kennung, Standard 2 s
 	Parallel int           // gleichzeitige Versuche, Standard 128
 	NoDNS    bool          // keine Namensauflösung
+	Windows  bool          // auch WinRM (5985/5986) und Remotedesktop (3389) prüfen
+
+	// Ports der Windows-Dienste, nur für Tests (0 = Standard).
+	WinRMPort, WinRMHTTPSPort, RDPPort int
 }
 
 // Scan probiert alle Adressen. progress meldet (fertig, gesamt), found jeden
@@ -195,6 +259,15 @@ func Scan(ctx context.Context, addrs []netip.Addr, o Options, progress func(done
 	}
 	if o.Parallel <= 0 {
 		o.Parallel = 128
+	}
+	if o.WinRMPort <= 0 {
+		o.WinRMPort = PortWinRM
+	}
+	if o.WinRMHTTPSPort <= 0 {
+		o.WinRMHTTPSPort = PortWinRMHTTPS
+	}
+	if o.RDPPort <= 0 {
+		o.RDPPort = PortRDP
 	}
 	var (
 		mu    sync.Mutex
@@ -241,19 +314,38 @@ func Scan(ctx context.Context, addrs []netip.Addr, o Options, progress func(done
 }
 
 func probe(ctx context.Context, a netip.Addr, o Options) (Host, bool) {
-	addr := netip.AddrPortFrom(a, uint16(o.Port)).String()
-	d := net.Dialer{Timeout: o.Timeout}
-	c, err := d.DialContext(ctx, "tcp", addr)
-	if err != nil {
+	h := Host{IP: a.String()}
+	if !o.Windows {
+		h.Banner = probeSSH(ctx, a, o)
+	} else {
+		// Alle Dienste gleichzeitig, damit der Scan kaum länger dauert.
+		var wg sync.WaitGroup
+		var http, https bool
+		wg.Add(4)
+		go func() { defer wg.Done(); h.Banner = probeSSH(ctx, a, o) }()
+		go func() { defer wg.Done(); http = probeWinRM(ctx, a, o.WinRMPort, false, o) }()
+		go func() { defer wg.Done(); https = probeWinRM(ctx, a, o.WinRMHTTPSPort, true, o) }()
+		go func() { defer wg.Done(); h.RDP = probeRDP(ctx, a, o.RDPPort, o) }()
+		wg.Wait()
+		// HTTP zuerst: geht ohne Zertifikat, NTLM verschlüsselt die Nachrichten.
+		switch {
+		case http:
+			h.WinRM = o.WinRMPort
+		case https:
+			h.WinRM, h.TLS = o.WinRMHTTPSPort, true
+		}
+	}
+	switch {
+	case h.SSH():
+		h.Port = o.Port
+		h.Network = sshx.IsNetworkBanner(h.Banner)
+	case h.WinRM > 0:
+		h.Port = h.WinRM
+	case h.RDP:
+		h.Port = o.RDPPort
+	default:
 		return Host{}, false
 	}
-	_ = c.SetDeadline(time.Now().Add(o.Banner))
-	banner := readBanner(c)
-	c.Close()
-	if banner == "" {
-		return Host{}, false // offen, aber kein SSH
-	}
-	h := Host{IP: a.String(), Port: o.Port, Banner: banner, Network: sshx.IsNetworkBanner(banner)}
 	if !o.NoDNS {
 		rctx, cancel := context.WithTimeout(ctx, time.Second)
 		names, _ := net.DefaultResolver.LookupAddr(rctx, a.String())
@@ -263,6 +355,101 @@ func probe(ctx context.Context, a netip.Addr, o Options) (Host, bool) {
 		}
 	}
 	return h, true
+}
+
+func dial(ctx context.Context, a netip.Addr, port int, o Options) (net.Conn, error) {
+	d := net.Dialer{Timeout: o.Timeout}
+	c, err := d.DialContext(ctx, "tcp", netip.AddrPortFrom(a, uint16(port)).String())
+	if err != nil {
+		return nil, err
+	}
+	_ = c.SetDeadline(time.Now().Add(o.Banner))
+	return c, nil
+}
+
+// probeSSH: SSH-Kennung oder "" (zu, oder offen, aber kein SSH).
+func probeSSH(ctx context.Context, a netip.Addr, o Options) string {
+	c, err := dial(ctx, a, o.Port, o)
+	if err != nil {
+		return ""
+	}
+	defer c.Close()
+	return readBanner(c)
+}
+
+// probeWinRM schickt eine leere Anfrage an /wsman (ohne Anmeldung). WinRM
+// antwortet über http.sys: Kopf „Server: Microsoft-HTTPAPI/2.0“ und meist
+// 401 mit Negotiate/Kerberos. Ein beliebiger Webserver auf dem Port zählt
+// nicht. Das Zertifikat wird bei HTTPS nicht geprüft: Es geht hier nur ums
+// Erkennen, es werden keine Zugangsdaten gesendet.
+func probeWinRM(ctx context.Context, a netip.Addr, port int, useTLS bool, o Options) bool {
+	c, err := dial(ctx, a, port, o)
+	if err != nil {
+		return false
+	}
+	defer c.Close()
+	if useTLS {
+		tc := tls.Client(c, &tls.Config{InsecureSkipVerify: true, ServerName: a.String()}) //nolint:gosec // nur Erkennung, es gehen keine Zugangsdaten raus
+		if err := tc.HandshakeContext(ctx); err != nil {
+			return false
+		}
+		c = tc
+	}
+	req := "POST /wsman HTTP/1.1\r\nHost: " + netip.AddrPortFrom(a, uint16(port)).String() +
+		"\r\nContent-Type: application/soap+xml;charset=UTF-8\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+	if _, err := c.Write([]byte(req)); err != nil {
+		return false
+	}
+	return isWinRMResponse(bufio.NewReaderSize(c, 2048))
+}
+
+// isWinRMResponse liest Statuszeile und Kopfzeilen einer HTTP-Antwort.
+func isWinRMResponse(r *bufio.Reader) bool {
+	status, err := r.ReadString('\n')
+	if err != nil || !strings.HasPrefix(status, "HTTP/1.") {
+		return false
+	}
+	code := ""
+	if f := strings.Fields(status); len(f) > 1 {
+		code = f[1]
+	}
+	httpapi, auth := false, false
+	for i := 0; i < 40; i++ {
+		line, err := r.ReadString('\n')
+		line = strings.TrimRight(line, "\r\n")
+		if line == "" || err != nil {
+			break
+		}
+		k, v, _ := strings.Cut(line, ":")
+		v = strings.ToLower(strings.TrimSpace(v))
+		switch strings.ToLower(k) {
+		case "server":
+			httpapi = strings.Contains(v, "microsoft-httpapi")
+		case "www-authenticate":
+			auth = auth || strings.HasPrefix(v, "negotiate") || strings.HasPrefix(v, "kerberos") || strings.HasPrefix(v, "ntlm")
+		}
+	}
+	return httpapi && (code == "401" || code == "405" || code == "411" || code == "415" || auth)
+}
+
+// rdpRequest: X.224 Connection Request mit RDP-Verhandlung (TLS + CredSSP
+// erlaubt), wie ihn jeder Remotedesktop-Client als Erstes schickt.
+var rdpRequest = []byte{0x03, 0x00, 0x00, 0x13, 0x0e, 0xe0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x08, 0x00, 0x03, 0x00, 0x00, 0x00}
+
+// probeRDP: Antwortet der Port mit einem TPKT-Paket (03 00) und einer
+// X.224-Bestätigung (0xD0), ist es Remotedesktop.
+func probeRDP(ctx context.Context, a netip.Addr, port int, o Options) bool {
+	c, err := dial(ctx, a, port, o)
+	if err != nil {
+		return false
+	}
+	defer c.Close()
+	if _, err := c.Write(rdpRequest); err != nil {
+		return false
+	}
+	buf := make([]byte, 11)
+	n, _ := io.ReadAtLeast(c, buf, 6)
+	return n >= 6 && bytes.HasPrefix(buf, []byte{0x03, 0x00}) && buf[5]&0xf0 == 0xd0
 }
 
 // readBanner liest die SSH-Kennung. Server dürfen davor andere Zeilen

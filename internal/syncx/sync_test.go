@@ -70,7 +70,7 @@ func TestMergeDropsOrphanTunnelsAndUnionsHostKeys(t *testing.T) {
 }
 
 func TestEncryptNoPlaintextWrongPassAndKeyMismatch(t *testing.T) {
-	k, err := NewKey([]byte("sync-passwort"))
+	k, err := NewKey([]byte("sync-passwort-lang-genug"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestEncryptNoPlaintextWrongPassAndKeyMismatch(t *testing.T) {
 	if _, err := UnlockKey(raw, []byte("falsches-pw")); err != ErrWrongPass {
 		t.Fatalf("falsches Passwort: %v", err)
 	}
-	k2, err := UnlockKey(raw, []byte("sync-passwort"))
+	k2, err := UnlockKey(raw, []byte("sync-passwort-lang-genug"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestEncryptNoPlaintextWrongPassAndKeyMismatch(t *testing.T) {
 	if _, err := Decode(k3, raw); err != nil {
 		t.Fatal("Schlüssel nach Marshal/Parse unbrauchbar")
 	}
-	other, _ := NewKey([]byte("anderes-pw"))
+	other, _ := NewKey([]byte("anderes-sync-passwort-lang"))
 	if _, err := Decode(other, raw); err != ErrKeyMismatch {
 		t.Fatalf("Key-Mismatch nicht erkannt: %v", err)
 	}
@@ -107,7 +107,7 @@ func TestEncryptNoPlaintextWrongPassAndKeyMismatch(t *testing.T) {
 // Zwei Rechner über einen gemeinsamen Ordner, inklusive Konfliktkopie.
 func TestRunTwoDevicesFolder(t *testing.T) {
 	dir := t.TempDir()
-	k, _ := NewKey([]byte("sync-passwort"))
+	k, _ := NewKey([]byte("sync-passwort-lang-genug"))
 	ctx := context.Background()
 	t0 := time.Now().UTC().Add(-time.Hour)
 
@@ -241,7 +241,7 @@ func TestWebDAVCheckAndSync(t *testing.T) {
 		t.Fatalf("fehlender Elternordner: %+v", r.Steps)
 	}
 
-	k, _ := NewKey([]byte("sync-passwort"))
+	k, _ := NewKey([]byte("sync-passwort-lang-genug"))
 	w := &WebDAV{URL: r.URL, User: "dominik", Password: "nas-pw"}
 	t0 := time.Now().UTC()
 	if _, _, err := Run(ctx, w, k, &Payload{Connections: []domain.Connection{conn("a", "eins", t0)}}, "pc1"); err != nil {
@@ -256,7 +256,7 @@ func TestWebDAVCheckAndSync(t *testing.T) {
 	if !r.RemoteExists {
 		t.Fatal("vorhandene Sync-Datei nicht erkannt")
 	}
-	if _, err := UnlockKey(r.RemoteRaw, []byte("sync-passwort")); err != nil {
+	if _, err := UnlockKey(r.RemoteRaw, []byte("sync-passwort-lang-genug")); err != nil {
 		t.Fatal(err)
 	}
 	// Konflikt: veraltetes ETag
@@ -328,7 +328,7 @@ func TestMergeFolders(t *testing.T) {
 // Ordner ab: die Sync-Datei darf nie kaputtgehen, am Ende ist alles drin.
 func TestFolderConcurrentRuns(t *testing.T) {
 	dir := t.TempDir()
-	k, _ := NewKey([]byte("sync-passwort"))
+	k, _ := NewKey([]byte("sync-passwort-lang-genug"))
 	ctx := context.Background()
 	t0 := time.Now().UTC().Add(-time.Hour)
 	var wg sync.WaitGroup

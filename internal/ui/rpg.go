@@ -80,6 +80,7 @@ type rpgState struct {
 	touched  time.Time            // letztes Lebenszeichen der Sperre
 	conflict bool                 // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
 	finds    map[string]game.Find // Fundbuch der vorigen Welt, kommt in die neue mit
+	worlds   *view.Worlds         // Welten nebeneinander (rpgworlds.go)
 	halls    *view.Halls          // Hallen der Gefallenen offen
 	rewind   *view.Rewind         // Rückblick-Auswahl offen
 	walk     []string             // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
@@ -183,15 +184,8 @@ func (a *App) openRPG(force bool) tea.Cmd {
 		a.flashErr(rpgErrText(err))
 		return nil
 	}
-	if g != nil && !g.NeedsHero() {
-		// Eisen-Tod auf einem anderen Rechner gilt auch hier
-		for _, rep := range rpgHalls(r.st) {
-			if g.EndFromHall(rep) {
-				break
-			}
-		}
-	}
-	r.halls, r.rewind = nil, nil
+	a.rpgFromHalls(g)
+	r.halls, r.rewind, r.worlds = nil, nil, nil
 	a.rpgUse(g)
 	r.w = save.NewWriter(r.st, time.Now)
 	r.back = a.scr
@@ -360,6 +354,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 	if r.conflict && a.rpgIn != nil && !a.keys.is(actManager, key) {
 		return a.rpgConflictKey(key)
 	}
+	if r.worlds != nil && !a.keys.is(actManager, key) {
+		return a.rpgWorldsKey(key)
+	}
 	if r.tales != nil && !a.keys.is(actManager, key) {
 		return a.rpgTalesKey(key)
 	}
@@ -408,6 +405,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		switch {
 		case key == "H" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
 			r.halls = &view.Halls{List: rpgHalls(r.st)}
+			return nil
+		case key == "W" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
+			a.rpgOpenWorlds()
 			return nil
 		case key == "r" && r.g.S.UI.Screen == game.ScrDeath && r.g.S.Mode != game.Iron && !r.g.NeedsHero():
 			a.rpgOpenRewind()
@@ -554,6 +554,9 @@ func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 	if rw := a.rpg.rewind; rw != nil {
 		return view.RenderRewind(*rw, a.w, max(1, a.h-2), p, o)
 	}
+	if c := a.rpg.worlds; c != nil {
+		return view.RenderWorlds(*c, a.w, max(1, a.h-2), p, o)
+	}
 	if c := a.rpg.tales; c != nil {
 		return view.RenderTales(*c, a.w, max(1, a.h-2), p, o)
 	}
@@ -571,6 +574,8 @@ func (a *App) rpgKeys() [][2]string {
 		switch {
 		case r.conflict && a.rpgIn != nil:
 			return [][2]string{{"1", i18n.T("diesen behalten")}, {"2", i18n.T("anderen nehmen")}, {"Esc", i18n.T("später")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.worlds != nil:
+			return [][2]string{{"⏎", i18n.T("spielen")}, {"n", i18n.T("neue Welt")}, {"d", i18n.T("löschen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.halls != nil:
 			return [][2]string{{"↑/↓", i18n.T("auswählen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.rewind != nil:
@@ -583,7 +588,11 @@ func (a *App) rpgKeys() [][2]string {
 		case r.g != nil && r.g.S.UI.Screen == game.ScrInv && !r.g.S.UI.Help:
 			return [][2]string{{"⏎", i18n.T("anlegen/benutzen")}, {"Tab", i18n.T("Filter")}, {"x", i18n.T("zerlegen")}, {"d", i18n.T("wegwerfen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrShop && !r.g.S.UI.Help:
-			return [][2]string{{"⏎", i18n.T("kaufen/verkaufen")}, {"Tab", i18n.T("Seite")}, {"f", i18n.T("feilschen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+			return [][2]string{{"⏎", i18n.T("kaufen/verkaufen")}, {"Tab", i18n.T("Seite")}, {"f", i18n.T("feilschen")}, {"G", i18n.T("Glücksspiel")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrGamble && !r.g.S.UI.Help:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("setzen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrShrine && !r.g.S.UI.Help:
+			return [][2]string{{"⏎", i18n.T("beten")}, {"Esc", i18n.T("weitergehen")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.InCrypt() && r.g.S.UI.Screen == "" && r.g.S.Battle == nil && !r.g.S.UI.Help:
 			return [][2]string{{"hjkl", i18n.T("gehen")}, {"<", i18n.T("hinauf")}, {">", i18n.T("hinab")}, {"i", i18n.T("Inventar")}, {".", i18n.T("warten")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrQuests && !r.g.S.UI.Help:
@@ -675,8 +684,13 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 	}
 	switch key := k.String(); key {
 	case "esc":
-		if s.CanCancel && r.g != nil {
+		switch {
+		case s.CanCancel && r.g != nil:
 			r.setup = nil
+		case s.CanCancel: // Welt ohne Held: wieder von der Platte
+			if g, err := rpgLoad(r.st); err == nil && g != nil {
+				a.rpgUse(g)
+			}
 		}
 	case "left":
 		s.Size = world.Sizes[max(0, sizeIdx-1)]
@@ -803,7 +817,32 @@ func (a *App) rpgNewHero(back bool) {
 			hard = g.S.Hard // wie beim letzten Helden
 		}
 	}
-	r.tales, r.create = view.NewTales(seen, hard, back), newCreate(r.st)
+	r.tales, r.create = view.NewTales(seen, hard, back || a.rpgHasWorlds()), newCreate(r.st)
+	r.tales.Blood = rpgBlood(r.st)
+}
+
+// rpgBlood: wer in „Das eigene Blut“ umgeht: der letzte Held aus den Hallen,
+// sonst einer, der in einer anderen Welt schon gestorben ist (nil: keiner).
+func rpgBlood(st *save.Store) *game.Blood {
+	if st == nil {
+		return nil
+	}
+	if l := rpgHalls(st); len(l) > 0 {
+		return game.BloodOf(l[0])
+	}
+	for _, w := range rpgWorldList(st) {
+		if w.Meta.Scars > 0 {
+			return &game.Blood{Name: w.Meta.Name, Race: w.Meta.Race, Class: w.Meta.Class, Level: w.Meta.Level, Place: w.Meta.Place}
+		}
+	}
+	return nil
+}
+
+func rpgWithBlood(g *game.Game, st *save.Store) *game.Game {
+	if g.Tale() == game.TaleBlood {
+		g.SetBlood(rpgBlood(st))
+	}
+	return g
 }
 
 // rpgTalesKey: ↑↓ Geschichte, ←→ Schwierigkeit, Enter weiter, Esc zurück.
@@ -823,8 +862,15 @@ func (a *App) rpgTalesKey(key string) tea.Cmd {
 		i := slices.Index(view.Hards, t.Hard)
 		t.Hard = view.Hards[min(max(i+d, 0), len(view.Hards)-1)]
 	case "enter", "space":
+		if t.SelLocked() {
+			return nil
+		}
 		r.tale, r.hard, r.tales = t.Choice(rand.IntN), t.Hard, nil
 	case "esc":
+		if r.setup == nil && a.rpgHasWorlds() {
+			a.rpgOpenWorlds() // Welt ohne Held: zu einer anderen wechseln
+			return nil
+		}
 		a.rpgBackToSetup()
 	}
 	return nil
@@ -940,7 +986,7 @@ func (a *App) rpgFinish() {
 	r := a.rpg
 	c := r.create
 	hero, err := c.Hero()
-	if err != nil || r.pending == nil || !r.pending.ChooseTale(r.tale, r.hard) || !r.pending.SetHero(hero, view.Modes[c.Mode]) {
+	if err != nil || r.pending == nil || !r.pending.ChooseTale(r.tale, r.hard) || !rpgWithBlood(r.pending, r.st).SetHero(hero, view.Modes[c.Mode]) {
 		c.Waiting, c.Err = false, i18n.T("Der Held passt nicht zu dieser Welt.")
 		return
 	}
@@ -949,6 +995,7 @@ func (a *App) rpgFinish() {
 	if r.g != nil { // Fundbuch gehört dem Spieler, nicht der Welt
 		r.pending.KeepFinds(r.g.S.Finds)
 	}
+	a.rpgShelveOther(r.pending.S.ID) // die vorige Welt bleibt erhalten
 	r.g, r.pending, r.create, r.setup = r.pending, nil, nil, nil
 	r.g.GiveChest()
 	r.lastAct = time.Now()

@@ -215,6 +215,18 @@ func (s *Store) AfterUnlock() error {
 	return nil
 }
 
+// UpgradeKDF: nach dem Entsperren mit Passwort einen Passwort-Wrap mit
+// älteren, schwächeren Argon2id-Werten nachziehen und gleich speichern.
+// true = nachgezogen.
+func (s *Store) UpgradeKDF(password []byte) (bool, error) {
+	up, err := s.V.UpgradeKDF(password)
+	if err != nil || !up {
+		return false, err
+	}
+	s.changed()
+	return true, s.save()
+}
+
 // Lock sperrt und verwirft die entschlüsselten Daten.
 func (s *Store) Lock() {
 	_ = s.Flush()
@@ -573,7 +585,8 @@ func Validate(c domain.Connection) error {
 // UpsertConnection legt an (ID leer) oder ändert.
 func (s *Store) UpsertConnection(c domain.Connection) (domain.Connection, error) {
 	s.Fresh()
-	if err := Validate(c); err != nil {
+	// Benutzer und Anmeldung dürfen aus dem Ordner kommen (domain/creds.go)
+	if err := Validate(s.WithFolderCreds(c)); err != nil {
 		return c, err
 	}
 	c.Group = domain.NormPath(c.Group)
@@ -647,7 +660,7 @@ func (s *Store) SetProfile(id string, p domain.SystemProfile) error {
 func (s *Store) AddConnections(cs []domain.Connection) ([]domain.Connection, error) {
 	s.Fresh()
 	for _, c := range cs {
-		if err := Validate(c); err != nil {
+		if err := Validate(s.WithFolderCreds(c)); err != nil {
 			return nil, errors.New(c.Alias + ": " + err.Error())
 		}
 	}

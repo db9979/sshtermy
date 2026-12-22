@@ -73,6 +73,7 @@ var keyinvRemove = func(a *App) func(ctx context.Context, c domain.Connection, p
 			return 0, err
 		}
 		defer cl.Close()
+		c = sshx.Effective(c) // Benutzer und Passwort auch aus dem Ordner
 		stamp := time.Now().Format("20060102-150405")
 		total := 0
 		for _, p := range places {

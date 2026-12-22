@@ -16,7 +16,8 @@ import (
 
 // Bildschirmsperre
 //
-// Nach Leerlauf (Einstellung „Automatisch sperren“) oder per Palette
+// Nach Leerlauf (Einstellung „Automatisch sperren“, Standard 15 Minuten),
+// nach dem Aufwachen aus dem Ruhezustand oder per Palette
 // („Jetzt sperren“) verdeckt sshTermy alles und fragt das Master-Passwort.
 // Ohne offene Sitzungen wird wie bisher der ganze Store gesperrt. Mit
 // offenen Sitzungen bleibt der Store offen, damit Shells, Tunnel,
@@ -32,10 +33,27 @@ type lockState struct {
 
 type lockDoneMsg struct{ err error }
 
-// lockChoices: Minuten bis zur automatischen Sperre (0 = aus).
-var lockChoices = []int{0, 5, 15, 30, 60}
+// lockChoices: Stufen der automatischen Sperre in Minuten, -1 = aus.
+// Settings.LockAfterMin 0 (nie gesetzt) gilt als lockDefault: seit Dezember
+// 2026 sperrt sshTermy ab Werk nach 15 Minuten. Ältere Versionen lesen -1
+// als „aus“ (nur > 0 sperrt), es bleibt also überall aus, wer es ausschaltet.
+var lockChoices = []int{-1, 5, 15, 30, 60}
 
-func lockLabel(min int) string {
+const lockDefault = 15
+
+// lockSetting: gespeicherter Wert, wie ihn die Auswahl zeigt (0 → Standard).
+func lockSetting(v int) int {
+	if v == 0 {
+		return lockDefault
+	}
+	return v
+}
+
+// lockMinutes: wirksame Minuten bis zur Sperre, 0 = aus.
+func lockMinutes(v int) int { return max(lockSetting(v), 0) }
+
+func lockLabel(v int) string {
+	min := lockMinutes(v)
 	if min <= 0 {
 		return i18n.T("aus")
 	}
@@ -46,18 +64,18 @@ func lockLabel(min int) string {
 // automatischen Sperre, rundherum. Ein Wert zwischen den Stufen springt auf
 // die nächstgrößere bzw. nächstkleinere.
 func (a *App) cycleLockAfter(dir int) tea.Cmd {
-	cur := a.st.Settings().LockAfterMin
+	cur := lockSetting(a.st.Settings().LockAfterMin)
 	n := len(lockChoices)
-	next := -1
+	next, found := 0, false
 	for i, c := range lockChoices {
 		if c == cur {
-			next = lockChoices[cycleIndex(i, n, dir)]
+			next, found = lockChoices[cycleIndex(i, n, dir)], true
 			break
 		}
 	}
-	if next < 0 {
-		next = lockChoices[0]
+	if !found {
 		if dir > 0 {
+			next = lockChoices[0]
 			for _, c := range lockChoices {
 				if c > cur {
 					next = c
@@ -76,6 +94,16 @@ func (a *App) cycleLockAfter(dir int) tea.Cmd {
 	}
 	_ = a.st.UpdateSettings(func(s *domain.Settings) { s.LockAfterMin = next })
 	return nil
+}
+
+// sleptSince: lag der Rechner im Ruhezustand? Der Sekundentakt misst die
+// Wanduhr (ohne monotone Uhr, die unter Linux im Ruhezustand stehen
+// bleibt). Mehr als zwei Minuten zwischen zwei Takten = geschlafen.
+func (a *App) sleptSince(now time.Time) bool {
+	wall := now.Round(0)
+	prev := a.lastTickWall
+	a.lastTickWall = wall
+	return !prev.IsZero() && wall.Sub(prev) > 2*time.Minute
 }
 
 // lockNow: per Palette sperren.

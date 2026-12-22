@@ -18,7 +18,6 @@ func init() {
 		"Neues Passwort wiederholen":                   "Repeat new password",
 		"Nichts geändert: neues Passwort eintragen oder die Windows-Anmeldung umschalten":                                            "Nothing changed: enter a new password or switch the Windows sign-in",
 		"an: sshTermy öffnet sich nach der Windows-Anmeldung ohne Eingabe · das Master-Passwort bleibt der Weg auf anderen Rechnern": "on: sshTermy opens after the Windows sign-in without asking · the master password stays the way in on other computers",
-		"mindestens 8 Zeichen · leer lassen = Passwort bleibt":                                                                       "at least 8 characters · leave empty = keep the password",
 		"zur Bestätigung, auch wenn du nur die Windows-Anmeldung umschaltest":                                                        "to confirm, even if you only switch the Windows sign-in",
 		"Das Team-Paket ändert die Adresse von Verbindungen, für die hier Passwort, Key oder Agent-Weiterleitung gespeichert sind:":  "The team package changes the address of connections that have a password, key or agent forwarding stored here:",
 		"Übernehmen? Ohne Bestätigung bleibt die bisherige Adresse.":                                                                 "Apply? Without confirmation the old address stays.",

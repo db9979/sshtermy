@@ -410,3 +410,22 @@ func TestRPGSecret(t *testing.T) {
 		secret(p, string(b))
 	}
 }
+
+// TestRPGBlood: „Das eigene Blut“ ist verschlossen, bis ein Held zu Ende ist;
+// dann geht genau dieser um.
+func TestRPGBlood(t *testing.T) {
+	a := rpgTestApp(t)
+	a.rpgPress(t, "alt+r")
+	st := a.rpg.st
+	if b := rpgBlood(st); b != nil {
+		t.Fatalf("Wiedergänger ohne Vorgänger: %+v", b)
+	}
+	name := a.rpg.g.S.Hero.Name
+	a.rpg.g.S.Hero.Scars = 1
+	if err := a.rpgFlush(); err != nil {
+		t.Fatal(err)
+	}
+	if b := rpgBlood(st); b == nil || b.Name != name || b.Class == "" {
+		t.Fatalf("Held mit Narben zählt nicht: %+v", b)
+	}
+}

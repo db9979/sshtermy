@@ -145,8 +145,12 @@ func TestCycleLockAfter(t *testing.T) {
 		a.cycleLockAfter(1)
 		got = append(got, a.st.Settings().LockAfterMin)
 	}
-	if fmt.Sprint(got) != "[5 15 30 60 0 5]" {
+	// frisch: 0 = Standard 15 min, also weiter mit 30; -1 = aus
+	if fmt.Sprint(got) != "[30 60 -1 5 15 30]" {
 		t.Fatalf("Stufen %v", got)
+	}
+	if lockMinutes(0) != 15 || lockMinutes(-1) != 0 || lockMinutes(5) != 5 || lockLabel(-1) != "aus" || lockLabel(0) != "nach 15 min" {
+		t.Fatal("lockMinutes/lockLabel")
 	}
 	if fmtDur(75*time.Second) != "1:15 min" || fmtDur(9*time.Second) != "9 s" || fmtDur(3725*time.Second) != "1:02 h" {
 		t.Fatal("fmtDur")
@@ -192,5 +196,28 @@ func TestDesktopNoticeJumpsToTab(t *testing.T) {
 	a.coreMsg(m)
 	if a.cur != 1 {
 		t.Fatal("Klick springt nicht")
+	}
+}
+
+// Nach dem Ruhezustand (Wanduhr springt) sperrt sshTermy sofort, auch wenn
+// die letzte Taste nach monotoner Uhr gerade erst war; mit „aus“ nicht.
+func TestLockAfterSleep(t *testing.T) {
+	a := dangerApp(t)
+	a.lastKey = time.Now()
+	a.onTick() // erster Takt: nur merken
+	if a.scr == scrUnlock || a.lock != nil {
+		t.Fatal("erster Takt sperrt")
+	}
+	_ = a.st.UpdateSettings(func(s *domain.Settings) { s.LockAfterMin = -1 })
+	a.lastTickWall = time.Now().Round(0).Add(-10 * time.Minute)
+	a.onTick()
+	if a.scr == scrUnlock || a.lock != nil {
+		t.Fatal("Sperre aus, trotzdem gesperrt")
+	}
+	_ = a.st.UpdateSettings(func(s *domain.Settings) { s.LockAfterMin = 0 })
+	a.lastTickWall = time.Now().Round(0).Add(-10 * time.Minute)
+	a.onTick()
+	if a.scr != scrUnlock && a.lock == nil {
+		t.Fatal("nach dem Ruhezustand nicht gesperrt")
 	}
 }

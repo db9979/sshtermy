@@ -98,6 +98,10 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(vaultScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrRise && !g.NeedsHero():
 		lines = append(lines, place(riseScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrGamble && g.S.Shop != nil:
+		lines = append(lines, place(gambleScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrShrine && !g.NeedsHero():
+		lines = append(lines, place(shrineScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrChest && !g.NeedsHero():
 		lines = append(lines, place(chestScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrSpells && !g.NeedsHero():
@@ -521,6 +525,11 @@ func zoomed(wg [][]mcell, cw, ch, iw, ih int, base rgb) [][]mcell {
 // ersten free Zeilen liegt eine Karte des Rundgangs, Wegweiser bleiben darüber.
 func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 	cw, ch := mapZoom(g.S.UI.Zoom)
+	if g.Deep() { // das Lager füllt das Fenster
+		if fw, fh := fitZoom(26, 9, iw, ih); fw > cw {
+			cw, ch = fw, fh
+		}
+	}
 	vw, vh := max(1, iw/cw), max(1, ih/ch)
 	x0, y0 := view0(g.S.Pos.X, vw, g.W.W), view0(g.S.Pos.Y, vh, g.W.H)
 	wg := make([][]mcell, vh)
@@ -529,6 +538,11 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 		wg[r] = make([]mcell, vw)
 		for c := range vw {
 			x, y := x0+c, y0+r
+			if g.Mist(x, y) {
+				m := mistColor(g, x, y, base)
+				wg[r][c] = mcell{' ', m, m, false}
+				continue
+			}
 			if !g.W.In(x, y) || !g.Seen(x, y) {
 				wg[r][c] = mcell{' ', base, base, false}
 				continue
@@ -556,7 +570,7 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 	}
 	for i, pl := range g.W.Places {
 		if c, r, ok := in(pl.X, pl.Y); ok && g.Found(i) {
-			wg[r][c] = mcell{placeGlyph(pl.Kind), placeColor(pl.Kind), wg[r][c].bg, true}
+			wg[r][c] = mcell{placeGlyph(pl.Kind), placeFg(g, i), wg[r][c].bg, true}
 		}
 	}
 	for _, gr := range g.S.World.Graves {
@@ -593,7 +607,7 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 		label := []rune(" " + pl.Name + " ")
 		if sc+len(label) <= iw {
 			for k, l := range label {
-				grid[sr][sc+k] = mcell{l, placeColor(pl.Kind), labelBg, true}
+				grid[sr][sc+k] = mcell{l, placeFg(g, i), labelBg, true}
 			}
 		}
 	}
@@ -751,7 +765,11 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 		out = append(out, wr(st.muted, l)...)
 	}
 	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); !g.NeedsHero() && g.CryptDepth(i) > 0 {
-		out = append(out, wr(st.gold, fmt.Sprintf(i18n.T("> Gewölbe betreten (%d Ebenen)"), g.CryptDepth(i)))...)
+		if g.Deep() {
+			out = append(out, wr(st.gold, fmt.Sprintf(i18n.T("> Hinab in den Schacht, ab Ebene %d"), g.Anchor()+1))...)
+		} else {
+			out = append(out, wr(st.gold, fmt.Sprintf(i18n.T("> Gewölbe betreten (%d Ebenen)"), g.CryptDepth(i)))...)
+		}
 		if b, ok := g.BossOf(i); ok && g.BossDown(i) {
 			out = append(out, wr(st.ok, fmt.Sprintf(i18n.T("%s ist besiegt"), b.Name.S()))...)
 		} else if ok && containsInt(g.S.World.BossSeen, i) {
@@ -774,7 +792,11 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 		} else if g.Shunned(i) {
 			out = append(out, wr(st.danger, i18n.T("Hier bist du nicht willkommen"))...)
 		} else {
-			out = append(out, st.keyRows(st.gold, i18n.T("e Händler · q Aufträge"), w)...)
+			if g.Deep() {
+				out = append(out, st.keyRows(st.gold, i18n.T("e Händler"), w)...)
+			} else {
+				out = append(out, st.keyRows(st.gold, i18n.T("e Händler · q Aufträge"), w)...)
+			}
 			if !g.RitualDone(i) {
 				out = append(out, st.keyRows(st.gold, fmt.Sprintf(i18n.T("s Salz teilen (%d)"), g.RitualCost()), w)...)
 			}
@@ -877,10 +899,10 @@ func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
 // Als ganze Liste übersetzt, damit kurze Wörter nicht mit anderen Stellen
 // kollidieren.
 func worldActions(g *game.Game) [][2]string {
-	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
+	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
 	if g.InCrypt() {
 		// Gruft: Zoom passt sich selbst an, keine Zeichenerklärung
-		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · m Übersicht · . Rasten · F1 Hilfe")
+		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · F1 Hilfe")
 	}
 	if g.S.After != nil {
 		list = strings.Replace(list, " · F1 ", " · "+i18n.T("v Letzter Kampf")+" · F1 ", 1)
@@ -1023,6 +1045,9 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 			return base.mix(rgb{0, 0, 0}, 0.25)
 		}
 		bg, _, _ := cellColors(g.W.At(x, y))
+		if g.Mist(x, y) {
+			return mistColor(g, x, y, base)
+		}
 		if frost(x, y) {
 			return frostTint(bg)
 		}
@@ -1044,7 +1069,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 		if c < 0 || r < 0 || c >= iw || r >= ih {
 			continue
 		}
-		grid[r][c] = mcell{placeGlyph(pl.Kind), placeColor(pl.Kind), labelBg, true}
+		grid[r][c] = mcell{placeGlyph(pl.Kind), placeFg(g, i), labelBg, true}
 		label := []rune(" " + pl.Name + " ")
 		if pl.Kind == world.Village && s > 2.5 {
 			continue // Dörfer ohne Schild, sonst wird die Karte unlesbar
@@ -1058,7 +1083,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 			}
 			if free {
 				for k, ch := range label {
-					grid[r][c+1+k] = mcell{ch, placeColor(pl.Kind), labelBg, true}
+					grid[r][c+1+k] = mcell{ch, placeFg(g, i), labelBg, true}
 				}
 			}
 		}
@@ -1213,6 +1238,12 @@ func entryText(e game.Entry) string {
 	if s := questEntry(e); s != "" {
 		return s
 	}
+	if e.Kind == game.EvGamble {
+		return fmt.Sprintf(i18n.T("Der Händler deckt auf: %s (%s Salz)."), itemArg(e.Arg), e.Arg2)
+	}
+	if s := shrineEntry(e); s != "" {
+		return s
+	}
 	if s := cryptEntry(e); s != "" {
 		return s
 	}
@@ -1290,7 +1321,8 @@ func helpBox(g *game.Game, w, h int, st sty, o Options) []string {
 		{"[ ]", i18n.T("im Protokoll blättern")},
 		{"+ -", i18n.T("Karte größer, kleiner (auch Mausrad über der Karte)")},
 		{"o", i18n.T("Zeichenerklärung ein- oder ausklappen (in der ersten Spielstunde von selbst offen)")},
-		{"Strg+N", i18n.T("neue Welt")},
+		{"W", i18n.T("Welten: zwischen deinen Welten wechseln, jede bleibt gespeichert")},
+		{"Strg+N", i18n.T("neue Welt (die jetzige bleibt unter W erhalten)")},
 		{"F1 / ?", i18n.T("diese Hilfe")},
 		{"Esc", i18n.T("eine Ebene zurück, nie ins Terminal")},
 		{"F10", i18n.T("parken: sofort zurück ins Terminal, alles gespeichert")},

@@ -136,3 +136,54 @@ func TestFolderRules(t *testing.T) {
 		t.Fatalf("leere Regeln legen keinen Ordner an: %v %d", err, len(s.Folders()))
 	}
 }
+
+func TestFolderCreds(t *testing.T) {
+	s := openTest(t)
+	// ohne Ordner-Benutzer fehlt der Benutzer
+	if _, err := s.UpsertConnection(domain.Connection{Alias: "web1", Host: "h", Auth: domain.AuthFolder, Group: "Prod / Web"}); err == nil {
+		t.Fatal("Verbindung ohne Benutzer angenommen")
+	}
+	if err := s.SetFolderCreds("Prod", domain.Creds{Username: "admin", Auth: domain.AuthPassword, Password: "geheim"}); err != nil {
+		t.Fatal(err)
+	}
+	c, err := s.UpsertConnection(domain.Connection{Alias: "web1", Host: "h", Auth: domain.AuthFolder, Group: "Prod / Web"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetFolderCreds("Prod / Web", domain.Creds{Username: "www"}); err != nil {
+		t.Fatal(err)
+	}
+	fc, from := s.FolderCreds("Prod / Web")
+	if fc.Username != "www" || fc.Auth != domain.AuthPassword || from != "Prod" {
+		t.Fatalf("%+v von %q", fc, from)
+	}
+	e := s.WithFolderCreds(c)
+	if e.Username != "www" || e.Password != "geheim" || e.Auth != domain.AuthPassword {
+		t.Fatalf("%+v", e)
+	}
+	// gespeichert bleibt die Verbindung unverändert
+	if raw, _ := s.Connection(c.ID); raw.Username != "" || raw.Password.IsSet() || raw.Auth != domain.AuthFolder {
+		t.Fatalf("Ordner-Werte in der Verbindung gelandet: %+v", raw)
+	}
+	// übersteht Neuladen (verschlüsselt im Store)
+	s2, err := Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s2.V.UnlockPassword([]byte("correct horse")); err != nil {
+		t.Fatal(err)
+	}
+	if err := s2.AfterUnlock(); err != nil {
+		t.Fatal(err)
+	}
+	if fc, _ := s2.FolderCreds("Prod"); fc.Password != "geheim" {
+		t.Fatalf("nach Neuladen: %+v", fc)
+	}
+	// leeren
+	if err := s.SetFolderCreds("Prod", domain.Creds{}); err != nil {
+		t.Fatal(err)
+	}
+	if fc, _ := s.FolderCreds("Prod / Web"); fc.Auth != "" || fc.Username != "www" {
+		t.Fatalf("nach Leeren: %+v", fc)
+	}
+}

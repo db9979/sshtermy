@@ -280,7 +280,54 @@ func shots(t *testing.T) []shot {
 		put(fmt.Sprint("mord-geschichte", sz[0]), Render(mo, sz[0], sz[1], pal, Options{}))
 		put(fmt.Sprint("geschichtenwahl", sz[0]), RenderTales(Tales{Sel: 1, Back: true, Seen: []string{"haintreue"}}, sz[0], sz[1], pal, Options{}))
 	}
-	put("geschichtenwahl-los", RenderTales(Tales{Sel: 3}, 132, 40, pal, Options{}))
+	put("welten", RenderWorlds(testWorlds(4), 132, 40, pal, Options{}))
+	bl := bloodGame()
+	bl.Key("g")
+	dp := deepGame()
+	dp.S.UI.Tour = 0
+	put("hinab-lager", Render(dp, 160, 46, pal, Options{}))
+	dp.Key("g")
+	for _, sz := range [][2]int{{132, 40}, {80, 24}} {
+		put(fmt.Sprint("blut-geschichte", sz[0]), Render(bl, sz[0], sz[1], pal, Options{}))
+		put(fmt.Sprint("hinab-geschichte", sz[0]), Render(dp, sz[0], sz[1], pal, Options{}))
+	}
+	wa, wc := warGame(), taleGame(game.TaleWar)
+	wa.S.UI.Tour = 0
+	put("banner-karte", Render(wa, 160, 46, pal, Options{}))
+	wa.Key("g")
+	wc.Key("g")
+	for _, sz := range [][2]int{{132, 40}, {80, 24}} {
+		put(fmt.Sprint("banner-geschichte", sz[0]), Render(wa, sz[0], sz[1], pal, Options{}))
+		put(fmt.Sprint("banner-wahl", sz[0]), Render(wc, sz[0], sz[1], pal, Options{}))
+	}
+	wa.Storm()
+	put("banner-sturm", Render(wa, 132, 40, pal, Options{}))
+	put("runenworte", Render(wordGame(), 132, 40, pal, Options{}))
+	gb := shopGame()
+	put("haendler", Render(gb, 132, 40, pal, Options{}))
+	gb.Key("G")
+	put("gluecksspiel-vorher", Render(gb, 132, 40, pal, Options{}))
+	gb.Key("enter")
+	put("gluecksspiel", Render(gb, 132, 40, pal, Options{}))
+	sch := shrineGame("blut", 6)
+	sch.S.UI.Tour = 0
+	put("schrein-gruft", Render(sch, 160, 46, pal, Options{}))
+	sch.Key("enter")
+	for _, sz := range [][2]int{{132, 40}, {80, 24}} {
+		put(fmt.Sprint("schrein", sz[0]), Render(sch, sz[0], sz[1], pal, Options{}))
+	}
+	sch = shrineGame("fehde", 6)
+	sch.S.UI.Tour = 0
+	sch.S.Hero.Boon = &game.Boon{ID: "stein", Left: 3}
+	sch.Key("enter")
+	sch.Key("enter")
+	put("anfuehrer-kampf", Render(sch, 160, 46, pal, Options{}))
+	bl.S.UI.Screen = ""
+	bl.Duel()
+	put("blut-kampf", Render(bl, 132, 40, pal, Options{}))
+	put("geschichtenwahl-blut", RenderTales(Tales{Sel: 5, Blood: bl.Echo()}, 132, 40, pal, Options{}))
+	put("geschichtenwahl-zu", RenderTales(Tales{Sel: 5}, 132, 40, pal, Options{}))
+	put("geschichtenwahl-los", RenderTales(Tales{Sel: len(content.Get().Tales.List)}, 132, 40, pal, Options{}))
 	we := testReport(game.EndVictory, game.Normal)
 	we.Cause, we.CauseArg, we.Tale, we.Last = "frostkoenigin", "w_halb", "winter", nil
 	wi.S.Death, wi.S.UI.Screen = &we, game.ScrDeath

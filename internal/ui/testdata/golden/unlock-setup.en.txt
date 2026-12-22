@@ -14,6 +14,7 @@
        │                                                                                    │
        │  Welcome! Create a master password for your encrypted store.                       │
        │  It is never stored. Argon2id + AES-256-GCM protect passwords, keys and API keys.  │
+       │  At least 12 characters, ideally several words, e.g. “gull lantern baltic 17”.     │
        │                                                                                    │
        │  Master password     Master password                                               │
        │  Repeat              repeat                                                        │
@@ -22,7 +23,6 @@
        │   ⏎ next    Tab field    Esc quit                                                  │
        │                                                                                    │
        └────────────────────────────────────────────────────────────────────────────────────┘
-
 
 
 

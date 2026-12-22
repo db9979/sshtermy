@@ -3,6 +3,7 @@ package ui
 import (
 	"errors"
 	"fmt"
+	"image/color"
 	"sort"
 	"strings"
 
@@ -12,6 +13,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/pwsource"
 )
 
 // Ordner, Tags und Reihenfolge im Verbindungs-Manager
@@ -251,19 +253,57 @@ func (a *App) expandTo(path string) {
 }
 
 // openFolderForm: Ordner bearbeiten, also Name (der ganze Pfad lässt sich
-// ändern) und KI-Hausregeln für alle Verbindungen darin.
+// ändern), KI-Hausregeln und Anmeldung für alle Verbindungen darin
+// (domain/creds.go: gilt, soweit eine Verbindung selbst nichts festlegt).
 func (a *App) openFolderForm(path string) tea.Cmd {
-	rules := ""
+	rules, cr := "", domain.Creds{}
 	for _, f := range a.st.Folders() {
 		if f.Path == path {
-			rules = f.AIRules
+			rules, cr = f.AIRules, f.Creds
 		}
 	}
 	f := &form{title: i18n.T("Ordner bearbeiten")}
 	f.text("name", i18n.T("Name"), path, i18n.T("Der ganze Pfad lässt sich ändern, so wandert der Ordner samt Inhalt woanders hin."))
 	f.text("rules", i18n.T("KI-Hausregeln"), rules, i18n.T("gelten für alle Verbindungen hier und in Unterordnern, z. B. „Aruba 2930F, nur lesen ohne Rückfrage“"))
+	f.section("s_auth", i18n.T("Anmeldung für alle darin"), func(t Theme) color.Color { return t.Warn })
+	uf := f.text("user", i18n.T("Benutzer"), cr.Username, i18n.T("gilt für jede Verbindung hier und in Unterordnern, die selbst keinen Benutzer hat"))
+	up, _ := a.st.FolderCreds(domain.PathParent(path))
+	uf.in.Placeholder = i18n.T("leer = keiner")
+	if up.Username != "" {
+		uf.in.Placeholder = i18n.T("leer = wie darüber: ") + up.Username
+	}
+	none := i18n.T("keine")
+	f.choice("auth", i18n.T("Verfahren"), []string{none, "password", "keyfile", "agent"}, orDefault(string(cr.Auth), none),
+		i18n.T("gilt für Verbindungen, die „folder“ gewählt oder selbst kein Passwort, keine Schlüsseldatei und keinen Schlüsselbund haben · keine = wie der Ordner darüber"))
+	isAuth := func(v string) func(*form) bool { return func(f *form) bool { return f.sel("auth") != v } }
+	f.secret("password", i18n.T("Passwort"), cr.Password.Reveal(), i18n.T("wird mit AES-256-GCM verschlüsselt gespeichert")).hidden = isAuth("password")
+	f.text("pwsrc", i18n.T("Passwort aus"), cr.PassSource,
+		i18n.T("Passwortmanager statt gespeichertem Passwort: op://Tresor/Eintrag/password · bw:Eintrag · keepassxc:Datei.kdbx:Eintrag · pass:Name · cmd:Befehl")).hidden = isAuth("password")
+	f.get("pwsrc").in.Placeholder = i18n.T("leer = Passwort oben bzw. fragen")
+	f.text("keypath", "Keyfile", cr.KeyPath, i18n.T("z. B. ~/.ssh/id_ed25519")).hidden = isAuth("keyfile")
+	f.secret("keypass", "Passphrase", cr.KeyPassphrase.Reveal(), i18n.T("optional; leer = beim Verbinden fragen")).hidden = isAuth("keyfile")
 	a.form, a.formFolder, a.scr = f, path, scrFolderForm
 	return f.setFocus(0)
+}
+
+// folderFormCreds: Anmeldung aus dem Ordner-Formular.
+func folderFormCreds(f *form) (domain.Creds, error) {
+	c := domain.Creds{Username: f.str("user")}
+	switch v := f.sel("auth"); v {
+	case "password":
+		c.Auth, c.Password, c.PassSource = domain.AuthPassword, domain.Secret(f.raw("password")), f.str("pwsrc")
+		if err := pwsource.Valid(c.PassSource); err != nil {
+			return c, err
+		}
+	case "keyfile":
+		c.Auth, c.KeyPath, c.KeyPassphrase = domain.AuthKeyFile, f.str("keypath"), domain.Secret(f.raw("keypass"))
+		if c.KeyPath == "" {
+			return c, errors.New(i18n.T("Keyfile fehlt"))
+		}
+	case "agent":
+		c.Auth = domain.AuthAgent
+	}
+	return c, nil
 }
 
 func (a *App) saveFolderForm() error {
@@ -272,13 +312,20 @@ func (a *App) saveFolderForm() error {
 	if neu == "" {
 		return errors.New(i18n.T("Name fehlt"))
 	}
+	cr, err := folderFormCreds(a.form)
+	if err != nil {
+		return err
+	}
 	if neu != path {
 		if err := a.st.MoveFolder(path, neu); err != nil {
 			return err
 		}
 		a.mgr.want = "f:" + neu
 	}
-	return a.st.SetFolderRules(neu, a.form.str("rules"))
+	if err := a.st.SetFolderRules(neu, a.form.str("rules")); err != nil {
+		return err
+	}
+	return a.st.SetFolderCreds(neu, cr)
 }
 
 // deleteFolderDialog löst einen Ordner sofort auf (der Inhalt rückt eine

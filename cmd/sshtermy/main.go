@@ -23,6 +23,7 @@ import (
 	"github.com/db9979/sshtermy/internal/gui"
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/mcp"
+	"github.com/db9979/sshtermy/internal/procsec"
 	"github.com/db9979/sshtermy/internal/sshx"
 	"github.com/db9979/sshtermy/internal/store"
 	"github.com/db9979/sshtermy/internal/ui"
@@ -35,6 +36,9 @@ func main() {
 	if sshx.AskpassMain() {
 		return
 	}
+	// Speicher dieses Prozesses vor anderen Programmen und Speicherabzügen
+	// schützen (Linux: PR_SET_DUMPABLE, internal/procsec).
+	procsec.Harden()
 	// Sprache vor allem anderen: auch Hilfe zu den Schaltern und der
 	// Entsperr-Bildschirm sollen sie schon haben.
 	dir, _ := store.Dir()

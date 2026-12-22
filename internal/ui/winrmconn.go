@@ -28,6 +28,7 @@ func (s *session) isWinRM() bool { return s.conn.Protocol == domain.ProtoWinRM }
 // winrmPassword: gespeichertes Passwort, Schlüsselbund, Passwortmanager
 // oder nachfragen (die Antwort merkt sich die Sitzung für Neuverbinden).
 func winrmPassword(c domain.Connection, ask sshx.SecretPrompt, notice func(string)) (string, error) {
+	c = sshx.Effective(c)
 	pw := c.Password.Reveal()
 	if pw == "" && c.Keychain {
 		pw = sshx.KeychainSecret(c.ID, sshx.SecretPassword)
@@ -49,6 +50,7 @@ func winrmPassword(c domain.Connection, ask sshx.SecretPrompt, notice func(strin
 }
 
 func winrmConfig(c domain.Connection, pw string) psremote.Config {
+	c = sshx.Effective(c)
 	return psremote.Config{Host: strings.Trim(c.Host, "[]"), Port: c.Port, HTTPS: c.WinRMHTTPS, Insecure: c.WinRMInsecure,
 		Auth: c.WinRMAuth, User: c.Username, Password: pw}
 }
@@ -269,7 +271,7 @@ func parseQuickWinRM(q string) (domain.Connection, bool) {
 // quickWinRMItems: Palette-Einträge für eine getippte PowerShell-Sitzung.
 func (a *App) quickWinRMItems(c domain.Connection) []palItem {
 	conn := func() tea.Cmd {
-		if c.Username == "" {
+		if sshx.Effective(c).Username == "" {
 			// ohne Benutzer geht WinRM nicht: Formular mit allem Getippten
 			n := c
 			n.ID = ""

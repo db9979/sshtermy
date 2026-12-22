@@ -43,6 +43,9 @@ type Target struct {
 // TravelTargets: entdeckte Orte nach Entfernung, dann die Wegmarken.
 func (g *Game) TravelTargets() []Target {
 	var out []Target
+	if g.Deep() {
+		return nil // ringsum nur Nebel
+	}
 	for _, i := range g.S.World.Found {
 		pl := g.W.Places[i]
 		p := Point{X: pl.X, Y: pl.Y}

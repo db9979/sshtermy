@@ -30,7 +30,10 @@ type Folder struct {
 	// Theme: Farbschema für alle Verbindungen darin (leer = wie oben/global).
 	Theme string `json:"theme,omitempty"`
 	// Tasks: Aufgaben für alle Verbindungen in diesem Ordner (tasks.go).
-	Tasks     []Task    `json:"tasks,omitempty"`
+	Tasks []Task `json:"tasks,omitempty"`
+	// Creds: Anmeldung für alle Verbindungen darin und in Unterordnern,
+	// soweit eine Verbindung selbst nichts festlegt (creds.go).
+	Creds     Creds     `json:"creds,omitzero"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 }

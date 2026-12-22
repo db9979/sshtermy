@@ -240,6 +240,7 @@ type App struct {
 	closedLoaded   bool
 	restart        bool // nach dem Beenden neu starten (siehe Restart)
 	lastKey        time.Time
+	lastTickWall   time.Time // Wanduhr des letzten Takts (Ruhezustand erkennen, lock.go)
 
 	hl   hlState  // Farbregeln (highlight.go)
 	look struct { // Terminalfarben je Theme-Stand (termLook)
@@ -294,6 +295,7 @@ type App struct {
 }
 
 func New(st *store.Store) (*App, error) {
+	sshx.SetInherit(st.WithFolderCreds) // Anmeldung aus dem Ordner (domain/creds.go)
 	hk, err := sshx.NewHostKeyStore(st.KnownHostsPath())
 	if err != nil {
 		return nil, err
@@ -1033,8 +1035,11 @@ func (a *App) onTick() tea.Cmd {
 	a.applyLook()             // Theme/Tasten können per Sync von einem anderen Rechner kommen
 	// Auto-Sperre: ohne offene Sitzungen wird der Store gesperrt; mit
 	// Sitzungen nur der Bildschirm (die Shells laufen weiter, lock.go).
-	if set := a.st.Settings(); set.LockAfterMin > 0 && a.scr != scrUnlock && a.lock == nil &&
-		time.Since(a.lastKey) > time.Duration(set.LockAfterMin)*time.Minute {
+	// Nach dem Ruhezustand sofort sperren (die monotone Uhr von lastKey
+	// steht unter Linux im Ruhezustand still, lock.go).
+	slept := a.sleptSince(time.Now())
+	if lm := lockMinutes(a.st.Settings().LockAfterMin); lm > 0 && a.scr != scrUnlock && a.lock == nil &&
+		(slept || time.Since(a.lastKey) > time.Duration(lm)*time.Minute) {
 		if len(a.sessions) == 0 {
 			a.closeBook()
 			a.st.Lock()

@@ -66,6 +66,9 @@ type Unit struct {
 	Cond   map[string]int `json:"cond,omitempty"`   // Zustände: Kennung → Restrunden
 	Hard   int            `json:"hard,omitempty"`   // Schwierigkeit des Laufs
 	Pct    int            `json:"pct,omitempty"`    // Lebenspunkte in Prozent mehr (Geschichte)
+	Lvl    int            `json:"lvl,omitempty"`    // Besatzung einer Siedlung auf dieser Stufe
+	Echo   int            `json:"echo,omitempty"`   // Wiedergänger im Zweikampf (der wievielte)
+	Traits []string       `json:"traits,omitempty"` // Anführer mit diesen Eigenschaften
 	Moved  bool           `json:"moved,omitempty"`  // in diesem Zug gegangen (Blutung)
 }
 
@@ -304,6 +307,9 @@ func (g *Game) encounterChance(b world.Biome) int {
 
 // maybeEncounter: nach einem Schritt in der Wildnis.
 func (g *Game) maybeEncounter(b world.Biome) {
+	if g.Deep() {
+		return // am Lager ist es ruhig
+	}
 	if g.S.Calm > 0 {
 		g.S.Calm--
 		return
@@ -365,12 +371,16 @@ func (g *Game) startBattle(b world.Biome) bool {
 		}
 	}
 	g.ambushNext = g.rollAmbush(bk)
+	g.leadNext = g.wildLeader(e.Level)
 	n := 1
 	if e.Level < g.S.Hero.Level {
 		n += pick(g.rng, 2)
 	}
 	if e.Level+2 < g.S.Hero.Level {
 		n += pick(g.rng, 2)
+	}
+	if g.leadNext != nil {
+		n = 1 // er kommt allein
 	}
 	return g.battleWith(bk, e, n)
 }
@@ -420,6 +430,20 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 		}
 		bt.Units = append(bt.Units, Unit{Enemy: e.ID, N: i + 1, X: p.X, Y: p.Y, HP: e.HP})
 	}
+	if g.stormNext > 0 {
+		for i := 1; i < len(bt.Units); i++ {
+			bt.Units[i].Lvl = g.stormNext
+		}
+		g.stormNext, e = 0, enemyOf(bt.Units[1])
+	}
+	lead := g.leadNext
+	if g.leadNext = nil; len(lead) > 0 {
+		bt.Units[1].Traits = lead
+	}
+	if g.echoNext > 0 {
+		bt.Units[1].Echo, g.echoNext = g.echoNext, 0
+		e = enemyOf(bt.Units[1])
+	}
 	if g.ambushNext {
 		g.ambushNext = false
 		bt.Ambush = true
@@ -462,6 +486,9 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	bt.Tally = Tally{StartHP: h.HP, StartMP: h.MP, StartSP: h.SP}
 	g.S.Battle = bt
 	g.log(EvEncounter, e.ID, strconv.Itoa(n))
+	if len(lead) > 0 {
+		g.log(EvLeader, e.ID, joinTraits(lead))
+	}
 	if bt.Ambush {
 		g.log(EvAmbush, e.ID, "")
 	}
@@ -568,7 +595,7 @@ func enemyOf(u Unit) content.Enemy {
 	if u.Guard {
 		r = guardRank
 	}
-	return tuned(boosted(e, r), u.Hard, u.Pct)
+	return tuned(echoed(levelled(led(boosted(e, r), u.Traits), u.Lvl), u.Echo), u.Hard, u.Pct)
 }
 
 // prof: Übungsbonus.
@@ -758,6 +785,9 @@ func (g *Game) heroMelee(i int) {
 	g.damageUnit(i, max(1, dmg), "", r, ac)
 	g.onHit(i, viaMelee)
 	g.cleave(i, dmg)
+	if g.S.Battle == b {
+		g.leadThorns(i)
+	}
 }
 
 // maxCrit: um so viel sinkt die Schwelle höchstens (je Schritt 5 %).
@@ -893,6 +923,7 @@ func (g *Game) kill(i int) {
 	if u.Nem > 0 {
 		g.nemesisDown()
 	}
+	g.leadDown(*u)
 	g.killRep(e)
 	g.questKill(e)
 	g.S.Hero.Stats.Kills++
@@ -1246,6 +1277,9 @@ func (g *Game) enemyTurn(i int) {
 		u.Frozen--
 		return
 	}
+	if len(u.Traits) > 0 && g.leadTurn(i, e) {
+		return
+	}
 	if e.Summon != "" && !u.Called && u.HP*2 <= e.HP {
 		g.summon(i, e)
 		return
@@ -1349,6 +1383,7 @@ func (g *Game) enemyAttack(i int) {
 	}
 	g.lastRoll, g.lastAC = r.Total(), ac
 	g.hurtHero(max(1, dmg), u.Enemy, e.Element)
+	g.leadDrain(i, dmg)
 	if n := h.Effect("thorns"); n > 0 && !ranged && g.S.Battle != nil {
 		g.log(EvProc, "thorns", u.Enemy)
 		if !g.hurtUnit(i, n, "") {
@@ -1472,7 +1507,10 @@ func (g *Game) endBattle(won bool) {
 	known := len(g.S.Hero.Spells)
 	g.looting = a
 	if won {
-		b.XP = g.loreXP(b.XP)
+		if g.Deep() {
+			b.XP = b.XP * deepXP / 100
+		}
+		b.XP = g.boonXP(g.loreXP(b.XP))
 		a.XP, a.Salt, a.Mats = b.XP, b.Salt, b.Mats
 		g.S.Hero.Salt += b.Salt
 		g.log(EvVictory, strconv.FormatInt(b.XP, 10), strconv.Itoa(b.Salt))
@@ -1485,7 +1523,14 @@ func (g *Game) endBattle(won bool) {
 		g.takeBattleMats(b.Mats)
 		g.identifyWorn()
 	}
+	g.boonFight()
 	g.cryptBattleOver(won)
+	if won && b.Units[1].Echo > 0 {
+		g.duelWon()
+	}
+	if won && b.Units[1].Lvl > 0 {
+		g.stormWon()
+	}
 	g.looting = nil
 	if g.NeedsHero() || g.S.Death != nil {
 		return // der König ist gefallen: dort steht der Bericht

@@ -1,6 +1,7 @@
 package game
 
 import (
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"testing"
@@ -24,7 +25,8 @@ func bossBot(g *Game) {
 		}
 	}
 	if danger[hero] {
-		for k, d := range dirs {
+		for _, k := range slices.Sorted(maps.Keys(dirs)) { // feste Reihenfolge, sonst würfelt der Test
+			d := dirs[k]
 			p := Point{X: hero.X + d.X, Y: hero.Y + d.Y}
 			if len(k) == 1 && p.X >= 0 && p.Y >= 0 && p.X < ArenaW && p.Y < ArenaH && !danger[p] && Passable(b.At(p.X, p.Y)) && b.At(p.X, p.Y) != TFire && b.UnitAt(p.X, p.Y) < 0 {
 				g.Key(k)

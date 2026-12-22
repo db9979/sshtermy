@@ -42,7 +42,7 @@ func TestTamperedHeaderIsRejected(t *testing.T) {
 	// KDF-Parameter im Header herabsetzen (Downgrade-Angriff): Entsperren oder
 	// spätestens Load muss scheitern, weil der Header als AAD mitgeprüft wird.
 	raw, _ := os.ReadFile(p)
-	raw = replace(raw, `"time": 3`, `"time": 1`)
+	raw = replace(raw, `"time": 1`, `"time": 2`)
 	_ = os.WriteFile(p, raw, 0o600)
 	v2, _ := Open(p)
 	if err := v2.UnlockPassword([]byte("correct horse")); err == nil {

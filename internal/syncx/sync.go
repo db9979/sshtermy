@@ -31,6 +31,9 @@ func Run(ctx context.Context, b Backend, k *Key, local *Payload, device string) 
 			if remote, err = Decode(k, raw); err != nil {
 				return nil, st, err
 			}
+			if Adopt(k, raw) { // stärkerer Wrap von einem anderen Rechner
+				st.KeyAdopted = true
+			}
 		}
 
 		now := time.Now().UTC()

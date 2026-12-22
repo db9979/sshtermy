@@ -14,6 +14,7 @@
        │                                                                                    │
        │  Willkommen! Lege ein Master-Passwort für deinen verschlüsselten Store an.         │
        │  Es wird nie gespeichert. Argon2id + AES-256-GCM schützen Passwörter, Keys und A…  │
+       │  Mindestens 12 Zeichen, am besten mehrere Wörter, z. B. „Möwe Laterne Ostsee 17“.  │
        │                                                                                    │
        │  Master-Passwort     Master-Passwort                                               │
        │  Wiederholen         wiederholen                                                   │
@@ -22,7 +23,6 @@
        │   ⏎ weiter    Tab Feld    Esc beenden                                              │
        │                                                                                    │
        └────────────────────────────────────────────────────────────────────────────────────┘
-
 
 
 

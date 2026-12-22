@@ -76,7 +76,7 @@ func errShort(err error) string {
 // sudoAuth liefert eine Funktion, die im Hintergrund sudo prüft (und dafür
 // bei Bedarf nach dem Passwort fragt).
 func (a *App) sudoAuth(s *session) func(context.Context) (*sshx.Sudo, error) {
-	c, conn, ev, sid := s.client, s.conn, a.events, s.id
+	c, conn, ev, sid := s.client, sshx.Effective(s.conn), a.events, s.id
 	if s.sudo != nil && s.sudoFor == c {
 		sx := s.sudo
 		return func(context.Context) (*sshx.Sudo, error) { return sx, nil }
