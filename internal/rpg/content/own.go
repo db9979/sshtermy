@@ -230,7 +230,9 @@ func (d Design) Enemy() Enemy {
 	}
 	if n := condTurns[d.Cond]; n > 0 {
 		e.Inflict = &Inflict{Cond: d.Cond, Turns: n}
-		hp -= 10
+		if hp -= 10; d.Final {
+			hp += 7
+		}
 	}
 	big := like.Telegraph
 	if big == nil && d.Level >= 10 && !d.Final { // holt nie aus, schlägt also jede Runde zu

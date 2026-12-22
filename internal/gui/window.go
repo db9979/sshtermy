@@ -689,6 +689,9 @@ func (w *window) mouse() {
 
 func (w *window) Draw(screen *ebiten.Image) {
 	gen := w.dirty.Load()
+	if d := w.stage.backDue; !d.IsZero() && !time.Now().Before(d) {
+		w.forceDraw = true
+	}
 	render := gen != w.drawn || w.forceDraw
 	live := !render && !w.animLive && w.sceneDue(time.Now())
 	if !render && !w.animLive && !live {

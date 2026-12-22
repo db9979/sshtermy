@@ -20,7 +20,7 @@ const (
 	// ShaftDepth: Ebenen des Schachts, RopeEvery: Abstand der Seile.
 	ShaftDepth  = 12
 	RopeEvery   = 4
-	deepXP      = 60 // Prozent Erfahrung: im Schacht reiht sich Kampf an Kampf
+	deepXP      = 85 // Prozent Erfahrung: im Schacht reiht sich Kampf an Kampf
 	firstLordHP = 75 // Prozent Lebenspunkte des ersten Herrn
 	campRange   = 3  // Felder um das Lager, die begehbar sind
 	deepFast    = 21 // bis zu diesem Tag gilt der Abstieg als schnell

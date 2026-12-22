@@ -39,20 +39,21 @@ func play(t testing.TB, sd seed.Seed, tale, class string, hard, most int) playRe
 // TestPlaythrough: jede Geschichte ist mit jeder Art Held zu Ende zu bringen,
 // ohne Todesserien, ohne dass die Kraft in Grüften ausgeht und ohne lange
 // Strecken, auf denen nichts geschieht. PLAY=2 spielt jede Klasse zweimal und
-// zeigt jeden Lauf, TALE=hinab nur diese Geschichte.
+// zeigt jeden Lauf, TALE=hinab nur diese Geschichte,
+// CLASS=krieger,barde nur diese Klassen.
 func TestPlaythrough(t *testing.T) {
 	if testing.Short() || raceBuild {
 		t.Skip("lange Simulation")
 	}
 	n, _ := strconv.Atoi(os.Getenv("PLAY"))
-	only := os.Getenv("TALE")
+	only, who := os.Getenv("TALE"), os.Getenv("CLASS")
 	var jobs []func() playResult
 	sr := rand.New(rand.NewPCG(5, 5))
 	for k, tl := range []string{TaleSalt, TaleWinter, TaleCrime, TaleWar, TaleDeep, TaleBlood} {
 		for i, cl := range content.Get().Classes {
 			for range max(1, n) {
 				sd := seed.Random(sr)
-				if only != "" && only != tl || n == 0 && (i+k)%3 != 0 {
+				if only != "" && only != tl || who != "" && !strings.Contains(who, cl.ID) || n == 0 && (i+k)%3 != 0 {
 					continue
 				}
 				jobs = append(jobs, func() playResult { return play(t, sd, tl, cl.ID, HardNormal, 40000) })

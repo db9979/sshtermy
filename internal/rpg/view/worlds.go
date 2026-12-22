@@ -45,7 +45,7 @@ func RenderWorlds(c Worlds, w, h int, p Palette, o Options) string {
 	}
 	full := h
 	h = dlgH(h)
-	iw := min(w-4, 104)
+	iw := roomW(w, 104)
 	lw := min(44, iw)
 	wide := iw >= lw+4+28
 	if !wide {

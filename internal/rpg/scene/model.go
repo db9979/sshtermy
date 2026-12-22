@@ -33,8 +33,10 @@ type Model struct {
 	Seq      uint64 // Zug im Kampf
 	Acts     []Act
 	Hits     []Hit
-	HeroGlow bool   // Schein und Ring um den Helden
-	HeroLamp []Lamp // Licht, das er trägt (X, Y ohne Bedeutung)
+	HeroGlow bool    // Schein und Ring um den Helden
+	Banner   Banner  // Auftritt eines Herrn (banner.go)
+	Slow     float64 // Zeitlupe: Aktionen laufen so viel langsamer (0 = normal)
+	HeroLamp []Lamp  // Licht, das er trägt (X, Y ohne Bedeutung)
 }
 
 // Prop: unbewegtes Ding auf dem Boden, (X, Y) ist der Fußpunkt.

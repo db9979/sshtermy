@@ -18,12 +18,13 @@ import (
 
 // sceneDraw: alles, was das Fenster für Szenen braucht (gfx/scene.go).
 type sceneDraw struct {
-	runs  []sceneRun
-	due   time.Time // nächstes Bild, null = steht
-	slots map[int]*sceneBuf
-	imgs  map[*image.NRGBA]*sceneImg
-	faces map[int]text.Face
-	tick  uint64
+	runs    []sceneRun
+	due     time.Time // nächstes Bild, null = steht
+	backDue time.Time // dasselbe für die Szene hinter den Fenstern
+	slots   map[int]*sceneBuf
+	imgs    map[*image.NRGBA]*sceneImg
+	faces   map[int]text.Face
+	tick    uint64
 }
 
 type sceneBuf struct {
@@ -60,14 +61,14 @@ func (s *sceneDraw) find(cells []uv.Cell, cw, ch int) {
 	if gfx.HasScenes() {
 		s.runs = findScenes(cells, cw, ch)
 	}
-	if len(s.runs) == 0 {
+	if sc, _, _ := gfx.BackScene(); len(s.runs) == 0 && sc == nil {
 		s.free()
 	}
 }
 
 // free gibt den Grafikspeicher zurück (keine Szene mehr zu sehen).
 func (s *sceneDraw) free() {
-	s.due = time.Time{}
+	s.due, s.backDue = time.Time{}, time.Time{}
 	for k, b := range s.slots {
 		b.drop()
 		delete(s.slots, k)
@@ -95,11 +96,7 @@ func (w *window) drawScenes(dst *ebiten.Image, now time.Time) {
 	if len(s.runs) == 0 {
 		return
 	}
-	s.tick++
-	s.due = time.Time{}
-	if s.slots == nil {
-		s.slots, s.imgs = map[int]*sceneBuf{}, map[*image.NRGBA]*sceneImg{}
-	}
+	s.begin()
 	pad := math.Round(padding * w.scale)
 	for _, r := range s.runs {
 		b := s.slots[r.slot]
@@ -125,23 +122,60 @@ func (w *window) drawScenes(dst *ebiten.Image, now time.Time) {
 		}
 	}
 	for k, b := range s.slots {
-		if b.seen != s.tick {
+		if b.seen != s.tick && k != backSlot {
 			b.drop()
 			delete(s.slots, k)
 		}
 	}
 }
 
+// backSlot: Platz der Szene hinter den Fenstern.
+const backSlot = -1
+
+// backScene: Bild der Szene hinter den Fenstern. Sie steht, damit nichts vom
+// Fenster ablenkt; nur solange Kacheln noch gemalt werden, folgt ein Bild.
+func (w *window) backScene(now time.Time) *ebiten.Image {
+	s := &w.stage
+	s.backDue = time.Time{}
+	sc, cols, rows := gfx.BackScene()
+	if sc == nil {
+		if b := s.slots[backSlot]; b != nil {
+			b.drop()
+			delete(s.slots, backSlot)
+		}
+		return nil
+	}
+	s.begin()
+	b := w.composeScene(backSlot, sc, cols, rows, 0, now)
+	s.backDue, s.due = s.due, time.Time{}
+	if b == nil {
+		return nil
+	}
+	return b.full
+}
+
+func (s *sceneDraw) begin() {
+	s.tick++
+	s.due = time.Time{}
+	if s.slots == nil {
+		s.slots, s.imgs = map[int]*sceneBuf{}, map[*image.NRGBA]*sceneImg{}
+	}
+}
+
 // composeSlot rechnet und malt die Szene eines Platzes.
 func (w *window) composeSlot(n int, now time.Time) *sceneBuf {
-	s := &w.stage
 	sc, cols, rows := gfx.GetScene(n)
+	return w.composeScene(n, sc, cols, rows, gfx.Motion(), now)
+}
+
+func (w *window) composeScene(n int, sc gfx.Scene, cols, rows, motion int, now time.Time) *sceneBuf {
+	s := &w.stage
 	if sc == nil || cols <= 0 || rows <= 0 {
 		return nil
 	}
 	pw, ph := int(float64(cols)*w.cellW), int(float64(rows)*w.cellH)
 	var f *gfx.Frame
-	v := gfx.View{W: float64(pw), H: float64(ph), CellW: w.cellW, CellH: w.cellH, Motion: gfx.Motion()}
+	v := gfx.View{W: float64(pw), H: float64(ph), CellW: w.cellW, CellH: w.cellH, Motion: motion}
 	safe.Run("scene", func() { f = sc.Compose(v, now) })
 	if f == nil {
 		return nil

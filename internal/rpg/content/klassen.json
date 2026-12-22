@@ -6,8 +6,8 @@
    "en": "Warrior"
   },
   "desc": {
-   "de": "Waffen, Rüstung, Standhaftigkeit. Einfach zu spielen, schwer zu töten.",
-   "en": "Weapons, armour, steadfastness. Easy to play, hard to kill."
+   "de": "Waffen, Rüstung, Standhaftigkeit. Einfach zu spielen, schwer zu töten. Jeder Treffer schmerzt weniger, mit der Stufe immer mehr.",
+   "en": "Weapons, armour, steadfastness. Easy to play, hard to kill. Every hit hurts less, more so with each level."
   },
   "hd": 10,
   "res": "au",
@@ -40,7 +40,10 @@
    "beschlagenes_leder",
    "heiltrank",
    "heiltrank"
-  ]
+  ],
+  "grow": {
+   "dmg_reduce": 8
+  }
  },
  {
   "id": "waldlaeufer",
@@ -261,8 +264,8 @@
    "en": "Bard"
   },
   "desc": {
-   "de": "Lieder, Lügen, Lehrsätze. Macht Freunde, wo andere Gräber machen.",
-   "en": "Songs, lies, lore. Makes friends where others make graves."
+   "de": "Lieder, Lügen, Lehrsätze. Macht Freunde, wo andere Gräber machen. Tänzelt mit jeder Stufe öfter aus dem Hieb.",
+   "en": "Songs, lies, lore. Makes friends where others make graves. Dances out of harm's way more often with each level."
   },
   "hd": 8,
   "res": "ma",
@@ -293,7 +296,10 @@
    "lederruestung",
    "heiltrank",
    "heiltrank"
-  ]
+  ],
+  "grow": {
+   "dodge": 1
+  }
  },
  {
   "id": "eidritter",
@@ -302,8 +308,8 @@
    "en": "Oathknight"
   },
   "desc": {
-   "de": "Schwert und Schwur. Stark, solange der Eid hält.",
-   "en": "Sword and oath. Strong as long as the oath holds."
+   "de": "Schwert und Schwur. Stark, solange der Eid hält. Der Eid fängt einen Teil jedes Treffers ab.",
+   "en": "Sword and oath. Strong as long as the oath holds. The oath absorbs part of every hit."
   },
   "hd": 10,
   "res": "ma",
@@ -336,7 +342,10 @@
    "gambeson",
    "heiltrank",
    "heiltrank"
-  ]
+  ],
+  "grow": {
+   "dmg_reduce": 8
+  }
  },
  {
   "id": "faustmoench",
@@ -472,8 +481,8 @@
    "en": "Berserker"
   },
   "desc": {
-   "de": "Wut als Waffe. Je mehr Blut, desto gefährlicher, auch für sich selbst.",
-   "en": "Rage as a weapon. The more blood, the more dangerous, also to themselves."
+   "de": "Wut als Waffe. Je mehr Blut, desto gefährlicher, auch für sich selbst. Nimmt von jedem Treffer weniger Schaden, mit der Stufe immer mehr.",
+   "en": "Rage as a weapon. The more blood, the more dangerous, also to themselves. Takes less damage from every hit, more so with each level."
   },
   "hd": 12,
   "res": "au",
@@ -505,7 +514,10 @@
    "gambeson",
    "heiltrank",
    "heiltrank"
-  ]
+  ],
+  "grow": {
+   "dmg_reduce": 5
+  }
  },
  {
   "id": "runenschmied",

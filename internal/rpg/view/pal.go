@@ -63,7 +63,7 @@ func palCard(g *game.Game, p game.Pal, hired bool, w int, pic bool, st sty, o Op
 	}
 	add(st.gold.Render, p.Name+" · "+c.Name.S())
 	if pic {
-		out = append(out, spriteLines("c/"+p.Kind, st.base)...)
+		out = append(out, st.pic("c/"+p.Kind, w)...)
 	}
 	add(st.text.Render, c.Desc.S())
 	out = append(out, "")
@@ -87,7 +87,7 @@ func palCard(g *game.Game, p game.Pal, hired bool, w int, pic bool, st sty, o Op
 }
 
 func palScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	iw := min(w-4, 104)
+	iw := roomW(w, 104)
 	h = min(h, 26)
 	pal := g.S.Hero.Pal
 	offers := g.PalOffers()

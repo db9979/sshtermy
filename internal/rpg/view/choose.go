@@ -128,7 +128,7 @@ func RenderTales(c Tales, w, h int, p Palette, o Options) string {
 	h = dlgH(h)
 	list := c.list()
 	sel := min(max(c.Sel, 0), len(list))
-	iw := min(w-4, 104)
+	iw := roomW(w, 104)
 	lw := min(34, iw)
 	wide := iw >= lw+4+content.PanelW-6
 	if !wide {

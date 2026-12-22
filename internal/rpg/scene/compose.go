@@ -25,6 +25,7 @@ type frame struct {
 	W, H   float64
 	t      float64 // Sekunden seit Beginn
 	motion int
+	cell   float64 // Breite eines Zeichens
 	lights []gfx.Op
 	fading bool // Sicht blendet noch um
 	magic  []spark
@@ -75,7 +76,7 @@ func (s *Stage) Compose(v gfx.View, now time.Time) *gfx.Frame {
 		return nil
 	}
 	live := s.step(now, v.Motion)
-	f := &frame{Frame: &gfx.Frame{}, st: stamps(), W: v.W, H: v.H, motion: v.Motion, t: now.Sub(s.t0).Seconds()}
+	f := &frame{Frame: &gfx.Frame{}, st: stamps(), W: v.W, H: v.H, motion: v.Motion, cell: v.CellW, t: now.Sub(s.t0).Seconds()}
 	f.dim = m.Ambient
 	f.fw, f.fh = float64(m.CW)*v.CellW, float64(m.CH)*v.CellH
 	f.x, f.y = math.Round(s.x*f.fw), math.Round(s.y*f.fh)
@@ -99,9 +100,10 @@ func (s *Stage) Compose(v gfx.View, now time.Time) *gfx.Frame {
 	s.lighting(f)
 	s.weather(f)
 	s.texts(f, now)
+	show := s.herald(f, now)
 	f.Lights = append(f.Lights, f.lights...)
 	switch {
-	case live || f.fading:
+	case live || f.fading || show:
 		f.Next = 16 * time.Millisecond
 	case v.Motion > 1:
 		f.Next = 45 * time.Millisecond // Feuer, Wasser, Wetter

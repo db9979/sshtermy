@@ -221,7 +221,7 @@ func (g *Game) shadePct() int {
 	case l <= 6:
 		return -25 + 30*(max(l, 3)-3)
 	case l <= 8:
-		return -30 + 25*(l-7)
+		return -30 + 50*(l-7)
 	default:
 		return min(20*max(l-11, 0), 200)
 	}

@@ -233,6 +233,9 @@ func (a *App) rpgClickTarget(gr view.Grid, dx, row int, double bool) tea.Cmd {
 // rpgClickCell: Klick auf das Feld p der Ebene plane.
 func (a *App) rpgClickCell(plane string, p game.Point, double bool) tea.Cmd {
 	r := a.rpg
+	if r != nil && a.rpgFinaleSkip() {
+		return nil
+	}
 	if r == nil || r.g == nil || r.g.Plane() != plane || r.g.S.UI.Screen != "" || r.g.S.UI.Help {
 		return nil
 	}

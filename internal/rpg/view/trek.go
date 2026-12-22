@@ -170,7 +170,7 @@ func trekDetail(g *game.Game, id string, w int, pic bool, st sty) []string {
 		add(st.gold.Render, trekName(id))
 	}
 	if pic {
-		out = append(append(out, spriteLines(sprite, st.base)...), "")
+		out = append(append(out, st.pic(sprite, w)...), "")
 	}
 	if id == game.TrekSeason {
 		good, bad := seasonText(g.Season())
@@ -220,7 +220,7 @@ func trekDetail(g *game.Game, id string, w int, pic bool, st sty) []string {
 }
 
 func trekScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	iw := min(w-4, 100)
+	iw := roomW(w, 100)
 	h = min(h, 28)
 	ui := &g.S.UI
 	hero := &g.S.Hero
@@ -326,6 +326,8 @@ func trekScreen(g *game.Game, w, h int, st sty, o Options) []string {
 // trekEntry: Protokoll zu Jahreszeit, Reise und Lager.
 func trekEntry(e game.Entry) string {
 	switch e.Kind {
+	case game.EvTour:
+		return i18n.T("Die ersten Schritte sind getan. Zum Dank liegen zwei Heiltränke und ein Beutel Salz in deinem Gepäck.")
 	case game.EvSeason:
 		n, _ := strconv.Atoi(e.Arg)
 		good, _ := seasonText(n)

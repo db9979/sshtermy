@@ -181,7 +181,7 @@ func echoed(e content.Enemy, k int) content.Enemy {
 	e.Hit -= []int{4, 2, 0}[i]
 	e.AC -= []int{3, 2, 1}[i]
 	e.Dmg.N = []int{1, 1, 2}[i]
-	e.Dmg.Bonus = []int{2, 6, 2}[i]
+	e.Dmg.Bonus = []int{2, 5, 2}[i]
 	e.XP = e.XP * int64([]int{5, 14, 26}[i]) / 100
 	e.Salt = e.Salt * k / 5
 	e.Level, e.Boss, e.Final = DuelLevel(k), false, false

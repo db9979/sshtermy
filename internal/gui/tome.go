@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"time"
 
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -210,18 +211,23 @@ func (w *window) tomeButton(dst *ebiten.Image, x, y, wd, ht, rad float64, bg col
 // tomeBack: gemalte Landschaft hinter den Fenstern, stark abgedunkelt zum
 // Grund des Farbschemas hin (Text darauf bleibt lesbar).
 func (w *window) tomeBack(dst *ebiten.Image, cells []uv.Cell, cw, ch int, pad float64, dFg, dBg color.RGBA) {
-	img, id := gfx.Backdrop()
-	if img == nil {
-		return
-	}
-	if w.back == nil || w.backID != id {
-		if w.back != nil {
-			w.back.Deallocate()
+	const a = 0.34
+	src := w.backScene(time.Now())
+	if src == nil {
+		img, id := gfx.Backdrop()
+		if img == nil {
+			return
 		}
-		w.back, w.backID = ebiten.NewImageFromImage(img), id
+		if w.back == nil || w.backID != id {
+			if w.back != nil {
+				w.back.Deallocate()
+			}
+			w.back, w.backID = ebiten.NewImageFromImage(img), id
+		}
+		src = w.back
 	}
 	lay := gfx.CurrentLayout()
-	b := img.Bounds()
+	b := src.Bounds()
 	fw, fh := float64(cw)*w.cellW, float64(ch)*w.cellH
 	k := math.Max(fw/float64(b.Dx()), fh/float64(b.Dy()))
 	ox, oy := (float64(b.Dx())*k-fw)/2, (float64(b.Dy())*k-fh)/2
@@ -229,11 +235,10 @@ func (w *window) tomeBack(dst *ebiten.Image, cells []uv.Cell, cw, ch int, pad fl
 	var is []uint16
 	flush := func() {
 		if len(is) > 0 {
-			dst.DrawTriangles(vs, is, w.back, &ebiten.DrawTrianglesOptions{Filter: ebiten.FilterLinear, ColorScaleMode: ebiten.ColorScaleModePremultipliedAlpha})
+			dst.DrawTriangles(vs, is, src, &ebiten.DrawTrianglesOptions{Filter: ebiten.FilterLinear, ColorScaleMode: ebiten.ColorScaleModePremultipliedAlpha})
 			vs, is = vs[:0], is[:0]
 		}
 	}
-	const a = 0.34
 	quad := func(x0, x1, y int) {
 		l, r, t := float64(x0)*w.cellW, float64(x1)*w.cellW, float64(y)*w.cellH
 		n := uint16(len(vs))

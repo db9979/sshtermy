@@ -209,7 +209,7 @@ func questDetail(g *game.Game, q game.Quest, w int, st sty) []string {
 }
 
 func quests(g *game.Game, w, h int, st sty, o Options) []string {
-	iw := min(w-4, 116)
+	iw := roomW(w, 116)
 	leftW := min(44, max(24, iw/2-2))
 	rightW := max(20, iw-leftW-3)
 	b := g.CurrentBoard()
@@ -337,7 +337,7 @@ func abs0(v int) int {
 }
 
 func repScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	full := min(w-4, 116)
+	full := roomW(w, 116)
 	iw := min(full, 104)
 	netW := 0
 	if full >= 110 && h >= 28 { // rechts das Netz der Fraktionen

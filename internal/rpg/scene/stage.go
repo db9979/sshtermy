@@ -31,6 +31,11 @@ type Stage struct {
 	hits []hitting
 	n    int // laufende Nummer für Figuren ohne Kennung
 	t0   time.Time
+
+	banner              Banner // läuft gerade oder zuletzt (banner.go)
+	shown               string
+	bannerAt, bannerEnd time.Time
+	bannerLate          time.Duration // Warten auf das Bild
 }
 
 // player: eine Figur auf der Bühne.
@@ -78,6 +83,7 @@ func (s *Stage) Set(m *Model, now time.Time) {
 		s.jump = true
 	}
 	s.assign(now)
+	s.raise(m, m.Seq != s.seq, now)
 	if m.Seq != s.seq {
 		s.seq = m.Seq
 		if gfx.Motion() > 0 {
@@ -142,10 +148,13 @@ func (s *Stage) play(now time.Time) {
 	for _, a := range s.m.Acts {
 		d := math.Hypot(a.To[0]-a.From[0], a.To[1]-a.From[1])
 		hit, end := timing(a.Kind, d)
+		if q := s.m.Slow; q > 1 {
+			hit, end = time.Duration(float64(hit)*q), time.Duration(float64(end)*q)
+		}
 		s.acts = append(s.acts, playing{Act: a, at: at.Add(total), hit: at.Add(total + hit), end: at.Add(total + end)})
 		total += hit + 90*time.Millisecond
 	}
-	if limit := 1500 * time.Millisecond; total > limit { // viele Gegner: raffen
+	if limit := time.Duration(1500*max(s.m.Slow, 1)) * time.Millisecond; total > limit { // viele Gegner: raffen
 		f := float64(limit) / float64(total)
 		sq := func(t time.Time) time.Time { return now.Add(time.Duration(float64(t.Sub(now)) * f)) }
 		for i := range s.acts {

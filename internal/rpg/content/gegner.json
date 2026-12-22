@@ -499,11 +499,11 @@
   },
   "glyph": "T",
   "level": 6,
-  "hp": 48,
+  "hp": 42,
   "ac": 13,
-  "hit": 7,
+  "hit": 6,
   "dmg": {
-   "die": 8,
+   "die": 6,
    "n": 2,
    "bonus": 2
   },
@@ -1634,6 +1634,13 @@
   "behavior": "melee",
   "xp": 400,
   "salt": 40,
+  "phase": {
+   "kind": "wut",
+   "shout": {
+    "de": "Genug gespielt! Jetzt fresse ich selbst!",
+    "en": "Enough games! Now I feast myself!"
+   }
+  },
   "boss": true,
   "home": "ruin",
   "summon": "ratte",
@@ -1668,6 +1675,13 @@
   "behavior": "melee",
   "xp": 700,
   "salt": 60,
+  "phase": {
+   "kind": "panzer",
+   "shout": {
+    "de": "Meine Untertanen, schließt die Reihen um mich!",
+    "en": "My subjects, close ranks around me!"
+   }
+  },
   "boss": true,
   "home": "ruin",
   "summon": "knochenwaechter",
@@ -1718,6 +1732,13 @@
   "behavior": "melee",
   "xp": 900,
   "salt": 70,
+  "phase": {
+   "kind": "sog",
+   "shout": {
+    "de": "Der Faden hält dich längst, Fliegenherz.",
+    "en": "The thread already holds you, little fly."
+   }
+  },
   "boss": true,
   "home": "ruin",
   "summon": "gruftspinne",
@@ -1752,6 +1773,13 @@
   "behavior": "ranged",
   "xp": 1100,
   "salt": 80,
+  "phase": {
+   "kind": "nebel",
+   "shout": {
+    "de": "Such mich im Nebel, wenn du kannst.",
+    "en": "Find me in the fog, if you can."
+   }
+  },
   "boss": true,
   "home": "tower",
   "summon": "irrlicht",
@@ -1800,6 +1828,13 @@
   "behavior": "ranged",
   "xp": 1300,
   "salt": 90,
+  "phase": {
+   "kind": "blut",
+   "shout": {
+    "de": "Dein Blut füllt den Kelch!",
+    "en": "Your blood fills the chalice!"
+   }
+  },
   "boss": true,
   "home": "tower",
   "summon": "kultist",
@@ -1834,6 +1869,13 @@
   "behavior": "melee",
   "xp": 1600,
   "salt": 100,
+  "phase": {
+   "kind": "feuer",
+   "shout": {
+    "de": "Dann soll alles brennen!",
+    "en": "Then let everything burn!"
+   }
+  },
   "boss": true,
   "home": "tower",
   "summon": "feuerschrat",
@@ -1881,6 +1923,13 @@
   "behavior": "melee",
   "xp": 1900,
   "salt": 110,
+  "phase": {
+   "kind": "frost",
+   "shout": {
+    "de": "Bleib. Es wird gleich ganz still.",
+    "en": "Stay. It will be very quiet soon."
+   }
+  },
   "boss": true,
   "home": "tower",
   "summon": "schatten",
@@ -1928,6 +1977,13 @@
   "behavior": "melee",
   "xp": 3000,
   "salt": 200,
+  "phase": {
+   "kind": "blut",
+   "shout": {
+    "de": "Ohne Salz bleibt nichts liegen. Auch ich nicht!",
+    "en": "Without salt nothing stays buried. Nor do I!"
+   }
+  },
   "boss": true,
   "home": "tower",
   "summon": "ghul",
@@ -1977,6 +2033,13 @@
   "speed": 1,
   "biomes": [],
   "behavior": "ranged",
+  "phase": {
+   "kind": "frost",
+   "shout": {
+    "de": "Der Winter kennt keine zweite Hälfte.",
+    "en": "Winter knows no second half."
+   }
+  },
   "boss": true,
   "home": "tower",
   "final": true,
@@ -2026,6 +2089,13 @@
   "speed": 2,
   "biomes": [],
   "behavior": "melee",
+  "phase": {
+   "kind": "panzer",
+   "shout": {
+    "de": "Unter jeder Maske liegt noch eine. Schlag nur zu!",
+    "en": "Under every mask lies another. Go on, strike!"
+   }
+  },
   "boss": true,
   "home": "tower",
   "final": true,
@@ -2072,6 +2142,13 @@
   "speed": 1,
   "biomes": [],
   "behavior": "melee",
+  "phase": {
+   "kind": "wut",
+   "shout": {
+    "de": "Ja! So klingt Krieg!",
+    "en": "Yes! That is the sound of war!"
+   }
+  },
   "boss": true,
   "home": "tower",
   "final": true,
@@ -2104,11 +2181,11 @@
   "level": 5,
   "hp": 28,
   "ac": 14,
-  "hit": 5,
+  "hit": 6,
   "dmg": {
    "die": 8,
    "n": 1,
-   "bonus": 1
+   "bonus": 2
   },
   "range": 1,
   "speed": 1,
@@ -2204,6 +2281,13 @@
   "speed": 1,
   "biomes": [],
   "behavior": "melee",
+  "phase": {
+   "kind": "sog",
+   "shout": {
+    "de": "TIEFER.",
+    "en": "DEEPER."
+   }
+  },
   "boss": true,
   "home": "tower",
   "final": true,
@@ -2246,6 +2330,13 @@
   "speed": 1,
   "biomes": [],
   "behavior": "melee",
+  "phase": {
+   "kind": "wut",
+   "shout": {
+    "de": "Du kämpfst noch wie ich damals. Zu langsam.",
+    "en": "You still fight like I did. Too slow."
+   }
+  },
   "boss": true,
   "home": "tower",
   "final": true,
@@ -2287,6 +2378,13 @@
   "speed": 1,
   "biomes": [],
   "behavior": "ranged",
+  "phase": {
+   "kind": "nebel",
+   "shout": {
+    "de": "Du weißt doch, wo ich stehen würde.",
+    "en": "You know where I would stand."
+   }
+  },
   "boss": true,
   "home": "tower",
   "final": true,
@@ -2328,6 +2426,13 @@
   "speed": 1,
   "biomes": [],
   "behavior": "ranged",
+  "phase": {
+   "kind": "blut",
+   "shout": {
+    "de": "Wir teilen dasselbe Blut. Gib es her!",
+    "en": "We share the same blood. Give it back!"
+   }
+  },
   "boss": true,
   "home": "tower",
   "final": true,

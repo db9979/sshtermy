@@ -37,7 +37,7 @@ func secretUse(g *game.Game, s game.Secret) string {
 }
 
 func secretScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	iw := min(w-4, 84)
+	iw := roomW(w, 84)
 	h = min(h, 22)
 	ss := g.S.Hero.Secrets
 	sel := min(max(g.S.UI.Sel, 0), max(0, len(ss)-1))

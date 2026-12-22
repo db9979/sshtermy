@@ -60,7 +60,7 @@ func mutScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	h = min(h, 26)
 	sel := min(max(g.S.UI.Sel, 0), len(offer))
 	pic := h >= content.FigureH/2+5 && w-4 >= content.FigureW+4+36
-	iw := min(w-4, 100)
+	iw := roomW(w, 100)
 	leftW := iw
 	if pic {
 		leftW = iw - content.FigureW - 4

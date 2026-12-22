@@ -261,7 +261,7 @@ func TestDeepLevels(t *testing.T) {
 		}
 	}
 	t.Logf("Stufe ×10 nach jeder Ebene: %v, Siege %d von %d, Tode je Lauf %d,%d, je Ebene %v", lv, wins, runs, falls/runs, falls*10/runs%10, at)
-	if falls > 12*runs || falls < runs || wins*3 < runs || lv[ShaftDepth-1] < 80 || lv[ShaftDepth-1] > 130 {
+	if falls > 12*runs || falls < runs || wins*3 < runs || lv[ShaftDepth-1] < 80 || lv[ShaftDepth-1] > 135 {
 		t.Error("Abstieg unausgewogen")
 	}
 }

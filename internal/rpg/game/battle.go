@@ -77,6 +77,7 @@ type Unit struct {
 	Gone   bool           `json:"gone,omitempty"`   // über den Rand entkommen
 	Panic  bool           `json:"panic,omitempty"`  // läuft davon
 	Traits []string       `json:"traits,omitempty"` // Anführer mit diesen Eigenschaften
+	Phase  int            `json:"phase,omitempty"`  // Herr: Züge seit dem Phasenwechsel
 	Moved  bool           `json:"moved,omitempty"`  // in diesem Zug gegangen (Blutung)
 }
 
@@ -122,7 +123,13 @@ type Battle struct {
 	// die Eingaben, damit jede nur einmal gezeigt wird.
 	Acts []Act  `json:"-"`
 	Seq  uint64 `json:"-"`
+	// Before: Leben zu Beginn dieses Zugs (siehe hurtHero)
+	Before int `json:"-"`
 }
+
+// gritLevel: bis zu dieser Stufe stirbt niemand in einem Zug aus fast vollem
+// Leben.
+const gritLevel = 4
 
 // Fx: ein sichtbarer Treffer im Kampf.
 type Fx struct {
@@ -687,7 +694,7 @@ func enemyOf(u Unit) content.Enemy {
 	if u.Guard {
 		r = guardRank
 	}
-	return tuned(echoed(levelled(led(boosted(deepened(e, u.Deep), r), u.Traits), u.Lvl), u.Echo), u.Hard, u.Pct)
+	return phased(tuned(echoed(levelled(led(boosted(deepened(e, u.Deep), r), u.Traits), u.Lvl), u.Echo), u.Hard, u.Pct), u)
 }
 
 // prof: Übungsbonus.
@@ -783,6 +790,7 @@ func (g *Game) battleKey(k string) bool {
 	b.Fx = b.Fx[:0] // Effekte gelten bis zur nächsten Eingabe
 	b.Acts = b.Acts[:0]
 	b.Seq++
+	b.Before = g.S.Hero.HP
 	if d, ok := dirs[k]; ok {
 		return g.heroMove(d)
 	}
@@ -1189,6 +1197,9 @@ func (g *Game) hurtHero(dmg int, by, el string) {
 		g.wearArmor()
 	}
 	healthy := h.HP*2 > h.MaxHP()
+	if b := g.S.Battle; b != nil && h.Level <= gritLevel && b.Before*10 >= h.MaxHP()*6 {
+		healthy = true // Anfänger sterben auch an mehreren Treffern nicht aus fast vollem Leben
+	}
 	h.HP -= dmg
 	g.fx(0, dmg, FxHurt)
 	switch {
@@ -1410,6 +1421,10 @@ func (g *Game) enemyTurn(i int) {
 	if len(u.Traits) > 0 && g.leadTurn(i, e) {
 		return
 	}
+	if g.phaseTurn(i, e) {
+		return
+	}
+	u = &b.Units[i]
 	if e.Summon != "" && !u.Called && u.HP*2 <= e.HP {
 		g.summon(i, e)
 		return
@@ -1533,6 +1548,7 @@ func (g *Game) enemyAttack(i int) {
 	g.lastRoll, g.lastAC = r.Total(), ac
 	g.hurtHero(max(1, dmg), u.Enemy, e.Element)
 	g.leadDrain(i, dmg)
+	g.phaseLeech(i, dmg)
 	if n := h.Effect("thorns"); n > 0 && !ranged && g.S.Battle != nil {
 		g.log(EvProc, "thorns", u.Enemy)
 		if !g.hurtUnit(i, n, "") {

@@ -121,7 +121,7 @@ func beastDetail(g *game.Game, r game.BeastRow, w, h int, pic bool, st sty) []st
 }
 
 func beastScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	iw := min(w-4, 116)
+	iw := roomW(w, 116)
 	rows, known, total := g.Beasts()
 	sel := min(max(g.S.UI.Sel, 0), len(rows)-1)
 	master := 0

@@ -45,16 +45,17 @@ type Race struct {
 
 // Class: Klasse. Hybride schaltet ein Sieg frei.
 type Class struct {
-	ID      string   `json:"id"`
-	Name    Text     `json:"name"`
-	Desc    Text     `json:"desc"`
-	HD      int      `json:"hd"`  // Trefferwürfel
-	Res     string   `json:"res"` // "ma" (Mana) oder "au" (Ausdauer)
-	Primary []string `json:"primary"`
-	Hybrid  bool     `json:"hybrid"`
-	Trees   []string `json:"trees"`
-	Attack  Attack   `json:"attack"`
-	Kit     []string `json:"kit"` // Startausrüstung (Grundgegenstände)
+	ID      string         `json:"id"`
+	Name    Text           `json:"name"`
+	Desc    Text           `json:"desc"`
+	HD      int            `json:"hd"`  // Trefferwürfel
+	Res     string         `json:"res"` // "ma" (Mana) oder "au" (Ausdauer)
+	Primary []string       `json:"primary"`
+	Hybrid  bool           `json:"hybrid"`
+	Trees   []string       `json:"trees"`
+	Attack  Attack         `json:"attack"`
+	Grow    map[string]int `json:"grow,omitempty"` // Klassengabe: Wirkung → 1, dazu 1 je so viele Stufen
+	Kit     []string       `json:"kit"`            // Startausrüstung (Grundgegenstände)
 }
 
 // Attack: Grundangriffe einer Klasse, solange es noch keine Waffen gibt.
@@ -116,12 +117,19 @@ type Enemy struct {
 	Boss      bool       `json:"boss,omitempty"`   // Herr einer Gruft (Meilenstein 8)
 	Home      string     `json:"home,omitempty"`   // ruin oder tower
 	Summon    string     `json:"summon,omitempty"` // ruft bei halben Lebenspunkten zwei davon
+	Phase     *Phase     `json:"phase,omitempty"`  // Herr: so kämpft er ab halben Lebenspunkten
 	Final     bool       `json:"final,omitempty"`  // Endgegner: Sieg beendet den Lauf
 	Tale      string     `json:"tale,omitempty"`   // Endgegner dieser Geschichte (leer: das verlorene Salz)
 	Lore      Text       `json:"lore,omitempty"`
 	XP        int64      `json:"xp"`
 	Salt      int        `json:"salt"`
 	Inflict   *Inflict   `json:"inflict,omitempty"` // Treffer hängen einen Zustand an
+}
+
+// Phase: zweite Hälfte eines Kampfes gegen einen Herrn (game/phase.go).
+type Phase struct {
+	Kind  string `json:"kind"`
+	Shout Text   `json:"shout"` // was er dabei ruft
 }
 
 // Inflict: Zustand für so viele Runden.

@@ -156,6 +156,7 @@ type UIState struct {
 	Legend    int    `json:"legend,omitempty"`  // Zeichenerklärung: 0 von selbst, 1 an, 2 aus
 	Zoom      int    `json:"zoom,omitempty"`    // Karte: 0 klein, 1 mittel, 2 groß (+ und -)
 	Tour      int    `json:"tour,omitempty"`    // Rundgang „Erste Schritte“: Karte 1…TourCards, 0 aus
+	TourAt    int64  `json:"tourAt,omitempty"`  // Schritte, bei denen diese Karte begann
 }
 
 // ZoomMax: größte Zoomstufe der Karte.

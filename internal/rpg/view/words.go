@@ -70,7 +70,7 @@ func wordPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left, r
 		return left, right
 	}
 	add(st.gold, w.Name.S())
-	if p := spriteLines("rw/"+w.ID, st.base); p != nil && pic && rightW >= SpriteCols {
+	if p := st.pic("rw/"+w.ID, rightW); p != nil && pic && rightW >= SpriteCols {
 		right = append(right, p...)
 	}
 	add(st.muted, "„"+w.Lore.S()+"“")

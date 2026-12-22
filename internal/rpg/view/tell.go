@@ -242,7 +242,7 @@ func RenderTell(d Tell, w, h int, p Palette, o Options) string {
 	}
 	full := h
 	h = min(dlgH(h), 26)
-	iw := min(w-4, 88)
+	iw := roomW(w, 88)
 	keys := i18n.T("↑↓ wählen · Enter an oder aus · Esc zurück")
 	switch {
 	case d.Typing:
@@ -353,7 +353,7 @@ func RenderSaga(d Saga, w, h int, p Palette, o Options) string {
 	}
 	full := h
 	h = dlgH(h)
-	iw := min(w-4, 76)
+	iw := roomW(w, 76)
 	r := d.R
 	keys := i18n.T("Esc zurück")
 	switch {
@@ -405,4 +405,4 @@ func RenderSaga(d Saga, w, h int, p Palette, o Options) string {
 }
 
 // MaxTop: so weit lässt sich blättern.
-func (d Saga) MaxTop(w int) int { return max(0, len(d.lines(min(w-4, 76)))-4) }
+func (d Saga) MaxTop(w int) int { return max(0, len(d.lines(roomW(w, 76)))-4) }

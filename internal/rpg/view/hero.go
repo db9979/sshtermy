@@ -217,7 +217,7 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 	r, _ := c.Race(hero.Race)
 	cl, _ := c.Class(hero.Class)
 	bg, _ := c.Background(hero.Background)
-	iw := min(w-4, 116)
+	iw := roomW(w, 116)
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	doll := iw >= 114 && h >= 31 // Figur mit allen Plätzen
 	leftW := iw

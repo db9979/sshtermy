@@ -58,6 +58,19 @@ func spriteLines(id string, base rgb) []string {
 	return out
 }
 
+// pic: gemaltes Bild in einem Fenster, auf großen Bildschirmen größer als
+// das Pixelbild; w: freie Breite.
+func (st sty) pic(id string, w int) []string {
+	for _, s := range artSizes {
+		if s[1] <= SpriteRows+st.extra && s[0] <= w {
+			if l := (Art{ID: id, Cols: s[0], Rows: s[1]}).lines(st.base); l != nil {
+				return l
+			}
+		}
+	}
+	return spriteLines(id, st.base)
+}
+
 // centered: Zeilen um pad Leerzeichen eingerückt (Bild mittig im Kasten).
 func centered(lines []string, iw int) []string {
 	pad := strings.Repeat(" ", max(0, (iw-SpriteCols)/2))

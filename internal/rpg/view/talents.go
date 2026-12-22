@@ -179,8 +179,8 @@ func talentDetail(g *game.Game, x content.Talent, w int, pic bool, st sty) []str
 	s := hero.CanLearn(x.ID)
 	var out []string
 	if pic {
-		if l := spriteLines(talentPic(x), st.base); l != nil {
-			out = append(append(out, centered(l, w)...), "")
+		if l := st.pic(talentPic(x), w); l != nil {
+			out = append(append(out, centeredIn(l, w)...), "")
 		}
 	}
 	mark := st.muted
@@ -211,7 +211,7 @@ func talentDetail(g *game.Game, x content.Talent, w int, pic bool, st sty) []str
 func talents(g *game.Game, w, h int, st sty, o Options) []string {
 	hero := &g.S.Hero
 	cl, _ := content.Get().Class(hero.Class)
-	iw := min(w-4, 116)
+	iw := roomW(w, 116)
 	trees := cl.Trees[:min(2, len(cl.Trees))]
 	free := fmt.Sprintf(i18n.T("Talentpunkte frei: %d"), hero.TalentPts)
 	if n := hero.NextTalent(); n > 0 {
