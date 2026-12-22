@@ -43,6 +43,7 @@ type Hero struct {
 	Spells     []string         `json:"spells,omitempty"`    // bekannte Zauber bzw. Kniffe
 	Active     string           `json:"active,omitempty"`    // Zauber auf f
 	Mats       map[string]int   `json:"mats,omitempty"`      // Beutel: Werkstoffe und Steine
+	Boon       *Boon            `json:"boon,omitempty"`      // Segen eines Schreins
 	Recipes    []string         `json:"recipes,omitempty"`   // gelernte Rezepte (ohne Grundrezepte)
 }
 
@@ -132,7 +133,7 @@ func (h *Hero) Effect(k string) int {
 			t += x.Effects[k]
 		}
 	}
-	return t + h.gearEffect(k)
+	return t + h.gearEffect(k) + h.boonEffect(k)
 }
 
 // Attr: Endwert eines Attributs (0 = STÄ … 5 = CHA).

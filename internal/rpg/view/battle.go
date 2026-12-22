@@ -494,6 +494,7 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 				out = append(out, st.accent.Render(l))
 			}
 		}
+		out = append(out, traitLines(u.Traits, tw, st)...)
 		var notes []string
 		if len(e.Resist) > 0 {
 			notes = append(notes, i18n.T("widersteht ")+elements(e.Resist))

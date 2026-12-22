@@ -30,11 +30,12 @@ type CTile uint8
 const (
 	CWall CTile = iota
 	CFloor
-	CUp    // Treppe zurück (auf Ebene 1: hinaus)
-	CDown  // Treppe weiter
-	CChest // Truhe
-	CAltar // Platz des Herrn
-	CBones // Knochen, nur Zierde
+	CUp     // Treppe zurück (auf Ebene 1: hinaus)
+	CDown   // Treppe weiter
+	CChest  // Truhe
+	CAltar  // Platz des Herrn
+	CBones  // Knochen, nur Zierde
+	CShrine // Schrein (shrine.go)
 	NumCTiles
 )
 
@@ -45,6 +46,7 @@ type Mob struct {
 	Y     int    `json:"y"`
 	N     int    `json:"n,omitempty"` // Zahl der Gegner im Kampf
 	Boss  bool   `json:"boss,omitempty"`
+	Lead  string `json:"lead,omitempty"` // Anführer: Eigenschaften mit Komma
 }
 
 // Crypt: der Held ist in einer Gruft.
@@ -294,6 +296,7 @@ func (g *Game) cryptCells() []CTile {
 		rm := rooms[1+int(g.cryptRand(c.Place, c.Floor+100).Uint64()%uint64(len(rooms)-2))]
 		put(Point{X: rm.x, Y: rm.y}, CChest)
 	}
+	g.putShrine(cells, rooms)
 	c.cells = cells
 	return cells
 }
@@ -381,6 +384,14 @@ func (g *Game) newFloor(floor int, fromBelow bool) {
 			n = 2
 		}
 		c.Mobs = append(c.Mobs, Mob{Enemy: e.ID, X: p.X, Y: p.Y, N: n})
+	}
+	if lr := g.leadRng(0x54 + uint64(floor)); g.S.Hero.Level >= leadLevel {
+		for k := range c.Mobs {
+			if pick(lr, 100) < leadCrypt {
+				e, _ := content.Get().Enemy(c.Mobs[k].Enemy)
+				c.Mobs[k].Lead, c.Mobs[k].N = joinTraits(rollTraits(lr, g.S.Hero.Level, e.Level)), 1
+			}
+		}
 	}
 	if floor+1 == g.CryptDepth(c.Place) && !g.BossDown(c.Place) {
 		if b, ok := g.BossOf(c.Place); ok {
@@ -478,6 +489,8 @@ func (g *Game) cryptKey(k string) (bool, bool) {
 		g.pass(1)
 		g.cryptMobs()
 		return true, true
+	case "enter":
+		return true, g.openShrine()
 	case "<", ">":
 		t := g.CryptAt(c.Pos.X, c.Pos.Y)
 		if k == "<" && t == CUp || k == ">" && t == CDown {
@@ -513,6 +526,9 @@ func (g *Game) cryptStep(d Point) bool {
 		return true
 	}
 	g.cryptLook()
+	if t == CShrine && g.openShrine() {
+		return true
+	}
 	g.cryptMobs()
 	return true
 }
@@ -612,6 +628,7 @@ func (g *Game) cryptFight(i int) bool {
 	if m.Boss {
 		g.log(EvBossFight, e.ID, "")
 	}
+	g.leadNext = goodTraits(m.Traits())
 	ok = g.battleWith("gruft", e, max(1, m.N))
 	if b := g.S.Battle; b != nil && m.Boss && !e.Boss {
 		b.Units[1].Guard = true

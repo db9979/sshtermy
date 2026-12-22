@@ -37,6 +37,9 @@ func UnitName(g *game.Game, u game.Unit) string {
 	if u.Echo > 0 || g.Echo() != nil && strings.HasPrefix(u.Enemy, "blut_") {
 		return echoName(g)
 	}
+	if len(u.Traits) > 0 {
+		return fmt.Sprintf(i18n.T("%s (Anführer)"), EnemyName(u.Enemy))
+	}
 	if u.Guard {
 		return fmt.Sprintf(i18n.T("%s (Wächter)"), EnemyName(u.Enemy))
 	}

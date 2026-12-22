@@ -48,6 +48,7 @@ type Foe struct {
 	N      int    `json:"n"`
 	Killed int    `json:"killed,omitempty"`
 	Guard  bool   `json:"guard,omitempty"`
+	Lead   bool   `json:"lead,omitempty"` // Anführer
 }
 
 // Aftermath: der letzte Kampf mit Beute und Zahlen.
@@ -101,9 +102,9 @@ func (g *Game) aftermath(b *Battle, won bool) *Aftermath {
 		a.SP = max(0, b.Tally.StartSP-h.SP)
 	}
 	for _, u := range b.Units[1:] {
-		k := slices.IndexFunc(a.Foes, func(f Foe) bool { return f.Enemy == u.Enemy && f.Guard == u.Guard })
+		k := slices.IndexFunc(a.Foes, func(f Foe) bool { return f.Enemy == u.Enemy && f.Guard == u.Guard && f.Lead == (len(u.Traits) > 0) })
 		if k < 0 {
-			a.Foes = append(a.Foes, Foe{Enemy: u.Enemy, Guard: u.Guard})
+			a.Foes = append(a.Foes, Foe{Enemy: u.Enemy, Guard: u.Guard, Lead: len(u.Traits) > 0})
 			k = len(a.Foes) - 1
 		}
 		a.Foes[k].N++

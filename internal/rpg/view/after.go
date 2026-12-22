@@ -19,6 +19,9 @@ func foeNames(foes []game.Foe) string {
 		if f.Guard {
 			n = fmt.Sprintf(i18n.T("%s (Wächter)"), n)
 		}
+		if f.Lead {
+			n = fmt.Sprintf(i18n.T("%s (Anführer)"), n)
+		}
 		if f.N > 1 {
 			n = fmt.Sprintf("%d × %s", f.N, n)
 		}

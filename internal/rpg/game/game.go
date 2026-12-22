@@ -193,6 +193,7 @@ type WorldState struct {
 	Power    map[string]int `json:"power,omitempty"`     // Macht der Fraktionen (Kriege)
 	WarWeek  int            `json:"war_week,omitempty"`  // zuletzt nachgerechnete Woche
 	Chests   []string       `json:"chests,omitempty"`    // geöffnete Gruft-Truhen (Ort:Ebene)
+	Shrines  []string       `json:"shrines,omitempty"`   // benutzte Schreine (Ort:Ebene)
 	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
 	Pins     []Pin          `json:"pins,omitempty"`      // Wegmarken (n)
 	Heirs    []Heir         `json:"heirs,omitempty"`     // Erbtruhe, bleibt über alle Helden
@@ -249,6 +250,7 @@ type Game struct {
 	stormNext        int               // nächster Kampf ist ein Sturm auf eine Siedlung (Stufe)
 	warList          []int             // umkämpfte Siedlungen (WarPlaces, nie gespeichert)
 	echoNext         int               // nächster Kampf ist ein Zweikampf mit dem Wiedergänger
+	leadNext         []string          // nächster Kampf: Eigenschaften des Anführers
 	ambushNext       bool              // nächster Kampf beginnt als Hinterhalt
 	looting          *Aftermath        // Kampfende: Beute wird gesammelt statt eingesteckt
 	lords            []int             // Orte der Herren (lordPlaces, nie gespeichert)
@@ -390,6 +392,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	}
 	g.sanitizeQuests()
 	g.sanitizeCrypt()
+	g.sanitizeShrine()
 	g.sanitizeStory()
 	g.sanitizeTown()
 	g.sanitizeLively()
@@ -938,6 +941,8 @@ func (g *Game) screenKey(k string) bool {
 		return g.chestKey(k)
 	case ScrRise:
 		return g.riseKey(k)
+	case ScrShrine:
+		return g.shrineKey(k)
 	case ScrRep:
 		switch k {
 		case "esc", "q", "r":
