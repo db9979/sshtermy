@@ -79,7 +79,7 @@ func unitLabel(u game.Unit) string {
 func battle(g *game.Game, w, h int, st sty, o Options) []string {
 	b := g.S.Battle
 	out := []string{initiative(g, w, st)}
-	z := arenaScale(w, h)
+	z := arenaScale(w, h, o)
 	arena := tightFrame(arenaRows(g, o, z), game.ArenaW*2*z, fmt.Sprintf(i18n.T("Kampf · Runde %d"), b.Round), st, o)
 	side := w - (game.ArenaW*2*z + 2) - 1
 	if side >= 24 {
@@ -99,8 +99,12 @@ func battle(g *game.Game, w, h int, st sty, o Options) []string {
 
 // arenaScale: so groß wie möglich (je Feld 2z×z Zeichen). Daneben bleibt
 // Platz für die Lage, darunter für ein paar Zeilen Protokoll.
-func arenaScale(w, h int) int {
-	for z := 4; z > 1; z-- {
+func arenaScale(w, h int, o Options) int {
+	top := 4
+	if o.Scene != nil {
+		top = 6
+	}
+	for z := top; z > 1; z-- {
 		if w-(game.ArenaW*2*z+2)-1 >= 36 && h-1-2-5 >= game.ArenaH*z {
 			return z
 		}
@@ -136,6 +140,9 @@ func initiative(g *game.Game, w int, st sty) string {
 
 // arenaRows: das Kampffeld, je Feld zwei Zeichen.
 func arenaRows(g *game.Game, o Options, z int) []string {
+	if o.Scene != nil {
+		return sceneArena(o, z)
+	}
 	b := g.S.Battle
 	hero := game.Point{X: b.Units[0].X, Y: b.Units[0].Y}
 	reach := g.RangedReach()
@@ -487,7 +494,7 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 		from := len(out)
 		tw := w
 		sprite := enemySprite(g, b.Units[i].Enemy, st.base)
-		if sprite != nil && w >= SpriteCols+2+22 {
+		if roomy := w >= SpriteCols+2+32; sprite != nil && w >= SpriteCols+2+22 && (roomy || n < game.ArenaH*3) {
 			tw = w - SpriteCols - 2 // Bild links, Werte rechts daneben
 			t = func(s string) string { return ansi.Truncate(s, tw, "…") }
 		} else if n >= game.ArenaH*3 && sprite != nil {

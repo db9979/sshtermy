@@ -295,6 +295,13 @@ func (g *Game) cast(sp content.Spell) {
 	if el == "wild" {
 		el = []string{"fire", "cold", "lightning"}[pick(g.rng, 3)]
 	}
+	if b != nil {
+		a := Act{To: b.Units[0].pos(), Kind: sp.Kind, Spell: sp.ID, El: el, Radius: sp.Radius}
+		if sp.Targeted() && b.Target > 0 && b.Target < len(b.Units) {
+			a.To = b.Units[b.Target].pos()
+		}
+		g.act(a)
+	}
 	switch sp.Kind {
 	case "heal":
 		v := 0
@@ -304,6 +311,7 @@ func (g *Game) cast(sp content.Spell) {
 			v = roll()
 		}
 		h.HP = min(h.MaxHP(), h.HP+v)
+		g.fx(0, v, FxHeal)
 		g.log(EvCast, sp.ID, strconv.Itoa(v))
 	case "light":
 		g.S.Light = sp.Turns

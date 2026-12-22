@@ -1,0 +1,150 @@
+package figure
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
+	"os"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/db9979/sshtermy/internal/rpg/content"
+)
+
+func sheet(t *testing.T, out string, px float64, ms []*model) {
+	const W, H = 236, 262
+	n := 8
+	im := image.NewRGBA(image.Rect(0, 0, W*n, H*((len(ms)+n-1)/n)))
+	draw.Draw(im, im.Bounds(), image.NewUniform(color.RGBA{92, 116, 70, 255}), image.Point{}, draw.Src)
+	for i, o := range ms {
+		t0 := time.Now()
+		p, fx, fy := o.render(view{yaw: 0.55, pitch: 0.30, px: px})
+		_ = t0 //().Dx(), p.Bounds().Dy(), len(o.ps), time.Since(t0))
+		x, y := i%n*W+W/2-int(fx), i/n*H+H-30-int(fy)
+		draw.Draw(im, p.Bounds().Add(image.Pt(x, y)), p, image.Point{}, draw.Over)
+	}
+	f, err := os.Create(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, im); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSheet(t *testing.T) {
+	dir := os.Getenv("SCENE_OUT")
+	if dir == "" {
+		t.Skip()
+	}
+	var ids []string
+	for id := range enemies {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	if one := os.Getenv("ONLY"); one != "" {
+		var ms []*model
+		for _, id := range strings.Split(one, ",") {
+			ms = append(ms, look(id)(Pose{}))
+		}
+		sheet(t, dir+"/nur.png", 118, ms)
+		return
+	}
+	for k := 0; k < len(ids); k += 24 {
+		var ms []*model
+		for _, id := range ids[k:min(k+24, len(ids))] {
+			ms = append(ms, look(id)(Pose{}))
+		}
+		t.Log(k/24, ids[k:min(k+24, len(ids))])
+		sheet(t, fmt.Sprintf("%s/gegner%d.png", dir, k/24), 118, ms)
+	}
+	var hs []*model
+	set := content.Get()
+	i := 0
+	for _, c := range set.Classes {
+		l := content.Look{Race: set.Races[i%len(set.Races)].ID, Class: c.ID}
+		i++
+		for _, id := range c.Kit {
+			if heroWeapon[id] != "" {
+				l.Weapon = id
+			}
+			if id == "holzschild" || id == "fokuskristall" {
+				l.Offhand = id
+			}
+		}
+		hs = append(hs, human(heroBuild(l), Pose{}))
+	}
+	sheet(t, dir+"/helden.png", 130, hs)
+}
+
+func TestThings(t *testing.T) {
+	dir := os.Getenv("SCENE_OUT")
+	if dir == "" {
+		t.Skip()
+	}
+	var ms []*model
+	for i, id := range Things() {
+		t.Log(i, id)
+		ms = append(ms, things[id](i))
+	}
+	sheet(t, dir+"/dinge.png", 135, ms)
+}
+
+// TestShow: ausgewählte Figuren groß, nur zum Ansehen.
+func TestShow(t *testing.T) {
+	dir := os.Getenv("SCENE_OUT")
+	if dir == "" {
+		t.Skip()
+	}
+	const W, H, n = 440, 520, 5
+	im := image.NewRGBA(image.Rect(0, 0, W*n, H*2))
+	draw.Draw(im, im.Bounds(), image.NewUniform(color.RGBA{54, 52, 48, 255}), image.Point{}, draw.Src)
+	ps := []Pic{
+		Hero(content.Look{Race: "mensch", Class: "krieger", Weapon: "langschwert", Offhand: "holzschild", Head: "eisenhelm"}, 420, false, Pose{}),
+		Hero(content.Look{Race: "elf", Class: "magier", Weapon: "kampfstab"}, 400, false, Pose{}),
+		Hero(content.Look{Race: "zwerg", Class: "klingensturm", Weapon: "streitaxt", Offhand: "rundschild"}, 440, false, Pose{}),
+	}
+	for _, id := range []string{"werwolf", "waldtroll", "wolf", "skelett", "mumie", "lindwurm", "todesritter"} {
+		px := map[string]float64{"waldtroll": 340, "wolf": 560, "lindwurm": 330, "werwolf": 350, "todesritter": 350}[id]
+		if px == 0 {
+			px = 410
+		}
+		p, _ := Enemy(id, px, false, Pose{})
+		ps = append(ps, p)
+	}
+	for i, p := range ps {
+		x, y := i%n*W+W/2-p.Img.Bounds().Dx()/2, i/n*H+H-40-int(p.Y)
+		draw.Draw(im, p.Img.Bounds().Add(image.Pt(x, y)), p.Img, image.Point{}, draw.Over)
+	}
+	f, err := os.Create(dir + "/gross.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, im); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestBuildings(t *testing.T) {
+	dir := os.Getenv("SCENE_OUT")
+	if dir == "" {
+		t.Skip()
+	}
+	for i, k := range []string{"haus", "taverne", "schmiede", "laden", "tempel", "turm", "gildenhaus"} {
+		p := Building(k, 5+i%3, 0, i != 0, i, 60)
+		f, err := os.Create(fmt.Sprintf("%s/h_%d.png", dir, i))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := png.Encode(f, p.Img); err != nil {
+			t.Fatal(err)
+		}
+		f.Close()
+	}
+}

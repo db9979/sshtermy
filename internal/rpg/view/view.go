@@ -36,6 +36,9 @@ type Options struct {
 	// Cell: Kartenzeile r klickbar machen (sshTermy: Klick läuft hin);
 	// nil = keine Maus
 	Cell func(row string, gr Grid, r int) string
+	// Scene: iw × ih Platzhalter für den Ausschnitt gr; das eigene Fenster
+	// malt dort eine Szene (rpg/scene). nil = Zeichen wie im Terminal
+	Scene func(gr Grid, iw, ih int) []string
 	// Press: Text anklickbar machen, ein Klick drückt key; nil = keine Maus
 	Press func(s, key string) string
 	// Pick: Zeile i einer Liste (auf Reiter tab) anklickbar machen; nil =
@@ -84,7 +87,7 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 	case g.S.Battle != nil && g.S.UI.Screen == "":
 		lines = append(lines, battle(g, w, h-1, st, o)...)
 	case g.InTown() && !g.NeedsHero():
-		lines = append(lines, place(townScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+		lines = append(lines, place(townScreen(g, w, townH(h-1, o), st, o), w, h-1)...)
 	case g.InCrypt() && g.S.UI.Screen == "":
 		lines = append(lines, cryptView(g, w, h-1, st, o)...)
 	case g.S.UI.Screen == game.ScrMap:
@@ -492,13 +495,13 @@ func region(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 		// Rundgang: Karte unten links über der Landschaft
 		from = ih - len(card)
 		cw := ansi.StringWidth(card[0])
-		rows, gr = mapRowsRaw(g, iw, ih, from, toRGB(p.Bg))
+		rows, gr = o.mapRows(g, iw, ih, from, toRGB(p.Bg))
 		for k, l := range card {
 			rows[from+k] = l + ansi.Cut(rows[from+k], cw, iw)
 		}
 	}
 	if rows == nil {
-		rows, gr = mapRowsRaw(g, iw, ih, ih, toRGB(p.Bg))
+		rows, gr = o.mapRows(g, iw, ih, ih, toRGB(p.Bg))
 	}
 	for r := range from {
 		rows[r] = o.cell(rows[r], gr, r)
@@ -583,6 +586,14 @@ func zoomed(wg [][]mcell, cw, ch, iw, ih int, base rgb) [][]mcell {
 		}
 	}
 	return grid
+}
+
+// mapRows: Kartenzeilen als Zeichen oder als Szene.
+func (o Options) mapRows(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
+	if o.Scene != nil {
+		return sceneMap(g, iw, ih, o)
+	}
+	return mapRowsRaw(g, iw, ih, free, base)
 }
 
 // mapRowsRaw: Kartenzeilen ohne Mausmarken, dazu der Ausschnitt. Unter den

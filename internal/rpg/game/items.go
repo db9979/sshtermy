@@ -1028,6 +1028,7 @@ func (g *Game) throw(i int, u *content.Use, roll func() int) bool {
 	g.S.UI.Screen = ""
 	it := h.takeOne(i)
 	g.log(EvThrow, it.Key(), "")
+	g.act(Act{To: to, Kind: ActThrow, El: u.Element})
 	ac := b.UnitAC(t, true)
 	r := g.check(h.prof()+h.mod("dex")+g.condHit(), ac, g.heroAdv(true))
 	if r.OK {

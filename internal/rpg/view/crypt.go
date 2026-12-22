@@ -50,6 +50,9 @@ func cryptCell(t game.CTile) (ch rune, fg, bg rgb, bold bool) {
 }
 
 func cryptRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
+	if o.Scene != nil {
+		return sceneCrypt(g, iw, ih, o)
+	}
 	c := g.S.Crypt
 	// kleine Gewölbe füllen das Fenster: größer zeichnen, wenn Platz ist
 	cw, ch := fitZoom(game.CryptW, game.CryptH, iw, ih)

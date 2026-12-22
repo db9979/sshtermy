@@ -14,7 +14,7 @@ import (
 func TestArenaScale(t *testing.T) {
 	last := 0
 	for _, c := range []struct{ w, h, want int }{{80, 23, 1}, {100, 33, 2}, {120, 30, 2}, {132, 39, 3}, {180, 49, 4}, {250, 80, 4}} {
-		z := arenaScale(c.w, c.h)
+		z := arenaScale(c.w, c.h, Options{})
 		if z != c.want || z < last {
 			t.Errorf("%dx%d: Stufe %d, erwartet %d", c.w, c.h, z, c.want)
 		}

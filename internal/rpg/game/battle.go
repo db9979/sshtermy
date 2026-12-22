@@ -118,6 +118,10 @@ type Battle struct {
 	// Fx: Treffer und Fehlschläge seit der letzten Eingabe (Schadenszahlen,
 	// Aufblitzen); wird nicht gespeichert
 	Fx []Fx `json:"-"`
+	// Acts: wer das ausgelöst hat (für die Bewegung im Fenster); Seq zählt
+	// die Eingaben, damit jede nur einmal gezeigt wird.
+	Acts []Act  `json:"-"`
+	Seq  uint64 `json:"-"`
 }
 
 // Fx: ein sichtbarer Treffer im Kampf.
@@ -125,7 +129,33 @@ type Fx struct {
 	Unit int    // Index in Units
 	Dmg  int    // Schaden (0 bei Fehlschlag)
 	Kind string // FxHit (Gegner getroffen), FxHurt (Held getroffen), FxMiss
+	Act  int    // Nummer der Aktion dazu (Index in Acts + 1, 0 = keine)
 }
+
+// ByPal: eine Aktion des Gefährten (Act.By).
+const ByPal = -1
+
+// Act: wer etwas getan hat und wie es aussieht. Nur für die Anzeige, ändert
+// nie etwas am Kampf.
+type Act struct {
+	By       int // Index in Units oder ByPal
+	From, To Point
+	Kind     string // ActMelee, ActShot oder die Art des Zaubers (Spell.Kind)
+	Spell    string // Kennung des Zaubers
+	El       string // Element
+	Radius   int
+}
+
+// Arten der Aktionen ohne Zauber.
+const (
+	ActMelee = "melee" // Hieb, Biss
+	ActShot  = "shot"  // Pfeil, Stein, Wurf
+	ActThrow = "throw" // Flasche, Kugel
+	ActMend  = "heal"  // ein Gegner oder der Gefährte heilt
+	ActWave  = "wave"  // großer angesagter Angriff
+	ActBlast = "blast" // Fass
+	ActBolt  = "bolt"  // Zauber ohne Kennung (Stab, Gegner)
+)
 
 // Arten der Kampfeffekte.
 const (
@@ -143,8 +173,22 @@ func (g *Game) fx(unit, dmg int, kind string) {
 	}
 	b.Tally.count(unit, dmg, kind)
 	if len(b.Fx) < 32 {
-		b.Fx = append(b.Fx, Fx{Unit: unit, Dmg: dmg, Kind: kind})
+		b.Fx = append(b.Fx, Fx{Unit: unit, Dmg: dmg, Kind: kind, Act: len(b.Acts)})
 	}
+}
+
+// act: Aktion für die Anzeige merken; Treffer danach gehören dazu.
+func (g *Game) act(a Act) {
+	b := g.S.Battle
+	if b == nil || len(b.Acts) >= 32 {
+		return
+	}
+	if a.By >= 0 && a.By < len(b.Units) {
+		a.From = b.Units[a.By].pos()
+	} else if b.Pal != nil {
+		a.From = b.Pal.pos()
+	}
+	b.Acts = append(b.Acts, a)
 }
 
 // At: Gelände eines Feldes (außerhalb: Fels).
@@ -737,6 +781,8 @@ func (g *Game) battleKey(k string) bool {
 	}
 	b := g.S.Battle
 	b.Fx = b.Fx[:0] // Effekte gelten bis zur nächsten Eingabe
+	b.Acts = b.Acts[:0]
+	b.Seq++
 	if d, ok := dirs[k]; ok {
 		return g.heroMove(d)
 	}
@@ -836,6 +882,7 @@ func (g *Game) heroMelee(i int) {
 	b := g.S.Battle
 	h := &g.S.Hero
 	n, die, attr := g.MeleeDice()
+	g.act(Act{To: b.Units[i].pos(), Kind: ActMelee})
 	ac := b.UnitAC(i, false)
 	r := g.check(g.MeleeBonus(), ac, g.heroAdv(false))
 	if !r.OK {
@@ -907,6 +954,11 @@ func (g *Game) heroRanged() bool {
 	if el == "wild" {
 		el = []string{"fire", "cold", "lightning"}[pick(g.rng, 3)]
 	}
+	shot := ActShot
+	if ra.Kind == "spell" {
+		shot = ActBolt
+	}
+	g.act(Act{To: to, Kind: shot, El: el})
 	ac := b.UnitAC(i, true)
 	r := g.check(g.RangedBonus(), ac, g.heroAdv(true))
 	via := viaBow
@@ -1368,6 +1420,7 @@ func (g *Game) enemyTurn(i int) {
 		u.Wind = false
 		area := u.Area
 		u.Area, u.Cool = nil, 3
+		g.act(Act{By: i, To: b.Units[0].pos(), Kind: ActWave, El: enemyOf(*u).Element, Radius: 2})
 		if p := b.Pal; p != nil && slices.Contains(area, p.pos()) {
 			g.hurtPal(dice.Roll(g.rng, e.Telegraph.N, e.Telegraph.Die), u.Enemy)
 		}
@@ -1430,6 +1483,14 @@ func (g *Game) enemyAttack(i int) {
 	ranged := Dist(u.pos(), b.Units[0].pos()) > 1
 	e := b.foe(i, ranged)
 	b.Units[i].Struck = true
+	how := ActMelee
+	switch {
+	case ranged && e.Element != "":
+		how = ActBolt
+	case ranged:
+		how = ActShot
+	}
+	g.act(Act{By: i, To: b.Units[0].pos(), Kind: how, El: e.Element})
 	ac := g.HeroAC(ranged)
 	hit := e.Hit
 	if ranged {
