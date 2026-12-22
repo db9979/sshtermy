@@ -900,7 +900,7 @@ func (a *App) onCmdSetDraft(m cmdsetDraftMsg) {
 		lines = append([]string{a.s.Danger.Render(i18n.T("Der Entwurf besteht die Prüfung nicht:")), a.s.Danger.Render(err.Error()), ""}, lines...)
 		path := filepath.Join(exportDir(), "sshtermy-befehlssatz-entwurf"+cmdset.Ext)
 		if os.WriteFile(path, []byte(m.yaml), 0o600) == nil {
-			lines = append(lines, "", i18n.T("Gespeichert zum Nacharbeiten: ")+path+i18n.T(" (danach mit i importieren)"))
+			lines = append(lines, "", keyHint(i18n.T("Gespeichert zum Nacharbeiten: ")+path+i18n.T(" (danach mit i importieren)")))
 		}
 		a.modal = textModal(i18n.T("KI-Entwurf"), lines)
 		return

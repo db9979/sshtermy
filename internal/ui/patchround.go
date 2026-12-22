@@ -712,9 +712,9 @@ func (a *App) patchLines() (lines []string, md string) {
 		lines = append(lines, i18n.T("Runde beendet."))
 	case p.paused:
 		rest := len(p.jobs) - p.next
-		lines = append(lines, "▶ "+p.why, fmt.Sprintf(i18n.T("w = weiter mit %d Hosts · x = Runde beenden · Esc = Fenster zu (Runde wartet)"), rest))
+		lines = append(lines, "▶ "+p.why, keyHint(fmt.Sprintf(i18n.T("w = weiter mit %d Hosts · x = Runde beenden · Esc = Fenster zu (Runde wartet)"), rest)))
 	case p.running:
-		lines = append(lines, spinGlyph(time.Now())+" "+i18n.T("läuft · x = nach diesem Host beenden · Esc = Fenster zu (läuft weiter)"))
+		lines = append(lines, keyHint(spinGlyph(time.Now())+" "+i18n.T("läuft · x = nach diesem Host beenden · Esc = Fenster zu (läuft weiter)")))
 	}
 	lines = append(lines, "", fmt.Sprintf("%-22s %-26s %7s %-9s %s", "Host", i18n.T("Stand"), i18n.T("Pakete"), i18n.T("Neustart"), i18n.T("Auffälligkeiten")))
 	b.WriteString(i18n.T("| Host | Stand | Pakete | Neustart | Auffälligkeiten |\n|---|---|---|---|---|\n"))

@@ -317,7 +317,7 @@ func (a *App) vulnFolderLines(f *vulnFolderState) (lines []string, md string) {
 			fmt.Fprintf(&b, "| %s | %s | %d | %d | %d | %d | %s | %s |\n", h.conn.Alias, h.system, c.KEV, c.Critical, c.High, c.Medium, news, top)
 		}
 	}
-	lines = append(lines, "", i18n.T("Einzelheiten: Tab des Hosts öffnen, F6 › s. Gezählt werden Pakete (nicht einzelne Lücken), ohne Ausgeblendetes."))
+	lines = append(lines, "", keyHint(i18n.T("Einzelheiten: Tab des Hosts öffnen, F6 › s. Gezählt werden Pakete (nicht einzelne Lücken), ohne Ausgeblendetes.")))
 	return lines, b.String()
 }
 
@@ -402,7 +402,7 @@ func (a *App) schedVulnMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 	a.vfold = f
 	lines, _ := a.vulnFolderLines(&a.vfold)
-	text := strings.Join(lines, "\n")
+	text := strings.ReplaceAll(strings.Join(lines, "\n"), hintMark, "")
 	if len(text) > 6000 {
 		text = text[:6000] + "\n…"
 	}
