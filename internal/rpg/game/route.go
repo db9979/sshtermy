@@ -123,6 +123,6 @@ func (g *Game) routeRules(to Point) (Point, func(Point) bool) {
 			return false
 		}
 		b := g.W.At(p.X, p.Y).Biome
-		return world.Passable(b) && (b != world.Mount || p == to)
+		return g.canStep(p) && (b != world.Mount || p == to)
 	}
 }

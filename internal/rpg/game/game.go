@@ -130,6 +130,7 @@ const (
 	ScrMap     = "map"
 	ScrSheet   = "sheet"
 	ScrVault   = "vault"
+	ScrTrophy  = "trophies"
 	ScrTalents = "talents"
 	ScrDeath   = "death"  // Todesbericht bzw. Ruhestand
 	ScrInv     = "inv"    // Inventar (i)
@@ -223,6 +224,7 @@ type State struct {
 	Death       *Report         `json:"death,omitempty"`     // Bericht, der gerade gezeigt wird
 	HallPending []Report        `json:"hall_pending,omitempty"`
 	Finds       map[string]Find `json:"finds,omitempty"` // Fundbuch, bleibt über alle Helden
+	Daily       string          `json:"daily,omitempty"` // Tageslauf (Datum), sonst leer
 	Hard        int             `json:"hard,omitempty"`  // Schwierigkeit (HardTale … HardMax)
 	Snap        bool            `json:"snap,omitempty"`  // Rückblick-Stand fällig
 	Battle      *Battle         `json:"battle,omitempty"`
@@ -237,6 +239,7 @@ type State struct {
 	QuestsDone  []Quest         `json:"quests_done,omitempty"` // zuletzt erledigt oder aufgegeben
 	Board       *Board          `json:"board,omitempty"`
 	StoryDone   []string        `json:"story_done,omitempty"` // erzählte Aufträge dieser Welt
+	Met         []string        `json:"met,omitempty"`        // besuchte Spuren der Mitspieler
 	Picks       []string        `json:"picks,omitempty"`      // offene Entscheidungen (Auftrag)
 	Fates       []Fate          `json:"fates,omitempty"`      // getroffene Entscheidungen
 	UI          UIState         `json:"ui"`
@@ -254,6 +257,9 @@ type Game struct {
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 	leaping          bool              // Kraft „sprung“ wirkt gerade (kein Sprung vom Sprung)
+	Voice            Voice             // freies Gespräch (voice.go)
+	traces           []Trace           // Spuren der Mitspieler (traces.go)
+	fresh            []string          // gerade geschaffte Erfolge (Meldung)
 	palNext          bool              // der Gefährte kämpft mit (Herren werden zäher)
 	mateNext         string            // Begleiter mit anderer Rolle im nächsten Kampf
 	stormNext        int               // nächster Kampf ist ein Sturm auf eine Siedlung (Stufe)
@@ -341,7 +347,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 			}
 		}
 		g.S.World.Visited = visited
-		if !w.In(s.Pos.X, s.Pos.Y) || !world.Passable(w.At(s.Pos.X, s.Pos.Y).Biome) {
+		if !w.In(s.Pos.X, s.Pos.Y) || !world.Passable(w.At(s.Pos.X, s.Pos.Y).Biome) && w.At(s.Pos.X, s.Pos.Y).Biome != world.Water {
 			g.S.Pos = w.Start
 		}
 	}
@@ -387,7 +393,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal, ScrRiddle, ScrFate, ScrEcho:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal, ScrRiddle, ScrFate, ScrEcho, ScrTrek, ScrTrophy:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -409,6 +415,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeShrine()
 	g.sanitizeRiddles()
 	g.sanitizeFates()
+	g.sanitizeTrek()
 	g.sanitizeMutations()
 	g.sanitizeFood()
 	g.sanitizeSecrets()
@@ -528,6 +535,9 @@ func (g *Game) Night() bool { h := g.Hour(); return h >= 21 || h < 5 }
 // zählt doppelt, weil Zeichen doppelt so hoch wie breit sind).
 func (g *Game) SightRange() int {
 	r := world.Sight(g.W.At(g.S.Pos.X, g.S.Pos.Y).Biome) + g.S.Hero.Effect("sight")
+	if g.Season() == Summer {
+		r++
+	}
 	if g.Weather() == WFog {
 		r = max(2, r-2)
 	}
@@ -587,6 +597,7 @@ var dirs = map[string]Point{
 // Key verarbeitet eine Taste (bubbletea-Tastenname). changed: Zustand
 // geändert, also speichern.
 func (g *Game) Key(k string) (changed bool) {
+	defer g.dailyCheck()
 	defer g.keepsakes()
 	defer g.showRise()
 	defer g.resumeAfter()
@@ -702,6 +713,12 @@ func (g *Game) Key(k string) (changed bool) {
 		}
 		g.S.UI.Screen, g.S.UI.Sel = ScrMut, 0
 		return true
+	case "Z":
+		if g.InCrypt() {
+			return false
+		}
+		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Side = ScrTrek, 0, 0
+		return true
 	case "C":
 		g.S.UI.Screen, g.S.UI.Sel = ScrPal, 0
 		return true
@@ -715,6 +732,9 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "B":
 		g.S.UI.Screen, g.S.UI.Sel = ScrBeasts, 0
+		return true
+	case "E":
+		g.S.UI.Screen, g.S.UI.Sel = ScrTrophy, 0
 		return true
 	case "L":
 		g.S.UI.Screen, g.S.UI.Sel = ScrLife, max(0, len(g.S.Hero.Life)-1)
@@ -749,6 +769,9 @@ func (g *Game) Key(k string) (changed bool) {
 		}
 		return true
 	case ">", "enter":
+		if k == "enter" && g.sleepCamp() {
+			return true
+		}
 		if k == "enter" && (g.Deep() || g.CryptDepth(g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y)) == 0) {
 			return g.enterTown() || confirm != ""
 		}
@@ -782,6 +805,8 @@ func (g *Game) pass(minutes int) {
 	g.warTick()
 	g.storyPass(from)
 	g.palPass(minutes)
+	g.mountPass()
+	g.seasonPass(from)
 	switch after := g.Night(); {
 	case after && !before:
 		g.log(EvDusk, "", "")
@@ -801,7 +826,11 @@ func (g *Game) step(d Point, confirmed bool) bool {
 		return true
 	}
 	c := g.W.At(n.X, n.Y)
-	if !world.Passable(c.Biome) {
+	if !g.canStep(n) {
+		if c.Biome == world.Water && g.S.Hero.Boat && !g.Deep() {
+			g.log(EvStorm, "", "")
+			return true
+		}
 		if last := len(g.S.Log) - 1; last < 0 || g.S.Log[last].Kind != EvBlocked || g.S.Log[last].Arg != biomeKey(c.Biome) {
 			g.log(EvBlocked, biomeKey(c.Biome), "")
 		}
@@ -851,7 +880,7 @@ func (g *Game) step(d Point, confirmed bool) bool {
 	}
 	g.zoneStep(from)
 	if g.W.PlaceAt(n.X, n.Y) < 0 {
-		if g.echo() {
+		if g.echo() || g.traceStep() {
 			return true
 		}
 		if i := g.RoamAt(n.X, n.Y); i >= 0 {
@@ -918,13 +947,16 @@ func (g *Game) ClimbBonus() int {
 
 // StepCost: Minuten für einen Schritt, mit Volk, Hintergrund und Talenten.
 func (g *Game) StepCost(b world.Biome) int {
-	cost := world.Cost(b)
+	if b == world.Water {
+		return g.waterCost()
+	}
+	cost := g.seasonCost(b, world.Cost(b))
 	h := &g.S.Hero
 	switch {
 	case b == world.Swamp && h.Effect("swamp_walk") > 0, b == world.Forest && h.Effect("forest_walk") > 0:
 		cost = world.Cost(world.Plain)
 	}
-	cost = max(1, cost*(100-min(h.Effect("travel"), 50))/100)
+	cost = max(1, cost*(100-min(min(h.Effect("travel"), 50)+g.mountSpeed(b), travelCap))/100)
 	if h.Overloaded() {
 		cost *= 2
 	}
@@ -1014,6 +1046,10 @@ func (g *Game) screenKey(k string) bool {
 		return g.chestKey(k)
 	case ScrBeasts:
 		return g.beastKey(k)
+	case ScrTrace:
+		return g.traceKey(k)
+	case ScrTrophy:
+		return g.trophyKey(k)
 	case ScrMut:
 		ui.Confirm = confirm
 		return g.mutKey(k)
@@ -1021,6 +1057,8 @@ func (g *Game) screenKey(k string) bool {
 		return g.secretKey(k)
 	case ScrCook:
 		return g.cookKey(k)
+	case ScrTrek:
+		return g.trekKey(k, confirm)
 	case ScrPal:
 		return g.palKey(k, confirm)
 	case ScrLife:

@@ -48,6 +48,11 @@ type Hero struct {
 	Meal       *Meal            `json:"meal,omitempty"`      // Gericht im Bauch
 	Secrets    []Secret         `json:"secrets,omitempty"`   // Geheimnisse im Kopf
 	Pal        *Pal             `json:"pal,omitempty"`       // Gefährte
+	Mount      string           `json:"mount,omitempty"`     // Reittier
+	Fed        int              `json:"fed,omitempty"`       // Tag, an dem es wieder frisst
+	Shaded     int              `json:"shaded,omitempty"`    // Tag des letzten Geistes eines Mitspielers
+	Boat       bool             `json:"boat,omitempty"`      // Faltboot
+	Camp       *HeroCamp        `json:"camp,omitempty"`      // eigenes Lager
 	Muts       []string         `json:"muts,omitempty"`      // Mutationen
 	MutOffer   []string         `json:"mut_offer,omitempty"` // drei stehen zur Wahl
 	Life       []Entry          `json:"life,omitempty"`      // Lebenslauf (L)

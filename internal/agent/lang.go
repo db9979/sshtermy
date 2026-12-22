@@ -40,6 +40,7 @@ const (
 	TaskLogs      = "logs"
 	TaskExplain   = "explain"
 	TaskCompanion = "companion"
+	TaskGame      = "game" // Texte im Spiel, nur wenn dort eingeschaltet
 	TaskRecap     = "recap"
 	TaskAdapt     = "adapt"
 	TaskReview    = "review"

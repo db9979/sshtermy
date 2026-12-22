@@ -317,7 +317,7 @@ func (h *Hero) AvgRanged() float64 {
 }
 
 // Carry: Traglast in 100 g; Load: getragenes Gewicht (Gepäck und Ausrüstung).
-func (h *Hero) Carry() int { return 150 + 20*h.Attr(0) }
+func (h *Hero) Carry() int { return 150 + 20*h.Attr(0) + Beasts[h.Mount].Carry }
 
 func (h *Hero) Load() int {
 	t := 0

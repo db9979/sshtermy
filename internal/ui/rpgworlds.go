@@ -68,7 +68,7 @@ func rpgShelveNewer(st *save.Store, m game.Meta, raw []byte) error {
 // ist und schon jemand darin gelebt hat.
 func rpgShelveDisk(st *save.Store, next string) error {
 	m, raw := rpgLocalMeta(st)
-	if m == nil || m.ID == next || m.Name == "" && m.Turn == 0 {
+	if m == nil || m.ID == next || m.Name == "" && (m.Turn == 0 || m.Daily != "") {
 		return nil
 	}
 	return rpgShelveNewer(st, *m, raw)
@@ -128,6 +128,9 @@ func (a *App) rpgWorldsKey(key string) tea.Cmd {
 		if !confirm {
 			c.Confirm = true
 			return nil
+		}
+		if c.List[c.Sel].Meta.Daily != "" {
+			a.rpgQuitDaily(c.List[c.Sel].Meta.ID)
 		}
 		if err := r.st.Unshelve(c.List[c.Sel].Meta.ID); err != nil {
 			a.flashErr(rpgErrText(err))

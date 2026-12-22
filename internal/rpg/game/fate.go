@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/world"
 )
 
 // Aufträge mit Folgen: am Ende mancher erzählter Aufträge steht eine
@@ -124,7 +125,7 @@ func (g *Game) outcome(o content.Outcome, f *Fate) {
 
 // echo: beim Gehen im Freien holt den Helden höchstens eine Folge ein.
 func (g *Game) echo() bool {
-	if g.S.UI.Screen != "" || g.S.Battle != nil || g.HeroZone() > ZoneWild {
+	if g.S.UI.Screen != "" || g.S.Battle != nil || g.HeroZone() > ZoneWild || g.W.At(g.S.Pos.X, g.S.Pos.Y).Biome == world.Water {
 		return false
 	}
 	h := &g.S.Hero

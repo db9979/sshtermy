@@ -135,6 +135,9 @@ func TestRoamRate(t *testing.T) {
 				d = dirs8[r.Uint64()%8]
 				continue
 			}
+			if g.W.At(g.S.Pos.X, g.S.Pos.Y).Biome == world.Water {
+				continue // auf dem Eis ist es ruhig
+			}
 			steps++
 			for _, m := range g.S.Roam {
 				if g.Visible(m.X, m.Y) {

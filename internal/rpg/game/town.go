@@ -421,6 +421,7 @@ func (g *Game) townKey(k string) (ok, changed bool) {
 
 func (g *Game) talkTo(n int) {
 	t := g.S.Town
+	g.hush()
 	t.NPC, t.Sel, t.Say, t.Var, t.Args = n, 0, "greet", 0, nil
 }
 
@@ -448,7 +449,11 @@ func (g *Game) TalkOptions() []string {
 	if ro.ID == "bauer" {
 		opts = append(opts, "basket")
 	}
-	return append(opts, "news", "king", "bye")
+	opts = append(opts, "news", "king")
+	if g.Voice.On {
+		opts = append(opts, "ask")
+	}
+	return append(opts, "bye")
 }
 
 // Mood: Ton der Person (0 freundlich, 1 neutral, 2 kühl) nach Ruf.
@@ -506,6 +511,13 @@ func (g *Game) Talk(opt string) bool {
 	h := &g.S.Hero
 	if g.Shunned(t.Place) && opt != "bye" {
 		g.say("shunned")
+		return true
+	}
+	if opt == "ask" { // die Oberfläche nimmt die Frage entgegen (voice.go)
+		if !g.Voice.On || g.Voice.Busy {
+			return false
+		}
+		g.Voice.Typing, g.Voice.Input = true, ""
 		return true
 	}
 	pay := func(cost int) bool {

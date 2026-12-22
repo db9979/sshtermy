@@ -86,6 +86,7 @@ func (u Unit) Alive() bool { return u.Enemy == "" || u.HP > 0 }
 // Battle: laufender Kampf (wird mitgespeichert, Parken mitten im Kampf geht).
 type Battle struct {
 	Talked  bool           `json:"talked,omitempty"` // schon geredet
+	Shade   *Shade         `json:"shade,omitempty"`  // Geist eines Mitspielers
 	Pal     *PalUnit       `json:"pal,omitempty"`    // Platz des Gefährten
 	Biome   string         `json:"biome"`
 	Cells   []Terrain      `json:"cells"`
@@ -322,8 +323,8 @@ func (g *Game) encounterChance(b world.Biome) int {
 
 // maybeEncounter: nach einem Schritt in der Wildnis.
 func (g *Game) maybeEncounter(b world.Biome) {
-	if g.Deep() {
-		return // am Lager ist es ruhig
+	if g.Deep() || b == world.Water {
+		return // am Lager ist es ruhig, und auf dem Wasser auch
 	}
 	if g.S.Calm > 0 {
 		g.S.Calm--
@@ -792,6 +793,9 @@ func (g *Game) heroMove(d Point) bool {
 			return true
 		}
 		g.log(EvFlee, "", "")
+		if n := g.S.World.Nemesis; n != nil && g.NemesisHere() {
+			n.Met, n.Taunt = MetFled, ""
+		}
 		g.endBattle(false)
 		return true
 	}
@@ -1614,7 +1618,11 @@ func (g *Game) endBattle(won bool) {
 	g.boonFight()
 	g.mealFight()
 	g.cryptBattleOver(won)
-	if won && b.Units[1].Echo > 0 {
+	switch {
+	case !won:
+	case b.Shade != nil:
+		g.shadeWon(b.Shade)
+	case b.Units[1].Echo > 0:
 		g.duelWon()
 	}
 	if won && b.Units[1].Lvl > 0 {

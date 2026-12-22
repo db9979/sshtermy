@@ -472,6 +472,8 @@ func taskLabel(t string) string {
 		return i18n.T("Logdiagnose")
 	case agent.TaskExplain:
 		return i18n.T("Fehler erklären")
+	case agent.TaskGame:
+		return "Deimelis"
 	case agent.TaskCompanion:
 		return i18n.T("Begleiter")
 	case agent.TaskRecap:

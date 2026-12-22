@@ -107,6 +107,10 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(craftScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrVault && !g.NeedsHero():
 		lines = append(lines, place(vaultScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrTrace && !g.NeedsHero() && traceReady(g):
+		lines = append(lines, place(traceScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrTrophy && !g.NeedsHero():
+		lines = append(lines, place(trophyScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrPal && !g.NeedsHero():
 		lines = append(lines, place(palScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrSecrets && !g.NeedsHero():
@@ -125,6 +129,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(gambleScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrRiddle && !g.NeedsHero():
 		lines = append(lines, place(riddleScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrTrek && !g.NeedsHero():
+		lines = append(lines, place(trekScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case (g.S.UI.Screen == game.ScrFate || g.S.UI.Screen == game.ScrEcho) && !g.NeedsHero():
 		lines = append(lines, place(fateScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrShrine && !g.NeedsHero():
@@ -339,6 +345,9 @@ func playTime(sec int64) string {
 
 // clock: „Tag 3 · 14:20“.
 func clock(g *game.Game) string {
+	if g.S.Daily != "" {
+		return fmt.Sprintf(i18n.T("Tageslauf %d/%d · %02d:%02d"), min(g.Day(), game.DailyDays), game.DailyDays, g.Hour(), g.S.Minute%60)
+	}
 	return fmt.Sprintf(i18n.T("Tag %d · %02d:%02d"), g.Day(), g.Hour(), g.S.Minute%60)
 }
 
@@ -360,9 +369,13 @@ func statusLine(g *game.Game, w int, st sty, o Options) string {
 	if wt := g.Weather(); wt != game.WClear && !g.InCrypt() {
 		night += " · " + WeatherName(wt)
 	}
+	season := ""
+	if !g.Deep() {
+		season = " · " + SeasonName(g.Season())
+	}
 	opts := []string{
-		fmt.Sprintf(i18n.T("%s%s · Zug %d · Spielzeit %s · Seed %s "), clock(g), night, g.S.Turn, playTime(g.S.PlaySeconds), g.S.Seed.Text(o.English)),
-		fmt.Sprintf(i18n.T("%s%s · Zug %d · %s "), clock(g), night, g.S.Turn, playTime(g.S.PlaySeconds)),
+		fmt.Sprintf(i18n.T("%s%s · Zug %d · Spielzeit %s · Seed %s "), clock(g), season+night, g.S.Turn, playTime(g.S.PlaySeconds), g.S.Seed.Text(o.English)),
+		fmt.Sprintf(i18n.T("%s%s · Zug %d · %s "), clock(g), season+night, g.S.Turn, playTime(g.S.PlaySeconds)),
 		clock(g) + night + " ",
 	}
 	right := opts[len(opts)-1]
@@ -584,7 +597,7 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 	vw, vh := max(1, iw/cw), max(1, ih/ch)
 	x0, y0 := view0(g.S.Pos.X, vw, g.W.W), view0(g.S.Pos.Y, vh, g.W.H)
 	wg := make([][]mcell, vh)
-	night, frost := g.Night(), g.FrostMap()
+	night, frost, season := g.Night(), g.FrostMap(), g.Season()
 	for r := range vh {
 		wg[r] = make([]mcell, vw)
 		for c := range vw {
@@ -599,6 +612,7 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 				continue
 			}
 			bg, gl, fg := cellColors(g.W.At(x, y))
+			bg, fg = seasonTint(g.W.At(x, y).Biome, season, season == game.Winter, bg, fg)
 			if z := g.Zone(x, y); z >= game.ZoneBad {
 				bg, fg = zoneTint(bg, z), zoneTint(fg, z)
 			}
@@ -632,9 +646,23 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 			wg[r][c] = mcell{'†', graveFg, wg[r][c].bg, true}
 		}
 	}
+	for _, t := range g.Traces() {
+		if c, r, ok := in(t.P.X, t.P.Y); ok && g.Seen(t.P.X, t.P.Y) {
+			if gl := '†'; t.Note != nil {
+				wg[r][c] = mcell{'■', stoneFg, wg[r][c].bg, true}
+			} else {
+				wg[r][c] = mcell{gl, shadeFg, wg[r][c].bg, true}
+			}
+		}
+	}
 	for _, m := range g.S.Roam {
 		if c, r, ok := in(m.X, m.Y); ok && g.Visible(m.X, m.Y) {
 			wg[r][c] = roamCell(g, m, wg[r][c].bg)
+		}
+	}
+	if c := g.S.Hero.Camp; c != nil {
+		if c, r, ok := in(c.X, c.Y); ok {
+			wg[r][c] = mcell{'⌂', campFg, wg[r][c].bg, true}
 		}
 	}
 	for _, pn := range g.S.World.Pins {
@@ -876,6 +904,13 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 			}
 		}
 	}
+	if g.AtCamp() {
+		out = append(out, wr(st.gold, i18n.T("Dein Lager"))...)
+		if n := g.GardenReady(); n > 0 {
+			out = append(out, wr(st.ok, fmt.Sprintf(i18n.T("Reife Ernten: %d"), n))...)
+		}
+		out = append(out, st.keyRows(st.gold, i18n.T("Enter schlafen · Z Lager"), w)...)
+	}
 	if _, open := g.PendingFate(); open {
 		out = append(out, st.keyRows(st.gold, i18n.T("q Entscheidung offen"), w)...)
 	}
@@ -919,6 +954,9 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 		row(huntBg.mix(dangerFgs[3], 0.9).fg().Render("W"), i18n.T("Wesen: rot hinterlegt jagt es dich"))
 		row(gameFg.fg().Render("Y•"), i18n.T("Reh, Hase: Wildfleisch"))
 		row(looks[world.Plain].hi.mix(deadTint, 0.62).fg().Render("█"), i18n.T("Totenland, rötlich: Unland"))
+		if g.S.Hero.Camp != nil {
+			row(campFg.fg().Render("⌂"), i18n.T("dein Lager"))
+		}
 		if len(g.S.World.Pins) > 0 {
 			row(pinFg.fg().Bold(true).Render("◆"), i18n.T("Wegmarke"))
 		}
@@ -955,6 +993,9 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if need() > h {
 		info = nil
 	}
+	if rows := len(st.actionRows(g, w)); !st.low && len(core)+1+rows <= h && len(core)+len(legend)+1+rows > h {
+		legend = nil // Namen der Aktionen sind wichtiger
+	}
 	if n := len(core) + len(legend); info == nil && !g.NeedsHero() {
 		switch free := h - n - 1 - len(st.fitActions(g, n, w, h)); {
 		case free >= len(day):
@@ -969,6 +1010,9 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if pic := roamSprite(g, st.o.Alert != nil); pic != "" && !g.NeedsHero() && w >= SpriteCols && g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y) < 0 {
 		for _, t := range [][]string{top, append(append(slices.Clone(core), day...), legend...)} {
 			acts := len(st.fitActions(g, len(t), w, h))
+			if rows := len(st.actionRows(g, w)); !st.low && acts < rows && len(core)+1+rows <= h {
+				continue // das Bild darf die Namen der Aktionen nicht verdrängen
+			}
 			if acts > 0 {
 				acts++ // Leerzeile davor
 			}
@@ -1033,7 +1077,7 @@ func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
 	gap := 1
 	if len(top)+1+len(acts) > h {
 		gap = 0
-		top = top[:min(len(top), max(1, h-len(acts)))]
+		top = top[:min(len(top), max(0, h-len(acts)))]
 	}
 	out := top
 	if free := h - len(out) - gap - len(acts); free > 0 {
@@ -1049,10 +1093,10 @@ func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
 // Als ganze Liste übersetzt, damit kurze Wörter nicht mit anderen Stellen
 // kollidieren.
 func worldActions(g *game.Game) [][2]string {
-	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
+	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · Z Lager · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · N Runde · I KI-Texte · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
 	if g.InCrypt() {
 		// Gruft: Zoom passt sich selbst an, keine Zeichenerklärung
-		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · F1 Hilfe")
+		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · N Runde · I KI-Texte · W Welten · m Übersicht · . Rasten · F1 Hilfe")
 	}
 	if len(g.S.Hero.MutOffer) > 0 {
 		list = i18n.T("M Mutation") + " · " + list
@@ -1188,7 +1232,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	s := max(sx, sy, 0.5)
 	pw, ph := int(float64(kw)/s), int(float64(kh)/s)
 	ox, oy := (iw-pw)/2, (ih*2-ph)/2
-	frost := g.FrostMap()
+	frost, season := g.FrostMap(), g.Season()
 	px := func(c, sub int) rgb {
 		x, y := x0+int(math.Floor(float64(c-ox)*s)), y0+int(math.Floor(float64(sub-oy)*s))
 		if !g.W.In(x, y) {
@@ -1198,6 +1242,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 			return base.mix(rgb{0, 0, 0}, 0.25)
 		}
 		bg, _, _ := cellColors(g.W.At(x, y))
+		bg, _ = seasonTint(g.W.At(x, y).Biome, season, season == game.Winter, bg, bg)
 		if g.Mist(x, y) {
 			return mistColor(g, x, y, base)
 		}
@@ -1392,6 +1437,9 @@ func entryText(e game.Entry) string {
 	case game.EvSynced:
 		return fmt.Sprintf(i18n.T("Spielstand von %s übernommen."), e.Arg)
 	}
+	if e.Kind == game.EvTrophy {
+		return fmt.Sprintf(i18n.T("Erfolg: %s (E)."), trophyName(e.Arg))
+	}
 	if e.Kind == game.EvMaster {
 		return fmt.Sprintf(i18n.T("Du kennst jetzt jede Schwäche: %s (B)."), EnemyName(e.Arg))
 	}
@@ -1426,6 +1474,15 @@ func entryText(e game.Entry) string {
 		return s
 	}
 	if s := riddleEntry(e); s != "" {
+		return s
+	}
+	if s := voiceEntry(e); s != "" {
+		return s
+	}
+	if s := traceEntry(e); s != "" {
+		return s
+	}
+	if s := trekEntry(e); s != "" {
 		return s
 	}
 	if s := fateEntry(e); s != "" {
@@ -1510,10 +1567,15 @@ func helpBox(g *game.Game, w, h int, st sty, o Options) []string {
 		{"a", i18n.T("ansprechen: im Kampf zum Abzug überreden, sonst mit fast allem reden")},
 		{"G", i18n.T("Geheimnisse: selbst nutzen oder an Barden und Hehler verkaufen")},
 		{"C", i18n.T("Gefährte: Werte, Befehl, entlassen; anwerben beim Wirt. Im Kampf: Befehl wechseln")},
+		{"Z", i18n.T("Reise und Lager: Reittier, Faltboot, eigenes Lager, Jahreszeit")},
 		{"K", i18n.T("Kochen: Zutaten vom Rasten und Jagen, Rezepte von den Wirten")},
 		{"F", i18n.T("Fundbuch: Vitrine mit allen besonderen Stücken, über alle Helden hinweg")},
 		{"B", i18n.T("Bestiarium: alle Wesen mit Bild, Schwächen und Werten; wer eine Art oft besiegt, wird zum Kenner")},
 		{"L", i18n.T("Lebenslauf: die großen Augenblicke deines Helden als Zeitleiste")},
+		{"E", i18n.T("Erfolge: Abzeichen über alle Helden hinweg, mit Fortschritt")},
+		{"D", i18n.T("Tageslauf: jeden Tag dieselbe Welt und derselbe Held für alle, fünf Tage Zeit, Bestenliste")},
+		{"N", i18n.T("Runde: mit Freunden spielen (gemeinsamer Ordner oder Flaschenpost), Geister, Steine und Pakete")},
+		{"I", i18n.T("KI-Texte: freie Gespräche, Saga, Gefährte und Erzfeind (anfangs aus)")},
 		{"T", i18n.T("Erbtruhe: Startstück wählen, in Siedlungen Stücke für den nächsten Helden hinterlegen")},
 		{"v", i18n.T("letzter Kampf: Zahlen und Beute noch einmal ansehen")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},

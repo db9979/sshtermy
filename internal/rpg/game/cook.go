@@ -86,7 +86,7 @@ func (g *Game) forage() {
 	}
 	fs := content.Get().Kitchen.Forage[biomeKey(g.W.At(g.S.Pos.X, g.S.Pos.Y).Biome)]
 	r := g.craftRng(0xf00d)
-	if len(fs) == 0 || pick(r, forageOdds) != 0 {
+	if len(fs) == 0 || pick(r, g.forageChance()) != 0 {
 		return
 	}
 	id := fs[pick(r, len(fs))]
@@ -151,6 +151,9 @@ func (g *Game) eat(d content.Dish) {
 	h := &g.S.Hero
 	hp, mp, sp := h.MaxHP(), h.MaxMP(), h.MaxSP()
 	h.Meal = &Meal{ID: d.ID, Left: mealFights}
+	if g.AtCamp() && h.Camp.Hearth {
+		h.Meal.Left += hearthMeals
+	}
 	h.HP += max(0, h.MaxHP()-hp)
 	h.MP += max(0, h.MaxMP()-mp)
 	h.SP += max(0, h.MaxSP()-sp)
@@ -244,7 +247,7 @@ func (g *Game) sanitizeFood() {
 		if _, ok := content.Get().Dish(m.ID); !ok || m.Left <= 0 {
 			h.Meal = nil
 		} else {
-			m.Left = min(m.Left, mealFights)
+			m.Left = min(m.Left, mealFights+hearthMeals)
 		}
 	}
 }

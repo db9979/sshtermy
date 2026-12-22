@@ -286,12 +286,12 @@ func TestFindsBook(t *testing.T) {
 		t.Fatal(err)
 	}
 	g2, err := Load(data, false)
-	if err != nil || len(g2.S.Finds) != 1 {
+	if err != nil || len(g2.S.Finds) != len(g.S.Finds) || g2.S.Finds["morgenrot"] != f {
 		t.Fatalf("nach dem Laden: %v %v", err, g2.S.Finds)
 	}
 	n := newGame(t, s1, world.Small)
 	n.KeepFinds(g.S.Finds)
-	if len(n.S.Finds) != 1 {
+	if n.S.Finds["morgenrot"] != f {
 		t.Error("neue Welt hat das Fundbuch verloren")
 	}
 	// Glück: jeder Fehlschlag erhöht die Chance, ein Fund setzt zurück

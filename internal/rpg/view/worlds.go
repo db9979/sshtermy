@@ -30,6 +30,9 @@ func worldName(m game.Meta) string {
 	if m.Name == "" {
 		return i18n.T("noch ohne Held")
 	}
+	if m.Daily != "" {
+		return i18n.T("Tageslauf") + " · " + m.Name
+	}
 	return m.Name
 }
 
@@ -86,6 +89,9 @@ func RenderWorlds(c Worlds, w, h int, p Palette, o Options) string {
 			ra, _ := content.Get().Race(m.Race)
 			cl, _ := content.Get().Class(m.Class)
 			add(fmt.Sprintf(i18n.T("%s · %s · Stufe %d"), ra.Name.S(), cl.Name.S(), m.Level), false)
+			if m.Daily != "" {
+				add(fmt.Sprintf(i18n.T("Tageslauf vom %s"), dayName(m.Daily)), false)
+			}
 			add(taleTitle(m.Tale), false)
 			add(fmt.Sprintf(i18n.T("Schwierigkeit: %s · Todesmodus: %s"), HardName(m.Hard), modeName(m.Mode)), false)
 		}

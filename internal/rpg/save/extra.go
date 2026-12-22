@@ -185,3 +185,27 @@ func (s *Store) SetBase(b SyncBase) error {
 	}
 	return writeAtomic(s.dir, filepath.Join(s.dir, syncFile), raw)
 }
+
+// RoundFile: Mitspieler-Runde dieses Rechners, vom Aufrufer verschlüsselt.
+const RoundFile = "runde.bin"
+
+// Round: verschlüsselte Runde (nil: keine).
+func (s *Store) Round() []byte {
+	raw, err := os.ReadFile(filepath.Join(s.dir, RoundFile))
+	if err != nil {
+		return nil
+	}
+	return raw
+}
+
+// SetRound: Runde ablegen, nil verlässt sie.
+func (s *Store) SetRound(raw []byte) error {
+	p := filepath.Join(s.dir, RoundFile)
+	if raw == nil {
+		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		return nil
+	}
+	return writeAtomic(s.dir, p, raw)
+}

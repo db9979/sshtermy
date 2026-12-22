@@ -165,6 +165,7 @@ func (g *Game) keepsakes() {
 	for i := range h.Inv {
 		see(&h.Inv[i])
 	}
+	g.trophies()
 }
 
 // Find: Eintrag im Fundbuch. Er bleibt über den Tod des Helden hinaus.
@@ -178,7 +179,7 @@ type Find struct {
 // KeepFinds: das Fundbuch einer früheren Welt kommt mit in die neue.
 func (g *Game) KeepFinds(old map[string]Find) {
 	for id, f := range old {
-		if _, ok := content.Get().Unique(id); !ok && !isWord(id) && !isBeast(id) && !isDish(id) {
+		if _, ok := content.Get().Unique(id); !ok && !isWord(id) && !isBeast(id) && !isDish(id) && !isTrophy(id) && !isDay(id) {
 			continue
 		}
 		if g.S.Finds == nil {
@@ -219,11 +220,13 @@ func (g *Game) Vault() []VaultRow {
 const VaultCols = 5
 
 // vaultKey: Tasten in der Vitrine.
-func (g *Game) vaultKey(k string) bool {
+func (g *Game) vaultKey(k string) bool { return g.gridKey(k, "F", len(g.Vault())) }
+
+// gridKey: Tasten eines Regals mit n Fächern, open schließt es auch.
+func (g *Game) gridKey(k, open string, n int) bool {
 	ui := &g.S.UI
-	n := len(g.Vault())
 	switch k {
-	case "esc", "q", "F":
+	case "esc", "q", open:
 		ui.Screen = ""
 	case "left", "h":
 		ui.Sel = max(0, ui.Sel-1)

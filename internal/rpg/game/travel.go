@@ -131,7 +131,7 @@ func (g *Game) targetArg(t Target) string {
 // travelGoes: Protokolleinträge, die eine Reise nicht anhalten.
 var travelGoes = map[string]bool{
 	EvDusk: true, EvDawn: true, EvOverload: true, EvArrive: true, EvXP: true,
-	EvDiscover: true, EvChest: true, EvGather: true, EvTravel: true,
+	EvDiscover: true, EvChest: true, EvGather: true, EvTravel: true, EvSeason: true, EvFodder: true, EvTrophy: true, EvStone: true, EvPalSay: true,
 }
 
 // Travel: zum Ziel t reisen. Hält bei Kampf, Warnung, Tod, Ortsplan oder

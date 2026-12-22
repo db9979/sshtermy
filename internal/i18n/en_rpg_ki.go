@@ -1,0 +1,50 @@
+package i18n
+
+// Deimelis: KI-Texte.
+func init() {
+	for de, e := range map[string]string{
+		" · S Saga": " · S Saga",
+		"Am Feuer erzählt man schon davon: S öffnet die Saga.":                "They already tell of it by the fire: S opens the saga.",
+		"Am Feuer wird es still, jemand räuspert sich …":                      "The fire falls silent, someone clears their throat …",
+		"Bleib ruhig stehen. Der Vorige hat das auch versucht.":               "Go on, stand still. The last one tried that too.",
+		"Darauf weiß ich keine Antwort. Frag mich lieber nach Neuigkeiten.":   "I have no answer to that. Ask me for news instead.",
+		"Dein Gefährte sagt ab und zu einen Satz zu dem, was gerade geschah.": "Your companion now and then says a line about what just happened.",
+		"Deine Saga": "Your saga",
+		"Der Erzähler hat den Faden verloren. Versuch es später noch einmal.": "The storyteller has lost the thread. Try again later.",
+		"Die Saga von %s steht in den Hallen (H, dann S)":                     "The saga of %s is in the halls (H, then S)",
+		"Diesmal kenne ich deinen Rücken schon.":                              "This time I already know your back.",
+		"Du bist zurück. Hast du deinen Mut wiedergefunden?":                  "You are back. Did you find your courage again?",
+		"Du fragst: ": "You ask: ",
+		"Du riechst nach dem Letzten, den ich begraben habe.": "You smell like the last one I buried.",
+		"Eigene Frage stellen …":                              "Ask a question of your own …",
+		"Eine KI schreibt Texte dazu. Regeln, Werte und Beute bleiben unberührt, und ohne KI gelten die festen Texte.":                                  "An AI adds texts. Rules, values and loot stay untouched, and without AI the fixed texts apply.",
+		"Endet ein Lauf, schreibt die KI aus dem Lebenslauf eine kurze Heldengeschichte. Du findest sie in den Hallen, und deine Runde kann sie lesen.": "When a run ends, the AI turns the life story into a short heroic tale. You find it in the halls, and your round can read it.",
+		"Enter Saga lesen": "Enter read the saga",
+		"Enter fragen · Strg+U leeren · Esc abbrechen": "Enter ask · Ctrl+U clear · Esc cancel",
+		"Enter schreiben lassen · Esc zurück":          "Enter have it written · Esc back",
+		"Erzfeind erinnert sich":                       "Nemesis remembers",
+		"Freie Gespräche":                              "Free conversation",
+		"Gefährte redet mit":                           "Companion chimes in",
+		"Geht an deine eigene KI: %s":                  "Goes to your own AI: %s",
+		"Geht an: %s. Das kann etwas kosten.":          "Goes to: %s. This may cost something.",
+		"Gesendet werden nur Spieldaten: Held, Ort, Erlebnisse und deine Frage. Nie Server, Terminalinhalt oder Zugangsdaten.": "Only game data is sent: hero, place, experiences and your question. Never servers, terminal content or credentials.",
+		"Hm. Lass mich überlegen …": "Hm. Let me think …",
+		"In Siedlungen kannst du Leuten eigene Fragen stellen. Sie antworten in ihrer Rolle und wissen nur, was man dort wissen kann.": "In settlements you can ask people questions of your own. They answer in character and know only what one can know there.",
+		"KI-Texte · Deimelis": "AI texts · Deimelis",
+		"KI-Texte: freie Gespräche, Saga, Gefährte und Erzfeind (anfangs aus)":                                                    "AI texts: free conversation, saga, companion and nemesis (off at first)",
+		"Lauf ruhig wieder. Ich habe Zeit.":                                                                                       "Go on, run again. I have time.",
+		"Noch ist keine KI eingerichtet oder sie ist ausgeschaltet. Das geht außerhalb des Spiels in den Einstellungen unter KI.": "No AI is set up yet, or it is switched off. You can change that outside the game in the settings under AI.",
+		"Offline-KI auf diesem Rechner":                                                                                           "Offline AI on this computer",
+		"Saga · Deimelis":                                                                                                         "Saga · Deimelis",
+		"Saga":                                                                                                                    "Saga",
+		"Schon wieder einer. Ich verliere langsam den Überblick.":                                                                 "Another one. I am slowly losing count.",
+		"Triffst du deinen Erzfeind wieder, spielt er auf eure letzte Begegnung an.":                                              "When you meet your nemesis again, it alludes to your last encounter.",
+		"Von diesem Helden erzählt noch niemand.":                                                                                 "Nobody tells of this hero yet.",
+		"umschalten":               "toggle",
+		"↑↓ blättern · Esc zurück": "↑↓ scroll · Esc back",
+		"↑↓ wählen · Enter an oder aus · Esc zurück": "↑↓ choose · Enter on or off · Esc back",
+		"↑↓ wählen · S Saga · Esc zurück":            "↑↓ choose · S saga · Esc back",
+	} {
+		en[de] = e
+	}
+}

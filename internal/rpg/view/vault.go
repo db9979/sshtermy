@@ -118,65 +118,70 @@ func vaultScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	bottom := steady(info(iw), nil, infoH)
 
 	room := h - 2 - 2 - len(foot) - infoH - 1
+	body := st.shelves(len(rows), sel, iw, room, func(i, cell int) ([]string, string) {
+		x := rows[i]
+		xi := vaultItem(x, 0)
+		if x.Found {
+			return itemPic(xi, st.base), itemStyled(xi, ansi.Truncate(ItemName(xi), cell, "…"), st)
+		}
+		id := "i/" + x.Unique.Base
+		if x.Unique.Mythic {
+			id = "u/" + x.Unique.ID
+		}
+		return shadowLines(id, st.base, st.base.mix(toRGB(st.border.GetForeground()), 0.55)), st.muted.Render("? ? ?")
+	}, func(i int) string {
+		if rows[i].Found {
+			return itemLabel(vaultItem(rows[i], 0), st)
+		}
+		return st.muted.Render("? ? ?")
+	})
+	lines := append([]string{head, ""}, body...)
+	lines = append(append(lines, ""), bottom...)
+	return frame(steady(lines, foot, h-2), iw, i18n.T("Fundbuch · F"), st, o)
+}
+
+// shelves: n Fächer in Regalreihen zu game.VaultCols, bei wenig Platz als
+// Liste; immer so viele Zeilen, wie dafür passen. box liefert Bild und Namen
+// eines Fachs, row die Listenzeile.
+func (st sty) shelves(n, sel, iw, room int, box func(i, cell int) ([]string, string), row func(i int) string) []string {
+	room = max(0, room)
 	cell := SpriteCols + 2
 	var body []string
-	bodyH := max(0, room)
-	if iw >= game.VaultCols*cell+4 && room >= SpriteRows+2 {
-		// Regal: fünf Fächer je Reihe
-		gap := (iw - game.VaultCols*cell) / (game.VaultCols - 1)
-		shelfH := SpriteRows + 2 // Bild, Name, Brett
-		shelves := room / shelfH
-		bodyH = shelves * shelfH
-		total := (len(rows) + game.VaultCols - 1) / game.VaultCols
-		first := max(0, min(sel/game.VaultCols-shelves/2, total-shelves))
-		_, _, _, _, hz, _ := corners(o)
-		for s := first; s < min(total, first+shelves); s++ {
-			var shelf []string
-			for c := range game.VaultCols {
-				i := s*game.VaultCols + c
-				if i >= len(rows) {
-					break
-				}
-				x := rows[i]
-				xi := vaultItem(x, 0)
-				id := "i/" + x.Unique.Base
-				if x.Unique.Mythic {
-					id = "u/" + x.Unique.ID
-				}
-				pic, name := shadowLines(id, st.base, st.base.mix(toRGB(st.border.GetForeground()), 0.55)), st.muted.Render("? ? ?")
-				if x.Found {
-					pic, name = itemPic(xi, st.base), itemStyled(xi, ansi.Truncate(ItemName(xi), cell, "…"), st)
-				}
-				if i == sel {
-					name = st.accent.Render("▶ ") + ansi.Truncate(name, cell-2, "…")
-				}
-				box := append(append([]string{}, pic...), name)
-				for j := range box {
-					box[j] = o.pick(box[j]+strings.Repeat(" ", max(0, cell-lipgloss.Width(box[j]))), NoTab, i)
-				}
-				if shelf == nil {
-					shelf = box
-				} else {
-					shelf = joinH(shelf, box, gap)
-				}
-			}
-			body = append(append(body, shelf...), st.border.Render(strings.Repeat(hz, iw)))
-		}
-	} else {
-		// wenig Platz: Liste
-		first := max(0, min(sel-room/2, len(rows)-room))
-		for i := first; i < min(len(rows), first+room); i++ {
-			mark, name := "  ", st.muted.Render("? ? ?")
+	if iw < game.VaultCols*cell+4 || room < SpriteRows+2 {
+		first := max(0, min(sel-room/2, n-room))
+		for i := first; i < min(n, first+room); i++ {
+			mark := "  "
 			if i == sel {
 				mark = st.accent.Render("▶ ")
 			}
-			if rows[i].Found {
-				name = itemLabel(vaultItem(rows[i], 0), st)
-			}
-			body = append(body, st.pick(i == sel, mark+name, iw, NoTab, i))
+			body = append(body, st.pick(i == sel, mark+row(i), iw, NoTab, i))
 		}
+		return steady(body, nil, room)
 	}
-	lines := append([]string{head, ""}, steady(body, nil, bodyH)...)
-	lines = append(append(lines, ""), bottom...)
-	return frame(steady(lines, foot, h-2), iw, i18n.T("Fundbuch · F"), st, o)
+	gap := (iw - game.VaultCols*cell) / (game.VaultCols - 1)
+	shelfH := SpriteRows + 2 // Bild, Name, Brett
+	shown := room / shelfH
+	total := (n + game.VaultCols - 1) / game.VaultCols
+	first := max(0, min(sel/game.VaultCols-shown/2, total-shown))
+	_, _, _, _, hz, _ := corners(st.o)
+	for s := first; s < min(total, first+shown); s++ {
+		var shelf []string
+		for i := s * game.VaultCols; i < min(n, (s+1)*game.VaultCols); i++ {
+			pic, name := box(i, cell)
+			if i == sel {
+				name = st.accent.Render("▶ ") + ansi.Truncate(name, cell-2, "…")
+			}
+			b := append(append([]string{}, pic...), name)
+			for j := range b {
+				b[j] = st.o.pick(b[j]+strings.Repeat(" ", max(0, cell-lipgloss.Width(b[j]))), NoTab, i)
+			}
+			if shelf == nil {
+				shelf = b
+			} else {
+				shelf = joinH(shelf, b, gap)
+			}
+		}
+		body = append(append(body, shelf...), st.border.Render(strings.Repeat(hz, iw)))
+	}
+	return steady(body, nil, shown*shelfH)
 }

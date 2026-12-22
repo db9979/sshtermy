@@ -409,6 +409,16 @@ func shots(t *testing.T) []shot {
 	}{{"weiche-gift", "kraeuter", -1}, {"weiche-ritter", "raubritter", -1}, {"weiche-gewaehlt", "vollmond", 1}, {"weiche-folge", "salz_der_toten", 1}, {"weiche-kampf", "weisser_waechter", 0}} {
 		put(x.name, Render(fateGame(x.story, x.opt, x.name == "weiche-folge" || x.name == "weiche-kampf"), 132, 40, pal, Options{}))
 	}
+	for s, name := range []string{"herbst", "winter", "fruehling", "sommer"} {
+		put("jahr-"+name, Render(seasonGame(s), 150, 44, pal, Options{}))
+	}
+	trk := trekGame(6)
+	put("reise-pferd", Render(trk, 132, 40, pal, Options{}))
+	put("reise-lager", Render(campGame(0, 7), 132, 40, pal, Options{}))
+	put("reise-truhe", Render(campGame(2, 0), 132, 40, pal, Options{}))
+	cmp := campGame(0, 0)
+	cmp.Key("esc")
+	put("lager-karte", Render(cmp, 150, 44, pal, Options{}))
 	put("weiche-liste", Render(fateListGame(), 132, 40, pal, Options{}))
 	put("runenworte", Render(wordGame(), 132, 40, pal, Options{}))
 	gb := shopGame()
@@ -440,5 +450,27 @@ func shots(t *testing.T) []shot {
 	we.Cause, we.CauseArg, we.Tale, we.Last = "frostkoenigin", "w_halb", "winter", nil
 	wi.S.Death, wi.S.UI.Screen = &we, game.ScrDeath
 	put("winter-ende", Render(wi, 132, 44, pal, Options{}))
+	tro := trophyGame()
+	put("erfolge", Render(tro, 132, 44, pal, Options{}))
+	put("erfolge80", Render(tro, 80, 24, pal, Options{}))
+	put("tageslauf", RenderDaily(testDaily(), 132, 44, pal, Options{}))
+	put("tageslauf80", RenderDaily(testDaily(), 80, 24, pal, Options{}))
+	roundG := roundGame()
+	roundV := testRound()
+	roundV.Sel = 2
+	put("runde_mitspieler", RenderRound(roundV, roundG, 132, 44, pal, Options{}))
+	roundV.Tab, roundV.Sel = RoundTraces, 3
+	put("runde_spuren", RenderRound(roundV, roundG, 132, 44, pal, Options{}))
+	roundV.Tab, roundV.Sel = RoundParcels, 0
+	put("runde_pakete", RenderRound(roundV, roundG, 132, 44, pal, Options{}))
+	roundV.Tab, roundV.Sel = RoundSetup, 3
+	put("runde_einrichten", RenderRound(roundV, roundG, 132, 44, pal, Options{}))
+	put("runde80", RenderRound(roundV, roundG, 80, 24, pal, Options{}))
+	put("runde_neu", RenderRound(Round{Name: "Dominik", Where: "~/OneDrive", Sel: 1, Now: roundNow}, roundG, 132, 44, pal, Options{}))
+	put("ki_schalter", RenderTell(Tell{On: [TellCount]bool{true, true}, Sel: 1, Ready: true, Where: "claude-sonnet-5-6 · api.anthropic.com"}, 132, 44, pal, Options{}))
+	put("ki_saga", RenderSaga(Saga{R: game.Report{Name: "Ilsa Sturmfels", Race: "elf", Class: "waldlaeufer", Level: 11, Day: 42, End: game.EndVictory, Saga: testSaga}}, 132, 44, pal, Options{}))
+	put("ki_gespraech", Render(askGame(), 132, 44, pal, Options{}))
+	put("runde_grab", Render(atTrace(0), 132, 44, pal, Options{}))
+	put("runde_stein", Render(atTrace(2), 132, 44, pal, Options{}))
 	return out
 }

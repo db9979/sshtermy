@@ -182,7 +182,7 @@ func (g *Game) roamSpawn(r *rand.PCG) {
 			continue
 		}
 		b, zone := g.W.At(p.X, p.Y).Biome, g.Zone(p.X, p.Y)
-		if deer < roamGame && zone <= ZoneWild && pick(r, 3) == 0 {
+		if deer < roamGame && zone <= ZoneWild && pick(r, g.deerOdds()) == 0 {
 			switch b {
 			case world.Forest:
 				g.S.Roam = append(g.S.Roam, Roamer{ID: Deer, X: p.X, Y: p.Y})
