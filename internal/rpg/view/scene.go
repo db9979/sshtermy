@@ -1,6 +1,8 @@
 package view
 
 import (
+	"strings"
+
 	"github.com/db9979/sshtermy/internal/rpg/game"
 )
 
@@ -47,9 +49,20 @@ func sceneTown(g *game.Game, p *game.TownPlan, iw, ih int, o Options) []string {
 		ch = min(max(min(ih/p.H, iw/(2*p.W)), 2), 6)
 		cw = 2 * ch
 	}
-	t := g.S.Town
+	t, pad := g.S.Town, 0
+	if n := iw / cw; p.House > 0 && n > p.W { // gerade Zahl leerer Felder, damit die Stube mittig steht
+		full := iw
+		iw = (n - (n-p.W)%2) * cw
+		pad = (full - iw) / 2
+	}
 	gr := Grid{Plane: "ort", X0: view0(t.X, max(1, iw/cw), p.W), Y0: view0(t.Y, max(1, ih/ch), p.H), CW: cw, CH: ch}
-	return o.cells(o.Scene(gr, iw, ih), gr)
+	rows := o.cells(o.Scene(gr, iw, ih), gr)
+	if pad > 0 {
+		for i := range rows {
+			rows[i] = strings.Repeat(" ", pad) + rows[i] + strings.Repeat(" ", pad)
+		}
+	}
+	return rows
 }
 
 // sceneArena: das Kampffeld als Szene.

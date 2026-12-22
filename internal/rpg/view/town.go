@@ -147,9 +147,9 @@ func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		kind = i18n.T("Stadt")
 	}
 	head := st.muted.Render(ansi.Truncate(fmt.Sprintf(i18n.T("%s · %s · Schutzheilige(r): %s"), kind, FactionName(g.PlaceFaction(t.Place)), c.Saints[p.Saint].S()), iw, "…"))
-	keys := i18n.T("hjkl gehen · auf eine Person zugehen oder Enter: ansprechen · Tür: eintreten · 1 bis 9 zur Person gehen · Esc oder Rand: hinaus")
+	keys := i18n.T("hjkl gehen · auf eine Person zugehen oder Enter: ansprechen · Tür: eintreten · Ziffer: zur Person gehen · Esc oder Rand: hinaus")
 	if p.House > 0 {
-		keys = i18n.T("hjkl gehen · auf eine Person zugehen oder Enter: ansprechen · 1 bis 9 zur Person gehen · Esc oder Tür: auf die Straße")
+		keys = i18n.T("hjkl gehen · auf eine Person zugehen oder Enter: ansprechen · Ziffer: zur Person gehen · Esc oder Tür: auf die Straße")
 	}
 	switch {
 	case t.NPC >= 0 && g.Voice.Typing:
@@ -243,8 +243,8 @@ func townSide(g *game.Game, p *game.TownPlan, w, h int, st sty) []string {
 			where = houseName(p.Buildings[n.House-1].Kind)
 		}
 		key := "   "
-		if i < 9 {
-			key = st.key.Render(" " + strconv.Itoa(i+1) + " ")
+		if i < 10 {
+			key = st.key.Render(strconv.Itoa((i + 1) % 10))
 		}
 		where = " " + where
 		row := ansi.Truncate(key+" "+s.Render(n.Name+" · "+ro.Name.S()), max(1, w-ansi.StringWidth(where)), "…")

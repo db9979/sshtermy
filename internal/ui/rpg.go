@@ -497,8 +497,8 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		case key == "D" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
 			a.rpgOpenDaily()
 			return nil
-		case len(key) == 1 && key >= "1" && key <= "9" && r.g.S.UI.Screen == "" && r.g.S.Town != nil && r.g.S.Town.NPC < 0:
-			return a.rpgVisit(int(key[0] - '1'))
+		case len(key) == 1 && key >= "0" && key <= "9" && r.g.S.UI.Screen == "" && r.g.S.Town != nil && r.g.S.Town.NPC < 0:
+			return a.rpgVisit((int(key[0]-'0') + 9) % 10)
 		case key == "I" && r.g.S.UI.Screen == "":
 			a.rpgOpenTell()
 			return nil

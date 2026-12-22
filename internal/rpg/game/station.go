@@ -334,11 +334,15 @@ func (g *Game) GoStation(kind string) bool {
 			g.leaveHouse()
 		}
 		if d, found := g.houseOf(g.S.Town.Place, kind); found {
-			for _, k := range g.townRoute(d) {
-				if g.StationHere(kind) != "" {
+			for range RouteMax { // Schritt für Schritt neu: Leute laufen dazwischen
+				if g.StationHere(kind) != "" || g.S.Town == nil {
 					break
 				}
-				g.townKey(k)
+				keys := g.townRoute(d)
+				if len(keys) == 0 {
+					break
+				}
+				g.townKey(keys[0])
 			}
 		}
 	}

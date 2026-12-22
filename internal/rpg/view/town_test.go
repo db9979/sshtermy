@@ -30,7 +30,7 @@ func talk(g *game.Game, role string) {
 	p := g.TownPlanNow()
 	for i, n := range p.NPCs {
 		if n.Role == role {
-			g.S.Town.X, g.S.Town.Y, g.S.Town.NPC = n.X, n.Y+1, -1
+			g.S.Town.House, g.S.Town.X, g.S.Town.Y = n.House, n.X, n.Y
 			g.S.Town.NPC, g.S.Town.Say, g.S.Town.Sel = i, "greet", 0
 		}
 	}
