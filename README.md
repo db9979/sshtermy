@@ -584,7 +584,7 @@ The images are real captures of the app (against a test SSH server, a test switc
 
 ```
 cmd/sshtermy/          entry point: flags and subcommands (mcp, doctor, backup, relay, anchor, attach …), start TUI or own window
-cmd/sshtermy-sign/     create Ed25519 keys, sign releases (CI)
+cmd/sshtermy-sign/     create Ed25519/ML-DSA keys, sign releases (CI)
 cmd/zusehen-wasm/      sharing protocol as WebAssembly for watching in the browser
 internal/
   Data and security
@@ -859,6 +859,8 @@ Claude Desktop (`claude_desktop_config.json`): `{"mcpServers": {"sshtermy": {"co
 - Checks `releases/latest` of `db9979/sshtermy`, HTTPS to github.com only, redirects are checked.
 - **SHA-256** from `checksums.txt` and **Ed25519 signature** `checksums.txt.sig` with a built-in public key. The signed
   file names its version (`# sshtermy v1.0.42`), so an older signed release cannot be passed off as a new one.
+- Optionally a second, **quantum-safe signature** with ML-DSA-65 (FIPS 204, `checksums.txt.mldsa`). Builds with that
+  key require both signatures; older apps keep checking Ed25519. Setup: [docs/signatur.md](docs/signatur.md).
 - Every release also carries a **build provenance attestation** (`gh attestation verify sshtermy_linux_amd64 --repo db9979/sshtermy`)
   and a list of all built-in libraries (`sshtermy.sbom.cdx.json`, CycloneDX).
 - A build without that key (self-built without `UPDATE_PUBKEY`) says so in the About dialog (F12) and asks before
@@ -1015,6 +1017,11 @@ test, since the font may be missing there. Schedules sync per entry and run only
 history” (on by default) the favorite suggestions (F9) count the commands from all computers; each computer only
 writes its own count. Below the form the wizard lists the computers in the sync with their last sync and what
 travels or stays.
+
+**Rollback protection:** The sync file carries a write counter (inside the encryption). Every computer remembers the
+highest one it has seen and stops syncing with a notice if an older, validly encrypted file shows up, e.g. because
+someone with access to the cloud folder or NAS put an old copy back to revive a replaced host key or a deleted
+connection. If you restored an older file on purpose: open the sync wizard (y) and save.
 
 **Archive (optional):** With the “Archive” switch in the sync wizard (y), the config backups of your switches (F6)
 and the session logs also travel to your other computers. They are stored in the subfolder `sshtermy-archiv/` next to

@@ -29,6 +29,7 @@ var enCrypto = map[string]string{
 	"update: quantensichere Signatur ungültig, Update abgelehnt": "update: quantum-safe signature invalid, update rejected",
 	"Vertraute Host-Keys nicht lesbar: ":                         "Trusted host keys not readable: ",
 	"Als .cast exportiert (unverschlüsselt): ":                   "Exported as .cast (unencrypted): ",
-	"Aufnahme verschlüsselt gespeichert (%s): %s · abspielen: Palette › Aufnahme abspielen, dort x = als .cast exportieren":                    "Recording saved encrypted (%s): %s · play: palette › Play recording, x there = export as .cast",
-	"Verschlüsselte Aufnahmen und .cast-Dateien aus %s (Palette › Aufnahme starten nimmt einen Tab auf; im Player x = als .cast exportieren).": "Encrypted recordings and .cast files from %s (palette › Start recording records a tab; x in the player = export as .cast).",
+	"Aufnahme verschlüsselt gespeichert (%s): %s · abspielen: Palette › Aufnahme abspielen, dort x = als .cast exportieren":                                                                                   "Recording saved encrypted (%s): %s · play: palette › Play recording, x there = export as .cast",
+	"Verschlüsselte Aufnahmen und .cast-Dateien aus %s (Palette › Aufnahme starten nimmt einen Tab auf; im Player x = als .cast exportieren).":                                                                "Encrypted recordings and .cast files from %s (palette › Start recording records a tab; x in the player = export as .cast).",
+	"Sync angehalten: die Sync-Datei ist älter als der hier zuletzt gesehene Stand (%d statt %d), vielleicht zurückgespielt. Wenn du sie selbst zurückgespielt hast: Sync-Assistent (y) öffnen und speichern": "Sync stopped: the sync file is older than the state last seen here (%d instead of %d), maybe rolled back. If you restored it yourself: open the sync assistant (y) and save",
 }

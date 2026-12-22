@@ -596,7 +596,7 @@ Die Bilder sind echte Aufnahmen der App (gegen einen Test-SSH-Server, einen Test
 
 ```
 cmd/sshtermy/          Einstieg: Flags und Unterbefehle (mcp, doctor, backup, relay, anchor, attach …), TUI oder eigenes Fenster starten
-cmd/sshtermy-sign/     Ed25519-Schlüssel erzeugen, Releases signieren (CI)
+cmd/sshtermy-sign/     Ed25519-/ML-DSA-Schlüssel erzeugen, Releases signieren (CI)
 cmd/zusehen-wasm/      Teilen-Protokoll als WebAssembly zum Zusehen im Browser
 internal/
   Daten und Sicherheit
@@ -876,6 +876,8 @@ Claude Desktop (`claude_desktop_config.json`): `{"mcpServers": {"sshtermy": {"co
 - Prüft `releases/latest` von `db9979/sshtermy`, nur HTTPS zu github.com, Weiterleitungen geprüft.
 - **SHA-256** aus `checksums.txt` und **Ed25519-Signatur** `checksums.txt.sig` mit eingebautem Public Key. Die signierte
   Datei nennt ihre Version (`# sshtermy v1.0.42`), ein älteres signiertes Release lässt sich also nicht als neues ausgeben.
+- Zusätzlich auf Wunsch eine zweite, **quantensichere Signatur** mit ML-DSA-65 (FIPS 204, `checksums.txt.mldsa`). Builds
+  mit diesem Schlüssel verlangen beide Signaturen; ältere Apps prüfen weiter Ed25519. Einrichten: [docs/signatur.md](docs/signatur.md).
 - Jedes Release hat außerdem einen **Herkunftsnachweis** (`gh attestation verify sshtermy_linux_amd64 --repo db9979/sshtermy`)
   und eine Liste aller eingebauten Bibliotheken (`sshtermy.sbom.cdx.json`, CycloneDX).
 - Ein Build ohne diesen Schlüssel (selbst gebaut ohne `UPDATE_PUBKEY`) sagt das im Über-Dialog (F12) und fragt vor
@@ -1034,6 +1036,12 @@ erst nach der Probe ein, weil die Schrift dort fehlen kann. Zeitpläne gehen pro
 Rechner. Mit „Befehlsverlauf“ (Standard an) zählen die Favoriten-Vorschläge (F9) die Befehle aller Rechner; jeder
 Rechner schreibt nur seine eigene Zählung. Unter dem Formular zeigt der Assistent die Rechner im Sync mit ihrem
 letzten Abgleich und was mitgeht bzw. hier bleibt.
+
+**Rollback-Schutz:** Die Sync-Datei trägt einen Schreibzähler (innerhalb der Verschlüsselung). Jeder Rechner merkt
+sich den höchsten gesehenen und hält den Sync mit einem Hinweis an, wenn eine ältere, gültig verschlüsselte Datei
+auftaucht, etwa weil jemand mit Zugriff auf Cloud-Ordner oder NAS eine alte Kopie zurückgelegt hat, um einen
+ausgetauschten Host-Key oder eine gelöschte Verbindung wiederzubeleben. Hast du selbst einen älteren Stand
+zurückgespielt: Sync-Assistent (y) öffnen und speichern.
 
 **Archiv (zuschaltbar):** Mit dem Schalter „Archiv“ im Sync-Assistenten (y) wandern auch die Config-Sicherungen der
 Switches (F6) und die Sitzungsprotokolle auf die anderen Rechner. Sie liegen im Unterordner `sshtermy-archiv/` neben der
