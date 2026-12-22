@@ -27,7 +27,7 @@ func init() {
 		"Gefährte redet mit":                           "Companion chimes in",
 		"Geht an deine eigene KI: %s":                  "Goes to your own AI: %s",
 		"Geht an: %s. Das kann etwas kosten.":          "Goes to: %s. This may cost something.",
-		"Gesendet werden nur Spieldaten: Held, Ort, Erlebnisse und deine Frage. Nie Server, Terminalinhalt oder Zugangsdaten.": "Only game data is sent: hero, place, experiences and your question. Never servers, terminal content or credentials.",
+		"Gesendet werden nur Spieldaten: Held, Ort, Erlebnisse, deine Frage und die Texte deines Abenteuers. Nie Server, Terminalinhalt oder Zugangsdaten.": "Only game data is sent: hero, place, experiences, your question and the texts of your adventure. Never servers, terminal content or credentials.",
 		"Hm. Lass mich überlegen …": "Hm. Let me think …",
 		"In Siedlungen kannst du Leuten eigene Fragen stellen. Sie antworten in ihrer Rolle und wissen nur, was man dort wissen kann.": "In settlements you can ask people questions of your own. They answer in character and know only what one can know there.",
 		"KI-Texte · Deimelis": "AI texts · Deimelis",

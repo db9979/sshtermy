@@ -83,6 +83,32 @@
   "Bente",
   "Eilert"
  ],
+ "women": [
+  "Alma",
+  "Cora",
+  "Edda",
+  "Gesa",
+  "Ida",
+  "Kunna",
+  "Merle",
+  "Okka",
+  "Ronja",
+  "Thea",
+  "Vroni",
+  "Yrsa",
+  "Britt",
+  "Dörte",
+  "Frieda",
+  "Hedda",
+  "Imke",
+  "Karla",
+  "Nele",
+  "Pauline",
+  "Ragna",
+  "Tilda",
+  "Wiebke",
+  "Bente"
+ ],
  "last": [
   "Asche",
   "Brack",
@@ -112,6 +138,7 @@
     "de": "Wirt",
     "en": "innkeeper"
    },
+   "sex": "m",
    "glyph": "W",
    "building": "taverne",
    "town": false,
@@ -141,6 +168,7 @@
     "de": "Schmied",
     "en": "smith"
    },
+   "sex": "m",
    "glyph": "S",
    "building": "schmiede",
    "town": false,
@@ -170,6 +198,7 @@
     "de": "Krämerin",
     "en": "trader"
    },
+   "sex": "f",
    "glyph": "K",
    "building": "laden",
    "town": false,
@@ -199,6 +228,7 @@
     "de": "Priesterin",
     "en": "priestess"
    },
+   "sex": "f",
    "glyph": "P",
    "building": "tempel",
    "town": false,
@@ -257,6 +287,7 @@
     "de": "Bäuerin",
     "en": "farmer"
    },
+   "sex": "f",
    "glyph": "B",
    "building": "",
    "town": false,
@@ -286,6 +317,7 @@
     "de": "Barde",
     "en": "bard"
    },
+   "sex": "m",
    "glyph": "L",
    "building": "taverne",
    "town": false,
@@ -315,6 +347,7 @@
     "de": "Gelehrter",
     "en": "scholar"
    },
+   "sex": "m",
    "glyph": "C",
    "building": "",
    "town": false,
@@ -344,6 +377,7 @@
     "de": "Zauberlehrerin",
     "en": "spell teacher"
    },
+   "sex": "f",
    "glyph": "Z",
    "building": "turm",
    "town": true,
@@ -373,6 +407,7 @@
     "de": "Hehler",
     "en": "fence"
    },
+   "sex": "m",
    "glyph": "H",
    "building": "",
    "town": true,

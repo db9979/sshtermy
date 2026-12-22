@@ -232,9 +232,9 @@ func buildPlan(r *rand.PCG, place int, town bool) *TownPlan {
 	}
 	// Leute: Rollen mit Haus stehen davor, die anderen auf der Straße
 	used := map[string]bool{}
-	name := func() string {
+	name := func(sex string) string {
 		for {
-			n := c.First[pick(r, len(c.First))] + " " + c.Last[pick(r, len(c.Last))]
+			n := c.FirstFor(pick(r, len(c.First)), sex) + " " + c.Last[pick(r, len(c.Last))]
 			if !used[n] {
 				used[n] = true
 				return n
@@ -281,7 +281,7 @@ func buildPlan(r *rand.PCG, place int, town bool) *TownPlan {
 		at := free(want)
 		taken[at] = true
 		night := ro.ID == "wache" || ro.ID == "wirt" || ro.ID == "barde" || ro.ID == "hehler"
-		p.NPCs = append(p.NPCs, NPC{Name: name(), Role: ro.ID, X: at.X, Y: at.Y, Night: night})
+		p.NPCs = append(p.NPCs, NPC{Name: name(ro.Sex), Role: ro.ID, X: at.X, Y: at.Y, Night: night})
 	}
 	p.Entry = Point{X: 0, Y: road}
 	return p

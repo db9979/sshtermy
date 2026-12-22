@@ -94,10 +94,8 @@ type Spells struct {
 
 // Spell: Zauber nach Kennung.
 func (s *Set) Spell(id string) (Spell, bool) {
-	for _, sp := range s.Spells.List {
-		if sp.ID == id {
-			return sp, true
-		}
+	if i, ok := s.at.spells[id]; ok {
+		return s.Spells.List[i], true
 	}
 	return Spell{}, false
 }

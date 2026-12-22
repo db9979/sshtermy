@@ -46,7 +46,7 @@ func Games(ctx context.Context, a ArchiveStore, k *Key, n, maxSize int) ([]Archi
 	}
 	var out []ArchiveItem
 	for _, name := range names {
-		if !strings.HasPrefix(name, gameLetter+"-") || len(out) >= n {
+		if !strings.HasPrefix(name, gameLetter+"-"+gameDay.Format("20060102")+"-") || len(out) >= n {
 			continue
 		}
 		raw, err := a.Get(ctx, name)
@@ -57,6 +57,48 @@ func Games(ctx context.Context, a ArchiveStore, k *Key, n, maxSize int) ([]Archi
 			continue
 		}
 		if it, err := openItem(k, name, raw); err == nil && it.Kind == KindGame && len(it.Data) <= maxSize {
+			out = append(out, *it)
+		}
+	}
+	return out, nil
+}
+
+// TaleName: Dateiname des Abenteuers id.
+func TaleName(k *Key, id string) string { return ArchiveName(k, KindTale, id, taleDay) }
+
+// PutTale legt ein Abenteuer ab (überschreibt).
+func PutTale(ctx context.Context, a ArchiveStore, k *Key, id string, data []byte) error {
+	name := TaleName(k, id)
+	blob, err := sealItem(k, name, ArchiveItem{Kind: KindTale, ID: id, Taken: taleDay, Data: data})
+	if err != nil {
+		return err
+	}
+	return a.Put(ctx, name, blob)
+}
+
+// Tales: lesbare Abenteuer dieses Schlüssels, höchstens n. Anders als bei
+// Games zählt jeder Abruf, denn die Dateien sind groß.
+func Tales(ctx context.Context, a ArchiveStore, k *Key, n, maxSize int) ([]ArchiveItem, error) {
+	names, err := a.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []ArchiveItem
+	for _, name := range names {
+		if !strings.HasPrefix(name, gameLetter+"-"+taleDay.Format("20060102")+"-") {
+			continue
+		}
+		if n--; n < 0 {
+			break
+		}
+		raw, err := a.Get(ctx, name)
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		if err != nil || len(raw) > 3*maxSize { // zweimal Base64
+			continue
+		}
+		if it, err := openItem(k, name, raw); err == nil && it.Kind == KindTale && len(it.Data) <= maxSize {
 			out = append(out, *it)
 		}
 	}

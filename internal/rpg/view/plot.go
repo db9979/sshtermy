@@ -58,8 +58,19 @@ func plotLabel(e *adventure.Editor, f adventure.PlotField) string {
 		return fmt.Sprintf(i18n.T("Antwort %d"), f.Opt+1)
 	case adventure.PlotSkip:
 		return i18n.T("· springt")
+	case adventure.PlotGift:
+		return i18n.T("Dank")
 	}
 	return i18n.T("· Ende")
+}
+
+// foeName: Name einer Figur der Geschichte, eigene tragen ein ◆.
+func foeName(e *adventure.Editor, ref string) string {
+	x, _ := e.A.Foe(ref)
+	if content.IsOwn(x.ID) {
+		return "◆ " + x.Name.S()
+	}
+	return x.Name.S()
 }
 
 func plotValue(e *adventure.Editor, f adventure.PlotField) string {
@@ -93,7 +104,7 @@ func plotValue(e *adventure.Editor, f adventure.PlotField) string {
 		case adventure.PlotPlace:
 			return place(fin.At)
 		}
-		return EnemyName(fin.Boss)
+		return foeName(e, fin.Boss)
 	}
 	switch f.ID {
 	case adventure.PlotTitle:
@@ -109,7 +120,12 @@ func plotValue(e *adventure.Editor, f adventure.PlotField) string {
 	case adventure.PlotPlace:
 		return place(p.At)
 	case adventure.PlotEnemy:
-		return EnemyName(p.Enemy)
+		return foeName(e, p.Enemy)
+	case adventure.PlotGift:
+		if r, ok := e.A.Relic(p.Gift); ok {
+			return r.Name
+		}
+		return i18n.T("Erfahrung")
 	case adventure.PlotCount:
 		if p.Goal == adventure.GoalDeliver {
 			return fmt.Sprintf(i18n.T("%d Salz"), p.N)
@@ -141,10 +157,10 @@ func window(lines []string, at, room int) []string {
 
 // renderPlot: Geschichten-Editor, links der Ablauf, rechts die Angaben.
 func renderPlot(e *adventure.Editor, w, h int, st sty, o Options) string {
-	keys := i18n.T("↑↓ wählen · Tab Seite wechseln · ←→ ändern · Enter schreiben · n neuer Schritt · J nach unten · K nach oben · a neue Antwort · e neues Ende · x entfernen · z zurück · y wieder vor · Esc zur Karte")
+	keys := i18n.T("↑↓ wählen · Tab Seite wechseln · ←→ ändern · Enter schreiben · i Entwurf · n neuer Schritt · J nach unten · K nach oben · a neue Antwort · e neues Ende · x entfernen · z zurück · y wieder vor · Esc zur Karte")
 	full := st.keyRows(st.muted, keys, w-2)
 	if e.Field != adventure.NoField {
-		keys = i18n.T("Enter übernehmen · Esc abbrechen")
+		keys = fieldKeys(e)
 	}
 	foot := st.keyRows(st.muted, keys, w-2)
 	for len(foot) < len(full) {
@@ -186,8 +202,11 @@ func plotHead(e *adventure.Editor) string {
 
 func plotList(e *adventure.Editor, w, h int, st sty, o Options) []string {
 	var foot []string
+	if m := e.Muse; m.All > 0 {
+		foot = append(wrapStyled(st.accent, fmt.Sprintf(i18n.T("Der Mitautor schreibt %d von %d …"), m.Done+1, m.All), w), "")
+	}
 	if len(e.Found) == 0 {
-		foot = wrapStyled(st.ok, i18n.T("Alles gut: Die Geschichte lässt sich spielen."), w)
+		foot = append(foot, wrapStyled(st.ok, i18n.T("Alles gut: Die Geschichte lässt sich spielen."), w)...)
 	}
 	for i, f := range e.Found {
 		style := st.text
@@ -299,7 +318,7 @@ func plotFields(e *adventure.Editor, w, h int, st sty, o Options) []string {
 		if i := e.W.PlaceAt(p.At.X, p.At.Y); i >= 0 {
 			name = e.W.Places[i].Name
 		}
-		tip = i18n.T("So steht es im Spiel: ") + goalText(p, name, -1)
+		tip = i18n.T("So steht es im Spiel: ") + goalText(p, name, strings.TrimPrefix(foeName(e, p.Enemy), "◆ "), -1)
 	case f != nil:
 		pic = stepPic(f.Pic, "")
 		tip = i18n.T("Das Finale öffnet sich, wenn alle Schritte geschafft sind. Wie stark der Endgegner ist, legt das Spiel fest.")

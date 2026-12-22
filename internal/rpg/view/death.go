@@ -238,7 +238,7 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			lines = append(append(lines, wrapStyled(st.text, r.Own.Text, iw)...), "")
 		}
 		if g.S.Module != nil {
-			note = i18n.T("Sieg! Helden aus eigenen Abenteuern kommen nicht in die Hallen.")
+			note = i18n.T("Sieg! Der Lauf steht in der Bestenliste dieses Abenteuers, nicht in den Hallen.")
 		}
 		for _, l := range wrap(note, iw) {
 			lines = append(lines, st.gold.Render(l))

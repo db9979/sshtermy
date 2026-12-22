@@ -138,3 +138,8 @@ func (w *World) FreeName(kind PlaceKind) string {
 	}
 	return string(kind)
 }
+
+// Key: Gelände als festes Wort, wie es in den Daten der Gegner steht.
+func (b Biome) Key() string {
+	return [...]string{"tief", "wasser", "sand", "wiese", "heide", "wald", "moor", "huegel", "fels", "schnee"}[b]
+}

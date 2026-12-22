@@ -305,7 +305,7 @@ func (g *Game) shadeWon(s *Shade) {
 // CanParcel: hier fliegen die Raben, und dieses Stück darf mit.
 func (g *Game) CanParcel(i int) bool {
 	h := &g.S.Hero
-	return g.CanCollect() && i >= 0 && i < len(h.Inv) && !h.Inv[i].Mythic() && h.Inv[i].Need <= h.Level
+	return g.CanCollect() && i >= 0 && i < len(h.Inv) && !h.Inv[i].Mythic() && !content.IsOwn(h.Inv[i].Uniq) && h.Inv[i].Need <= h.Level
 }
 
 // CanCollect: Pakete gibt es nur in Siedlungen und nie im Tageslauf.
@@ -339,7 +339,7 @@ func (g *Game) Collect(it Item, from string) bool {
 
 // CleanItem: Gegenstand aus einem Paket prüfen (fremde Daten).
 func CleanItem(it Item) (Item, bool) {
-	if !it.valid() || it.Mythic() || it.Lvl < 0 || it.Lvl > MaxLevel || len(it.Aff) > content.Get().Rarity(it.Rar).Affixes+1 {
+	if !it.valid() || it.Mythic() || content.IsOwn(it.Uniq) || it.Lvl < 0 || it.Lvl > MaxLevel || len(it.Aff) > content.Get().Rarity(it.Rar).Affixes+1 {
 		return Item{}, false
 	}
 	return it, true

@@ -51,7 +51,7 @@ func (s *Set) Faction(id string) (Faction, bool) {
 }
 
 // EnemyFaction: Fraktion eines Gegners.
-func (s *Set) EnemyFaction(id string) string { return s.Quests.EnemyFactions[id] }
+func (s *Set) EnemyFaction(id string) string { return s.Quests.EnemyFactions[Kind(id)] }
 
 // Story: nach Kennung.
 func (s *Set) Story(id string) (Story, bool) {

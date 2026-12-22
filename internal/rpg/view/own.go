@@ -80,11 +80,11 @@ func ownGoalText(g *game.Game) string {
 		}
 		return fmt.Sprintf(i18n.T("Steig in den Turm %s und besiege den Endgegner: %s."), name, EnemyName(g.Story().Final.Boss))
 	}
-	return goalText(p, name, g.OwnHave())
+	return goalText(p, name, EnemyName(p.Enemy), g.OwnHave())
 }
 
 // goalText: Ziel eines Schritts als Satz. have < 0: ohne Fortschritt.
-func goalText(p *adventure.Step, place string, have int) string {
+func goalText(p *adventure.Step, place, foe string, have int) string {
 	switch p.Goal {
 	case adventure.GoalVisit:
 		return fmt.Sprintf(i18n.T("Reise nach %s."), place)
@@ -92,9 +92,9 @@ func goalText(p *adventure.Step, place string, have int) string {
 		return fmt.Sprintf(i18n.T("Besiege, wer ganz unten in der Gruft %s wartet."), place)
 	case adventure.GoalHunt:
 		if have < 0 {
-			return fmt.Sprintf(i18n.T("Erlege %d × %s."), p.N, EnemyName(p.Enemy))
+			return fmt.Sprintf(i18n.T("Erlege %d × %s."), p.N, foe)
 		}
-		return fmt.Sprintf(i18n.T("Erlege %s: %d von %d."), EnemyName(p.Enemy), have, p.N)
+		return fmt.Sprintf(i18n.T("Erlege %s: %d von %d."), foe, have, p.N)
 	case adventure.GoalDeliver:
 		return fmt.Sprintf(i18n.T("Bring %d Salz nach %s und übergib es dort (g)."), p.N, place)
 	}
@@ -121,6 +121,9 @@ func ownScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 		if a := g.S.Module.Author; a != "" {
 			out = append(out, st.muted.Render(ansi.Truncate(i18n.T("Von ")+a, w, "…")))
+		}
+		if os := g.S.Module.Origins; len(os) > 0 {
+			out = append(out, wrapStyled(st.muted, i18n.T("Nach einer Vorlage von ")+strings.Join(os, ", "), w)...)
 		}
 		out = append(out, "")
 		for i, op := range opts {

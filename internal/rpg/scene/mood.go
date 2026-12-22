@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/db9979/sshtermy/internal/rpg/content"
 )
 
 // Leben in gemalten Bildern: Nebel zieht, Schnee und Asche fallen, Blätter
@@ -55,7 +57,7 @@ func moodFor(name string) mood {
 		_, c, _ := strings.Cut(id, "_")
 		return moodOf["klasse/"+c]
 	case "gegner", "leute", "szene", "grund", "eigen":
-		return moodOf[name]
+		return moodOf[content.Kind(name)]
 	}
 	return moodStill
 }

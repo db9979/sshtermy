@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/db9979/sshtermy/internal/rpg/cellar"
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
@@ -18,28 +19,28 @@ import (
 // findet beim nächsten Mal neue Wächter, aber geöffnete Truhen bleiben offen
 // und ein besiegter Herr bleibt tot.
 
-// Größe einer Ebene.
+// Größe und Felder einer Ebene (Paket cellar).
 const (
-	CryptW = 44
-	CryptH = 22
+	CryptW = cellar.W
+	CryptH = cellar.H
+
+	CWall     = cellar.Wall
+	CFloor    = cellar.Floor
+	CUp       = cellar.Up
+	CDown     = cellar.Down
+	CChest    = cellar.Chest
+	CAltar    = cellar.Altar
+	CBones    = cellar.Bones
+	CShrine   = cellar.Shrine
+	CRiddle   = cellar.Riddle
+	CForge    = cellar.Forge
+	NumCTiles = cellar.NumTiles
 )
 
 // CTile: Feld in einer Gruft.
-type CTile uint8
+type CTile = cellar.Tile
 
-const (
-	CWall CTile = iota
-	CFloor
-	CUp     // Treppe zurück (auf Ebene 1: hinaus)
-	CDown   // Treppe weiter
-	CChest  // Truhe
-	CAltar  // Platz des Herrn
-	CBones  // Knochen, nur Zierde
-	CShrine // Schrein (shrine.go)
-	CRiddle // Rätselpforte (riddle.go)
-	CForge  // verlassene Schmiede (station.go)
-	NumCTiles
-)
+type room = cellar.Room
 
 // Mob: Gegner in der Gruft.
 type Mob struct {
@@ -75,6 +76,9 @@ func (g *Game) CryptDepth(i int) int {
 			return ShaftDepth
 		}
 		return 0
+	}
+	if p := g.planOf(i); p != nil && (g.W.Places[i].Kind == world.Ruin || g.W.Places[i].Kind == world.Tower) {
+		return len(p.Levels)
 	}
 	switch g.W.Places[i].Kind {
 	case world.Ruin:
@@ -122,8 +126,11 @@ func (g *Game) lordOf(i int) (content.Enemy, bool) {
 		kind = "tower"
 	}
 	final := g.FinalTower()
+	if e, ok := g.builtLord(i); ok && e.Boss {
+		return e, true
+	}
 	var pool []content.Enemy
-	for _, e := range content.Get().Enemies {
+	for _, e := range g.wildlife() {
 		if e.Boss && e.Home == kind && !e.Final {
 			pool = append(pool, e)
 		}
@@ -175,10 +182,19 @@ func (g *Game) lordPlaces() []int {
 	at := map[string]int{}
 	for i := range g.W.Places {
 		e, ok := g.lordOf(i)
-		if !ok {
+		chosen, built := g.builtLord(i)
+		if !ok || built && !chosen.Boss { // hier wacht eine eigene Figur
 			continue
 		}
 		j, seen := at[e.ID]
+		if seen && !g.lordDown(j) && !g.lordDown(i) { // wo der Verfasser ihn haben will, geht vor
+			if _, other := g.builtLord(j); built != other {
+				if built {
+					at[e.ID] = i
+				}
+				continue
+			}
+		}
 		if !seen || !g.lordDown(j) && (g.lordDown(i) || g.startDist(i) < g.startDist(j)) {
 			at[e.ID] = i
 		}
@@ -200,12 +216,15 @@ func (g *Game) SealPlace(i int) bool {
 // fernsten Turm der König, sonst ein Wächter: ein gestärkter Gruftbewohner,
 // etwas schwächer als der Herr, der dem Ort entspräche.
 func (g *Game) BossOf(i int) (content.Enemy, bool) {
+	if e, ok := g.builtLord(i); ok && !e.Boss {
+		return e, true
+	}
 	lord, ok := g.lordOf(i)
 	if !ok || lord.Final || slices.Contains(g.lordPlaces(), i) {
 		return lord, ok
 	}
 	var pool []content.Enemy
-	for _, e := range content.Get().Enemies {
+	for _, e := range g.wildlife() {
 		if !e.Boss && slices.Contains(e.Biomes, "gruft") && e.Level < lord.Level {
 			pool = append(pool, e)
 		}
@@ -235,61 +254,9 @@ func (g *Game) cryptRand(place, floor int) *rand.PCG {
 	return rand.NewPCG(splitmix(g.S.Seed.Value()^uint64(place)<<20^uint64(floor+1)<<44), 0xc4a7)
 }
 
-type room struct{ x, y, w, h int }
-
-func (r room) center() Point { return Point{X: r.x + r.w/2, Y: r.y + r.h/2} }
-
 // layout: Räume und Gänge einer Ebene (ohne Gegner).
 func (g *Game) layout(place, floor int) ([]CTile, []room) {
-	r := g.cryptRand(place, floor)
-	cells := make([]CTile, CryptW*CryptH)
-	var rooms []room
-	for try := 0; try < 200 && len(rooms) < 9; try++ {
-		w, h := 5+pick(r, 7), 3+pick(r, 4)
-		x, y := 1+pick(r, CryptW-w-2), 1+pick(r, CryptH-h-2)
-		nr := room{x, y, w, h}
-		ok := true
-		for _, o := range rooms {
-			if x <= o.x+o.w+1 && o.x <= x+w+1 && y <= o.y+o.h+1 && o.y <= y+h+1 {
-				ok = false
-				break
-			}
-		}
-		if ok {
-			rooms = append(rooms, nr)
-		}
-	}
-	// von links nach rechts ordnen: Eingang links, Herr rechts
-	slices.SortStableFunc(rooms, func(a, b room) int { return a.x - b.x })
-	set := func(x, y int, t CTile) {
-		if x > 0 && y > 0 && x < CryptW-1 && y < CryptH-1 {
-			cells[y*CryptW+x] = t
-		}
-	}
-	for _, rm := range rooms {
-		for y := rm.y; y < rm.y+rm.h; y++ {
-			for x := rm.x; x < rm.x+rm.w; x++ {
-				set(x, y, CFloor)
-			}
-		}
-	}
-	for k := 1; k < len(rooms); k++ {
-		a, b := rooms[k-1].center(), rooms[k].center()
-		if pick(r, 2) == 0 {
-			a, b = b, a
-		}
-		for x := min(a.X, b.X); x <= max(a.X, b.X); x++ {
-			set(x, a.Y, CFloor)
-		}
-		for y := min(a.Y, b.Y); y <= max(a.Y, b.Y); y++ {
-			set(b.X, y, CFloor)
-		}
-	}
-	for range 6 {
-		rm := rooms[pick(r, len(rooms))]
-		set(rm.x+pick(r, rm.w), rm.y+pick(r, rm.h), CBones)
-	}
-	return cells, rooms
+	return cellar.Layout(g.cryptRand(place, floor))
 }
 
 // cryptCells: Felder der aktuellen Ebene samt Treppen, Truhe und Altar.
@@ -298,18 +265,30 @@ func (g *Game) cryptCells() []CTile {
 	if c.cells != nil {
 		return c.cells
 	}
+	if l := g.built(c.Place, c.Floor); l != nil {
+		c.cells = l.Cells()
+		for k, t := range c.cells {
+			switch {
+			case t == CDown && c.Floor+1 == g.CryptDepth(c.Place):
+				c.cells[k] = CAltar
+			case t == CChest && slices.Contains(g.S.World.Chests, chestKey(c.Place, c.Floor)):
+				c.cells[k] = CFloor
+			}
+		}
+		return c.cells
+	}
 	cells, rooms := g.layout(c.Place, c.Floor)
 	first, last := rooms[0], rooms[len(rooms)-1]
 	put := func(p Point, t CTile) { cells[p.Y*CryptW+p.X] = t }
-	put(first.center(), CUp)
+	put(first.Center(), CUp)
 	if c.Floor+1 < g.CryptDepth(c.Place) || g.InAbyss() {
-		put(last.center(), CDown)
+		put(last.Center(), CDown)
 	} else {
-		put(last.center(), CAltar)
+		put(last.Center(), CAltar)
 	}
 	if !slices.Contains(g.S.World.Chests, chestKey(c.Place, c.Floor)) && len(rooms) > 2 {
 		rm := rooms[1+int(g.cryptRand(c.Place, c.Floor+100).Uint64()%uint64(len(rooms)-2))]
-		put(Point{X: rm.x, Y: rm.y}, CChest)
+		put(Point{X: rm.X, Y: rm.Y}, CChest)
 	}
 	g.putShrine(cells, rooms)
 	g.putRiddle(cells, rooms)
@@ -389,22 +368,37 @@ func (g *Game) newFloor(floor int, fromBelow bool) {
 		lvl, low = abyssStart, 3
 	}
 	var pool []content.Enemy
-	for _, e := range content.Get().Enemies {
+	for _, e := range g.wildlife() {
 		if slices.Contains(e.Biomes, "gruft") && e.Level <= lvl+1 && e.Level >= low {
 			pool = append(pool, e)
 		}
 	}
 	if len(pool) == 0 {
-		for _, e := range content.Get().Enemies {
+		for _, e := range g.wildlife() {
 			if slices.Contains(e.Biomes, "gruft") {
 				pool = append(pool, e)
 				break
 			}
 		}
 	}
+	pool = ownTwice(pool)
+	level, throne := g.built(c.Place, floor), rooms[len(rooms)-1].Center()
+	if level != nil {
+		count, throne = -9, slot(cells, CAltar)
+		for _, f := range level.Foes {
+			m := Mob{Enemy: f.Kind, X: f.X, Y: f.Y, N: max(1, f.N)}
+			if m.Enemy == "" {
+				e := pool[pick(r, len(pool))]
+				if m.Enemy = e.ID; e.Level+1 < lvl {
+					m.N = 2
+				}
+			}
+			c.Mobs = append(c.Mobs, m)
+		}
+	}
 	for k := 0; k < count+pick(r, 2) && len(rooms) > 2; k++ {
 		rm := rooms[1+pick(r, len(rooms)-2)]
-		p := Point{X: rm.x + pick(r, rm.w), Y: rm.y + pick(r, rm.h)}
+		p := Point{X: rm.X + pick(r, rm.W), Y: rm.Y + pick(r, rm.H)}
 		if cells[p.Y*CryptW+p.X] != CFloor && cells[p.Y*CryptW+p.X] != CBones || g.mobAt(p) >= 0 {
 			continue
 		}
@@ -425,22 +419,27 @@ func (g *Game) newFloor(floor int, fromBelow bool) {
 	}
 	if floor+1 == g.CryptDepth(c.Place) && !g.BossDown(c.Place) {
 		if b, ok := g.BossOf(c.Place); ok {
-			last := rooms[len(rooms)-1].center()
-			c.Mobs = append(c.Mobs, Mob{Enemy: b.ID, X: last.X, Y: last.Y, N: 1, Boss: true})
+			c.Mobs = append(c.Mobs, Mob{Enemy: b.ID, X: throne.X, Y: throne.Y, N: 1, Boss: true})
 		}
 	}
 	if b, ok := g.DeepLord(floor); ok && g.Deep() && !deep && !g.DeepLordDown(floor) {
-		last := rooms[len(rooms)-1].center()
+		last := rooms[len(rooms)-1].Center()
 		c.Mobs = append(c.Mobs, Mob{Enemy: b.ID, X: last.X, Y: last.Y, N: 1, Boss: true})
 	}
 	if n := floor - AbyssBase; deep && !g.AbyssLordDown(n) {
 		if b, ok := g.AbyssLord(n); ok {
-			last := rooms[len(rooms)-1].center()
+			last := rooms[len(rooms)-1].Center()
 			c.Mobs = append(c.Mobs, Mob{Enemy: b.ID, X: last.X, Y: last.Y, N: 1, Boss: true})
 		}
 	}
 	g.cryptLook()
 	g.deepGraves()
+}
+
+// slot: erstes Feld der Art t.
+func slot(cells []CTile, t CTile) Point {
+	k := max(slices.Index(cells, t), 0)
+	return Point{X: k % CryptW, Y: k / CryptW}
 }
 
 func (g *Game) mobAt(p Point) int {
@@ -663,7 +662,7 @@ func (g *Game) openChest() {
 	}
 	g.S.Hero.Salt += salt
 	g.log(EvCryptChest, strconv.Itoa(salt), "")
-	g.gain(rollItem(g.rng, lvl, content.RarUncommon, content.RarSet))
+	g.gain(g.ownLoot(rollItem(g.rng, lvl, content.RarUncommon, content.RarSet)))
 	g.gainMythic(mythCrypt)
 	if pick(g.rng, 2) == 0 || locks {
 		g.gain(rollUse(g.rng, lvl))
@@ -731,7 +730,7 @@ func (g *Game) cryptFight(i int) bool {
 	g.leadNext = goodTraits(m.Traits())
 	if m.N > 1 {
 		var pool []content.Enemy
-		for _, x := range content.Get().Enemies {
+		for _, x := range g.wildlife() {
 			if slices.Contains(x.Biomes, "gruft") {
 				pool = append(pool, x)
 			}
@@ -786,7 +785,7 @@ func (g *Game) cryptBattleOver(won bool) {
 		// Wächter: Beute, aber kein Siegel
 		g.S.World.Guards = append(g.S.World.Guards, c.Place)
 		g.log(EvGuardDown, e.ID, g.W.Places[c.Place].Name)
-		g.gain(rollItem(g.rng, g.S.Hero.Level+1, content.RarRare, content.RarEpic))
+		g.gain(g.hoard(rollItem(g.rng, g.S.Hero.Level+1, content.RarRare, content.RarEpic)))
 		g.gainMythic(mythGuard)
 		g.gain(scrollItem(g.rng, g.S.Hero.Level+1, false, g.S.Hero.Class))
 		return
@@ -809,7 +808,7 @@ func (g *Game) cryptBattleOver(won bool) {
 // lordLoot: was ein Herr hinterlässt.
 func (g *Game) lordLoot(e content.Enemy) {
 	lvl := g.S.Hero.Level + 2
-	g.gain(rollItem(g.rng, lvl, content.RarLegendary, content.RarSet))
+	g.gain(g.hoard(rollItem(g.rng, lvl, content.RarLegendary, content.RarSet)))
 	if e.Final {
 		g.gainMythic(mythKing)
 	} else {

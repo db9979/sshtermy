@@ -27,7 +27,7 @@ func itemPic(it game.Item, base rgb) []string {
 			return p
 		}
 	}
-	return spriteLines("i/"+it.Base, base)
+	return spriteLines(a.ID, base)
 }
 
 // shadowLines: Umriss eines Bilds in einer Farbe.

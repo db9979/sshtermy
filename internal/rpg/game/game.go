@@ -201,6 +201,7 @@ type WorldState struct {
 	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
 	Pins     []Pin          `json:"pins,omitempty"`      // Wegmarken (n)
 	Heirs    []Heir         `json:"heirs,omitempty"`     // Erbtruhe, bleibt über alle Helden
+	Given    []string       `json:"given,omitempty"`     // eigene Gegenstände, die es schon gab (module.go)
 
 	Abyss     *Abyss `json:"abyss,omitempty"`      // Abgrund, nach dem Sieg dieses Helden
 	AbyssBest int    `json:"abyss_best,omitempty"` // tiefste Ebene aller Helden dieser Welt
@@ -369,6 +370,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	if !g.W.In(g.S.Home.X, g.S.Home.Y) || !world.Passable(g.W.At(g.S.Home.X, g.S.Home.Y).Biome) || (g.S.Home == Point{}) {
 		g.S.Home = g.W.Start
 	}
+	g.sanitizeModule()
 	g.sanitizeChest()
 	graves := g.S.World.Graves[:0:0]
 	for _, gr := range g.S.World.Graves {
@@ -1163,7 +1165,7 @@ func (g *Game) screenKey(k string) bool {
 
 // biomeKey: Gelände als festes Wort fürs Protokoll.
 func biomeKey(b world.Biome) string {
-	return [...]string{"tief", "wasser", "sand", "wiese", "heide", "wald", "moor", "huegel", "fels", "schnee"}[b]
+	return b.Key()
 }
 
 // Scenery: Landschaft, in der der Held steht (Bilder grund/<name>).

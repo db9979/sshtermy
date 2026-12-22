@@ -23,6 +23,7 @@ const (
 	TellPal
 	TellFoe
 	TellPics
+	TellForge
 	TellCount
 )
 
@@ -218,7 +219,7 @@ type Tell struct {
 }
 
 func tellName(i int) string {
-	return [TellCount]string{i18n.T("Freie Gespräche"), i18n.T("Deine Saga"), i18n.T("Gefährte redet mit"), i18n.T("Erzfeind erinnert sich"), i18n.T("Bilder deiner Taten")}[i]
+	return [TellCount]string{i18n.T("Freie Gespräche"), i18n.T("Deine Saga"), i18n.T("Gefährte redet mit"), i18n.T("Erzfeind erinnert sich"), i18n.T("Bilder deiner Taten"), i18n.T("Mitautor im Editor")}[i]
 }
 
 func tellDesc(i int) string {
@@ -228,6 +229,7 @@ func tellDesc(i int) string {
 		i18n.T("Dein Gefährte sagt ab und zu einen Satz zu dem, was gerade geschah."),
 		i18n.T("Triffst du deinen Erzfeind wieder, spielt er auf eure letzte Begegnung an."),
 		i18n.T("Große Siege, mythische Funde und das Ende deines Helden malt eine Bild-KI, während du weiterspielst. Die Bilder hängen im Lebenslauf und in den Hallen."),
+		i18n.T("Baust du ein eigenes Abenteuer, schlägt die KI Namen und Texte vor und schreibt auf Wunsch einen ganzen Entwurf. Ablauf, Orte, Gegner und Lohn bestimmen weiter du und das Spiel."),
 	}[i]
 }
 
@@ -290,7 +292,7 @@ func RenderTell(d Tell, w, h int, p Palette, o Options) string {
 	default:
 		add(st.gold, fmt.Sprintf(i18n.T("Geht an: %s. Das kann etwas kosten."), d.Where), iw)
 	}
-	add(st.muted, i18n.T("Gesendet werden nur Spieldaten: Held, Ort, Erlebnisse und deine Frage. Nie Server, Terminalinhalt oder Zugangsdaten."), iw)
+	add(st.muted, i18n.T("Gesendet werden nur Spieldaten: Held, Ort, Erlebnisse, deine Frage und die Texte deines Abenteuers. Nie Server, Terminalinhalt oder Zugangsdaten."), iw)
 	return fit(place(frame(steady(out, foot, h-2), iw, i18n.T("KI-Texte · Deimelis"), st, o), w, full), w, full)
 }
 

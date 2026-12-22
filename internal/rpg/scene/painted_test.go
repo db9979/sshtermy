@@ -71,11 +71,11 @@ func TestPaintedFigure(t *testing.T) {
 // Spielart findet ein Bild, Häuser füllen ihren Grundriss.
 func TestPaintedLand(t *testing.T) {
 	c := color.NRGBA{120, 160, 90, 255}
-	for _, n := range []string{"tanne_0", "tanne_1", "truhe_0", "bau_taverne"} {
+	for _, n := range []string{"probe_0", "probe_1", "tanne_0", "truhe_0", "bau_taverne"} {
 		paint.Put("frei/land/"+n, plain(300, 400, c))
 		t.Cleanup(func() { paint.Put("frei/land/"+n, nil) })
 	}
-	if landPic("tanne", 5) != "frei/land/tanne_1" || landPic("tanne", 2) != "frei/land/tanne_0" || landPic("fels", 1) != "" || landPic("bau_taverne", 0) != "frei/land/bau_taverne" {
+	if landPic("probe", 5) != "frei/land/probe_1" || landPic("probe", 2) != "frei/land/probe_0" || landPic("fehlt", 1) != "" || landPic("bau_taverne", 0) != "frei/land/bau_taverne" {
 		t.Fatal("falsche Spielart")
 	}
 	for _, id := range []string{"tanne", "truhe"} {

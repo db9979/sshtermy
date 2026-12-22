@@ -94,6 +94,7 @@ func (a *App) rpgShareRound() {
 		}
 		_, me.Trophies = g.Trophies()
 	}
+	me.Marks = round.JoinMarks(me.Marks, a.rpgLibrary().Marks(round.MaxMarks))
 	me.At = at
 	if after, _ := json.Marshal(me); string(after) != string(before) {
 		me.At = time.Now().UTC()

@@ -224,13 +224,16 @@ func ItemOfKey(s string) (Item, bool) {
 // gearEffect: Wirkung aus Ausrüstung und Set-Boni.
 func (h *Hero) gearEffect(k string) int {
 	t := 0
-	sets := map[string]int{}
+	var sets map[string]int
 	for _, it := range h.Equip {
 		if it == nil {
 			continue
 		}
 		t += it.Effect(k)
 		if s := it.SetID(); s != "" && !it.Unknown && !it.Broken() {
+			if sets == nil {
+				sets = map[string]int{}
+			}
 			sets[s]++
 		}
 	}
@@ -623,7 +626,7 @@ func (g *Game) dropFrom(e content.Enemy) {
 		}
 	}
 	if pick(g.rng, 100) < chance {
-		b.Loot = append(b.Loot, rollItem(g.rng, e.Level, floor, content.RarSet))
+		b.Loot = append(b.Loot, g.ownLoot(rollItem(g.rng, e.Level, floor, content.RarSet)))
 	}
 	if it, ok := g.mythic(mythFoe, uint64(g.S.Hero.Stats.Kills)); ok {
 		b.Loot = append(b.Loot, it)
@@ -659,7 +662,7 @@ func (g *Game) chest(pl world.Place) {
 	if pl.Kind == world.Tower {
 		lvl++
 	}
-	g.gain(rollItem(g.rng, lvl, content.RarUncommon, content.RarSet))
+	g.gain(g.ownLoot(rollItem(g.rng, lvl, content.RarUncommon, content.RarSet)))
 	if pick(g.rng, 2) == 0 {
 		g.gain(rollUse(g.rng, lvl))
 	}

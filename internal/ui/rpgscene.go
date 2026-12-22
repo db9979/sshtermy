@@ -19,8 +19,13 @@ func (a *App) rpgScene(gr view.Grid, iw, ih int) []string {
 	if r.stage == nil {
 		r.stage = scene.NewStage()
 	}
-	r.stage.Set(scene.Build(r.g, scene.Window{Plane: gr.Plane, X0: gr.X0, Y0: gr.Y0, CW: gr.CW, CH: gr.CH,
-		Cols: float64(iw) / float64(gr.CW), Rows: float64(ih) / float64(gr.CH)}), time.Now())
+	win := scene.Window{Plane: gr.Plane, X0: gr.X0, Y0: gr.Y0, CW: gr.CW, CH: gr.CH,
+		Cols: float64(iw) / float64(gr.CW), Rows: float64(ih) / float64(gr.CH)}
+	if gr.Plane == view.PlaneDig {
+		r.stage.Set(scene.BuildDig(r.edit.DigView(), win), time.Now())
+	} else {
+		r.stage.Set(scene.Build(r.g, win), time.Now())
+	}
 	r.staged = true
 	gfx.SetScene(rpgSlot, r.stage, iw, ih)
 	return gfx.ScenePlate(rpgSlot, iw, ih, termemu.KittyDiacritics())

@@ -245,7 +245,11 @@ func itemDetail(it game.Item, w int, st sty) []string {
 	}
 	out = append(out, st.muted.Render(t(head)))
 	if it.Need > 1 {
-		out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("Erbstück: tragbar ab Stufe %d"), it.Need))))
+		text := i18n.T("Erbstück: tragbar ab Stufe %d")
+		if content.IsOwn(it.Uniq) {
+			text = i18n.T("Tragbar ab Stufe %d.")
+		}
+		out = append(out, st.gold.Render(t(fmt.Sprintf(text, it.Need))))
 	}
 	if b.Die > 0 {
 		a := strings.ToUpper(b.Attr)

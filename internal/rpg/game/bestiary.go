@@ -82,7 +82,7 @@ type BeastRow struct {
 // Geschichten stehen nur darin, wenn man sie kennt (sonst verriete das Buch
 // sie); total zählt daher nur, was jeder finden kann.
 func (g *Game) Beasts() (rows []BeastRow, known, total int) {
-	for _, e := range content.Get().Enemies {
+	for _, e := range g.wildlife() {
 		f, ok := g.Beast(e.ID)
 		if e.Tale != "" && !ok {
 			continue

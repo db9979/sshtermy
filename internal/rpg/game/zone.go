@@ -3,6 +3,7 @@ package game
 import (
 	"slices"
 
+	"github.com/db9979/sshtermy/internal/rpg/adventure"
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
@@ -115,13 +116,20 @@ func (g *Game) candidatesIn(bk string, zone int) []content.Enemy {
 	lvl := g.S.Hero.Level
 	_, top := g.zoneLevels(zone)
 	var out, all []content.Enemy
-	for _, e := range content.Get().Enemies {
+	hunted := ""
+	if s := g.OwnStep(); s != nil && g.Tale() == TaleOwn && s.Goal == adventure.GoalHunt {
+		hunted = s.Enemy
+	}
+	for _, e := range g.wildlife() {
 		if !slices.Contains(e.Biomes, bk) || e.Night && !g.Night() || e.Level > top {
 			continue
 		}
 		all = append(all, e)
-		if e.Level >= lvl-5 {
+		if e.Level >= lvl-5 || e.ID == hunted { // wen die Geschichte jagt, der bleibt zu finden
 			out = append(out, e)
+			if e.ID == hunted {
+				out = append(out, e, e) // dreimal so oft wie andere, sonst wird die Suche lang
+			}
 		}
 	}
 	if len(out) == 0 && len(all) > 0 {
@@ -133,7 +141,7 @@ func (g *Game) candidatesIn(bk string, zone int) []content.Enemy {
 			}
 		}
 	}
-	return out
+	return ownTwice(out)
 }
 
 // zoneStep: Zonenwechsel ins Protokoll (nur wenn es gefährlicher wird oder

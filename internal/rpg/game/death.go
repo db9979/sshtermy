@@ -93,6 +93,7 @@ type Report struct {
 	LostItems  int       `json:"lost_items,omitempty"` // Gegenstände im Grab
 	Tale       string    `json:"tale,omitempty"`       // Geschichte ("" = Salz)
 	Own        *OwnEnd   `json:"own,omitempty"`        // Ende einer eigenen Geschichte
+	Module     string    `json:"module,omitempty"`     // eigenes Abenteuer, zählt nicht in den Hallen
 	Hard       int       `json:"hard,omitempty"`
 	Daily      string    `json:"daily,omitempty"` // Tageslauf dieses Datums
 	Score      int       `json:"score,omitempty"`

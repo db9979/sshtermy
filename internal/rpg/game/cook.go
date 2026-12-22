@@ -101,7 +101,7 @@ func (g *Game) forage() {
 func (g *Game) foodDrop(e content.Enemy) {
 	k := content.Get().Kitchen
 	for _, f := range k.Foods {
-		if n := k.Kills[e.ID][f.ID]; n > 0 {
+		if n := k.Kills[content.Kind(e.ID)][f.ID]; n > 0 {
 			g.S.Hero.addFood(f.ID, n)
 			g.log(EvForage, f.ID, strconv.Itoa(n))
 		}

@@ -113,7 +113,10 @@ func (s *Still) place() string {
 	if strings.HasPrefix(s.ID, "p/") {
 		return "heide"
 	}
-	e, _ := content.Get().Enemy(s.ID)
+	e, ok := content.Get().Enemy(s.ID)
+	if !ok || len(e.Biomes) == 0 {
+		e, _ = content.Get().Enemy(content.Kind(s.ID))
+	}
 	for _, b := range e.Biomes {
 		if p := biomeDrop[b]; p != "" {
 			return p

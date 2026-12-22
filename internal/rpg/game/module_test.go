@@ -40,12 +40,12 @@ func TestModule(t *testing.T) {
 		t.Fatalf("nach dem Laden: %v %+v", l.W.At(x, y), l.S.Module)
 	}
 	l.toHalls(Report{Name: "Held"})
-	if len(l.S.HallPending) != 0 {
-		t.Fatal("Held aus einem eigenen Abenteuer in den Hallen")
+	if n := l.S.HallPending; len(n) != 1 || n[0].Module != l.S.Module.ID {
+		t.Fatal("Held aus einem eigenen Abenteuer ohne dessen Kennung")
 	}
 	l.S.Module = nil
 	l.toHalls(Report{Name: "Held"})
-	if len(l.S.HallPending) != 1 {
+	if n := l.S.HallPending; len(n) != 2 || n[1].Module != "" {
 		t.Fatal("gewöhnlicher Held fehlt in den Hallen")
 	}
 }

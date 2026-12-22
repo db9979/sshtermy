@@ -21,6 +21,11 @@ const (
 	NoTitle   Trouble = "titel"      // Schritt ohne Titel
 	OneOption Trouble = "antworten"  // Entscheidung mit nur einer Antwort
 	NoTower   Trouble = "turm"       // kein Turm für den Endgegner
+	Homeless  Trouble = "heimat"     // Figur ohne Heimat begegnet niemandem
+	Plain     Trouble = "wirkung"    // Gegenstand ohne Wirkung
+	NoWay     Trouble = "weg"        // gebaute Ebene ohne Weg von Treppe zu Treppe
+	Sealed    Trouble = "vermauert"  // etwas auf einer Ebene ist nicht zu erreichen
+	NoHoard   Trouble = "hort"       // Gruft eines Gegenstands fehlt
 )
 
 // MinCrypts: so viele Grüfte braucht „Das verlorene Salz“.
@@ -32,11 +37,21 @@ type Finding struct {
 	Kind  Trouble
 	Place int
 	Step  int // Schritt der Geschichte (1 …), 0 = keiner
+	Floor int // Ebene einer gebauten Gruft (1 …), 0 = keine
+	Own   int // Zeile der Werkstatt (1 …), 0 = keine
 	Stops bool
 }
 
 // CheckWorld: alles, was beim Spielen stören würde. s darf fehlen.
-func CheckWorld(ctx context.Context, w *world.World, s *Story) ([]Finding, error) {
+func CheckWorld(ctx context.Context, w *world.World, s *Story, c Cast) ([]Finding, error) {
+	out, err := checkLand(ctx, w, s)
+	if err != nil {
+		return nil, err
+	}
+	return append(out, checkCast(w, c)...), nil
+}
+
+func checkLand(ctx context.Context, w *world.World, s *Story) ([]Finding, error) {
 	reach, err := w.Reach(ctx, w.Start)
 	if err != nil {
 		return nil, err

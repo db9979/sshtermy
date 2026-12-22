@@ -27,7 +27,7 @@ func (a *App) rpgCellZone(row string, gr view.Grid, r int) string {
 		Click: func(tea.Mouse, bool) tea.Cmd { return nil },
 		Wheel: func(up bool) tea.Cmd {
 			switch {
-			case gr.Plane == view.PlaneEdit && a.rpg != nil && a.rpg.edit != nil:
+			case (gr.Plane == view.PlaneEdit || gr.Plane == view.PlaneDig) && a.rpg != nil && a.rpg.edit != nil:
 				if up {
 					a.rpg.edit.Key("+")
 				} else {
@@ -50,6 +50,9 @@ func (a *App) rpgCellZone(row string, gr view.Grid, r int) string {
 		Cell: func(dx int, double bool) tea.Cmd {
 			if gr.Plane == view.PlaneEdit {
 				return a.rpgEditClick(gr, dx, r)
+			}
+			if gr.Plane == view.PlaneDig {
+				return a.rpgDigClick(gr, dx, r)
 			}
 			if gr.Plane == "uebersicht" || gr.Plane == "ziele" {
 				return a.rpgClickTarget(gr, dx, r, double)
@@ -89,6 +92,12 @@ func (a *App) rpgPickZone(s string, tab, i int) string {
 		case r.rounds != nil:
 			return a.rpgRoundPick(tab, i)
 		case r.edit != nil:
+			if t := r.trial; t != nil && t.open {
+				if tab == view.TrialTab && i >= 0 && i <= len(t.Runs) {
+					t.Sel = i
+				}
+				return nil
+			}
 			if e := r.edit; e.Plot != nil {
 				right := tab == view.PlotFieldTab
 				if e.Field != adventure.NoField || !right && tab != view.PlotTab {
@@ -100,14 +109,35 @@ func (a *App) rpgPickZone(s string, tab, i int) string {
 				e.PlotPick(right, i)
 				return nil
 			}
+			if e := r.edit; e.Shop != nil {
+				right := tab == view.ShopFieldTab
+				if e.Field != adventure.NoField || !right && tab != view.ShopTab {
+					return nil
+				}
+				if right && e.Shop.Right && e.Shop.Field == i {
+					return a.pressKey("Enter")
+				}
+				e.ShopPick(right, i)
+				return nil
+			}
+			if e := r.edit; e.Dig != nil {
+				if e.Field == adventure.NoField {
+					e.DigPick(tab == view.DigFloorTab, i)
+				}
+				return nil
+			}
 			if tab == view.ToolTab && r.edit.Field == adventure.NoField && i >= 0 && i < adventure.ToolCount {
 				r.edit.Tool = adventure.Tool(i)
 			}
 		case r.forge != nil:
-			if r.forge.Sel == i {
+			at := &r.forge.Sel
+			if r.forge.Mode != view.ForgeList {
+				at = &r.forge.Row
+			}
+			if *at == i {
 				return a.pressKey("Enter")
 			}
-			r.forge.Sel, r.forge.Confirm = i, false
+			*at, r.forge.Confirm = i, false
 		case r.worlds != nil:
 			if r.worlds.Sel == i {
 				return a.pressKey("Enter")

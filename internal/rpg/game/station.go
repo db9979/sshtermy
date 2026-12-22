@@ -423,7 +423,7 @@ func (g *Game) putForge(cells []CTile, rooms []room) {
 		return
 	}
 	rm := rooms[1+pick(r, len(rooms)-2)]
-	if k := rm.y*CryptW + rm.x + rm.w - 1; cells[k] == CFloor || cells[k] == CBones {
+	if k := rm.Y*CryptW + rm.X + rm.W - 1; cells[k] == CFloor || cells[k] == CBones {
 		cells[k] = CForge
 	}
 }

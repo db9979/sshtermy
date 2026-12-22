@@ -86,8 +86,10 @@ type rpgState struct {
 	conflict              bool                 // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
 	finds                 map[string]game.Find // Fundbuch der vorigen Welt, kommt in die neue mit
 	worlds                *view.Worlds         // Welten nebeneinander (rpgworlds.go)
-	forge                 *view.Forge          // eigene Abenteuer (rpgforge.go)
+	forge                 *view.Forge          // eigene Abenteuer (rpglibrary.go)
+	lib                   *adventure.Library   // Merkzettel dazu
 	edit                  *adventure.Editor    // Welt-Editor offen
+	trial                 *rpgTrial            // Probespiel zum Abenteuer im Editor
 	forged                string               // Abenteuer, aus dem pending stammt
 	forgeKey              string               // gemerkte kleine Karte
 	forgeMap              []string
@@ -98,6 +100,7 @@ type rpgState struct {
 	roundTry              time.Time    // letzter Abgleich
 	roundBusy, roundDirty bool
 	tell                  rpgTell      // KI-Texte (rpgtell.go)
+	muse                  rpgMuse      // Mitautor im Editor (rpgmuse.go)
 	tells                 *view.Tell   // Bildschirm „KI-Texte“ offen
 	sagaCmd               tea.Cmd      // wartet auf den Rückweg aus dem Zug
 	saga                  *view.Saga   // Saga offen
@@ -323,6 +326,9 @@ func (a *App) closeRPG() {
 		return
 	}
 	a.parkRPG()
+	if a.rpg != nil {
+		a.rpg.endTrial()
+	}
 	a.rpg = nil
 	a.flash(i18n.T("Deimelis geschlossen"))
 }
@@ -388,6 +394,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		r.edit.Type(pm.Content)
 		return nil
 	}
+	if pm, ok := msg.(tea.PasteMsg); ok && r.forge != nil {
+		return a.rpgForgePaste(pm.Content)
+	}
 	if pm, ok := msg.(tea.PasteMsg); ok && r.rounds != nil {
 		return a.rpgRoundPaste(pm.Content)
 	}
@@ -416,7 +425,7 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		return a.rpgEditKey(k)
 	}
 	if r.forge != nil && !a.keys.is(actManager, key) {
-		return a.rpgForgeKey(key)
+		return a.rpgForgeKey(k)
 	}
 	if r.worlds != nil && !a.keys.is(actManager, key) {
 		return a.rpgWorldsKey(key)
@@ -542,7 +551,7 @@ func (a *App) rpgAfterTurn() {
 			a.rpgSaveRound()
 		}
 	}
-	if done := r.g.TakeHalls(); len(done) > 0 {
+	if done := a.rpgOwnRuns(r.g.TakeHalls(), now); len(done) > 0 {
 		for _, d := range done {
 			a.rpgPicDeath(d)
 			if d.Daily == "" && a.rpgTellOn(view.TellSaga) {
@@ -699,6 +708,10 @@ func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 		return view.RenderRewind(*rw, a.w, max(1, a.h-2), p, o)
 	}
 	if e := a.rpg.edit; e != nil {
+		if t := a.rpg.trial; t != nil && t.open {
+			return view.RenderTrial(&t.Trial, e, a.w, max(1, a.h-2), p, o)
+		}
+		a.rpgMuseNow()
 		return view.RenderEdit(e, a.w, max(1, a.h-2), p, o)
 	}
 	if f := a.rpg.forge; f != nil {
@@ -740,14 +753,24 @@ func (a *App) rpgKeys() [][2]string {
 				keys = append([][2]string{{"⏎", i18n.T("aufbrechen")}}, keys...)
 			}
 			return keys
+		case r.edit != nil && r.trial != nil && r.trial.open:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"d", i18n.T("Schwierigkeit übernehmen")}, {"Esc", i18n.T("zur Karte")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.edit != nil && r.edit.Field != adventure.NoField:
 			return [][2]string{{"⏎", i18n.T("übernehmen")}, {"Esc", i18n.T("abbrechen")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.edit != nil && r.edit.Plot != nil:
 			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("ändern")}, {"n", i18n.T("neuer Schritt")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.edit != nil && r.edit.Shop != nil:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("ändern")}, {"n", i18n.T("neue Figur")}, {"g", i18n.T("neuer Gegenstand")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.edit != nil && r.edit.Dig != nil:
+			return [][2]string{{"Tab", i18n.T("Werkzeug")}, {"v/n", i18n.T("Gegner wählen")}, {"e", i18n.T("andere Ebene")}, {"Esc", i18n.T("zur Karte")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.edit != nil:
 			return [][2]string{{"Tab", i18n.T("Werkzeug")}, {"⏎", i18n.T("spielen")}, {"Esc", i18n.T("fertig")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.forge != nil && r.forge.Mode == view.ForgeShare:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("teilen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.forge != nil && r.forge.Mode == view.ForgeFetch:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("holen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.forge != nil:
-			return [][2]string{{"⏎", i18n.T("spielen")}, {"e", i18n.T("bearbeiten")}, {"n", i18n.T("neues Abenteuer")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+			return [][2]string{{"⏎", i18n.T("spielen")}, {"t", i18n.T("teilen")}, {"h", i18n.T("holen")}, {"n", i18n.T("neues Abenteuer")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.worlds != nil:
 			return [][2]string{{"⏎", i18n.T("spielen")}, {"n", i18n.T("neue Welt")}, {"d", i18n.T("löschen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.halls != nil:
@@ -929,7 +952,10 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 // rpgMsg: Nachrichten des Spiels, egal welche Ansicht gerade offen ist.
 func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if m, ok := msg.(rpgTellMsg); ok {
-		a.rpgTellReady(m)
+		return a.rpgTellReady(m), true
+	}
+	if m, ok := msg.(rpgLibraryMsg); ok {
+		a.rpgLibraryMsg(m)
 		return nil, true
 	}
 	if m, ok := msg.(rpgPicMsg); ok {
@@ -938,6 +964,10 @@ func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 	if m, ok := msg.(rpgPicModelsMsg); ok {
 		a.rpgPicModelsReady(m)
+		return nil, true
+	}
+	if m, ok := msg.(rpgTrialMsg); ok {
+		a.rpgTrialMsg(m)
 		return nil, true
 	}
 	if m, ok := msg.(rpgForgeMsg); ok {

@@ -74,7 +74,7 @@ func (g *Game) putShrine(cells []CTile, rooms []room) {
 		return
 	}
 	rm := rooms[1+pick(r, len(rooms)-2)]
-	if k := (rm.y+rm.h-1)*CryptW + rm.x + rm.w - 1; cells[k] == CFloor || cells[k] == CBones {
+	if k := (rm.Y+rm.H-1)*CryptW + rm.X + rm.W - 1; cells[k] == CFloor || cells[k] == CBones {
 		cells[k] = CShrine
 	}
 }
@@ -186,7 +186,7 @@ func (g *Game) cryptPool() []content.Enemy {
 		lvl = abyssStart // die Tiefe hebt sie an
 	}
 	var pool []content.Enemy
-	for _, e := range content.Get().Enemies {
+	for _, e := range g.wildlife() {
 		if !e.Boss && slices.Contains(e.Biomes, "gruft") && e.Level <= lvl {
 			pool = append(pool, e)
 		}

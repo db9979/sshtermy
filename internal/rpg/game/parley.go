@@ -93,7 +93,7 @@ func (g *Game) persuade() bool {
 	}
 	u := b.Units[b.Target]
 	f := content.Get().EnemyFaction(u.Enemy)
-	if _, ok := content.Get().Parley.Foes[u.Enemy]; ok {
+	if _, ok := content.Get().Parley.Foes[content.Kind(u.Enemy)]; ok {
 		g.log(EvPersuade, u.Enemy, "")
 	}
 	if slices.ContainsFunc(b.Units[1:], func(u Unit) bool { return u.Alive() && noTalk(u) }) {

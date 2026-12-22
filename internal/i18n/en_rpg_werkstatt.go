@@ -1,0 +1,63 @@
+package i18n
+
+// Werkstatt des Editors.
+var enRPGWerkstatt = map[string]string{
+	"neue Figur":                                  "new creature",
+	"neuer Gegenstand":                            "new item",
+	"Das macht das Spiel daraus":                  "What the game makes of it",
+	" · %d von höchstens %d":                      " · %d of at most %d",
+	"%d Figuren, %d Gegenstände":                  "%d creatures, %d items",
+	"%s hat keine Heimat und begegnet niemandem.": "%s has no home and will never be met.",
+	"%s hat keine Wirkung.":                       "%s has no effect.",
+	"%s: Die Gruft gibt es nicht mehr.":           "%s: that crypt no longer exists.",
+	"Bau eigene Gegner, Endgegner und Gegenstände für dein Abenteuer: Du wählst Gestalt, Farbe, Stufe und Kampfart, das Spiel sorgt für faire Werte.": "Build your own enemies, final bosses and items for your adventure: you pick shape, colour, level and fighting style, the game takes care of fair numbers.",
+	"Dank":                                   "Reward",
+	"Dank für Schritt %d der Geschichte":     "reward for step %d of the story",
+	"Einzigartig, nur einmal im Abenteuer. ": "Unique, found once per adventure. ",
+	"Element":                                "Element",
+	"Endgegner einer Geschichte":             "final boss of a story",
+	"Figur %d von %d":                        "Creature %d of %d",
+	"Figuren":                                "Creatures",
+	"Gegenstand %d von %d":                   "Item %d of %d",
+	"Gegenstände":                            "Items",
+	"Gestalt":                                "Shape",
+	"Gruft fehlt":                            "crypt missing",
+	"Heimat %d":                              "Home %d",
+	"Kampfart":                               "Style",
+	"Neu":                                    "New",
+	"Neue Figur":                             "New creature",
+	"Neuer Gegenstand":                       "New item",
+	"Rang":                                   "Rank",
+	"Schaden %dW%d. ":                        "Damage %dd%d. ",
+	"Schaden und ":                           "damage and ",
+	"Tag und Nacht unterwegs":                "about day and night",
+	"Tragbar ab Stufe %d.":                   "Wearable from level %d.",
+	"Werkstatt":                              "Workshop",
+	"Werte und Wirkungen rechnet das Spiel aus. So bleibt jedes Abenteuer fair.": "The game works out all numbers and effects. That keeps every adventure fair.",
+	"Wirkung %d":                        "Effect %d",
+	"Zu finden":                         "Found",
+	"beim Herrn der Gruft ":             "with the lord of the crypt ",
+	"blau":                              "blue",
+	"bleich":                            "pale",
+	"dunkel":                            "dark",
+	"gewöhnlich":                        "ordinary",
+	"golden":                            "golden",
+	"grün":                              "green",
+	"keine weitere":                     "no other",
+	"keines":                            "none",
+	"n neue Figur · g neuer Gegenstand": "n new creature · g new item",
+	"noch keine":                        "none yet",
+	"nur Schaden":                       "damage only",
+	"nur nachts unterwegs":              "about at night only",
+	"ohne Besonderheit":                 "nothing special",
+	"violett":                           "violet",
+	"wie die Vorlage":                   "like the original",
+	"überall, als seltene Beute":        "anywhere, as rare loot",
+	"↑↓ wählen · Tab Seite wechseln · ←→ ändern · Enter schreiben · n neue Figur · g neuer Gegenstand · c kopieren · x entfernen · z zurück · y wieder vor · Esc zur Karte": "↑↓ select · Tab switch side · ←→ change · Enter type · n new creature · g new item · c copy · x remove · z undo · y redo · Esc to the map",
+}
+
+func init() {
+	for de, e := range enRPGWerkstatt {
+		en[de] = e
+	}
+}
