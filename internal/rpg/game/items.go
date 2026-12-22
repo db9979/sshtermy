@@ -603,6 +603,12 @@ func (g *Game) dropFrom(e content.Enemy) {
 	if g.S.Hero.Blessed("gluecksfund") {
 		chance, floor = chance+15, content.RarUncommon
 	}
+	if g.S.Hard == HardHard { // mehr Gefahr, mehr Beute
+		chance += 12
+		if e.Level%2 == 0 {
+			floor = max(floor, content.RarUncommon)
+		}
+	}
 	if pick(g.rng, 100) < chance {
 		b.Loot = append(b.Loot, rollItem(g.rng, e.Level, floor, content.RarSet))
 	}
@@ -669,6 +675,9 @@ func (g *Game) wear(slot, n int) {
 	it := g.S.Hero.Equip[slot]
 	if it == nil || it.MaxDur == 0 || it.Dur <= 0 || pick(g.rng, n) != 0 {
 		return
+	}
+	if d := g.S.Hero.Effect("durability"); d > 0 && pick(g.rng, 100+d) >= 100 {
+		return // gehärtet
 	}
 	it.Dur--
 	if it.Dur == 0 {
@@ -1004,7 +1013,7 @@ func (g *Game) throw(i int, u *content.Use, roll func() int) bool {
 	it := h.takeOne(i)
 	g.log(EvThrow, it.Key(), "")
 	ac := b.UnitAC(t, true)
-	r := dice.Check(g.rng, h.prof()+h.mod("dex"), ac, dice.Plain)
+	r := g.check(h.prof()+h.mod("dex")+g.condHit(), ac, g.heroAdv(true))
 	if r.OK {
 		g.damageUnit(t, max(1, roll()), u.Element, r, ac)
 	} else {

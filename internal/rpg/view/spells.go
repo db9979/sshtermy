@@ -2,6 +2,7 @@ package view
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/charmbracelet/x/ansi"
 
@@ -53,6 +54,30 @@ func spellKindName(k string) string {
 		return i18n.T("Reise")
 	case "calm":
 		return i18n.T("Ruhe")
+	case "buff":
+		return i18n.T("Verwandlung")
+	case "ally":
+		return i18n.T("Helfer")
+	case "cleanse":
+		return i18n.T("Reinigung")
+	case "rain":
+		return i18n.T("Wetter")
+	case "nova":
+		return i18n.T("Rundum")
+	case "wall":
+		return i18n.T("Wand")
+	case "blink":
+		return i18n.T("Sprung")
+	case "counter":
+		return i18n.T("Unterbrechen")
+	case "curse":
+		return i18n.T("Fluch")
+	case "push":
+		return i18n.T("Stoß")
+	case "leap":
+		return i18n.T("Sprungangriff")
+	case "flurry":
+		return i18n.T("Schlagfolge")
 	}
 	return k
 }
@@ -89,7 +114,48 @@ func spellEffect(h *game.Hero, sp content.Spell) string {
 	case "drain":
 		return fmt.Sprintf(i18n.T("%s Schaden, die Hälfte heilt dich"), dmg)
 	case "heal":
+		if sp.Pct > 0 {
+			return fmt.Sprintf(i18n.T("heilt %d %% deiner Lebenspunkte"), sp.Pct)
+		}
 		return fmt.Sprintf(i18n.T("heilt %dW%d%s Lebenspunkte"), n, die, signed(bonus))
+	case "cleanse":
+		return fmt.Sprintf(i18n.T("heilt %dW%d%s Lebenspunkte und nimmt Gift, Blutung, Furcht und Fluch"), n, die, signed(bonus))
+	case "buff":
+		return fmt.Sprintf(i18n.T("%d Runden: %s"), sp.Turns, CondDesc(sp.Cond, true))
+	case "ally":
+		return fmt.Sprintf(i18n.T("ein Helfer greift %d Runden lang mit an: %dW%d+2 Schaden"), sp.Turns, n, die)
+	case "rain":
+		return fmt.Sprintf(i18n.T("Regen löscht Feuer, alle Gegner sind %d Runden langsam"), sp.Turns)
+	case "nova":
+		where := i18n.T("alle Gegner")
+		if sp.Radius < 20 {
+			where = fmt.Sprintf(i18n.T("alle Gegner im Umkreis %d um dich"), sp.Radius)
+		}
+		var parts []string
+		if die > 0 {
+			parts = append(parts, fmt.Sprintf(i18n.T("%s Schaden"), dmg))
+		}
+		if sp.Cond != "" {
+			parts = append(parts, fmt.Sprintf(i18n.T("%s für %s"), CondName(sp.Cond), roundsS(sp.Turns)))
+		}
+		return where + ": " + strings.Join(parts, ", ")
+	case "wall":
+		return fmt.Sprintf(i18n.T("%s Schaden am Ziel, fünf Felder quer dazu brennen"), dmg)
+	case "blink":
+		return i18n.T("springt auf das Feld, das am weitesten von allen Gegnern weg ist")
+	case "counter":
+		return i18n.T("bricht den angesagten Schlag des Ziels ab und betäubt es kurz")
+	case "curse":
+		return fmt.Sprintf(i18n.T("%d Runden: %s"), sp.Turns, CondDesc(sp.Cond, false))
+	case "push":
+		return fmt.Sprintf(i18n.T("%s Schaden, stößt 2 Felder weg; ein Hindernis betäubt"), dmg)
+	case "leap":
+		return fmt.Sprintf(i18n.T("springt neben das Ziel: %s Schaden"), dmg)
+	case "flurry":
+		if sp.Radius > 0 {
+			return i18n.T("ein Nahkampfschlag gegen jeden Gegner, egal wo er steht")
+		}
+		return fmt.Sprintf(i18n.T("%d Nahkampfschläge in einem Zug"), sp.Amount)
 	case "shield":
 		return fmt.Sprintf(i18n.T("Rüstung +%d für %d Runden"), sp.Amount, sp.Turns)
 	case "hold":
@@ -112,7 +178,11 @@ func spellEffect(h *game.Hero, sp content.Spell) string {
 func spellFacts(g *game.Game, sp content.Spell, w int, st sty) []string {
 	h := &g.S.Hero
 	t := func(s string) string { return ansi.Truncate(s, w, "…") }
-	out := []string{st.muted.Render(t(fmt.Sprintf(i18n.T("%s · %s · Stufe %d"), SchoolName(sp.School), spellKindName(sp.Kind), sp.Level)))}
+	kind := fmt.Sprintf(i18n.T("%s · %s · Stufe %d"), SchoolName(sp.School), spellKindName(sp.Kind), sp.Level)
+	if sp.Granted() { // wächst mit dem Helden, die Stufe sagt nichts
+		kind = SchoolName(sp.School) + " · " + spellKindName(sp.Kind)
+	}
+	out := []string{st.muted.Render(t(kind))}
 	for _, l := range wrap(spellEffect(h, sp), w) {
 		out = append(out, st.text.Render(l))
 	}
@@ -128,6 +198,13 @@ func spellFacts(g *game.Game, sp content.Spell, w int, st sty) []string {
 	}
 	cost := fmt.Sprintf(i18n.T("Kosten %d %s"), sp.Cost, poolName(sp))
 	switch {
+	case sp.Rest:
+		cost += i18n.T(" · danach acht Stunden Pause")
+		if m := g.RestLeft(sp.ID); m > 0 {
+			cost += fmt.Sprintf(i18n.T(" (noch %d:%02d)"), m/60, m%60)
+		}
+	case sp.Once:
+		cost += i18n.T(" · einmal je Kampf")
 	case sp.Cool == 1:
 		cost += i18n.T(" · danach eine Runde Pause")
 	case sp.Cool > 1:
@@ -139,6 +216,8 @@ func spellFacts(g *game.Game, sp content.Spell, w int, st sty) []string {
 			out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("Gegen %s: %d %% · %s Schaden"), EnemyName(b.Units[b.Target].Enemy), a.Hit, dmgSpan(a)))),
 				aimLine(a, t, st))
 		}
+	} else if sp.Kind == "area" || sp.Kind == "wall" {
+		out = append(out, st.muted.Render(t(i18n.T("trifft immer, dafür nie kritisch"))))
 	} else if sp.Targeted() {
 		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Treffer %s gegen die Rüstung des Ziels"), signed(h.SpellHit(sp))))))
 	}
@@ -174,8 +253,12 @@ func book(g *game.Game, w, h int, st sty, o Options) []string {
 	var all []line
 	known := 0
 	for i, sp := range rows {
-		if i == 0 || rows[i-1].School != sp.School {
-			all = append(all, line{st.accent.Render(ansi.Truncate(SchoolName(sp.School), leftW, "…")), -1})
+		if grp := game.BookGroup(sp); i == 0 || game.BookGroup(rows[i-1]) != grp {
+			name := i18n.T("Talente und Volk")
+			if grp == sp.School {
+				name = SchoolName(grp)
+			}
+			all = append(all, line{st.accent.Render(ansi.Truncate(name, leftW, "…")), -1})
 		}
 		mark := "  "
 		if i == sel {
@@ -186,12 +269,16 @@ func book(g *game.Game, w, h int, st sty, o Options) []string {
 		case hero.Knows(sp.ID):
 			known++
 			txt = st.text.Render(SpellName(sp.ID))
-			if sp.ID == hero.Active && hero.IsCaster() {
+			if sp.ID == hero.Active {
 				txt += st.gold.Render(" · ") + st.key.Render("f")
 			}
 			if c := g.SpellCool(sp.ID); c > 0 {
 				txt += st.muted.Render(fmt.Sprintf(i18n.T(" · %d Rd."), c))
+			} else if m := g.RestLeft(sp.ID); m > 0 {
+				txt += st.muted.Render(fmt.Sprintf(" · %d:%02d", m/60, m%60))
 			}
+		case sp.Granted():
+			txt = st.muted.Render("· · · " + SpellName(sp.ID))
 		case sp.Level <= hero.Level:
 			txt = st.muted.Render(fmt.Sprintf(i18n.T("· · · unbekannt, Stufe %d"), sp.Level))
 		default:
@@ -210,7 +297,7 @@ func book(g *game.Game, w, h int, st sty, o Options) []string {
 				}
 			}
 		}
-		all = append(all, line{st.pick(i == sel, tagged(mark+txt, tag, leftW), leftW), i})
+		all = append(all, line{st.pick(i == sel, tagged(mark+txt, tag, leftW), leftW, NoTab, i), i})
 	}
 	at := 0
 	for k, l := range all {
@@ -229,7 +316,7 @@ func book(g *game.Game, w, h int, st sty, o Options) []string {
 	var right []string
 	if sel < len(rows) {
 		sp := rows[sel]
-		if hero.Knows(sp.ID) || sp.Level <= hero.Level {
+		if hero.Knows(sp.ID) || sp.Level <= hero.Level || sp.Granted() {
 			t := func(s string) string { return ansi.Truncate(s, rightW, "…") }
 			name := SpellName(sp.ID)
 			if !hero.Knows(sp.ID) {
@@ -245,6 +332,13 @@ func book(g *game.Game, w, h int, st sty, o Options) []string {
 				if c := spellCompare(g, sp, rightW, st); c != nil && len(right)+1+len(c) <= listH {
 					right = append(append(right, ""), c...)
 				}
+			} else if x, ok := content.Get().Talent(sp.Talent); ok {
+				tr, _ := content.Get().Tree(x.Tree)
+				right = []string{st.gold.Render(t(SpellName(sp.ID))), ""}
+				for _, l := range wrap(fmt.Sprintf(i18n.T("Kommt mit dem Talent „%s“ (Baum %s, ab Stufe %d)."), x.Name.S(), tr.Name.S(), game.TalentLevel(x.Tier)), rightW) {
+					right = append(right, st.muted.Render(l))
+				}
+				right = append(append(right, ""), spellFacts(g, sp, rightW, st)...)
 			} else {
 				right = append(head, st.muted.Render(t(fmt.Sprintf(i18n.T("%s · Stufe %d"), SchoolName(sp.School), sp.Level))), "")
 				for _, l := range wrap(i18n.T("Kommt mit einem Stufenaufstieg, aus einer Zauberrolle (Probe) oder einer Zauberfibel (sicher). Rollen und Fibeln findet man in Truhen, Grüften, bei Herren und Händlern."), rightW) {
@@ -280,6 +374,8 @@ func spellEntry(e game.Entry) string {
 		switch e.Arg2 {
 		case "scroll":
 			return fmt.Sprintf(i18n.T("Du entzifferst die Rolle und lernst %s."), SpellName(e.Arg))
+		case "talent":
+			return fmt.Sprintf(i18n.T("Neuer Kniff durch dein Talent: %s (z)."), SpellName(e.Arg))
 		case "book":
 			return fmt.Sprintf(i18n.T("Du liest die Fibel und lernst %s."), SpellName(e.Arg))
 		}
@@ -297,7 +393,7 @@ func spellEntry(e game.Entry) string {
 		return fmt.Sprintf(i18n.T("%s gehört zu einer fremden Schule. Im Kampf kannst du die Rolle trotzdem einmal wirken."), SpellName(e.Arg))
 	case game.EvCast:
 		switch sp, _ := content.Get().Spell(e.Arg); sp.Kind {
-		case "heal":
+		case "heal", "cleanse":
 			return fmt.Sprintf(i18n.T("%s: +%s Lebenspunkte."), SpellName(e.Arg), e.Arg2)
 		case "shield":
 			return fmt.Sprintf(i18n.T("%s: Rüstung +%s."), SpellName(e.Arg), e.Arg2)
@@ -314,6 +410,10 @@ func spellEntry(e game.Entry) string {
 		case "cost":
 			sp, _ := content.Get().Spell(e.Arg)
 			return fmt.Sprintf(i18n.T("Für %s fehlt dir %s (braucht %d)."), SpellName(e.Arg), poolName(sp), sp.Cost)
+		case "rest":
+			return fmt.Sprintf(i18n.T("%s braucht acht Stunden Pause."), SpellName(e.Arg))
+		case "wind":
+			return fmt.Sprintf(i18n.T("%s geht nur, wenn das Ziel gerade ausholt."), SpellName(e.Arg))
 		case "cool":
 			return fmt.Sprintf(i18n.T("%s braucht noch eine Pause."), SpellName(e.Arg))
 		case "battle":
@@ -336,6 +436,9 @@ func spellEntry(e game.Entry) string {
 	case game.EvGoneHome:
 		return fmt.Sprintf(i18n.T("Ein Schritt, ein Ziehen hinter dem Nabel, und du stehst in %s."), e.Arg)
 	case game.EvActive:
+		if e.Arg == "" {
+			return i18n.T("f greift wieder zur Waffe.")
+		}
 		return fmt.Sprintf(i18n.T("%s liegt jetzt auf f."), SpellName(e.Arg))
 	}
 	return ""

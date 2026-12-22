@@ -152,7 +152,7 @@ func vaultScreen(g *game.Game, w, h int, st sty, o Options) []string {
 				}
 				box := append(append([]string{}, pic...), name)
 				for j := range box {
-					box[j] += strings.Repeat(" ", max(0, cell-lipgloss.Width(box[j])))
+					box[j] = o.pick(box[j]+strings.Repeat(" ", max(0, cell-lipgloss.Width(box[j]))), NoTab, i)
 				}
 				if shelf == nil {
 					shelf = box
@@ -173,7 +173,7 @@ func vaultScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			if rows[i].Found {
 				name = itemLabel(vaultItem(rows[i], 0), st)
 			}
-			body = append(body, st.pick(i == sel, mark+name, iw))
+			body = append(body, st.pick(i == sel, mark+name, iw, NoTab, i))
 		}
 	}
 	lines := append([]string{head, ""}, steady(body, nil, bodyH)...)

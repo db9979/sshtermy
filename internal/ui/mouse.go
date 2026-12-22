@@ -175,6 +175,8 @@ func (a *App) mouse(msg tea.MouseMsg) tea.Cmd {
 		case scrManager, scrThemes, scrLogs, scrLogScan, scrVuln, scrCmdSets, scrKeys, scrImport, scrScan, scrTeam, scrBroadcast, scrDocker:
 			// Listen: das Rad wirkt wie ↑/↓
 			return a.pressKey(wheelKey(up))
+		case scrRPG:
+			return a.rpgWheel(up)
 		case scrTerminal:
 			if s != nil && s.panel != panelNone && !s.files.open {
 				s.panelFocus = true
@@ -218,6 +220,9 @@ func (a *App) mouse(msg tea.MouseMsg) tea.Cmd {
 	// Seitentaste „Zurück“ der Maus: überall wie Esc (Dateien oben eigens)
 	if isClick && m.Button == tea.MouseBackward {
 		return a.mouseBack(s)
+	}
+	if isClick && m.Button == tea.MouseRight && a.scr == scrRPG && a.modal == nil && a.pal == nil && a.pick == nil {
+		return a.rpgBack()
 	}
 	// Rechtsklick ins Leere: Untermenü der Palette eine Ebene zurück, sonst
 	// schließen wie ein Klick daneben

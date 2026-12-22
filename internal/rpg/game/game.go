@@ -218,6 +218,7 @@ type State struct {
 	Death       *Report         `json:"death,omitempty"`     // Bericht, der gerade gezeigt wird
 	HallPending []Report        `json:"hall_pending,omitempty"`
 	Finds       map[string]Find `json:"finds,omitempty"` // Fundbuch, bleibt über alle Helden
+	Hard        int             `json:"hard,omitempty"`  // Schwierigkeit (HardTale … HardHard)
 	Snap        bool            `json:"snap,omitempty"`  // Rückblick-Stand fällig
 	Battle      *Battle         `json:"battle,omitempty"`
 	After       *Aftermath      `json:"after,omitempty"` // letzter Kampf: Beute und Zahlen
@@ -445,7 +446,7 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	// vorn. Gefundene Chronikseiten bleiben der Welt erhalten.
 	g.S.World.Bosses, g.S.World.BossSeen, g.S.World.Guards, g.S.World.Chests, g.S.StoryDone = nil, nil, nil, nil, nil
 	g.lords = nil
-	g.S.World.Story.Side, g.S.World.Story.Told = "", ""
+	g.beginTale()
 	g.storyCheck()
 	if g.S.Turn == 0 {
 		g.S.UI.Tour = 1 // erster Held dieser Welt: Rundgang
@@ -711,8 +712,10 @@ func (g *Game) tick() {
 // pass: Zeit vergeht; Dämmerung und Morgen kommen ins Protokoll.
 func (g *Game) pass(minutes int) {
 	before := g.Night()
+	from := g.S.Minute
 	g.S.Minute += int64(minutes)
 	g.warTick()
+	g.storyPass(from)
 	switch after := g.Night(); {
 	case after && !before:
 		g.log(EvDusk, "", "")
@@ -744,7 +747,7 @@ func (g *Game) step(d Point, confirmed bool) bool {
 			g.log(EvClimbWarn, strconv.Itoa(h.HP), strconv.Itoa(dice.Chance(bonus, dc, dice.Plain)))
 			return true
 		}
-		r := dice.Check(g.rng, bonus, dc, dice.Plain)
+		r := g.check(bonus, dc, dice.Plain)
 		g.S.Turn++
 		g.tick()
 		if !r.OK {
@@ -764,7 +767,11 @@ func (g *Game) step(d Point, confirmed bool) bool {
 	g.S.Turn++
 	g.tick()
 	g.S.Hero.Stats.Steps++
-	g.pass(g.StepCost(c.Biome))
+	cost := g.StepCost(c.Biome)
+	if g.Frozen(n.X, n.Y) {
+		cost += cost / 2 // tiefer Schnee
+	}
+	g.pass(cost)
 	g.look()
 	g.takeGrave()
 	if h := &g.S.Hero; h.Overloaded() && h.Stats.Steps%20 == 1 {
@@ -791,7 +798,9 @@ func (g *Game) step(d Point, confirmed bool) bool {
 		if pl.Kind == world.Village || pl.Kind == world.Town {
 			g.S.Snap = true
 			g.S.Calm = calmAfter
-			if g.Shunned(i) {
+			if g.silent(i) {
+				// eingefroren: niemand macht auf
+			} else if g.Shunned(i) {
 				g.log(EvNoRest, g.PlaceFaction(i), "")
 			} else {
 				g.S.Hero.Restore() // Herberge: ausgeruht weiter
@@ -820,7 +829,9 @@ func keyOf(d Point) string {
 }
 
 // ClimbBonus: Bonus der Kletterprobe.
-func (g *Game) ClimbBonus() int { return g.S.Hero.mod("str") + g.S.Hero.Effect("climb") }
+func (g *Game) ClimbBonus() int {
+	return g.S.Hero.mod("str") + g.S.Hero.Effect("climb") + g.S.Hero.Effect("all_checks")
+}
 
 // StepCost: Minuten für einen Schritt, mit Volk, Hintergrund und Talenten.
 func (g *Game) StepCost(b world.Biome) int {
@@ -842,6 +853,7 @@ func (g *Game) xp(n int64, why string) {
 	if g.NeedsHero() {
 		return
 	}
+	n = g.loreXP(n)
 	g.log(EvXP, strconv.FormatInt(n, 10), why)
 	g.climbLevels(n)
 }
@@ -975,6 +987,12 @@ func (g *Game) screenKey(k string) bool {
 			ui.Tree = 1 - ui.Tree
 		case "enter", "space":
 			if t, ok := g.SelTalent(); ok && g.S.Hero.Learn(t.ID) {
+				if t.Effects["fame"] > 0 {
+					g.famous()
+				}
+				if sp, ok := spellOf(t.Spell); ok {
+					g.log(EvLearn, sp.ID, "talent")
+				}
 				return true
 			}
 			return false

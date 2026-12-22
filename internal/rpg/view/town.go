@@ -182,7 +182,7 @@ func talkPanel(g *game.Game, p *game.TownPlan, w, h int, st sty) []string {
 		if i == t.Sel {
 			mark, s = st.accent.Render("▶ "), st.text
 		}
-		out = append(out, st.pick(i == t.Sel, mark+s.Render(OptionText(g, opt)), w))
+		out = append(out, st.pick(i == t.Sel, mark+s.Render(OptionText(g, opt)), w, NoTab, i))
 	}
 	return out
 }
@@ -190,7 +190,10 @@ func talkPanel(g *game.Game, p *game.TownPlan, w, h int, st sty) []string {
 // OptionText: Antwort zur Auswahl.
 func OptionText(g *game.Game, opt string) string {
 	a := content.Get().Towns.Acts[opt].S()
-	cost := map[string]int{"room": game.RoomCost, "dice": game.DiceStake, "song": game.SongCost, "chronicle": game.ChronicleCost, "teach": g.TeachCost()}
+	if t, ok := content.Get().Tale(g.Tale()); ok && opt == "king" {
+		a = t.Ask.S()
+	}
+	cost := map[string]int{"room": g.RoomPrice(), "dice": game.DiceStake, "song": game.SongCost, "chronicle": game.ChronicleCost, "teach": g.TeachCost()}
 	if c, ok := cost[opt]; ok {
 		a = fill(a, "cost", strconv.Itoa(c))
 	}
@@ -235,6 +238,10 @@ func SayText(g *game.Game) string {
 	case "again":
 		return i18n.T("Mehr weiß ich heute nicht. Komm morgen wieder.")
 	case "king":
+		if g.Tale() != game.TaleSalt {
+			a, _ := content.Get().Act(arg(0))
+			return taleFill(g, a.Talk.S())
+		}
 		side := ""
 		if f := arg(1); f != "" {
 			side = FactionName(f)
@@ -268,7 +275,20 @@ func SayText(g *game.Game) string {
 		return i18n.T("Du hast nichts, was ich will.")
 	case "shunned":
 		return i18n.T("Mit dir rede ich nicht. Nicht nach dem, was du getan hast.")
+	case "frostday":
+		n, _ := strconv.Atoi(arg(0))
+		return fmt.Sprintf(i18n.T("Ich habe gerechnet und noch einmal gerechnet. Der Frost ist hier in %s."), inDays(n))
+	case "frostnever":
+		return i18n.T("Nach allem, was ich berechnen kann, kommt der Frost nicht hierher. Es sei denn, ich habe mich verrechnet.")
+	case "clue":
+		return i18n.T("Das hat man mir zugetragen: ") + lastClue(g)
 	case "songking":
+		switch g.Tale() {
+		case game.TaleWinter:
+			return i18n.T("Ich singe von der Frostkönigin, die niemand mehr beim Namen nennt. Vielleicht ist ihr deshalb so kalt.")
+		case game.TaleCrime:
+			return i18n.T("Ich singe von sechs Leuten im Schnee, und einer davon trägt eine Maske. Das Ende fehlt mir noch.")
+		}
 		return i18n.T("Ich singe vom Salzlosen König, der in seinem Turm wartet. Noch hat ihn niemand bezwungen.")
 	}
 	return "…"
@@ -301,4 +321,12 @@ func townEntry(e game.Entry) string {
 		return fmt.Sprintf(i18n.T("Beim Hehler %s Unerkanntes für %s Salz verkauft."), e.Arg, e.Arg2)
 	}
 	return ""
+}
+
+// inDays: „5 Tagen“ (nach „in“).
+func inDays(n int) string {
+	if n <= 1 {
+		return i18n.T("einem Tag")
+	}
+	return fmt.Sprintf(i18n.T("%d Tagen"), n)
 }

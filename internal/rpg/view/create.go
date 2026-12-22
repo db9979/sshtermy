@@ -89,6 +89,7 @@ func modeDesc(m game.Mode) string {
 // RenderCreate: Bildschirm „Held erschaffen“.
 func RenderCreate(c Create, w, h int, p Palette, o Options) string {
 	st := styles(p)
+	st.o = o
 	s := content.Get()
 	cls := c.Classes()
 	race := s.Races[min(c.Race, len(s.Races)-1)]
@@ -106,9 +107,9 @@ func RenderCreate(c Create, w, h int, p Palette, o Options) string {
 		mark, ls, vs := "  ", st.muted, st.text
 		if c.Focus == f {
 			mark, ls, vs = "▶ ", st.accent, st.gold
-			value = "‹ " + value + " ›"
+			value = o.press("‹", "←") + " " + ansi.Truncate(value, lw-20, "…") + " " + o.press("›", "→")
 		}
-		return st.pick(c.Focus == f, ls.Render(fmt.Sprintf("%s%-14s", mark, label))+vs.Render(ansi.Truncate(value, lw-16, "…")), lw)
+		return st.pick(c.Focus == f, ls.Render(fmt.Sprintf("%s%-14s", mark, label))+vs.Render(value), lw, NoTab, f)
 	}
 	left := []string{
 		row(CrRace, i18n.T("Volk"), race.Name.S()),
@@ -117,9 +118,9 @@ func RenderCreate(c Create, w, h int, p Palette, o Options) string {
 	}
 	name := c.Name
 	if c.Focus == CrName {
-		left = append(left, st.pick(true, st.accent.Render(fmt.Sprintf("▶ %-14s", i18n.T("Name")))+st.gold.Render(ansi.Truncate(name+"▏", lw-16, "…")), lw))
+		left = append(left, st.pick(true, st.accent.Render(fmt.Sprintf("▶ %-14s", i18n.T("Name")))+st.gold.Render(ansi.Truncate(name+"▏", lw-16, "…")), lw, NoTab, CrName))
 	} else {
-		left = append(left, st.muted.Render(fmt.Sprintf("  %-14s", i18n.T("Name")))+st.text.Render(ansi.Truncate(name, lw-16, "…")))
+		left = append(left, st.pick(false, st.muted.Render(fmt.Sprintf("  %-14s", i18n.T("Name")))+st.text.Render(ansi.Truncate(name, lw-16, "…")), lw, NoTab, CrName))
 	}
 	left = append(left, "", st.muted.Render(fmt.Sprintf(i18n.T("  Werte (Punkte übrig: %d)"), c.PointsLeft())))
 	for i := range 6 {

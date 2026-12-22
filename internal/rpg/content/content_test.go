@@ -84,7 +84,7 @@ func TestContentComplete(t *testing.T) {
 		uniq("talent", x.ID)
 		both(t, x.ID, x.Name)
 		both(t, x.ID, x.Desc)
-		if len(x.Effects) == 0 {
+		if len(x.Effects) == 0 && x.Spell == "" {
 			t.Errorf("Talent %s ohne Wirkung", x.ID)
 		}
 	}

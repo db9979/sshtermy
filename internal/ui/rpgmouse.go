@@ -7,6 +7,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/view"
+	"github.com/db9979/sshtermy/internal/rpg/world"
 	"github.com/db9979/sshtermy/internal/ui/clickzone"
 )
 
@@ -24,12 +25,18 @@ func (a *App) rpgCellZone(row string, gr view.Grid, r int) string {
 	return a.z.Mark(row, clickzone.Action{
 		Click: func(tea.Mouse, bool) tea.Cmd { return nil },
 		Wheel: func(up bool) tea.Cmd {
-			if gr.Plane == "welt" && a.rpg != nil && a.rpg.g != nil {
+			switch {
+			case a.rpg == nil || a.rpg.g == nil:
+			case gr.Plane == "welt":
 				k := "-"
 				if up {
 					k = "+"
 				}
 				a.rpgGameKey(k)
+			case gr.Plane == "kampf": // nächstes Ziel
+				a.rpgGameKey("tab")
+			default:
+				return a.rpgWheel(up)
 			}
 			return nil
 		},
@@ -41,6 +48,83 @@ func (a *App) rpgCellZone(row string, gr view.Grid, r int) string {
 			return a.rpgClickCell(gr.Plane, game.Point{X: gr.X0 + dx/cw, Y: gr.Y0 + r/ch}, double)
 		},
 	})
+}
+
+// rpgPressZone: Text, der beim Klick eine Taste drückt (view.Options.Press).
+func (a *App) rpgPressZone(s, key string) string {
+	if key == game.KeyFlee {
+		return a.z.Click(s, func(tea.Mouse, bool) tea.Cmd {
+			if r := a.rpg; r != nil && r.g != nil {
+				a.rpgGameKey(key)
+			}
+			return nil
+		})
+	}
+	return a.keyZone(key, s)
+}
+
+// rpgPickZone: Zeile einer Liste (view.Options.Pick). Der erste Klick wählt,
+// ein Klick auf die gewählte Zeile wirkt wie Enter.
+func (a *App) rpgPickZone(s string, tab, i int) string {
+	return a.z.Click(s, func(tea.Mouse, bool) tea.Cmd {
+		r := a.rpg
+		switch {
+		case r == nil:
+		case r.tales != nil:
+			t := r.tales
+			switch {
+			case tab == view.HardTab && i >= 0 && i < len(view.Hards):
+				t.Hard = view.Hards[i]
+			case t.Sel == i:
+				return a.pressKey("Enter")
+			default:
+				t.Sel = i
+			}
+		case r.create != nil:
+			if c := r.create; c.Focus != i {
+				c.Focus = i
+			} else if i != view.CrName {
+				return a.pressKey("→")
+			}
+		case r.setup != nil:
+			if !r.setup.Busy && i >= 0 && i < len(world.Sizes) {
+				r.setup.Size = world.Sizes[i]
+			}
+		case r.halls != nil:
+			r.halls.Sel = i
+		case r.rewind != nil:
+			if r.rewind.Sel == i {
+				return a.pressKey("Enter")
+			}
+			r.rewind.Sel = i
+		case r.g != nil:
+			r.walk = nil
+			if r.g.Pick(tab, i) {
+				a.rpgGameKey("enter")
+			}
+		}
+		return nil
+	})
+}
+
+// rpgWheel: Mausrad außerhalb der Karte blättert in Listen.
+func (a *App) rpgWheel(up bool) tea.Cmd {
+	r := a.rpg
+	if r == nil || r.g != nil && r.halls == nil && r.rewind == nil && r.create == nil && r.setup == nil &&
+		r.g.S.UI.Screen == "" && (r.g.S.Town == nil || r.g.S.Town.NPC < 0) {
+		return nil // auf der Karte wären ↑/↓ Schritte
+	}
+	return a.pressKey(wheelKey(up))
+}
+
+// rpgBack: Rechtsklick schließt Fenster und Gespräche, auf der Karte nichts.
+func (a *App) rpgBack() tea.Cmd {
+	r := a.rpg
+	if r == nil || r.g != nil && r.halls == nil && r.rewind == nil && r.create == nil && r.setup == nil &&
+		!r.g.S.UI.Help && r.g.S.UI.Screen == "" && (r.g.S.Town == nil || r.g.S.Town.NPC < 0) {
+		return nil
+	}
+	return a.pressKey("Esc")
 }
 
 // rpgClickTarget: Klick in der Übersicht. Der erste wählt das Ziel (Zeile
@@ -80,6 +164,10 @@ func (a *App) rpgClickCell(plane string, p game.Point, double bool) tea.Cmd {
 		return nil
 	}
 	g := r.g
+	if p == g.At() { // auf den Helden: eintreten, Treppe nehmen oder warten
+		a.rpgGameKey(g.HereKey())
+		return nil
+	}
 	if plane == "kampf" {
 		b := g.S.Battle
 		if i := b.UnitAt(p.X, p.Y); i > 0 {

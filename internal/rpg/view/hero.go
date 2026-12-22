@@ -228,9 +228,9 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 			style = st.accent
 		}
 		if doll || iw < 70 {
-			attrs = append(attrs, st.pick(g.S.UI.Sel == i, style.Render(row)+st.muted.Render("  "+attrUse(i)), leftW))
+			attrs = append(attrs, st.pick(g.S.UI.Sel == i, style.Render(row)+st.muted.Render("  "+attrUse(i)), leftW, NoTab, i))
 		} else {
-			attrs = append(attrs, st.pick(g.S.UI.Sel == i, style.Render(row), leftW))
+			attrs = append(attrs, st.pick(g.S.UI.Sel == i, style.Render(row), leftW, NoTab, i))
 		}
 	}
 	pts := st.wrapKeys(st.muted, i18n.T("Alle vier Stufen gibt es einen Attributpunkt."), leftW)
@@ -328,74 +328,4 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	// Länge hängt nicht von der Auswahl ab: so hoch wie nötig
 	return frame(steady(lines, foot, min(h-2, len(lines)+len(foot))), iw, i18n.T("Held · c"), st, o)
-}
-
-// ---------------------------------------------------------------- Talente (t)
-
-func talentStateText(s game.TalentState, tier int) string {
-	switch s {
-	case game.TalentLearned:
-		return i18n.T("gelernt")
-	case game.TalentOpen:
-		return i18n.T("lernbar")
-	case game.TalentNoPoints:
-		return i18n.T("kein Punkt frei")
-	case game.TalentNeedsLevel:
-		return fmt.Sprintf(i18n.T("ab Stufe %d"), game.TalentLevel(tier))
-	case game.TalentNeedsPrev:
-		return i18n.T("braucht das vorige")
-	}
-	return ""
-}
-
-func talents(g *game.Game, w, h int, st sty, o Options) []string {
-	hero := &g.S.Hero
-	c := content.Get()
-	cl, _ := c.Class(hero.Class)
-	colW := max(20, (min(w-4, 110)-3)/2)
-	var cols [2][]string
-	for ti, tree := range cl.Trees {
-		if ti > 1 {
-			break
-		}
-		tr, _ := c.Tree(tree)
-		head := tr.Name.S()
-		if g.S.UI.Tree == ti {
-			cols[ti] = append(cols[ti], st.gold.Render(ansi.Truncate("▶ "+head, colW, "…")))
-		} else {
-			cols[ti] = append(cols[ti], st.muted.Render(ansi.Truncate("  "+head, colW, "…")))
-		}
-		cols[ti] = append(cols[ti], "")
-		for i, x := range c.TreeTalents(tree) {
-			s := hero.CanLearn(x.ID)
-			mark := "○"
-			name := st.muted
-			switch s {
-			case game.TalentLearned:
-				mark, name = "●", st.ok
-			case game.TalentOpen:
-				mark, name = "◌", st.text
-			}
-			sel := g.S.UI.Tree == ti && g.S.UI.Sel == i
-			prefix := "  "
-			if sel {
-				prefix, name = "▶ ", st.accent
-			}
-			cols[ti] = append(cols[ti], name.Render(ansi.Truncate(prefix+mark+" "+x.Name.S(), colW, "…")),
-				st.muted.Render(ansi.Truncate("    "+talentStateText(s, x.Tier), colW, "…")))
-			if i < 5 {
-				_, _, _, _, _, vt := corners(o)
-				cols[ti] = append(cols[ti], st.border.Render("    "+vt))
-			}
-		}
-	}
-	lines := joinH(cols[0], cols[1], 3)
-	foot := []string{"", ""}
-	if x, ok := g.SelTalent(); ok {
-		foot[1] = st.accent.Render(x.Name.S()) + st.text.Render("  "+x.Desc.S())
-	}
-	foot = append(foot, st.muted.Render(fmt.Sprintf(i18n.T("Talentpunkte frei: %d · alle fünf Stufen kommt einer dazu"), hero.TalentPts)),
-		st.muted.Render(i18n.T("●  gelernt   ◌  lernbar   ○  noch gesperrt")),
-		"", st.keys(st.muted, i18n.T("←→ Baum · ↑↓ Talent · Enter lernen · c Held · Esc zurück")))
-	return frame(steady(lines, foot, min(h-2, len(lines)+len(foot))), min(w-4, 110), fmt.Sprintf(i18n.T("Talente · %s"), cl.Name.S()), st, o)
 }

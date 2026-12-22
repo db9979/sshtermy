@@ -81,7 +81,11 @@ func riseScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			use = riseGain(g, i)
 		}
 		line := s.Render(fmt.Sprintf("%s%s %-13s%2d (%s)", mark, star, AttrName(i), hero.Attr(i), signed(dice.Mod(hero.Attr(i)))))
-		out = append(out, st.pick(mark != "  ", line+st.muted.Render("  "+use), rw))
+		line += st.muted.Render("  " + use)
+		if hero.AttrPts > 0 {
+			line = st.pick(g.S.UI.Sel == i, line, rw, NoTab, i)
+		}
+		out = append(out, ansi.Truncate(line, rw, "…"))
 	}
 	out = append(out, "")
 	if hero.TalentPts > 0 {
@@ -123,6 +127,9 @@ func riseGain(g *game.Game, i int) string {
 
 // nextGoals: die nächsten Punkte.
 func nextGoals(h *game.Hero) string {
-	next := func(n int) int { return (h.Level/n + 1) * n }
-	return fmt.Sprintf(i18n.T("Als Nächstes: Attributpunkt auf Stufe %d, Talentpunkt auf Stufe %d."), next(4), next(5))
+	attr := (h.Level/4 + 1) * 4
+	if t := h.NextTalent(); t > 0 {
+		return fmt.Sprintf(i18n.T("Als Nächstes: Attributpunkt auf Stufe %d, Talentpunkt auf Stufe %d."), attr, t)
+	}
+	return fmt.Sprintf(i18n.T("Als Nächstes: Attributpunkt auf Stufe %d."), attr)
 }

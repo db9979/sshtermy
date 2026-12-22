@@ -47,6 +47,9 @@ func (g *Game) openShop() bool {
 		g.log(EvNoShop, "", "")
 		return true
 	}
+	if g.silent(i) {
+		return true
+	}
 	if g.Shunned(i) {
 		g.log(EvShunned, g.PlaceFaction(i), "")
 		return true
@@ -95,13 +98,16 @@ func (g *Game) deal() int {
 // BuyPrice: Preis beim Händler für ein Stück.
 func (g *Game) BuyPrice(it Item) int {
 	it.N = 1
-	return max(1, it.Value()*(115-4*g.S.Hero.mod("cha")-g.deal()-g.repDeal())/100)
+	return max(1, it.Value()*(115-4*g.S.Hero.mod("cha")-g.S.Hero.Effect("barter")-g.deal()-g.repDeal())/100)
 }
+
+// talk: Bonus auf Proben mit Worten.
+func (h *Hero) talk() int { return h.mod("cha") + h.Effect("all_checks") }
 
 // SellPrice: was der Händler für ein Stück zahlt.
 func (g *Game) SellPrice(it Item) int {
 	it.N = 1
-	return max(1, it.Value()*(35+3*g.S.Hero.mod("cha")+(g.deal()+g.repDeal())/2)/100)
+	return max(1, it.Value()*(35+3*g.S.Hero.mod("cha")+g.S.Hero.Effect("barter")+(g.deal()+g.repDeal())/2)/100)
 }
 
 // RepairCost: Salz, um alles Angelegte und das Gepäck heil zu machen.
@@ -147,7 +153,7 @@ func (g *Game) HaggleChance() int {
 	if s := g.S.Shop; s != nil && s.DealDay == g.Day() {
 		return -1
 	}
-	return dice.Chance(g.S.Hero.mod("cha")+g.S.Hero.Effect("haggle"), HaggleDC, dice.Plain)
+	return dice.Chance(g.S.Hero.talk()+g.S.Hero.Effect("haggle"), HaggleDC, dice.Plain)
 }
 
 // shopKey: Tasten beim Händler. Seite 0 = Ware, 1 = eigenes Gepäck.
@@ -254,7 +260,7 @@ func (g *Game) shopKey(k string) bool {
 			g.log(EvHaggle, "again", "")
 			return true
 		}
-		r := dice.Check(g.rng, h.mod("cha")+h.Effect("haggle"), HaggleDC, dice.Plain)
+		r := g.check(h.talk()+h.Effect("haggle"), HaggleDC, dice.Plain)
 		s.DealDay = g.Day()
 		if r.OK {
 			s.Deal = haggle

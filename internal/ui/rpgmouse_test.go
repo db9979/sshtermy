@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/gfx"
+	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/view"
 )
@@ -179,4 +181,92 @@ func TestRPGTravelClick(t *testing.T) {
 		return
 	}
 	t.Fatal("kein Ziel in der Liste")
+}
+
+// TestRPGMouseOnly: alles geht ohne Tastatur: Zeile wählen, noch einmal
+// klicken = Enter, Reiter, Mausrad, Platz an der Figur, Rechtsklick zurück,
+// Flucht aus dem Kampf.
+func TestRPGMouseOnly(t *testing.T) {
+	a := rpgTestApp(t)
+	a.w, a.h = 150, 48
+	a.rpgPress(t, "alt+r")
+	g := a.rpg.g
+	click := func(s string, off int) {
+		t.Helper()
+		x, y, ok := rpgFind(a, s)
+		if !ok {
+			t.Fatalf("%q nicht im Bild:\n%s", s, ansi.Strip(a.View().Content))
+		}
+		a.mouse(tea.MouseClickMsg{X: x + off, Y: y, Button: tea.MouseLeft})
+	}
+	right := func() { a.mouse(tea.MouseClickMsg{X: 40, Y: 20, Button: tea.MouseRight}) }
+
+	click("Inventar", 1) // Beschriftung neben dem Knopf
+	if g.S.UI.Screen != game.ScrInv {
+		t.Fatalf("Bildschirm %q", g.S.UI.Screen)
+	}
+	click("Verbrauch", 1)
+	if g.S.UI.Filter != game.FilterUse {
+		t.Errorf("Reiter: Filter %d", g.S.UI.Filter)
+	}
+	click("Alle", 1)
+	click("Kopf ", 1)
+	if g.S.UI.Sel != game.EqHead {
+		t.Errorf("Zeile: Auswahl %d", g.S.UI.Sel)
+	}
+	a.View()
+	a.mouse(tea.MouseWheelMsg{X: 5, Y: 40, Button: tea.MouseWheelDown})
+	if g.S.UI.Sel != game.EqHead+1 {
+		t.Errorf("Mausrad: Auswahl %d", g.S.UI.Sel)
+	}
+	right()
+	if g.S.UI.Screen != "" {
+		t.Fatal("Rechtsklick schließt nicht")
+	}
+	right() // auf der Karte ohne Wirkung
+	if a.scr != scrRPG {
+		t.Fatal("Rechtsklick verlässt das Spiel")
+	}
+
+	// Attribut: erster Klick wählt, zweiter gibt den Punkt aus
+	g.S.Hero.AttrPts = 1
+	g.S.UI.Screen, g.S.UI.Sel = game.ScrSheet, 0
+	before := g.S.Hero.Attr(2)
+	click("Konstitution", 2)
+	if g.S.UI.Sel != 2 || g.S.Hero.AttrPts != 1 {
+		t.Fatalf("erster Klick: Auswahl %d, Punkte %d", g.S.UI.Sel, g.S.Hero.AttrPts)
+	}
+	click("Konstitution", 2)
+	if g.S.Hero.Attr(2) != before+1 {
+		t.Error("zweiter Klick gibt den Punkt nicht aus")
+	}
+	// Talent lernen
+	g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Tree = game.ScrTalents, 0, 0
+	g.S.Hero.TalentPts, g.S.Hero.Talents = 1, nil
+	tr := content.Get().TreeTalents(content.Get().Classes[slices.IndexFunc(content.Get().Classes, func(c content.Class) bool { return c.ID == g.S.Hero.Class })].Trees[1])
+	click(tr[0].Name.S(), 1)
+	click(tr[0].Name.S(), 1)
+	if len(g.S.Hero.Talents) != 1 || g.S.Hero.Talents[0] != tr[0].ID {
+		t.Errorf("Talent per Maus: %v", g.S.Hero.Talents)
+	}
+	g.S.UI.Screen = ""
+
+	// Flucht: jeder Klick ein Schritt zum Rand
+	for n := 0; n < 200 && g.S.Battle == nil; n++ {
+		g.S.Calm = 0
+		k := []string{"l", "h"}[n%2]
+		a.rpgGameKey(k)
+		if g.S.UI.Screen != "" {
+			a.rpgGameKey("esc")
+		}
+	}
+	if g.S.Battle == nil {
+		t.Skip("keine Begegnung")
+	}
+	for n := 0; n < 12 && g.S.Battle != nil; n++ {
+		click("fliehen", 1)
+	}
+	if g.S.Battle != nil {
+		t.Error("Flucht per Maus geht nicht")
+	}
 }

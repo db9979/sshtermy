@@ -18,9 +18,9 @@ type Power struct{ Attack, Guard float64 }
 
 // expect: erwarteter Schaden eines Wurfs mit bonus gegen einen
 // ebenbürtigen Gegner. dicePart sind die Würfel (kritisch noch einmal).
-func (h *Hero) expect(bonus int, avg, dicePart float64) float64 {
+func (h *Hero) expect(bonus int, avg, dicePart float64, via string) float64 {
 	p := float64(dice.Chance(bonus, 11+h.Level/2, dice.Plain)) / 100
-	crit := float64(1+min(h.Effect("crit"), maxCrit)) / 20
+	crit := float64(1+h.critSteps(via)) / 20
 	return p*math.Max(1, avg) + crit*dicePart
 }
 
@@ -35,19 +35,19 @@ func (h *Hero) SpellPower(sp content.Spell) float64 {
 	if sp.Kind == "area" {
 		return math.Max(1, avg) // trifft sicher, nie kritisch
 	}
-	return h.expect(h.SpellHit(sp), avg, dicePart)
+	return h.expect(h.SpellHit(sp), avg, dicePart, viaOf(h, sp))
 }
 
 // Power: Kennzahlen mit der jetzigen Ausrüstung. Der Angriff ist der beste
 // aus Nahkampf, Fernkampf und (Zauberklassen) dem stärksten Zauber.
 func (h *Hero) Power() Power {
 	n, die, attr := h.MeleeDice()
-	atk := h.expect(h.prof()+h.mod(attr)+h.Effect("hit"), h.AvgMelee(), float64(n*(die+1))/2)
+	atk := h.expect(h.prof()+h.mod(attr)+h.Effect("hit"), h.AvgMelee(), float64(n*(die+1))/2, viaMelee)
 	if h.Effect("extra_attack") > 0 {
 		atk *= 2
 	}
 	r := h.Ranged()
-	atk = math.Max(atk, h.expect(h.prof()+h.mod(r.Attr)+h.Effect("hit")+h.Effect("hit_ranged"), h.AvgRanged(), float64(r.N*(r.Die+1))/2))
+	atk = math.Max(atk, h.expect(h.prof()+h.mod(r.Attr)+h.Effect("hit")+h.Effect("hit_ranged"), h.AvgRanged(), float64(r.N*(r.Die+1))/2, viaBow))
 	if h.IsCaster() {
 		for _, sp := range h.KnownSpells() {
 			if sp.Cost <= h.MaxMP() {
@@ -142,6 +142,46 @@ func (g *Game) AttrGain(i int) []Stat {
 		}
 	}
 	return a
+}
+
+// TalentGain: welche Werte ein Talent ändert (vorher, nachher). Gelerntes
+// zeigt rückwirkend, was es gebracht hat.
+func (g *Game) TalentGain(t content.Talent) []Stat {
+	with, without := g.S.Hero, g.S.Hero
+	without.Talents = nil
+	for _, id := range g.S.Hero.Talents {
+		if id != t.ID {
+			without.Talents = append(without.Talents, id)
+		}
+	}
+	with.Talents = append(without.Talents[:len(without.Talents):len(without.Talents)], t.ID)
+	stats := func(x *Hero) []Stat {
+		_, _, melee := x.MeleeDice()
+		r := x.Ranged()
+		out := []Stat{
+			{Key: "hp", Before: float64(x.MaxHP())},
+			{Key: "mp", Before: float64(x.MaxMP())},
+			{Key: "sp", Before: float64(x.MaxSP())},
+			{Key: "ac", Before: float64(x.AC())},
+			{Key: "melee", Before: x.AvgMelee()},
+			{Key: "hit_melee", Before: float64(x.prof() + x.mod(melee) + x.Effect("hit"))},
+		}
+		if sp, ok := x.ActiveSpell(); ok && x.IsCaster() && x.SpellAvg(sp) > 0 {
+			out = append(out, Stat{Key: "spell", Before: x.SpellAvg(sp)})
+		} else if r.Kind != "spell" {
+			out = append(out, Stat{Key: "ranged", Before: x.AvgRanged()},
+				Stat{Key: "hit_far", Before: float64(x.prof() + x.mod(r.Attr) + x.Effect("hit") + x.Effect("hit_ranged"))})
+		}
+		return out
+	}
+	a, b := stats(&without), stats(&with)
+	var out []Stat
+	for i := range a {
+		if i < len(b) && a[i].Key == b[i].Key && a[i].Before != b[i].Before {
+			out = append(out, Stat{Key: a[i].Key, Before: a[i].Before, After: b[i].Before})
+		}
+	}
+	return out
 }
 
 // KeyAttrs: die wichtigsten Attribute der Klasse (für die Empfehlung).

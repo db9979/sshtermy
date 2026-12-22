@@ -9,6 +9,7 @@ type Act struct {
 	Title Text   `json:"title"`
 	Text  Text   `json:"text"`
 	Goal  Text   `json:"goal"`
+	Talk  Text   `json:"talk"` // was die Leute dazu sagen (nur geschichten.json)
 }
 
 // Side: eine Fraktion, der man die Siegel anvertrauen kann.
@@ -40,6 +41,13 @@ func (s *Set) Act(id string) (Act, bool) {
 	for _, a := range s.Saga.Acts {
 		if a.ID == id {
 			return a, true
+		}
+	}
+	for _, t := range s.Tales.List {
+		for _, a := range t.Acts {
+			if a.ID == id {
+				return a, true
+			}
 		}
 	}
 	return Act{}, false

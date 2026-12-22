@@ -27,6 +27,28 @@ func (gr Grid) WorldAt(dx, r int) (int, int) {
 	return gr.X0 + int(math.Floor(float64(dx-gr.OX)*gr.Scale)), gr.Y0 + int(math.Floor(float64(r*2+1-gr.OY)*gr.Scale))
 }
 
+// NoTab: die Zeile gehört zum offenen Reiter.
+const NoTab = -1
+
+// pick: Text anklickbar machen (ohne Maus unverändert).
+func (o Options) pick(s string, tab, i int) string {
+	if o.Pick == nil {
+		return s
+	}
+	return o.Pick(s, tab, i)
+}
+
+// tab: Reiter tab anklickbar machen.
+func (o Options) tab(s string, tab int) string { return o.pick(s, tab, -1) }
+
+// press: Text drückt beim Klick key.
+func (o Options) press(s, key string) string {
+	if o.Press == nil {
+		return s
+	}
+	return o.Press(s, key)
+}
+
 // cell: Kartenzeile r anklickbar machen (ohne Maus unverändert).
 func (o Options) cell(row string, gr Grid, r int) string {
 	if o.Cell == nil {
