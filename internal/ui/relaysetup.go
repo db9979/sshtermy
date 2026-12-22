@@ -16,6 +16,7 @@ import (
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/relay"
+	"github.com/db9979/sshtermy/internal/sshx"
 	"github.com/db9979/sshtermy/internal/update"
 )
 
@@ -435,7 +436,7 @@ func (a *App) relayUninstall(r domain.Relay) tea.Cmd {
 		return nil
 	}
 	sudo := "sudo -n "
-	if x.conn.Username == "root" {
+	if sshx.Effective(x.conn).Username == "root" {
 		sudo = ""
 	}
 	script := sudo + "systemctl disable --now " + setupUnit + " || true\n" +

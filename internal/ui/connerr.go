@@ -108,7 +108,7 @@ func explainConnErr(err error, c domain.Connection) connProblem {
 		return connProblem{kind: "keyfile", title: i18n.T("Schlüsseldatei fehlt auf diesem Rechner"),
 			hint: i18n.T("Der Pfad stammt vielleicht von einem anderen Rechner. Datei wählen oder Schlüssel einbetten."), keys: [][2]string{edit}}
 	case isAuthFailure(err) || has("permission denied (publickey", "access denied", "401"):
-		u := c.Username
+		u := sshx.Effective(c).Username
 		if u == "" {
 			u = "?"
 		}

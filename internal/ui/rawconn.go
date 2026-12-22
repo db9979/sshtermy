@@ -16,6 +16,7 @@ import (
 	"github.com/db9979/sshtermy/internal/localsh"
 	"github.com/db9979/sshtermy/internal/safe"
 	"github.com/db9979/sshtermy/internal/serialx"
+	"github.com/db9979/sshtermy/internal/sshx"
 	"github.com/db9979/sshtermy/internal/telnet"
 	"github.com/db9979/sshtermy/internal/termemu"
 )
@@ -67,7 +68,8 @@ func (a *App) connectRawCmd(s *session, cols, rows int, keepTerm bool) tea.Cmd {
 		// Anmeldung: Benutzer/Passwort tippen, sobald das Gerät fragt.
 		ready := make(chan struct{})
 		var st termStream
-		login := autologin.New(c.Username, c.Password.Reveal(), func(txt string) {
+		lc := sshx.Effective(c) // Benutzer/Passwort auch aus dem Ordner
+		login := autologin.New(lc.Username, lc.Password.Reveal(), func(txt string) {
 			go func() {
 				defer safe.Recover("ui/rawconn.go")
 				<-ready
