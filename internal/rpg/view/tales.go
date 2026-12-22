@@ -129,7 +129,10 @@ func taleFill(g *game.Game, s string) string {
 
 // taleHead: Tafel (wenn Platz ist), Akt und Ziel.
 func taleHead(g *game.Game, w int, pic, text bool, st sty) []string {
-	act := g.Act()
+	act, title := g.Act(), actTitle(g.Act())
+	if g.Tale() == game.TaleOwn {
+		act, title = ownPic(g), g.OwnTitle()
+	}
 	gold := lipgloss.NewStyle().Foreground(lipgloss.Color(storyFg.hex())).Bold(true)
 	var out []string
 	if pic {
@@ -138,9 +141,9 @@ func taleHead(g *game.Game, w int, pic, text bool, st sty) []string {
 			out = append(out, "")
 		}
 	}
-	out = append(out, gold.Render(ansi.Truncate(actTitle(act), w, "…")))
+	out = append(out, gold.Render(ansi.Truncate(title, w, "…")))
 	if text {
-		for _, l := range wrap(actText(g, act), w) {
+		for _, l := range wrap(actText(g, g.Act()), w) {
 			out = append(out, st.text.Render(l))
 		}
 		out = append(out, "")
@@ -413,6 +416,9 @@ func taleEntry(e game.Entry) string {
 	if s := tale2Entry(e); s != "" {
 		return s
 	}
+	if s := ownEntry(e); s != "" {
+		return s
+	}
 	if s := warEntry(e); s != "" {
 		return s
 	}
@@ -480,6 +486,8 @@ func taleHelp(g *game.Game) string {
 		return i18n.T("Das eigene Blut: dein früherer Held zieht von Siedlung zu Siedlung. Dort stellst du ihn in der Geschichte (g) mit Enter zum Zweikampf, dreimal, dann öffnet sich der Turm. Bleibt er zu lange an einem Ort, wird er stärker. Fünf Erinnerungen entscheiden das Ende.") + goal
 	case game.TaleWar:
 		return i18n.T("Krieg der drei Banner: zwölf Siedlungen, drei Fraktionen. In der Geschichte (g) wählst du ein Banner. In fremden Siedlungen stürmst du mit Enter oder verhandelst mit v, eigene befestigst du mit Enter. Alle vier Tage schlagen die anderen zurück. Mit acht Siedlungen öffnet sich der Turm. Wer viel verhandelt, bekommt ein anderes Ende als wer viel kämpft.") + goal
+	case game.TaleOwn:
+		return i18n.T("Eine eigene Geschichte: Schritt für Schritt führt sie dich zum Turm des Finales. Was als Nächstes zu tun ist, steht unter g. Entscheidungen gelten für immer.") + goal
 	case game.TaleDeep:
 		return i18n.T("Hinab: vom Lager führt > in den Schacht mit zwölf Ebenen. Auf Ebene 4 und 8 versperrt ein Herr die Treppe. Ist er besiegt, hängt dahinter ein Seil: von dort kommst du mit < ins Lager und mit > wieder zurück. Die Gegner werden mit der Tiefe stärker, nicht mit dir.")
 	}
@@ -489,6 +497,10 @@ func taleHelp(g *game.Game) string {
 // taleHere: was die Geschichte an diesem Ort zu tun gibt (Kasten „Hier“).
 func taleHere(g *game.Game, place, w int, st sty) []string {
 	switch g.Tale() {
+	case game.TaleOwn:
+		if g.OwnCanGive() {
+			return st.keyRows(st.gold, i18n.T("g Salz übergeben"), w)
+		}
 	case game.TaleWinter:
 		if g.CanLight() {
 			return st.keyRows(st.gold, i18n.T("g Glutkern entzünden"), w)

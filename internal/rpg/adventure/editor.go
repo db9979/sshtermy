@@ -28,6 +28,7 @@ const (
 	FieldTitle
 	FieldAuthor
 	FieldNote
+	FieldPlot // Feld der Geschichte (plot.go)
 )
 
 // Brushes: Radien des Pinsels in Feldern.
@@ -37,6 +38,7 @@ type snap struct {
 	patch  []byte
 	places []world.Place
 	start  world.Point
+	story  *Story
 }
 
 // Editor: Welt-Editor ohne Oberfläche. X, Y ist die Stelle auf der Karte.
@@ -52,6 +54,8 @@ type Editor struct {
 	Text  string // Inhalt des offenen Textfelds
 	Found []Finding
 	Dirty bool
+	Plot  *Plot // Geschichte offen
+	Words Words // Vorgaben für neue Zeilen der Geschichte
 
 	undo, redo []snap
 	jump       int
@@ -63,7 +67,8 @@ func NewEditor(a *Adventure) (*Editor, error) {
 	if err != nil {
 		return nil, err
 	}
-	e := &Editor{A: *a, W: w, X: w.Start.X, Y: w.Start.Y, Zoom: 1, Tool: Tool(world.Plain), Brush: 1}
+	e := &Editor{A: *a, Words: Words{"Neuer Schritt", "Finale", "Ende", "Neue Antwort"}, W: w, X: w.Start.X, Y: w.Start.Y, Zoom: 1, Tool: Tool(world.Plain), Brush: 1}
+	e.A.Story = a.Story.Clone()
 	e.check()
 	return e, nil
 }
@@ -71,6 +76,7 @@ func NewEditor(a *Adventure) (*Editor, error) {
 // Result: Abenteuer im jetzigen Stand.
 func (e *Editor) Result() *Adventure {
 	a := e.A
+	a.Story = a.Story.Clone()
 	a.Land = FromWorld(a.Land.Seed, e.W)
 	return &a
 }
@@ -86,12 +92,14 @@ func (e *Editor) check() {
 }
 
 func (e *Editor) snap() snap {
-	return snap{e.W.Patch(), slices.Clone(e.W.Places), e.W.Start}
+	return snap{e.W.Patch(), slices.Clone(e.W.Places), e.W.Start, e.A.Story.Clone()}
 }
 
 func (e *Editor) load(s snap) {
 	_ = e.W.SetPatch(s.patch) // eigene Daten
 	e.W.Places, e.W.Start = slices.Clone(s.places), s.start
+	e.A.Story = s.story.Clone()
+	e.clampPlot()
 	e.Dirty = true
 	e.check()
 }
@@ -219,6 +227,8 @@ func (e *Editor) Limit() int {
 		return MaxTitle
 	case FieldNote:
 		return MaxNote
+	case FieldPlot:
+		return e.plotLimit()
 	}
 	return MaxName
 }
@@ -262,6 +272,8 @@ func (e *Editor) fieldKey(key string) {
 			e.A.Author, e.Dirty = text, true
 		case FieldNote:
 			e.A.Note, e.Dirty = text, true
+		case FieldPlot:
+			e.setPlot(text)
 		}
 		e.open(NoField, "")
 	}
@@ -272,6 +284,9 @@ func (e *Editor) Key(key string) bool {
 	if e.Field != NoField {
 		e.fieldKey(key)
 		return true
+	}
+	if e.Plot != nil {
+		return e.plotKey(key)
 	}
 	move := func(dx, dy int) bool {
 		x, y := e.X, e.Y
@@ -361,6 +376,10 @@ func (e *Editor) Key(key string) bool {
 				return true
 			}
 		}
+	case "s":
+		e.openPlot()
+	case "d": // Schwierigkeit: keine Angabe, dann 1 bis 3
+		e.A.Hard, e.Dirty = (e.A.Hard+1)%4, true
 	case "t":
 		e.open(FieldTitle, e.A.Title)
 	case "v":

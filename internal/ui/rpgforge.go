@@ -100,6 +100,7 @@ func (a *App) rpgOpenEdit(adv *adventure.Adventure) {
 		a.flashErr(i18n.T("Dieses Abenteuer lässt sich nicht öffnen."))
 		return
 	}
+	e.Words = adventure.Words{Step: i18n.T("Neuer Schritt"), Final: i18n.T("Das Finale"), Ending: i18n.T("Das Ende"), Option: i18n.T("Neue Antwort")}
 	a.rpg.edit, a.rpg.forge, a.rpg.setup = e, nil, nil
 }
 
@@ -131,6 +132,10 @@ func (a *App) rpgEditKey(k tea.KeyPressMsg) tea.Cmd {
 		} else {
 			e.Key(key)
 		}
+		return nil
+	}
+	if e.Plot != nil {
+		e.Key(key)
 		return nil
 	}
 	switch key {

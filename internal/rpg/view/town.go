@@ -298,6 +298,9 @@ func SayText(g *game.Game) string {
 	case "again":
 		return i18n.T("Mehr weiß ich heute nicht. Komm morgen wieder.")
 	case "king":
+		if g.Tale() == game.TaleOwn {
+			return ownTalk(g)
+		}
 		if g.Tale() != game.TaleSalt {
 			a, _ := content.Get().Act(arg(0))
 			return taleFill(g, a.Talk.S())
@@ -366,6 +369,8 @@ func SayText(g *game.Game) string {
 			return i18n.T("Ich singe von einem Grab, das von innen geöffnet wurde. Es ist ein höfliches Lied, denn der Tote hört zu.")
 		case game.TaleWar:
 			return i18n.T("Ich singe von drei Bannern und einer Rechnung. Den Refrain singe ich je nach Fahne am Tor.")
+		case game.TaleOwn:
+			return i18n.T("Ich singe von dir, aber mir fehlt noch der Schluss. Beeil dich, das Publikum wird unruhig.")
 		case game.TaleDeep:
 			return i18n.T("Ich singe von einem Schacht, der zurücksingt. Hör genau hin: Er kennt die zweite Stimme.")
 		}

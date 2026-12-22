@@ -19,6 +19,7 @@ type Module struct {
 	Author  string           `json:"author,omitempty"`
 	Origins []string         `json:"origins,omitempty"`
 	Note    string           `json:"note,omitempty"`
+	Hard    int              `json:"hard,omitempty"`  // Angabe des Verfassers, 1 … 3
 	Story   *adventure.Story `json:"story,omitempty"` // eigene Geschichte (own.go)
 }
 
@@ -30,7 +31,7 @@ func NewModule(a *adventure.Adventure, mode Mode, now time.Time) (*Game, error) 
 	}
 	g := begin(w, a.Land.Seed, mode, now)
 	g.S.ID += "-" + strconv.FormatUint(hashText(a.ID)&0xffffff, 36) // nie dieselbe Kennung wie die Welt aus dem Seed
-	g.S.Module = &Module{ID: a.ID, Title: a.Title, Author: a.Author, Origins: slices.Clone(a.Origins), Note: a.Note, Story: a.Story}
+	g.S.Module = &Module{ID: a.ID, Title: a.Title, Author: a.Author, Origins: slices.Clone(a.Origins), Note: a.Note, Hard: a.Hard, Story: a.Story}
 	if a.Story != nil {
 		g.S.World.Story.ID = TaleOwn
 	}

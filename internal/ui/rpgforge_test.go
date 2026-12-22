@@ -71,3 +71,39 @@ func TestRPGForge(t *testing.T) {
 		t.Fatal("vorige Welt verloren")
 	}
 }
+
+// TestRPGForgeStory: Geschichte schreiben, im Spiel nur diese wählen.
+func TestRPGForgeStory(t *testing.T) {
+	a := rpgTestApp(t)
+	press := func(ks ...string) { t.Helper(); a.rpgPress(t, ks...) }
+	press("alt+r", ".", "W", "e", "n")
+	a.rpg.setup.Size = world.Small
+	_, cmd := a.update(keyMsg("enter"))
+	a.update(cmd())
+	press("s")
+	e := a.rpg.edit
+	if e.Plot == nil {
+		t.Fatal("Geschichten-Editor erwartet")
+	}
+	press("tab", "enter", "ctrl+u")
+	for _, c := range "Am Brunnen" {
+		press(string(c))
+	}
+	press("enter", "esc", "esc")
+	if a.rpg.edit == nil || e.Plot != nil || e.A.Story.Steps[0].Title != "Am Brunnen" {
+		t.Fatal("Esc führt nicht zurück zur Karte")
+	}
+	press("enter")
+	if c := a.rpg.tales; c == nil || c.Own == nil || c.Count() != 1 {
+		t.Fatal("nur die eigene Geschichte erwartet")
+	}
+	press("enter", "enter")
+	g := a.rpg.g
+	if g == nil || g.Story() == nil || g.OwnTitle() != "Am Brunnen" || g.NeedsHero() {
+		t.Fatal("Geschichte läuft nicht")
+	}
+	press("esc", "g")
+	if v := ansi.Strip(a.View().Content); !strings.Contains(v, "Am Brunnen") {
+		t.Fatalf("Geschichte:\n%s", v)
+	}
+}

@@ -170,8 +170,20 @@ func (s *Story) clean() error {
 // NewStory: Anfang einer Geschichte, sofort spielbar.
 func NewStory(w *world.World, step, final, ending string) *Story {
 	s := &Story{Final: Final{Title: final, Boss: Bosses()[0].ID, At: farTower(w)}, Endings: []Ending{{Title: ending}}}
-	s.Steps = []Step{{Title: step, Goal: GoalVisit, At: w.Start}}
+	s.Steps = []Step{{Title: step, Goal: GoalVisit, At: nearHome(w)}}
 	return s
+}
+
+// nearHome: der Ort, der dem Start am nächsten liegt.
+func nearHome(w *world.World) world.Point {
+	best, bd := w.Start, -1
+	for _, p := range w.Places {
+		dx, dy := p.X-w.Start.X, 2*(p.Y-w.Start.Y)
+		if d := dx*dx + dy*dy; world.Passable(w.At(p.X, p.Y).Biome) && (bd < 0 || d < bd) {
+			best, bd = world.Point{X: p.X, Y: p.Y}, d
+		}
+	}
+	return best
 }
 
 // farTower: der fernste Turm.

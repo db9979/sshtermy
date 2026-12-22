@@ -8,6 +8,7 @@ package ui
 // Rechner in den Einstellungen (NoRPG); SSHTERMY_NO_RPG schaltet es immer ab.
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -720,6 +721,8 @@ func (a *App) rpgKeys() [][2]string {
 			return keys
 		case r.edit != nil && r.edit.Field != adventure.NoField:
 			return [][2]string{{"⏎", i18n.T("übernehmen")}, {"Esc", i18n.T("abbrechen")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.edit != nil && r.edit.Plot != nil:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("ändern")}, {"n", i18n.T("neuer Schritt")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.edit != nil:
 			return [][2]string{{"Tab", i18n.T("Werkzeug")}, {"⏎", i18n.T("spielen")}, {"Esc", i18n.T("fertig")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.forge != nil:
@@ -990,6 +993,11 @@ func (a *App) rpgNewHero(back bool) {
 		}
 	}
 	r.tales, r.create = view.NewTales(seen, hard, back || a.rpgHasWorlds()), newCreate(r.st)
+	if r.pending != nil && r.pending.Story() != nil {
+		m := r.pending.S.Module
+		r.tales.Own = &content.Tale{ID: game.TaleOwn, Title: content.Text{De: m.Title}, Lead: content.Text{De: m.Note}, Hard: cmp.Or(m.Hard, 2)}
+		r.tales.Sel = 0
+	}
 	r.tales.Blood = rpgBlood(r.st)
 	r.tales.Grades = game.OpenGrade(halls)
 	r.tales.Hard = min(r.tales.Hard, game.HardHard+r.tales.Grades)

@@ -89,6 +89,17 @@ func (a *App) rpgPickZone(s string, tab, i int) string {
 		case r.rounds != nil:
 			return a.rpgRoundPick(tab, i)
 		case r.edit != nil:
+			if e := r.edit; e.Plot != nil {
+				right := tab == view.PlotFieldTab
+				if e.Field != adventure.NoField || !right && tab != view.PlotTab {
+					return nil
+				}
+				if right && e.Plot.Right && e.Plot.Field == i {
+					return a.pressKey("Enter")
+				}
+				e.PlotPick(right, i)
+				return nil
+			}
 			if tab == view.ToolTab && r.edit.Field == adventure.NoField && i >= 0 && i < adventure.ToolCount {
 				r.edit.Tool = adventure.Tool(i)
 			}

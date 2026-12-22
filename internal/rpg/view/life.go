@@ -22,6 +22,8 @@ func lifeText(g *game.Game, e game.Entry) string {
 		return fmt.Sprintf(i18n.T("Zum ersten Mal in %s (%s)"), e.Arg, KindName(world.PlaceKind(e.Arg2)))
 	case game.EvAct:
 		return actTitle(e.Arg)
+	case game.EvChapter:
+		return e.Arg
 	case game.EvMaster:
 		return fmt.Sprintf(i18n.T("Kennt jetzt jede Schwäche: %s"), EnemyName(e.Arg))
 	case game.EvFind:

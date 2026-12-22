@@ -62,6 +62,19 @@ func troubleText(e *adventure.Editor, f adventure.Finding) string {
 		return fmt.Sprintf(i18n.T("%s liegt auf unbegehbarem Gelände."), name)
 	case adventure.CutOff:
 		return fmt.Sprintf(i18n.T("%s ist vom Start aus nicht erreichbar."), name)
+	case adventure.NoGoal:
+		if name != "" {
+			return fmt.Sprintf(i18n.T("Schritt %d: %s ist nicht erreichbar."), f.Step, name)
+		}
+		return fmt.Sprintf(i18n.T("Schritt %d: Der Ort fehlt oder passt nicht zum Ziel."), f.Step)
+	case adventure.SameLair:
+		return fmt.Sprintf(i18n.T("Schritt %d: Im Turm %s wartet schon der Endgegner."), f.Step, name)
+	case adventure.NoTitle:
+		return fmt.Sprintf(i18n.T("Schritt %d hat keinen Titel."), f.Step)
+	case adventure.OneOption:
+		return fmt.Sprintf(i18n.T("Schritt %d: Eine Entscheidung braucht zwei Antworten."), f.Step)
+	case adventure.NoLair:
+		return i18n.T("Das Finale braucht einen erreichbaren Turm.")
 	}
 	return string(f.Kind)
 }
@@ -73,12 +86,15 @@ func RenderEdit(e *adventure.Editor, w, h int, p Palette, o Options) string {
 	if w < 40 || h < 14 {
 		return fit([]string{i18n.T("Fenster zu klein für Deimelis")}, w, h)
 	}
-	keys := i18n.T("Leertaste anwenden · Tab Werkzeug · b Pinsel · p Stift · f Fläche füllen · g alles füllen · e aufnehmen · r umbenennen · x Ort entfernen · z zurück · y wieder vor · c nächster Mangel · + näher · - weiter weg · t Titel · v Verfasser · n Klappentext · Enter spielen · Esc fertig")
+	if e.Plot != nil {
+		return renderPlot(e, w, h, st, o)
+	}
+	keys := i18n.T("Leertaste anwenden · Tab Werkzeug · b Pinsel · p Stift · f Fläche füllen · g alles füllen · e aufnehmen · r umbenennen · x Ort entfernen · z zurück · y wieder vor · c nächster Mangel · + näher · - weiter weg · s Geschichte · t Titel · v Verfasser · n Klappentext · d Schwierigkeit · Enter spielen · Esc fertig")
+	// Der Fuß behält seine Höhe, auch wenn gerade ein Textfeld offen ist.
+	full := st.keyRows(st.muted, keys, w-2)
 	if e.Field != adventure.NoField {
 		keys = i18n.T("Enter übernehmen · Esc abbrechen")
 	}
-	// Der Fuß behält seine Höhe, auch wenn gerade ein Textfeld offen ist.
-	full := st.keyRows(st.muted, i18n.T("Leertaste anwenden · Tab Werkzeug · b Pinsel · p Stift · f Fläche füllen · g alles füllen · e aufnehmen · r umbenennen · x Ort entfernen · z zurück · y wieder vor · c nächster Mangel · + näher · - weiter weg · t Titel · v Verfasser · n Klappentext · Enter spielen · Esc fertig"), w-2)
 	foot := st.keyRows(st.muted, keys, w-2)
 	for len(foot) < len(full) {
 		foot = append(foot, "")
@@ -180,6 +196,26 @@ func editMap(e *adventure.Editor, iw, ih int, p Palette, o Options) []string {
 	return rows
 }
 
+// editField: das offene Textfeld.
+func editField(e *adventure.Editor, w int, st sty) []string {
+	name := ""
+	switch e.Field {
+	case adventure.FieldPlace:
+		name = i18n.T("Name des Ortes")
+	case adventure.FieldTitle:
+		name = i18n.T("Titel des Abenteuers")
+	case adventure.FieldAuthor:
+		name = i18n.T("Verfasser, so wie Freunde dich sehen")
+	case adventure.FieldNote:
+		name = i18n.T("Klappentext: worum geht es?")
+	case adventure.FieldPlot:
+		name = plotLabel(e, e.PlotFields()[e.Plot.Field])
+	}
+	out := append(wrapStyled(st.accent, name, w), "")
+	out = append(out, wrapStyled(st.gold, e.Text+"▏", w)...)
+	return append(out, "", st.muted.Render(fmt.Sprintf(i18n.T("%d von %d Zeichen"), len([]rune(e.Text)), e.Limit())))
+}
+
 // clampView: Anfang des Ausschnitts, ohne unnötig über den Rand zu schauen.
 func clampView(from, n, size int) int {
 	if n >= size {
@@ -190,14 +226,7 @@ func clampView(from, n, size int) int {
 
 func editSide(e *adventure.Editor, w, h int, st sty, o Options) []string {
 	if e.Field != adventure.NoField {
-		name := map[adventure.Field]string{
-			adventure.FieldPlace: i18n.T("Name des Ortes"), adventure.FieldTitle: i18n.T("Titel des Abenteuers"),
-			adventure.FieldAuthor: i18n.T("Verfasser, so wie Freunde dich sehen"), adventure.FieldNote: i18n.T("Klappentext: worum geht es?"),
-		}[e.Field]
-		out := wrapStyled(st.accent, name, w)
-		out = append(out, "")
-		out = append(out, wrapStyled(st.gold, e.Text+"▏", w)...)
-		return append(out, "", st.muted.Render(fmt.Sprintf(i18n.T("%d von %d Zeichen"), len([]rune(e.Text)), e.Limit())))
+		return editField(e, w, st)
 	}
 	var out []string
 	// Werkzeuge in zwei Spalten, die Farbe steht nie allein
@@ -238,8 +267,9 @@ func editSide(e *adventure.Editor, w, h int, st sty, o Options) []string {
 		}
 		out = append(out, line)
 	}
+	var info []string // bei wenig Platz fallen die letzten Zeilen weg, nie die Prüfung
 	row := func(name, val string) {
-		out = append(out, st.muted.Render(padCell(name, 10))+st.text.Render(ansi.Truncate(val, w-10, "…")))
+		info = append(info, st.muted.Render(padCell(name, 11))+st.text.Render(ansi.Truncate(val, w-11, "…")))
 	}
 	out = append(out, "")
 	pen := i18n.T("oben")
@@ -261,8 +291,18 @@ func editSide(e *adventure.Editor, w, h int, st sty, o Options) []string {
 	row(i18n.T("Hier"), here)
 	row(i18n.T("Feld"), fmt.Sprintf(i18n.T("%d, %d von %d × %d"), e.X, e.Y, e.W.W, e.W.H))
 	row(i18n.T("Orte"), fmt.Sprintf(i18n.T("%d von höchstens %d"), len(e.W.Places), adventure.MaxPlaces))
+	tale := i18n.T("frei wählbar")
+	if e.A.Story != nil {
+		tale = fmt.Sprintf(i18n.T("eigene, %d Schritte"), len(e.A.Story.Steps))
+	}
+	row(i18n.T("Geschichte"), tale)
+	row(i18n.T("Schwere"), []string{"–", "◆◇◇", "◆◆◇", "◆◆◆"}[e.A.Hard&3])
 	row(i18n.T("Schritte"), fmt.Sprintf(i18n.T("%d zurück, %d vor"), e.Undos(), e.Redos()))
-	out = append(out, "", st.accent.Render(i18n.T("Prüfung")))
+	out = append(out, info[:min(len(info), max(0, h-len(out)-4))]...)
+	if len(out)+4 <= h {
+		out = append(out, "")
+	}
+	out = append(out, st.accent.Render(i18n.T("Prüfung")))
 	if len(e.Found) == 0 {
 		return append(out, wrapStyled(st.ok, i18n.T("Alles gut: Die Welt lässt sich spielen."), w)...)
 	}

@@ -74,7 +74,7 @@ func (g *Game) OwnPos() (n, all int) {
 // OwnTitle: Titel des offenen Schritts, des Finales oder des Endes.
 func (g *Game) OwnTitle() string {
 	if g.BossDown(g.FinalTower()) {
-		return g.ownEnd().Title
+		return g.OwnEnd().Title
 	}
 	if p := g.OwnStep(); p != nil {
 		return p.Title
@@ -180,7 +180,8 @@ func (g *Game) ownKey(k, confirm string) bool {
 	return true
 }
 
-func (g *Game) ownEnd() adventure.Ending {
+// OwnEnd: das Ende, auf das die Geschichte zuläuft.
+func (g *Game) OwnEnd() adventure.Ending {
 	es := g.Story().Endings
 	return es[min(max(g.own().End-1, 0), len(es)-1)]
 }
@@ -191,7 +192,7 @@ func (g *Game) ownReport() *OwnEnd {
 	if g.Tale() != TaleOwn {
 		return nil
 	}
-	e := g.ownEnd()
+	e := g.OwnEnd()
 	return &OwnEnd{Story: g.S.Module.Title, Title: e.Title, Text: e.Text}
 }
 
