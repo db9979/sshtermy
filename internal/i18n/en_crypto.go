@@ -21,4 +21,8 @@ var enCrypto = map[string]string{
 	"mindestens %d Zeichen, gern mehrere Wörter · leer lassen = Passwort bleibt":                                "at least %d characters, several words welcome · leave empty = keep the password",
 	"neu, mind. %d Zeichen, gern mehrere Wörter · verschlüsselt alles Ende-zu-Ende · gleich auf allen Rechnern": "new, at least %d characters, several words welcome · encrypts everything end-to-end · the same on all computers",
 	"Der andere Rechner hat eine ältere sshTermy-Version: bitte dort zuerst aktualisieren (F12)":                "The other computer runs an older sshTermy version: please update it first (F12)",
+	"Gastgeber und Zuschauer haben verschiedene sshTermy-Versionen: bitte beide aktualisieren (F12)":            "Host and viewer run different sshTermy versions: please update both (F12)",
+	"Rahmen nicht vom Gastgeber signiert":       "Frame not signed by the host",
+	"Rahmen wiederholt oder vertauscht":         "Frame replayed or out of order",
+	"Steuernachricht verändert oder vertauscht": "Control message altered or out of order",
 }
