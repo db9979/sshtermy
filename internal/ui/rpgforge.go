@@ -48,6 +48,7 @@ func (a *App) rpgOpenForge(id string) {
 			f.Sel = i
 		}
 	}
+	r.endTrial()
 	r.forge, r.edit, r.worlds, r.setup, r.tales, r.create, r.pending, r.forged = f, nil, nil, nil, nil, nil, nil, ""
 }
 
@@ -127,6 +128,9 @@ func (a *App) rpgEditSave() bool {
 func (a *App) rpgEditKey(k tea.KeyPressMsg) tea.Cmd {
 	e := a.rpg.edit
 	key := k.String()
+	if t := a.rpg.trial; t != nil && t.open {
+		return a.rpgTrialKey(key)
+	}
 	if e.Field != adventure.NoField {
 		if k.Text != "" {
 			e.Type(k.Text)
@@ -152,6 +156,8 @@ func (a *App) rpgEditKey(k tea.KeyPressMsg) tea.Cmd {
 		if a.rpgEditSave() {
 			a.rpgPlayAdventure(e.Result())
 		}
+	case "o":
+		return a.rpgTrialOpen()
 	default:
 		e.Key(key)
 	}
@@ -181,6 +187,7 @@ func (a *App) rpgPlayAdventure(adv *adventure.Adventure) {
 		a.flashErr(i18n.T("Dieses Abenteuer lässt sich nicht öffnen."))
 		return
 	}
+	r.endTrial()
 	r.edit, r.forge, r.setup = nil, nil, nil
 	r.pending, r.forged = g, adv.ID
 	a.rpgNewHero(true)

@@ -8,6 +8,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/rpg/adventure"
 	"github.com/db9979/sshtermy/internal/rpg/cellar"
+	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/view"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
@@ -177,5 +178,48 @@ func TestRPGForgeDig(t *testing.T) {
 	press("esc")
 	if e.Dig != nil || a.rpg.edit == nil {
 		t.Error("Esc führt zur Karte")
+	}
+}
+
+// TestRPGTrial: Testspieler spielen das Abenteuer im Hintergrund, das Ergebnis
+// gilt, bis sich etwas ändert.
+func TestRPGTrial(t *testing.T) {
+	a := rpgTestApp(t)
+	press := func(ks ...string) { t.Helper(); a.rpgPress(t, ks...) }
+	press("alt+r", ".", "W", "e", "n")
+	a.rpg.setup.Size = world.Small
+	_, cmd := a.update(keyMsg("enter"))
+	a.update(cmd())
+	_ = a.rpgTrialOpen()
+	c := a.rpg.trial
+	if c == nil || !c.open || !strings.Contains(ansi.Strip(a.View().Content), "Probespiel") {
+		t.Fatal("Probespiel nicht offen")
+	}
+	press("d") // noch nicht fertig
+	if a.rpg.edit.A.Hard != 0 {
+		t.Error("Schwierigkeit zu früh übernommen")
+	}
+	for i := range c.Runs {
+		a.update(rpgTrialMsg{of: c, i: i, r: game.Trial{Won: true, Deaths: 9, Parts: []game.TrialPart{{Act: "finale"}}}})
+	}
+	press("down", "d", "esc")
+	if a.rpg.edit.A.Hard != 3 || c.open || a.rpg.edit == nil {
+		t.Fatalf("Schwierigkeit %d", a.rpg.edit.A.Hard)
+	}
+	if a.rpgTrialOpen() != nil || a.rpg.trial != c {
+		t.Error("gleiches Abenteuer noch einmal gespielt")
+	}
+	press("esc", "f", "g") // Gelände malen
+	if a.rpgTrialOpen() == nil || a.rpg.trial == c {
+		t.Error("geändertes Abenteuer nicht neu gespielt")
+	}
+	now := a.rpg.trial
+	a.update(rpgTrialMsg{of: c, i: 0, r: game.Trial{}})
+	if now.Runs[0] != nil {
+		t.Error("Ergebnis eines alten Laufs übernommen")
+	}
+	press("esc", "esc")
+	if a.rpg.trial != nil {
+		t.Error("Probespiel läuft nach dem Schließen weiter")
 	}
 }

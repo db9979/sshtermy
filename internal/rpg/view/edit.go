@@ -105,7 +105,7 @@ func RenderEdit(e *adventure.Editor, w, h int, p Palette, o Options) string {
 	if e.Dig != nil {
 		return renderDig(e, w, h, p, st, o)
 	}
-	keys := i18n.T("Leertaste anwenden · Tab Werkzeug · b Pinsel · p Stift · f Fläche füllen · g alles füllen · e aufnehmen · r umbenennen · x Ort entfernen · z zurück · y wieder vor · c nächster Mangel · + näher · - weiter weg · s Geschichte · w Werkstatt · u Gruft bauen · t Titel · v Verfasser · n Klappentext · d Schwierigkeit · Enter spielen · Esc fertig")
+	keys := i18n.T("Leertaste anwenden · Tab Werkzeug · b Pinsel · p Stift · f Fläche füllen · g alles füllen · e aufnehmen · r umbenennen · x Ort entfernen · z zurück · y wieder vor · c nächster Mangel · + näher · - weiter weg · s Geschichte · w Werkstatt · u Gruft bauen · o Probespiel · t Titel · v Verfasser · n Klappentext · d Schwierigkeit · Enter spielen · Esc fertig")
 	// Der Fuß behält seine Höhe, auch wenn gerade ein Textfeld offen ist.
 	full := st.keyRows(st.muted, keys, w-2)
 	if e.Field != adventure.NoField {
@@ -319,7 +319,7 @@ func editSide(e *adventure.Editor, w, h int, st sty, o Options) []string {
 	row(i18n.T("Geschichte"), tale)
 	row(i18n.T("Werkstatt"), fmt.Sprintf(i18n.T("%d Figuren, %d Gegenstände"), len(e.A.Beasts), len(e.A.Relics)))
 	row(i18n.T("Grüfte"), fmt.Sprintf(i18n.T("%d selbst gebaut"), len(e.A.Plans)))
-	row(i18n.T("Schwere"), []string{"–", "◆◇◇", "◆◆◇", "◆◆◆"}[e.A.Hard&3])
+	row(i18n.T("Schwere"), hardMarks(e.A.Hard))
 	row(i18n.T("Schritte"), fmt.Sprintf(i18n.T("%d zurück, %d vor"), e.Undos(), e.Redos()))
 	out = append(out, info[:min(len(info), max(0, h-len(out)-4))]...)
 	if len(out)+4 <= h {

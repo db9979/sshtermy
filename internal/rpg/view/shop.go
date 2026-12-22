@@ -335,6 +335,11 @@ func shopArt(e *adventure.Editor, w, room int, st sty) []string {
 	} else {
 		a.ID, a.Mark = content.Tinted("i/"+r.Base, r.Tint), content.Mark{Rar: content.RarUnique}
 	}
+	return a.huge(w, room, st)
+}
+
+// huge: so groß wie der Platz erlaubt, auch über die üblichen Größen hinaus.
+func (a Art) huge(w, room int, st sty) []string {
 	for _, s := range shopSizes {
 		if a.Cols, a.Rows = s[0], s[1]; s[0] <= w && s[1] <= room {
 			if l := a.lines(st.base); l != nil {

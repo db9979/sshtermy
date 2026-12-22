@@ -1,7 +1,6 @@
 package game
 
 import (
-	"maps"
 	"math/rand/v2"
 	"slices"
 	"testing"
@@ -9,41 +8,6 @@ import (
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
-
-// bossBot spielt wie ein aufmerksamer Mensch: angesagten Angriffen ausweichen,
-// bei wenig Leben einen Heiltrank trinken, sonst kämpfen wie simBot.
-func bossBot(g *Game) {
-	b := g.S.Battle
-	h := &g.S.Hero
-	hero := b.Units[0].pos()
-	danger := map[Point]bool{}
-	for _, u := range b.Units[1:] {
-		if u.Alive() && u.Wind {
-			for _, p := range u.Area {
-				danger[p] = true
-			}
-		}
-	}
-	if danger[hero] {
-		for _, k := range slices.Sorted(maps.Keys(dirs)) { // feste Reihenfolge, sonst würfelt der Test
-			d := dirs[k]
-			p := Point{X: hero.X + d.X, Y: hero.Y + d.Y}
-			if len(k) == 1 && p.X >= 0 && p.Y >= 0 && p.X < ArenaW && p.Y < ArenaH && !danger[p] && Passable(b.At(p.X, p.Y)) && b.At(p.X, p.Y) != TFire && b.UnitAt(p.X, p.Y) < 0 {
-				g.Key(k)
-				return
-			}
-		}
-	}
-	if h.HP*5 < h.MaxHP()*2 {
-		for i, it := range h.Inv {
-			if it.Base == "heiltrank" {
-				g.Use(i)
-				return
-			}
-		}
-	}
-	simBot(g)
-}
 
 // bossRate: Siege in Prozent gegen e auf Stufe lvl, über alle Klassen, und die
 // schwächste Klasse. Der Held kommt ausgeruht und mit drei Heiltränken.

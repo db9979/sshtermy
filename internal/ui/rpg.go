@@ -88,6 +88,7 @@ type rpgState struct {
 	worlds                *view.Worlds         // Welten nebeneinander (rpgworlds.go)
 	forge                 *view.Forge          // eigene Abenteuer (rpgforge.go)
 	edit                  *adventure.Editor    // Welt-Editor offen
+	trial                 *rpgTrial            // Probespiel zum Abenteuer im Editor
 	forged                string               // Abenteuer, aus dem pending stammt
 	forgeKey              string               // gemerkte kleine Karte
 	forgeMap              []string
@@ -323,6 +324,9 @@ func (a *App) closeRPG() {
 		return
 	}
 	a.parkRPG()
+	if a.rpg != nil {
+		a.rpg.endTrial()
+	}
 	a.rpg = nil
 	a.flash(i18n.T("Deimelis geschlossen"))
 }
@@ -699,6 +703,9 @@ func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 		return view.RenderRewind(*rw, a.w, max(1, a.h-2), p, o)
 	}
 	if e := a.rpg.edit; e != nil {
+		if t := a.rpg.trial; t != nil && t.open {
+			return view.RenderTrial(&t.Trial, e, a.w, max(1, a.h-2), p, o)
+		}
 		return view.RenderEdit(e, a.w, max(1, a.h-2), p, o)
 	}
 	if f := a.rpg.forge; f != nil {
@@ -740,6 +747,8 @@ func (a *App) rpgKeys() [][2]string {
 				keys = append([][2]string{{"⏎", i18n.T("aufbrechen")}}, keys...)
 			}
 			return keys
+		case r.edit != nil && r.trial != nil && r.trial.open:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"d", i18n.T("Schwierigkeit übernehmen")}, {"Esc", i18n.T("zur Karte")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.edit != nil && r.edit.Field != adventure.NoField:
 			return [][2]string{{"⏎", i18n.T("übernehmen")}, {"Esc", i18n.T("abbrechen")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.edit != nil && r.edit.Plot != nil:
@@ -942,6 +951,10 @@ func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 	if m, ok := msg.(rpgPicModelsMsg); ok {
 		a.rpgPicModelsReady(m)
+		return nil, true
+	}
+	if m, ok := msg.(rpgTrialMsg); ok {
+		a.rpgTrialMsg(m)
 		return nil, true
 	}
 	if m, ok := msg.(rpgForgeMsg); ok {
