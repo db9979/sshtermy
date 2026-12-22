@@ -31,44 +31,73 @@ func fill(s string, kv ...string) string {
 	return s
 }
 
+// tileLook: Zeichen, Farbe und Grund je Feld; draußen ist der Grund Gras.
+type tileLook struct {
+	ch     rune
+	fg, bg string
+}
+
+const lawn, trail, plank = "#1e2a1e", "#3a3226", "#2e2620"
+
+var tileLooks = map[game.TTile]tileLook{
+	game.OGrass: {'·', "#5a7a4a", lawn}, game.ORoad: {'·', "#a08a6a", trail}, game.OWall: {'▓', "#8a6a4a", "#4a3a2a"},
+	game.OFloor: {' ', "#6a5a4a", plank}, game.ODoor: {'+', "#e0af68", "#4a3a2a"}, game.OTree: {'♣', "#6aaa4a", lawn},
+	game.OBoard: {'≡', "#e0b84a", lawn}, game.OWell: {'◎', "#7dcfff", trail}, game.OFence: {'┼', "#9a7a50", lawn},
+	game.OGarden: {'"', "#8ab85a", "#33261a"}, game.OStall: {'╥', "#e08a5a", trail}, game.OLamp: {'¡', "#ffd070", trail},
+	game.OHay: {'▒', "#c8a850", lawn}, game.OWood: {'=', "#a8784a", lawn}, game.OCart: {'%', "#b08a5a", trail},
+	game.OPond:  {'~', "#6ab0e0", "#1a3448"},
+	game.ITable: {'▬', "#b08050", plank}, game.IBench: {'-', "#9a7048", plank}, game.ICounter: {'█', "#8a5c34", plank},
+	game.IHearth: {'▲', "#ff9a50", "#4a2418"}, game.IShelf: {'≡', "#a88058", plank}, game.IBooks: {'≡', "#c07a9a", plank},
+	game.IBed: {'▄', "#c8c0d8", plank}, game.IRug: {'░', "#a04448", "#3a2022"}, game.ILoom: {'#', "#c8a878", plank},
+	game.ISacks: {'●', "#b89a68", plank}, game.IRack: {'†', "#c0c8d8", plank}, game.ICandle: {'¡', "#ffd070", plank},
+	game.IBanner: {'▼', "#c05060", plank}, game.IChest: {'■', "#e0b84a", plank}, game.IKettle: {'◎', "#80ffb0", plank},
+	game.IAnvil: {'■', "#98a0b0", plank}, game.IForge: {'▲', "#ff8040", "#4a2418"}, game.IAltar: {'▲', "#ffe0a0", plank},
+	game.IBarrel: {'●', "#a87848", plank},
+}
+
 // townTile: Zeichen und Farbe eines Feldes.
-func townTile(t game.TTile, st sty, night bool) (rune, rgb, rgb) {
-	bg := st.base
-	var ch rune = ' '
-	fg := hexc("#4a5a3a")
-	switch t {
-	case game.OGrass:
-		ch, fg, bg = '·', hexc("#5a7a4a"), hexc("#1e2a1e")
-	case game.ORoad:
-		ch, fg, bg = '·', hexc("#a08a6a"), hexc("#3a3226")
-	case game.OWall:
-		ch, fg, bg = '▓', hexc("#8a6a4a"), hexc("#4a3a2a")
-	case game.OFloor:
-		ch, fg, bg = ' ', hexc("#6a5a4a"), hexc("#2e2620")
-	case game.ODoor:
-		ch, fg, bg = '+', hexc("#e0af68"), hexc("#4a3a2a")
-	case game.OTree:
-		ch, fg, bg = '♣', hexc("#6aaa4a"), hexc("#1e2a1e")
-	case game.OBoard:
-		ch, fg, bg = '≡', hexc("#e0b84a"), hexc("#1e2a1e")
-	case game.OWell:
-		ch, fg, bg = '◎', hexc("#7dcfff"), hexc("#3a3226")
+func townTile(t game.TTile, night bool) (rune, rgb, rgb) {
+	l, ok := tileLooks[t]
+	if !ok {
+		l = tileLooks[game.OGrass]
 	}
+	fg, bg := hexc(l.fg), hexc(l.bg)
 	if night {
 		fg, bg = nightTint(fg), nightTint(bg)
 	}
-	return ch, fg, bg
+	return l.ch, fg, bg
 }
 
-func townMap(g *game.Game, p *game.TownPlan, st sty, o Options) []string {
+// beastGlyphs: Tiere im Ort.
+var beastGlyphs = map[string]rune{"huhn": '°', "schaf": '∩', "hund": '¤', "katze": '^'}
+
+// townMap: Ausschnitt des Orts um den Helden, höchstens w × h Zeichen.
+func townMap(g *game.Game, p *game.TownPlan, w, h int, o Options) []string {
 	t := g.S.Town
-	night := g.Night()
-	out := make([]string, 0, p.H)
-	for y := range p.H {
+	night := g.Night() && p.House == 0
+	w, h = max(1, min(w, p.W)), max(1, min(h, p.H))
+	gr := Grid{Plane: "ort", X0: view0(t.X, w, p.W), Y0: view0(t.Y, h, p.H), CW: 1, CH: 1}
+	folk := map[game.Point]int{}
+	for i := range p.Folk {
+		if q, ok := g.FolkSpot(p, i); ok {
+			folk[q] = i
+		}
+	}
+	out := make([]string, 0, h)
+	for y := gr.Y0; y < gr.Y0+h; y++ {
 		var cw cellWriter
-		for x := range p.W {
-			ch, fg, bg := townTile(p.At(x, y), st, night)
+		for x := gr.X0; x < gr.X0+w; x++ {
+			ch, fg, bg := townTile(p.At(x, y), night)
 			bold := false
+			if i, ok := folk[game.Point{X: x, Y: y}]; ok {
+				ch, fg = '☺', hexc("#b8c0d8")
+				if f := p.Folk[i]; f.Beast {
+					ch, fg = beastGlyphs[f.Look], hexc("#e0d0b0")
+				}
+				if t.Folk == i+1 {
+					fg, bold = hexc("#e0b84a"), true
+				}
+			}
 			if n := g.NPCAt(p, x, y); n >= 0 {
 				ro, _ := content.Get().Role(p.NPCs[n].Role)
 				ch, fg, bold = []rune(ro.Glyph)[0], hexc("#7aa2f7"), true
@@ -83,7 +112,7 @@ func townMap(g *game.Game, p *game.TownPlan, st sty, o Options) []string {
 		}
 		out = append(out, cw.String())
 	}
-	return o.cells(out, Grid{Plane: "ort", CW: 1, CH: 1})
+	return o.cells(out, gr)
 }
 
 // townH: Höhe des Ortes; als Szene darf er das ganze Fenster füllen.
@@ -99,7 +128,10 @@ func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	p := g.TownPlanNow()
 	pl := g.W.Places[t.Place]
 	iw := roomW(w, 116)
-	sideW := max(0, iw-p.W-3)
+	sideW := min(max(iw-p.W-3, 34), 46)
+	if iw < 78 {
+		sideW = 0
+	}
 	if o.Scene != nil { // Bild so groß wie möglich, daneben das Gespräch
 		iw = w - 4
 		if sideW = 0; iw >= 78 {
@@ -115,7 +147,10 @@ func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		kind = i18n.T("Stadt")
 	}
 	head := st.muted.Render(ansi.Truncate(fmt.Sprintf(i18n.T("%s · %s · Schutzheilige(r): %s"), kind, FactionName(g.PlaceFaction(t.Place)), c.Saints[p.Saint].S()), iw, "…"))
-	keys := i18n.T("hjkl gehen · auf eine Person zugehen oder Enter: ansprechen · ≡ Anschlag · Esc oder Rand: hinaus")
+	keys := i18n.T("hjkl gehen · auf eine Person zugehen oder Enter: ansprechen · Tür: eintreten · 1 bis 9 zur Person gehen · Esc oder Rand: hinaus")
+	if p.House > 0 {
+		keys = i18n.T("hjkl gehen · auf eine Person zugehen oder Enter: ansprechen · 1 bis 9 zur Person gehen · Esc oder Tür: auf die Straße")
+	}
 	switch {
 	case t.NPC >= 0 && g.Voice.Typing:
 		keys = i18n.T("Enter fragen · Strg+U leeren · Esc abbrechen")
@@ -133,7 +168,13 @@ func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 		left = sceneTown(g, p, mapW, max(3, mapH), o)
 	} else {
-		left = townMap(g, p, st, o)
+		mapW, mapH := iw, h-4-len(foot)
+		if sideW > 0 {
+			mapW = iw - sideW - 3
+		} else if t.NPC >= 0 {
+			mapH -= 9
+		}
+		left = townMap(g, p, mapW, max(3, mapH), o)
 	}
 	var right []string
 	if sideW > 0 {
@@ -143,7 +184,7 @@ func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			right = townSide(g, p, sideW, h-6, st)
 		}
 	}
-	lines := []string{head, ""}
+	lines := []string{head, ansi.Truncate(townNote(g, p, st), iw, "…")}
 	if sideW > 0 {
 		lines = append(lines, joinH(left, right, 3)...)
 	} else {
@@ -154,7 +195,27 @@ func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			lines = append(lines, talkPanel(g, p, iw, 8, st)...)
 		}
 	}
-	return frame(steady(lines, foot, h-2), iw, pl.Name, st, o)
+	title := pl.Name
+	if p.House > 0 {
+		title = houseName(p.Kind) + " · " + pl.Name
+	}
+	return frame(steady(lines, foot, h-2), iw, title, st, o)
+}
+
+// houseName: Art eines Hauses in der Sprache.
+func houseName(kind string) string { return content.Get().Towns.Buildings[kind].S() }
+
+// townNote: was jemand im Vorbeigehen sagt oder was man gerade ansieht.
+func townNote(g *game.Game, p *game.TownPlan, st sty) string {
+	t := g.S.Town
+	s := content.Get().Towns.Note(t.Note)
+	switch {
+	case s == "" || t.NPC >= 0:
+		return ""
+	case t.Folk > 0 && t.Folk <= len(p.Folk) && !p.Folk[t.Folk-1].Beast:
+		return st.gold.Render("„" + s + "“")
+	}
+	return st.gold.Render(s)
 }
 
 // townSide: Leute und Eigenheiten.
@@ -170,14 +231,25 @@ func townSide(g *game.Game, p *game.TownPlan, w, h int, st sty) []string {
 	}
 	out = append(out, townStations(g, w, st)...)
 	out = append(out, st.accent.Render(i18n.T("Leute")))
-	for _, n := range p.NPCs {
+	for i, n := range p.NPCs {
 		ro, _ := content.Get().Role(n.Role)
-		s := st.text
-		where := ""
-		if !g.NPCOut(n) {
-			s, where = st.muted, i18n.T(" (schläft)")
+		s, where := st.text, i18n.T("draußen")
+		switch {
+		case !g.NPCOut(n):
+			s, where = st.muted, i18n.T("schläft")
+		case n.House == p.House && p.House > 0:
+			where = i18n.T("hier")
+		case n.House > 0:
+			where = houseName(p.Buildings[n.House-1].Kind)
 		}
-		out = append(out, ansi.Truncate(st.gold.Render(ro.Glyph)+" "+s.Render(n.Name+" · "+ro.Name.S()+where), w, "…"))
+		key := "   "
+		if i < 9 {
+			key = st.key.Render(" " + strconv.Itoa(i+1) + " ")
+		}
+		where = " " + where
+		row := ansi.Truncate(key+" "+s.Render(n.Name+" · "+ro.Name.S()), max(1, w-ansi.StringWidth(where)), "…")
+		row += strings.Repeat(" ", max(0, w-ansi.StringWidth(row)-ansi.StringWidth(where))) + st.muted.Render(where)
+		out = append(out, st.o.pick(row, NoTab, i))
 	}
 	out = append(out, "")
 	for _, l := range wrap(i18n.T("Tabu: ")+c.Taboos[p.Taboo].S(), w) {
@@ -391,6 +463,8 @@ func townEntry(e game.Entry) string {
 		if len(p) == 2 {
 			return fmt.Sprintf(i18n.T("Gerücht: %s, %s nach %s."), e.Arg, fieldsS(p[1]), DirName(p[0]))
 		}
+	case game.EvPilfer:
+		return fmt.Sprintf(i18n.T("In eine fremde Kiste gegriffen: +%s Salz, und der Ort redet darüber."), e.Arg)
 	case game.EvRoom:
 		return fmt.Sprintf(i18n.T("Eine Nacht in der Taverne (%s Salz): ausgeruht."), e.Arg)
 	case game.EvDice:

@@ -94,6 +94,12 @@ func TestShots(t *testing.T) {
 				g.S.Town = &game.TownVisit{Place: i, X: pl.W/2 - 2, Y: pl.H / 2, NPC: -1}
 				g.S.Minute = 18*60 + 40
 				write(t, "s_ort", shot(g, Window{Plane: "ort", X0: pl.W/2 - 14, Y0: 0, CW: 6, CH: 3, Cols: 28, Rows: 15}, 18, 3*time.Second, 2))
+				for h := range pl.Buildings {
+					g.S.Town.House = h + 1
+					in := g.TownPlanNow()
+					g.S.Town.X, g.S.Town.Y = in.Entry.X, in.Entry.Y
+					write(t, "s_haus_"+in.Kind, shot(g, Window{Plane: "ort", X0: (in.W - 22) / 2, Y0: (in.H - 12) / 2, CW: 6, CH: 3, Cols: 22, Rows: 12}, 18, 3*time.Second, 2))
+				}
 				break
 			}
 		}

@@ -263,6 +263,7 @@ type Game struct {
 	spots            []Spot            // Stellen in der Wildnis, aus dem Seed
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 	leaping          bool              // Kraft „sprung“ wirkt gerade (kein Sprung vom Sprung)
+	Stroll           int               // Takte, die Leute im Ort schon spazieren (nur Fenster)
 	Voice            Voice             // freies Gespräch (voice.go)
 	traces           []Trace           // Spuren der Mitspieler (traces.go)
 	fresh            []string          // gerade geschaffte Erfolge (Meldung)

@@ -43,6 +43,10 @@ func sceneCrypt(g *game.Game, iw, ih int, o Options) []string {
 // sceneTown: der Ort als Szene, der Blick folgt dem Helden.
 func sceneTown(g *game.Game, p *game.TownPlan, iw, ih int, o Options) []string {
 	cw, ch := sceneField(ih, 11, 1)
+	if p.House > 0 { // eine Stube füllt das Fenster
+		ch = min(max(min(ih/p.H, iw/(2*p.W)), 2), 6)
+		cw = 2 * ch
+	}
 	t := g.S.Town
 	gr := Grid{Plane: "ort", X0: view0(t.X, max(1, iw/cw), p.W), Y0: view0(t.Y, max(1, ih/ch), p.H), CW: cw, CH: ch}
 	return o.cells(o.Scene(gr, iw, ih), gr)

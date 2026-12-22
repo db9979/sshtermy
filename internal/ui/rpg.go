@@ -107,9 +107,11 @@ type rpgState struct {
 	halls                 *view.Halls  // Hallen der Gefallenen offen
 	rewind                *view.Rewind // Rückblick-Auswahl offen
 	walk                  []string     // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
+	goal                  rpgGoal      // im Ort: wohin der Weg führt
 	walkSeq               int
 	pulse                 bool         // Phase des Pulsierens (freie Punkte)
 	pulsing               bool         // Takt läuft
+	strolling             bool         // Leute im Ort: Takt läuft
 	flash                 bool         // Getroffene blitzen gerade auf
 	behind                *scene.Stage // dieselbe Szene, abgedunkelt hinter einem Fenster
 	finale                *game.Battle // der entschiedene Kampf, solange sein Ende noch läuft (rpgfinale.go)
@@ -495,6 +497,8 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		case key == "D" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
 			a.rpgOpenDaily()
 			return nil
+		case len(key) == 1 && key >= "1" && key <= "9" && r.g.S.UI.Screen == "" && r.g.S.Town != nil && r.g.S.Town.NPC < 0:
+			return a.rpgVisit(int(key[0] - '1'))
 		case key == "I" && r.g.S.UI.Screen == "":
 			a.rpgOpenTell()
 			return nil

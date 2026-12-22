@@ -1,6 +1,10 @@
 package content
 
-import "slices"
+import (
+	"slices"
+	"strconv"
+	"strings"
+)
 
 // Lebendige Welt (Meilenstein 10a): Leute in den Siedlungen, ihre
 // Gespräche, Gerüchte und die Eigenheiten der Dörfer (orte.json).
@@ -32,6 +36,8 @@ type Towns struct {
 	King      map[string]Text   `json:"king"`
 	Acts      map[string]Text   `json:"acts"`
 	Titles    []Text            `json:"titles"` // Beinamen der Erzfeinde
+	Folk      []Text            `json:"folk"`   // was Leute auf der Straße sagen
+	Looks     map[string]Text   `json:"looks"`  // was man über Dinge denkt
 }
 
 // FirstFor: Vorname an Stelle i, oder der nächste danach, der zu sex passt.
@@ -53,4 +59,15 @@ func (s *Set) Role(id string) (Role, bool) {
 		}
 	}
 	return Role{}, false
+}
+
+// Note: Satz zu einer Beobachtung im Ort („leute:3“, „tier:huhn“, „kamin“).
+func (t *Towns) Note(note string) string {
+	if n, ok := strings.CutPrefix(note, "leute:"); ok {
+		if i, err := strconv.Atoi(n); err == nil && i >= 0 && i < len(t.Folk) {
+			return t.Folk[i].S()
+		}
+		return ""
+	}
+	return t.Looks[note].S()
 }
