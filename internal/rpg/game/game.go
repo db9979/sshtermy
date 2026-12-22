@@ -194,6 +194,7 @@ type WorldState struct {
 	WarWeek  int            `json:"war_week,omitempty"`  // zuletzt nachgerechnete Woche
 	Chests   []string       `json:"chests,omitempty"`    // geöffnete Gruft-Truhen (Ort:Ebene)
 	Shrines  []string       `json:"shrines,omitempty"`   // benutzte Schreine (Ort:Ebene)
+	Riddles  []string       `json:"riddles,omitempty"`   // gelöste oder verschlossene Pforten (Ort:Ebene)
 	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
 	Pins     []Pin          `json:"pins,omitempty"`      // Wegmarken (n)
 	Heirs    []Heir         `json:"heirs,omitempty"`     // Erbtruhe, bleibt über alle Helden
@@ -228,6 +229,7 @@ type State struct {
 	After       *Aftermath      `json:"after,omitempty"` // letzter Kampf: Beute und Zahlen
 	Rise        *Rise           `json:"rise,omitempty"`  // Aufstieg, noch nicht angesehen
 	Calm        int             `json:"calm,omitempty"`  // Schritte ohne Begegnung
+	Roam        []Roamer        `json:"roam,omitempty"`  // Wesen auf der Karte in der Nähe
 	Shop        *Shop           `json:"shop,omitempty"`
 	Crypt       *Crypt          `json:"crypt,omitempty"` // Held in einer Gruft
 	Light       int             `json:"light,omitempty"` // Züge mit Fackellicht
@@ -235,6 +237,8 @@ type State struct {
 	QuestsDone  []Quest         `json:"quests_done,omitempty"` // zuletzt erledigt oder aufgegeben
 	Board       *Board          `json:"board,omitempty"`
 	StoryDone   []string        `json:"story_done,omitempty"` // erzählte Aufträge dieser Welt
+	Picks       []string        `json:"picks,omitempty"`      // offene Entscheidungen (Auftrag)
+	Fates       []Fate          `json:"fates,omitempty"`      // getroffene Entscheidungen
 	UI          UIState         `json:"ui"`
 	Town        *TownVisit      `json:"town,omitempty"` // im Ortsplan einer Siedlung
 	// Desecrated: Datei wurde einmal von außen verändert. Bleibt für immer.
@@ -250,6 +254,7 @@ type Game struct {
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 	leaping          bool              // Kraft „sprung“ wirkt gerade (kein Sprung vom Sprung)
+	palNext          bool              // der Gefährte kämpft mit (Herren werden zäher)
 	mateNext         string            // Begleiter mit anderer Rolle im nächsten Kampf
 	stormNext        int               // nächster Kampf ist ein Sturm auf eine Siedlung (Stufe)
 	warList          []int             // umkämpfte Siedlungen (WarPlaces, nie gespeichert)
@@ -257,6 +262,10 @@ type Game struct {
 	leadNext         []string          // nächster Kampf: Eigenschaften des Anführers
 	ambushNext       bool              // nächster Kampf beginnt als Hinterhalt
 	looting          *Aftermath        // Kampfende: Beute wird gesammelt statt eingesteckt
+	wildNext         int               // nächster Kampf: Gegner mindestens auf dieser Stufe (Zone)
+	surpriseNext     bool              // nächster Kampf: der Held überrascht den Gegner
+	zones            []uint8           // Gefahrenzone je Feld + 1 (0 = noch nicht berechnet)
+	surprised        bool              // Eintrag dazu steht noch aus
 	lords            []int             // Orte der Herren (lordPlaces, nie gespeichert)
 }
 
@@ -378,7 +387,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal, ScrRiddle, ScrFate, ScrEcho:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -398,13 +407,17 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeAbyss()
 	g.sanitizeCrypt()
 	g.sanitizeShrine()
+	g.sanitizeRiddles()
+	g.sanitizeFates()
 	g.sanitizeMutations()
 	g.sanitizeFood()
 	g.sanitizeSecrets()
+	g.sanitizePal()
 	g.S.Hero.sanitizeVial()
 	g.sanitizeStory()
 	g.sanitizeTown()
 	g.sanitizeLively()
+	g.sanitizeRoam()
 	g.S.UI.Filter = min(max(g.S.UI.Filter, 0), NumFilters-1)
 	g.S.UI.Side = min(max(g.S.UI.Side, 0), 1)
 	if b := g.S.Battle; b != nil && !b.valid() {
@@ -450,6 +463,7 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	g.S.Hero.Run = g.runID()
 	g.S.Hero.giveKit()
 	g.S.Death, g.S.Snap, g.S.Battle, g.S.After, g.S.Calm = nil, true, nil, nil, 2*calmAfter
+	g.S.Roam = nil
 	g.S.Rise = nil
 	if g.S.UI.Screen == ScrDeath {
 		g.S.UI.Screen = ""
@@ -460,6 +474,8 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	// Neue Herren hüten die Siegel: jeder Held erlebt die Geschichte von
 	// vorn. Gefundene Chronikseiten bleiben der Welt erhalten.
 	g.S.World.Bosses, g.S.World.BossSeen, g.S.World.Guards, g.S.World.Chests, g.S.StoryDone = nil, nil, nil, nil, nil
+	g.S.World.Riddles = nil
+	g.S.Picks, g.S.Fates = nil, nil
 	g.S.World.Abyss = nil
 	g.lords = nil
 	g.beginTale()
@@ -632,6 +648,7 @@ func (g *Game) Key(k string) (changed bool) {
 		g.log(EvWait, "", "")
 		g.gather()
 		g.forage()
+		g.roam(true)
 		h := &g.S.Hero
 		h.HP, h.MP, h.SP = min(h.HP+1, h.MaxHP()), min(h.MP+1, h.MaxMP()), min(h.SP+2, h.MaxSP())
 		return true
@@ -656,6 +673,9 @@ func (g *Game) Key(k string) (changed bool) {
 	case "e":
 		return g.openShop()
 	case "q":
+		if g.openFate() {
+			return true // erst die offene Entscheidung
+		}
 		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Side = ScrQuests, 0, 0
 		if g.CurrentBoard() != nil && len(g.S.Quests) == 0 {
 			g.S.UI.Side = 1 // in der Siedlung ohne Aufträge gleich den Anschlag
@@ -681,6 +701,9 @@ func (g *Game) Key(k string) (changed bool) {
 			return confirm != ""
 		}
 		g.S.UI.Screen, g.S.UI.Sel = ScrMut, 0
+		return true
+	case "C":
+		g.S.UI.Screen, g.S.UI.Sel = ScrPal, 0
 		return true
 	case "G":
 		g.S.UI.Screen, g.S.UI.Sel = ScrSecrets, 0
@@ -758,6 +781,7 @@ func (g *Game) pass(minutes int) {
 	g.S.Minute += int64(minutes)
 	g.warTick()
 	g.storyPass(from)
+	g.palPass(minutes)
 	switch after := g.Night(); {
 	case after && !before:
 		g.log(EvDusk, "", "")
@@ -809,6 +833,7 @@ func (g *Game) step(d Point, confirmed bool) bool {
 		h.Stats.Climbs++
 		g.log(EvClimbOK, strconv.Itoa(r.Total()), strconv.Itoa(dice.Chance(bonus, dc, dice.Plain)))
 	}
+	from := g.S.Pos
 	g.S.Pos = n
 	g.S.Turn++
 	g.tick()
@@ -824,8 +849,18 @@ func (g *Game) step(d Point, confirmed bool) bool {
 	if h := &g.S.Hero; h.Overloaded() && h.Stats.Steps%20 == 1 {
 		g.log(EvOverload, "", "")
 	}
+	g.zoneStep(from)
 	if g.W.PlaceAt(n.X, n.Y) < 0 {
-		g.maybeEncounter(c.Biome)
+		if g.echo() {
+			return true
+		}
+		if i := g.RoamAt(n.X, n.Y); i >= 0 {
+			g.roamMeet(i, false)
+			return true
+		}
+		if g.roam(false); g.S.Battle == nil {
+			g.maybeEncounter(c.Biome)
+		}
 		return true
 	}
 	if i := g.W.PlaceAt(n.X, n.Y); i >= 0 {
@@ -986,14 +1021,22 @@ func (g *Game) screenKey(k string) bool {
 		return g.secretKey(k)
 	case ScrCook:
 		return g.cookKey(k)
+	case ScrPal:
+		return g.palKey(k, confirm)
 	case ScrLife:
 		return g.listKey(k, "L", len(g.S.Hero.Life))
 	case ScrRise:
 		return g.riseKey(k)
 	case ScrGamble:
 		return g.gambleKey(k)
+	case ScrRiddle:
+		return g.riddleKey(k)
 	case ScrShrine:
 		return g.shrineKey(k)
+	case ScrFate:
+		return g.fateKey(k)
+	case ScrEcho:
+		return g.echoKey(k)
 	case ScrRep:
 		switch k {
 		case "esc", "q", "r":

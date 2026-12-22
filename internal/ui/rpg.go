@@ -368,7 +368,7 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 	}
 	switch {
 	case a.keys.is(actManager, key):
-		a.leaveRPG()
+		a.rpgLeaveKey()
 		return nil
 	case a.keys.is(actPrevTab, key), a.keys.is(actNextTab, key):
 		// Tab-Wechsel parkt: zum vorigen bzw. nächsten Terminal-Tab
@@ -536,7 +536,7 @@ func (a *App) viewRPG() string {
 	p := view.Palette{Bg: t.Bg, Surface: t.Surface, Text: t.Text, Muted: t.Muted, Accent: t.Accent,
 		Gold: t.Warn, Danger: t.Danger, OK: t.OK, Border: t.Border}
 	o := view.Options{Square: framesSetting != framesRund, English: i18n.English(), Cell: a.rpgCellZone,
-		Press: a.rpgPressZone, Pick: a.rpgPickZone, Pulse: a.rpg.pulse, Flash: a.rpg.flash}
+		Press: a.rpgPressZone, Pick: a.rpgPickZone, Pulse: a.rpg.pulse, Flash: a.rpg.flash, Alert: a.rpgAlert()}
 	img := view.MarkChips(a.viewRPG0(p, o), p, func(s, label string) string { return a.keyZone(label, s) })
 	if gfx.On() {
 		img = view.MarkPixels(img, func(s string) string { return a.z.Mark(s, clickzone.Action{Raw: true}) })
@@ -591,6 +591,12 @@ func (a *App) rpgKeys() [][2]string {
 			return [][2]string{{"⏎", i18n.T("kaufen/verkaufen")}, {"Tab", i18n.T("Seite")}, {"f", i18n.T("feilschen")}, {"G", i18n.T("Glücksspiel")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrGamble && !r.g.S.UI.Help:
 			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("setzen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrRiddle && !r.g.S.UI.Help:
+			return [][2]string{{"h", i18n.T("Hinweis")}, {"Esc", i18n.T("später")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrFate && r.g.S.UI.Side == 0 && !r.g.S.UI.Help:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("entscheiden")}, {"Esc", i18n.T("später")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && (r.g.S.UI.Screen == game.ScrFate || r.g.S.UI.Screen == game.ScrEcho) && !r.g.S.UI.Help:
+			return [][2]string{{"⏎", i18n.T("weiter")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrShrine && !r.g.S.UI.Help:
 			return [][2]string{{"⏎", i18n.T("beten")}, {"Esc", i18n.T("weitergehen")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.InCrypt() && r.g.S.UI.Screen == "" && r.g.S.Battle == nil && !r.g.S.UI.Help:

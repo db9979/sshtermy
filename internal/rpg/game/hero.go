@@ -47,6 +47,7 @@ type Hero struct {
 	Food       map[string]int   `json:"food,omitempty"`      // Vorrat an Zutaten
 	Meal       *Meal            `json:"meal,omitempty"`      // Gericht im Bauch
 	Secrets    []Secret         `json:"secrets,omitempty"`   // Geheimnisse im Kopf
+	Pal        *Pal             `json:"pal,omitempty"`       // Gefährte
 	Muts       []string         `json:"muts,omitempty"`      // Mutationen
 	MutOffer   []string         `json:"mut_offer,omitempty"` // drei stehen zur Wahl
 	Life       []Entry          `json:"life,omitempty"`      // Lebenslauf (L)
@@ -65,6 +66,7 @@ type Stats struct {
 	Quests   int   `json:"quests,omitempty"`
 	Gambles  int   `json:"gambles,omitempty"` // gezogene verdeckte Stücke
 	Bosses   int   `json:"bosses,omitempty"`
+	Riddles  int   `json:"riddles,omitempty"` // geöffnete Rätselpforten
 	Salvaged int   `json:"salvaged,omitempty"`
 	Crafted  int   `json:"crafted,omitempty"`
 }

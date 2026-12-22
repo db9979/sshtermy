@@ -36,7 +36,7 @@ func (g *Game) TrackEnemy(x, y int) string {
 	if h%1000 >= TrackPermille {
 		return ""
 	}
-	cs := g.candidates(biomeKey(b))
+	cs := g.candidatesIn(biomeKey(b), g.Zone(x, y))
 	if len(cs) == 0 {
 		return ""
 	}

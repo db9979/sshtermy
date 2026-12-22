@@ -3,6 +3,7 @@ package game
 import (
 	"math/rand/v2"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/db9979/sshtermy/internal/rpg/content"
@@ -187,6 +188,7 @@ func TestDeepLevels(t *testing.T) {
 	}
 	runs, wins, falls := 0, 0, 0
 	var lv, at [ShaftDepth]int
+	hard := map[string]int{}
 	for ci, cl := range content.Get().Classes {
 		g := classGame(t, cl.ID, 1)
 		g.S.World.Story.ID = TaleDeep
@@ -234,10 +236,12 @@ func TestDeepLevels(t *testing.T) {
 				}
 				break
 			}
-			gearHero(g, uint64(ci*20+f))
+			// wer scheitert, kommt mit anderer Ausrüstung wieder
+			gearHero(g, uint64(ci*20+f+1000*hard[cl.ID+strconv.Itoa(f)]))
 			if n := g.S.Turn; !clear() {
 				falls++
 				at[f]++
+				hard[cl.ID+strconv.Itoa(f)]++
 				g.S.Turn = n + 1
 				if falls > 60*runs {
 					t.Fatalf("%s kommt nicht über Ebene %d", cl.ID, f+1)
@@ -250,6 +254,11 @@ func TestDeepLevels(t *testing.T) {
 	}
 	for f := range lv {
 		lv[f] = lv[f] * 10 / runs
+	}
+	for k, n := range hard {
+		if n > 15 {
+			t.Logf("schwer: %s %d Tode", k, n)
+		}
 	}
 	t.Logf("Stufe ×10 nach jeder Ebene: %v, Siege %d von %d, Tode je Lauf %d,%d, je Ebene %v", lv, wins, runs, falls/runs, falls*10/runs%10, at)
 	if falls > 12*runs || falls < runs || wins*3 < runs || lv[ShaftDepth-1] < 80 || lv[ShaftDepth-1] > 130 {

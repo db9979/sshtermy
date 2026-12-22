@@ -36,6 +36,7 @@ const (
 	CAltar  // Platz des Herrn
 	CBones  // Knochen, nur Zierde
 	CShrine // Schrein (shrine.go)
+	CRiddle // Rätselpforte (riddle.go)
 	NumCTiles
 )
 
@@ -51,14 +52,15 @@ type Mob struct {
 
 // Crypt: der Held ist in einer Gruft.
 type Crypt struct {
-	Place int    `json:"place"`
-	Floor int    `json:"floor"` // 0 = erste Ebene
-	Pos   Point  `json:"pos"`
-	Seen  []bool `json:"seen"`
-	Mobs  []Mob  `json:"mobs"`
-	Fight int    `json:"fight"` // Mob im laufenden Kampf (−1: keiner)
-	Calm  int    `json:"calm,omitempty"`
-	cells []CTile
+	Place   int      `json:"place"`
+	Floor   int      `json:"floor"` // 0 = erste Ebene
+	Pos     Point    `json:"pos"`
+	Seen    []bool   `json:"seen"`
+	Mobs    []Mob    `json:"mobs"`
+	Fight   int      `json:"fight"` // Mob im laufenden Kampf (−1: keiner)
+	Calm    int      `json:"calm,omitempty"`
+	Riddles []Riddle `json:"riddles,omitempty"` // angefangene Rätsel dieses Besuchs
+	cells   []CTile
 }
 
 // CryptDepth: Zahl der Ebenen eines Ortes (0: keine Gruft).
@@ -297,6 +299,7 @@ func (g *Game) cryptCells() []CTile {
 		put(Point{X: rm.x, Y: rm.y}, CChest)
 	}
 	g.putShrine(cells, rooms)
+	g.putRiddle(cells, rooms)
 	c.cells = cells
 	return cells
 }
@@ -515,7 +518,7 @@ func (g *Game) cryptKey(k string) (bool, bool) {
 		g.cryptMobs()
 		return true, true
 	case "enter":
-		return true, g.openShrine()
+		return true, g.openShrine() || g.openRiddle()
 	case "<", ">":
 		t := g.CryptAt(c.Pos.X, c.Pos.Y)
 		if k == "<" && t == CUp || k == ">" && t == CDown {
@@ -551,7 +554,7 @@ func (g *Game) cryptStep(d Point) bool {
 		return true
 	}
 	g.cryptLook()
-	if t == CShrine && g.openShrine() {
+	if t == CShrine && g.openShrine() || t == CRiddle && g.openRiddle() {
 		return true
 	}
 	g.cryptMobs()
@@ -678,6 +681,11 @@ func (g *Game) cryptFight(i int) bool {
 	if b := g.S.Battle; b != nil && m.Boss && !e.Boss {
 		b.Units[1].Guard = true
 		b.Units[1].HP = enemyOf(b.Units[1]).HP
+	}
+	if b := g.S.Battle; b != nil && m.Boss && g.Deep() && !g.InAbyss() && c.Floor < RopeEvery {
+		// der erste Herr im Schacht trägt noch alte Wunden: bis hierher gab
+		// es kaum Stufen und noch kein Seil
+		b.Units[1].HP = b.Units[1].HP * firstLordHP / 100
 	}
 	return ok
 }

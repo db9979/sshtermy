@@ -434,7 +434,7 @@ func (g *Game) TalkOptions() []string {
 	ro, _ := content.Get().Role(p.NPCs[t.NPC].Role)
 	opts := []string{ro.Act}
 	if ro.ID == "wirt" {
-		opts = append(opts, "dish", "dice")
+		opts = append(opts, "dish", "hire", "dice")
 	}
 	if ro.ID == "priester" && len(g.S.Hero.Muts) > 0 {
 		opts = append(opts, "cure")
@@ -603,6 +603,8 @@ func (g *Game) Talk(opt string) bool {
 		g.buySecret(t, pay)
 	case "tell":
 		g.S.UI.Screen, g.S.UI.Sel = ScrSecrets, 0
+	case "hire":
+		g.S.UI.Screen, g.S.UI.Sel = ScrPal, 0
 	case "dish":
 		g.orderDish(p, pay)
 	case "basket":

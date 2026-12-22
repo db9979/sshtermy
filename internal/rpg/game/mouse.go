@@ -82,7 +82,7 @@ func (g *Game) flee() bool {
 	try := func(edge, out Point) {
 		var keys []string
 		if edge != h {
-			if keys = g.Route(edge); keys == nil || b.UnitAt(edge.X, edge.Y) >= 0 {
+			if keys = g.Route(edge); keys == nil || b.busy(edge.X, edge.Y) {
 				return
 			}
 		}

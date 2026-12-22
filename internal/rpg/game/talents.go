@@ -440,7 +440,7 @@ func (g *Game) stepAway(i int, e content.Enemy) {
 		best, bd := u.pos(), Dist(u.pos(), hero)
 		for _, d := range dirs8 {
 			p := Point{X: u.X + d.X, Y: u.Y + d.Y}
-			if p.X < 0 || p.Y < 0 || p.X >= ArenaW || p.Y >= ArenaH || !passFor(b.At(p.X, p.Y), e.Swim) || b.At(p.X, p.Y) == TFire || b.UnitAt(p.X, p.Y) >= 0 {
+			if p.X < 0 || p.Y < 0 || p.X >= ArenaW || p.Y >= ArenaH || !passFor(b.At(p.X, p.Y), e.Swim) || b.At(p.X, p.Y) == TFire || b.busy(p.X, p.Y) {
 				continue
 			}
 			if k := Dist(p, hero); k > bd {
@@ -725,7 +725,7 @@ func (g *Game) castTalent(sp content.Spell, el string, roll func() int) bool {
 		for y := range ArenaH {
 			for x := range ArenaW {
 				p := Point{X: x, Y: y}
-				if Dist(p, hero) > r || !Passable(b.At(x, y)) || b.At(x, y) == TFire || b.UnitAt(x, y) >= 0 {
+				if Dist(p, hero) > r || !Passable(b.At(x, y)) || b.At(x, y) == TFire || b.busy(x, y) {
 					continue
 				}
 				d := 1 << 30
@@ -802,7 +802,7 @@ func (b *Battle) landing(from, to Point) (Point, bool) {
 	best, bd := Point{}, 1<<30
 	for _, d := range dirs8 {
 		p := Point{X: to.X + d.X, Y: to.Y + d.Y}
-		if p.X < 0 || p.Y < 0 || p.X >= ArenaW || p.Y >= ArenaH || !Passable(b.At(p.X, p.Y)) || b.At(p.X, p.Y) == TFire || b.UnitAt(p.X, p.Y) >= 0 {
+		if p.X < 0 || p.Y < 0 || p.X >= ArenaW || p.Y >= ArenaH || !Passable(b.At(p.X, p.Y)) || b.At(p.X, p.Y) == TFire || b.busy(p.X, p.Y) {
 			continue
 		}
 		if k := Dist(from, p); k < bd {
@@ -820,7 +820,7 @@ func (g *Game) push(i int, from Point, n int) {
 	done := 0
 	for range n {
 		x, y := u.X+dx, u.Y+dy
-		if x < 0 || y < 0 || x >= ArenaW || y >= ArenaH || !Passable(b.At(x, y)) || b.UnitAt(x, y) >= 0 {
+		if x < 0 || y < 0 || x >= ArenaW || y >= ArenaH || !Passable(b.At(x, y)) || b.busy(x, y) {
 			g.inflict(i, CondStun, 1)
 			break
 		}

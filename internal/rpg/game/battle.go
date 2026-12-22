@@ -86,6 +86,7 @@ func (u Unit) Alive() bool { return u.Enemy == "" || u.HP > 0 }
 // Battle: laufender Kampf (wird mitgespeichert, Parken mitten im Kampf geht).
 type Battle struct {
 	Talked  bool           `json:"talked,omitempty"` // schon geredet
+	Pal     *PalUnit       `json:"pal,omitempty"`    // Platz des Gefährten
 	Biome   string         `json:"biome"`
 	Cells   []Terrain      `json:"cells"`
 	Timer   []uint8        `json:"timer"` // Restrunden für Feuer und Eis
@@ -315,6 +316,7 @@ func (g *Game) encounterChance(b world.Biome) int {
 	if g.Grade() >= 6 {
 		c += c / 4
 	}
+	c = c * zoneChance[g.HeroZone()] * roamShare / 10000 // der Rest zieht sichtbar umher
 	return c * (100 - min(10*g.S.Hero.Effect("stealth"), 50)) / 100
 }
 
@@ -334,40 +336,19 @@ func (g *Game) maybeEncounter(b world.Biome) {
 }
 
 // candidates: Gegner, die hier und jetzt passen.
-func (g *Game) candidates(bk string) []content.Enemy {
-	lvl := g.S.Hero.Level
-	top := lvl + 1
-	if lvl <= 2 {
-		top = lvl // die ersten Stufen: nichts Stärkeres als man selbst
+func (g *Game) candidates(bk string) []content.Enemy { return g.candidatesIn(bk, g.HeroZone()) }
+
+// wildKey: Gelände b als Kampffeld.
+func wildKey(b world.Biome) string {
+	if b == world.Mount {
+		return "fels"
 	}
-	var out, all []content.Enemy
-	for _, e := range content.Get().Enemies {
-		if !slices.Contains(e.Biomes, bk) || e.Night && !g.Night() || e.Level > top {
-			continue
-		}
-		all = append(all, e)
-		if e.Level >= lvl-5 {
-			out = append(out, e)
-		}
-	}
-	if len(out) == 0 && len(all) > 0 {
-		// hier gibt es nichts Ebenbürtiges mehr: die Stärksten von hier
-		slices.SortStableFunc(all, func(a, b content.Enemy) int { return b.Level - a.Level })
-		for _, e := range all {
-			if e.Level == all[0].Level {
-				out = append(out, e)
-			}
-		}
-	}
-	return out
+	return biomeKey(b)
 }
 
 // startBattle: Begegnung im Gelände b.
 func (g *Game) startBattle(b world.Biome) bool {
-	bk := biomeKey(b)
-	if b == world.Mount {
-		bk = "fels"
-	}
+	bk := wildKey(b)
 	cs := g.candidates(bk)
 	if len(cs) == 0 {
 		return false
@@ -383,14 +364,24 @@ func (g *Game) startBattle(b world.Biome) bool {
 			}
 		}
 	}
-	g.ambushNext = g.rollAmbush(bk)
-	g.leadNext = g.wildLeader(e.Level)
+	return g.wildBattle(bk, e, cs, true)
+}
+
+// wildBattle: Kampf im Freien gegen e und vielleicht andere aus cs. sneak: ein
+// Hinterhalt ist möglich.
+func (g *Game) wildBattle(bk string, e content.Enemy, cs []content.Enemy, sneak bool) bool {
+	g.ambushNext = sneak && g.rollAmbush(bk)
+	g.wildNext = g.WildLevel(e, g.S.Pos.X, g.S.Pos.Y)
+	g.leadNext = g.wildLeader(g.wildNext)
 	n := 1
-	if e.Level < g.S.Hero.Level {
+	if g.wildNext < g.S.Hero.Level {
 		n += pick(g.rng, 2)
 	}
-	if e.Level+2 < g.S.Hero.Level {
+	if g.wildNext+2 < g.S.Hero.Level {
 		n += pick(g.rng, 2)
+	}
+	if z := g.HeroZone(); z == ZoneDead && pick(g.rng, 100) < deadPairs || z == ZoneBad && pick(g.rng, 100) < badPairs {
+		n = 2
 	}
 	if g.leadNext != nil {
 		n = 1 // er kommt allein
@@ -415,7 +406,7 @@ func (g *Game) summon(i int, e content.Enemy) {
 		if n == 2 || len(b.Units) >= 8 {
 			break
 		}
-		if p.X < 0 || p.Y < 0 || p.X >= ArenaW || p.Y >= ArenaH || !passFor(b.At(p.X, p.Y), add.Swim) || b.UnitAt(p.X, p.Y) >= 0 {
+		if p.X < 0 || p.Y < 0 || p.X >= ArenaW || p.Y >= ArenaH || !passFor(b.At(p.X, p.Y), add.Swim) || b.busy(p.X, p.Y) {
 			continue
 		}
 		b.Units = append(b.Units, Unit{Enemy: add.ID, N: len(b.Units), X: p.X, Y: p.Y, HP: add.HP})
@@ -461,6 +452,13 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 		}
 		g.stormNext, e = 0, enemyOf(bt.Units[1])
 	}
+	if g.wildNext > e.Level { // Unland und Totenland heben schwache Gegner an
+		for i := 1; i < len(bt.Units); i++ {
+			bt.Units[i].Deep = g.wildNext
+		}
+		e = enemyOf(bt.Units[1])
+	}
+	g.wildNext = 0
 	lead := g.leadNext
 	if g.leadNext = nil; len(lead) > 0 {
 		bt.Units[1].Traits = lead
@@ -503,6 +501,13 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	for i := 1; i < len(bt.Units); i++ {
 		bt.Units[i].Init = dice.D(g.rng, 20) + e.Level/2
 	}
+	if g.surpriseNext {
+		g.surpriseNext = false
+		if !e.Boss {
+			bt.Units[0].Init = 99 // der Held hat sie kommen sehen, sie ihn nicht
+			g.surprised = true
+		}
+	}
 	bt.Order = make([]int, len(bt.Units))
 	for i := range bt.Order {
 		bt.Order[i] = i
@@ -510,7 +515,12 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	slices.SortStableFunc(bt.Order, func(a, c int) int { return bt.Units[c].Init - bt.Units[a].Init })
 	bt.Target = 1
 	bt.Round = 1
+	g.joinBattle(bt)
+	if bt.Pal != nil {
+		g.palNext = true
+	}
 	g.tuneUnits(bt.Units)
+	g.palNext = false
 	bt.Tally = Tally{StartHP: h.HP, StartMP: h.MP, StartSP: h.SP}
 	g.S.Battle = bt
 	if mate != "" && n > 1 {
@@ -524,6 +534,10 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	}
 	if bt.Ambush {
 		g.log(EvAmbush, e.ID, "")
+	}
+	if g.surprised {
+		g.surprised = false
+		g.log(EvSurprise, e.ID, "")
 	}
 	g.battleTalents()
 	g.advance()
@@ -745,6 +759,8 @@ func (g *Game) battleKey(k string) bool {
 			return g.Cast(sp.ID)
 		}
 		return g.heroRanged()
+	case "C":
+		return g.palMode()
 	case "a":
 		return g.persuade()
 	case "z":
@@ -803,6 +819,9 @@ func (g *Game) heroMove(d Point) bool {
 			g.log(EvBlocked, biomeKey(world.Water), "")
 		}
 		return false
+	}
+	if b.PalAt(n.X, n.Y) { // Platz tauschen
+		b.Pal.X, b.Pal.Y = hu.X, hu.Y
 	}
 	hu.X, hu.Y, hu.Moved = n.X, n.Y, true
 	g.endHeroTurn()
@@ -1163,6 +1182,7 @@ func (g *Game) endHeroTurn() {
 		return
 	}
 	g.allyBite()
+	g.palTurn()
 	if g.S.Battle == nil {
 		return
 	}
@@ -1282,6 +1302,10 @@ func (g *Game) tickTerrain() {
 			case TIce:
 				if b.Timer[k]--; b.Timer[k] == 0 || b.Timer[k] > 10 {
 					// unter einer Figur taut es erst, wenn sie weg ist
+					if b.PalAt(x, y) {
+						b.Timer[k] = 1
+						break
+					}
 					if u := b.UnitAt(x, y); u >= 0 && (u == 0 || !enemyOf(b.Units[u]).Swim) {
 						b.Timer[k] = 1
 						break
@@ -1340,6 +1364,9 @@ func (g *Game) enemyTurn(i int) {
 		u.Wind = false
 		area := u.Area
 		u.Area, u.Cool = nil, 3
+		if p := b.Pal; p != nil && slices.Contains(area, p.pos()) {
+			g.hurtPal(dice.Roll(g.rng, e.Telegraph.N, e.Telegraph.Die), u.Enemy)
+		}
 		if slices.Contains(area, hero) {
 			dmg := dice.Roll(g.rng, e.Telegraph.N, e.Telegraph.Die)
 			dmg = max(1, dmg*(10-min(g.S.Hero.Effect("save"), 5))/10)
@@ -1367,6 +1394,9 @@ func (g *Game) enemyTurn(i int) {
 	if u.Hard > 0 && e.Range > 1 && d <= 1 && !e.Boss && u.Frozen == 0 {
 		g.stepAway(i, e) // kluge Schützen suchen Abstand
 		d = Dist(u.pos(), hero)
+	}
+	if g.foePal(i, e) {
+		return
 	}
 	if d <= e.Range && (d <= 1 || b.Sight(u.pos(), hero)) {
 		g.enemyAttack(i)
@@ -1494,7 +1524,7 @@ func (b *Battle) stepToward(u Unit, to Point, swim bool) (Point, bool) {
 				break
 			}
 			t := b.At(n.X, n.Y)
-			if !passFor(t, swim) || b.UnitAt(n.X, n.Y) >= 0 || t == TFire {
+			if !passFor(t, swim) || b.busy(n.X, n.Y) || t == TFire {
 				continue
 			}
 			prev[key(n)] = key(p)
@@ -1567,6 +1597,7 @@ func (g *Game) endBattle(won bool) {
 		if g.Deep() {
 			b.XP = b.XP * deepXP / 100
 		}
+		g.palWon(b)
 		b.XP = g.boonXP(g.loreXP(b.XP))
 		a.XP, a.Salt, a.Mats = b.XP, b.Salt, b.Mats
 		g.S.Hero.Salt += b.Salt

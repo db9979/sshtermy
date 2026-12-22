@@ -123,7 +123,7 @@ func (g *Game) leadTurn(i int, e content.Enemy) bool {
 	if u.Is("sprung") && !u.Wind && b.Round%3 == 0 && Dist(u.pos(), hero) > 2 {
 		for _, d := range dirs8 {
 			p := Point{X: hero.X + d.X, Y: hero.Y + d.Y}
-			if p.X < 0 || p.Y < 0 || p.X >= ArenaW || p.Y >= ArenaH || !Passable(b.At(p.X, p.Y)) || b.At(p.X, p.Y) == TFire || b.UnitAt(p.X, p.Y) >= 0 {
+			if p.X < 0 || p.Y < 0 || p.X >= ArenaW || p.Y >= ArenaH || !Passable(b.At(p.X, p.Y)) || b.At(p.X, p.Y) == TFire || b.busy(p.X, p.Y) {
 				continue
 			}
 			u.X, u.Y, u.Moved = p.X, p.Y, true

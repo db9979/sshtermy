@@ -325,6 +325,17 @@ func shots(t *testing.T) []shot {
 		b.Fx = []game.Fx{{Unit: 1, Dmg: 9, Kind: game.FxHeal}}
 		put("rollen", Render(rg, 132, 40, pal, Options{}))
 	}
+	cp := townGame(world.Village)
+	cp.S.Hero.Salt = 180
+	cp.S.UI.Screen = game.ScrPal
+	put("gefaehrten-taverne", Render(cp, 132, 40, pal, Options{}))
+	cp.Key("enter")
+	cp.S.Hero.Pal.Wins, cp.S.Hero.Pal.HP = 14, 8
+	put("gefaehrte", Render(cp, 132, 40, pal, Options{}))
+	cp.S.Town, cp.S.UI.Screen = nil, ""
+	cp.S.Hero.Restore()
+	cp.Fight()
+	put("gefaehrte-kampf", Render(cp, 132, 40, pal, Options{}))
 	ag := abyssGame(5)
 	ag.S.Hard = game.HardHard + 3
 	put("abgrund-tor", Render(ag, 132, 40, pal, Options{}))
@@ -361,6 +372,44 @@ func shots(t *testing.T) []shot {
 	pg.S.Hero.Food = map[string]int{"fleisch": 2}
 	pg.Key("a")
 	put("reden", Render(pg, 132, 40, pal, Options{}))
+	for _, z := range []int{game.ZoneBad, game.ZoneDead} {
+		zg := roamGame(z)
+		put(fmt.Sprint("zone", z), Render(zg, 160, 46, pal, Options{}))
+		if z == game.ZoneDead {
+			for i := range zg.S.World.Seen {
+				zg.S.World.Seen[i] = 0xff
+			}
+			zg.Key("m")
+			put("zonen-uebersicht", Render(zg, 160, 46, pal, Options{}))
+		}
+	}
+	{
+		ag := roamGame(game.ZoneWild)
+		ag.S.Roam = nil
+		put("rabenpost", Render(ag, 160, 46, pal, Options{Alert: &Alert{Key: "F10", Tab: "db1", Text: "wartet auf ja/nein", More: "+1", Wait: true}}))
+	}
+	for _, kind := range game.Riddles {
+		rg := riddleGame(kind)
+		rg.Key("h")
+		switch kind {
+		case game.RiddleRunes:
+			for _, k := range []string{"1", "2", "3", "enter", "2", "4", "5", "enter", "1"} {
+				rg.Key(k)
+			}
+		case game.RiddleScale:
+			for _, k := range []string{"1", "2", "3", "4", "4", "5", "5", "6", "6", "w", "1"} {
+				rg.Key(k)
+			}
+		}
+		put("raetsel-"+kind, Render(rg, 132, 40, pal, Options{}))
+	}
+	for _, x := range []struct {
+		name, story string
+		opt         int
+	}{{"weiche-gift", "kraeuter", -1}, {"weiche-ritter", "raubritter", -1}, {"weiche-gewaehlt", "vollmond", 1}, {"weiche-folge", "salz_der_toten", 1}, {"weiche-kampf", "weisser_waechter", 0}} {
+		put(x.name, Render(fateGame(x.story, x.opt, x.name == "weiche-folge" || x.name == "weiche-kampf"), 132, 40, pal, Options{}))
+	}
+	put("weiche-liste", Render(fateListGame(), 132, 40, pal, Options{}))
 	put("runenworte", Render(wordGame(), 132, 40, pal, Options{}))
 	gb := shopGame()
 	put("haendler", Render(gb, 132, 40, pal, Options{}))

@@ -154,7 +154,7 @@ func (g *Game) Travel(t Target) bool {
 			return true
 		}
 		for _, e := range g.S.Log[min(from, len(g.S.Log)):] {
-			if !travelGoes[e.Kind] {
+			if !travelGoes[e.Kind] && !(e.Kind == EvZone && e.Arg != "3") {
 				return true
 			}
 		}

@@ -172,7 +172,7 @@ func (g *Game) shove(i int) {
 	}
 	u, h := b.Units[i].pos(), &b.Units[0]
 	p := Point{X: h.X + sign(h.X-u.X), Y: h.Y + sign(h.Y-u.Y)}
-	if p.X < 0 || p.Y < 0 || p.X >= ArenaW || p.Y >= ArenaH || !Passable(b.At(p.X, p.Y)) || b.UnitAt(p.X, p.Y) >= 0 {
+	if p.X < 0 || p.Y < 0 || p.X >= ArenaW || p.Y >= ArenaH || !Passable(b.At(p.X, p.Y)) || b.busy(p.X, p.Y) {
 		return
 	}
 	h.X, h.Y = p.X, p.Y

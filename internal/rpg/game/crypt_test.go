@@ -39,7 +39,7 @@ func pathTo(g *Game, want CTile) []Point {
 		}
 		for _, d := range dirs8 {
 			n := Point{X: p.X + d.X, Y: p.Y + d.Y}
-			if _, seen := prev[n]; seen || g.CryptAt(n.X, n.Y) == CWall {
+			if _, seen := prev[n]; seen || g.CryptAt(n.X, n.Y) == CWall || g.CryptAt(n.X, n.Y) == CRiddle && want != CRiddle {
 				continue
 			}
 			prev[n] = p

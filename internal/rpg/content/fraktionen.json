@@ -940,6 +940,69 @@
     "en": "“That is it. I know the notch.”"
    },
    "target": ""
+  },
+  {
+   "id": "nest_der_raben",
+   "faction": "",
+   "giver": "haintreue",
+   "tpl": "explore",
+   "n": 0,
+   "target": "",
+   "needs": "salz_der_toten:frei",
+   "name": {
+    "de": "Das Nest der Raben",
+    "en": "The Ravens' Nest"
+   },
+   "intro": {
+    "de": "„Du hast ein Kind laufen lassen, und es hat dir einen Ort genannt. Geh hin, bevor sie weiterziehen.“",
+    "en": "“You let a child go, and the child named a place. Go there before they move on.”"
+   },
+   "done": {
+    "de": "Die Kammer ist leer. An der Wand hängen kleine Mäntel, sauber aufgereiht. Keiner fehlt ihnen mehr.",
+    "en": "The chamber is empty. Small coats hang on the wall in a neat row. No one needs them any more."
+   }
+  },
+  {
+   "id": "ans_meer",
+   "faction": "",
+   "giver": "kuestenvolk",
+   "tpl": "courier",
+   "n": 0,
+   "target": "",
+   "needs": "stille_warte:decken",
+   "name": {
+    "de": "Ans Meer",
+    "en": "To the Sea"
+   },
+   "intro": {
+    "de": "„Ein Mann ohne Uniform will auf unsere Boote. Bring sein Bündel voraus, dann fragt ihn keiner.“",
+    "en": "“A man without a uniform wants on our boats. Carry his bundle ahead, then no one will ask.”"
+   },
+   "done": {
+    "de": "Er steht schon am Steg und hält das Gesicht in den Wind. Er grüßt nicht. Er lacht.",
+    "en": "He is already on the pier with his face in the wind. He does not salute. He laughs."
+   }
+  },
+  {
+   "id": "laterne_und_siegel",
+   "faction": "",
+   "giver": "moorschwestern",
+   "tpl": "courier",
+   "n": 0,
+   "target": "",
+   "needs": "irrlichter:gestehen",
+   "name": {
+    "de": "Laterne und Siegel",
+    "en": "Lantern and Seal"
+   },
+   "intro": {
+    "de": "„Hier steht, wo wir Laternen aufstellen. Der Orden soll dort nicht mehr schießen. Trag es hin und warte auf Antwort.“",
+    "en": "“This says where we put up lanterns. The Order shall not shoot there any more. Carry it and wait for an answer.”"
+   },
+   "done": {
+    "de": "Der Orden setzt sein Siegel neben den Kerzenfleck. Es ist der erste Vertrag seit hundert Jahren.",
+    "en": "The Order sets its seal beside the candle stain. It is the first treaty in a hundred years."
+   }
   }
  ]
 }

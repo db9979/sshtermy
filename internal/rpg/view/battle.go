@@ -184,6 +184,10 @@ func arenaRows(g *game.Game, o Options, z int) []string {
 			if slices.Contains(danger, p) {
 				bg, fg, a, c, bold = dangerBg, dangerFg, '!', '!', true
 			}
+			if b.PalAt(x, y) && g.S.Hero.Pal != nil {
+				r := []rune(g.S.Hero.Pal.Name)
+				bg, fg, a, c, bold = palPlate, heroFg, r[0], r[min(1, len(r)-1)], true
+			}
 			if i := b.UnitAt(x, y); i >= 0 {
 				u := b.Units[i]
 				if i == 0 {
@@ -476,6 +480,7 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 	} else if b.Weather == game.WRain && !g.InCrypt() {
 		out = append(out, st.muted.Render(t(i18n.T("Regen: Gras brennt nicht"))))
 	}
+	out = append(out, palLines(g, w, st)...)
 	top := len(out)
 	out = append(out, "")
 	if i := b.Target; i > 0 && i < len(b.Units) && b.Units[i].Alive() {

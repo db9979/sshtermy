@@ -29,7 +29,7 @@ const (
 func (g *Game) furnish(b *Battle, bk string) {
 	r := g.leadRng(0xfa55)
 	free := func(p Point) bool {
-		return p.X >= 3 && p.X < ArenaW && p.Y >= 0 && p.Y < ArenaH && Passable(b.At(p.X, p.Y)) && b.UnitAt(p.X, p.Y) < 0
+		return p.X >= 3 && p.X < ArenaW && p.Y >= 0 && p.Y < ArenaH && Passable(b.At(p.X, p.Y)) && !b.busy(p.X, p.Y)
 	}
 	spot := func() Point { return Point{X: 3 + pick(r, ArenaW-4), Y: pick(r, ArenaH)} }
 	patch := func(t Terrain, n int) {

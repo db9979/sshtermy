@@ -615,6 +615,13 @@ func (g *Game) dropFrom(e content.Enemy) {
 			floor = max(floor, content.RarUncommon)
 		}
 	}
+	if !g.InCrypt() && !e.Boss {
+		z := g.HeroZone()
+		chance += ZoneLoot[z]
+		if z == ZoneDead {
+			floor = max(floor, content.RarUncommon)
+		}
+	}
 	if pick(g.rng, 100) < chance {
 		b.Loot = append(b.Loot, rollItem(g.rng, e.Level, floor, content.RarSet))
 	}

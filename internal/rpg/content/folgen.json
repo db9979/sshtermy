@@ -1,0 +1,837 @@
+[
+ {
+  "story": "salz_der_toten",
+  "text": {
+   "de": "Unter der letzten Kapuze steckt ein Kind, höchstens fünfzehn. Es hält die Hände hoch und zittert.",
+   "en": "Under the last hood is a child, fifteen at most. Hands raised, shaking."
+  },
+  "opts": [
+   {
+    "id": "orden",
+    "name": {
+     "de": "Dem Orden übergeben",
+     "en": "Hand them to the Order"
+    },
+    "say": {
+     "de": "Der Schreiber nickt und schließt die Tür hinter dem Kind.",
+     "en": "The clerk nods and closes the door behind the child."
+    },
+    "now": {
+     "salt": 4,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 8
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Der Kult hat erfahren, wer sein jüngstes Mitglied ausgeliefert hat. Sie warten schon auf dich.",
+      "en": "The cult has learned who handed over its youngest. They are waiting for you."
+     },
+     "salt": 2,
+     "foes": "rabenkult"
+    }
+   },
+   {
+    "id": "frei",
+    "name": {
+     "de": "Laufen lassen",
+     "en": "Let them go"
+    },
+    "say": {
+     "de": "„Danke“, sagt das Kind und ist zwischen den Gräbern verschwunden.",
+     "en": "“Thank you”, says the child, and is gone between the graves."
+    },
+    "now": {
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": -5
+      },
+      {
+       "f": "haintreue",
+       "n": 6
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Unter einem Stein am Weg liegt ein Zettel in Kinderschrift: „Hier treffen sie sich.“ Daneben ein Stück aus ihrer Kammer.",
+      "en": "Under a stone by the road lies a note in a child's hand: “This is where they meet.” Beside it, a piece from their vault."
+     },
+     "item": 1,
+     "quest": "nest_der_raben"
+    }
+   }
+  ]
+ },
+ {
+  "story": "brief_an_die_schwester",
+  "text": {
+   "de": "Das Siegel war schlecht geklebt. Du hast gelesen, dass die Schwestern einen Lauscher im Orden haben.",
+   "en": "The seal was badly stuck. You have read that the Sisters keep a listener inside the Order."
+  },
+  "opts": [
+   {
+    "id": "schweigen",
+    "name": {
+     "de": "Nichts sagen",
+     "en": "Say nothing"
+    },
+    "say": {
+     "de": "Die Schwester sieht dich lange an. „Du hast gute Augen und einen kleinen Mund.“",
+     "en": "The sister looks at you for a long time. “Good eyes and a small mouth.”"
+    },
+    "now": {
+     "rep": [
+      {
+       "f": "moorschwestern",
+       "n": 8
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Vor deinem Lager steht ein Korb aus Moorgras. Die Schwestern vergessen nicht, wer schweigen kann.",
+      "en": "A basket of moor grass stands by your camp. The Sisters do not forget who can keep quiet."
+     },
+     "item": 1
+    }
+   },
+   {
+    "id": "warnen",
+    "name": {
+     "de": "Den Orden warnen",
+     "en": "Warn the Order"
+    },
+    "say": {
+     "de": "Der Orden zahlt sofort und fragt nicht, woher du es weißt.",
+     "en": "The Order pays at once and does not ask how you know."
+    },
+    "now": {
+     "salt": 11,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 8
+      },
+      {
+       "f": "moorschwestern",
+       "n": -8
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Im Nebel hörst du deinen Namen. Die Lichter meinen es heute nicht gut mit dir.",
+      "en": "You hear your name in the fog. The lights do not wish you well today."
+     },
+     "foes": "moorschwestern"
+    }
+   }
+  ]
+ },
+ {
+  "story": "stille_warte",
+  "text": {
+   "de": "Der Tee war noch warm, weil sich unter der Treppe ein Wächter versteckt. Er will nicht zurück in den Dienst.",
+   "en": "The tea was still warm because a warden is hiding under the stairs. He does not want to go back."
+  },
+  "opts": [
+   {
+    "id": "melden",
+    "name": {
+     "de": "Dem Orden melden",
+     "en": "Report him"
+    },
+    "say": {
+     "de": "Der Orden dankt. Der Wächter sieht dich nicht an, als sie ihn holen.",
+     "en": "The Order thanks you. The warden does not look at you when they fetch him."
+    },
+    "now": {
+     "salt": 4,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 8
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Ein Bote des Ordens bringt dir einen Anteil. Er sagt, der Wächter sei nicht mehr in der Warte. Mehr sagt er nicht.",
+      "en": "A messenger of the Order brings your share. He says the warden is no longer at the watch. He says no more."
+     },
+     "salt": 2
+    }
+   },
+   {
+    "id": "decken",
+    "name": {
+     "de": "Ihn decken",
+     "en": "Cover for him"
+    },
+    "say": {
+     "de": "„Leer“, sagst du. „Nur eine Katze.“ Unter der Treppe atmet jemand aus.",
+     "en": "“Empty”, you say. “Just a cat.” Under the stairs someone breathes out."
+    },
+    "now": {
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": -3
+      },
+      {
+       "f": "kuestenvolk",
+       "n": 5
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Der Wächter hat dir geschrieben: Er will ans Meer, und das Küstenvolk sucht jemanden, der ihm den Weg ebnet.",
+      "en": "The warden has written to you: he wants to reach the sea, and the Coastfolk need someone to smooth his way."
+     },
+     "item": 1,
+     "quest": "ans_meer"
+    }
+   }
+  ]
+ },
+ {
+  "story": "grossmutters_ring",
+  "text": {
+   "de": "Innen im Ring steht ein Name, und er gehört nicht zur Gilde. Er gehört einer Fischerfamilie.",
+   "en": "Inside the ring there is a name, and it is not a guild name. It belongs to a family of fishers."
+  },
+  "opts": [
+   {
+    "id": "gilde",
+    "name": {
+     "de": "Der Gilde lassen",
+     "en": "Leave it with the Guild"
+    },
+    "say": {
+     "de": "Die Händlerin wischt den Namen mit dem Daumen blank. „Was für ein Name?“",
+     "en": "The trader rubs the name with her thumb. “What name?”"
+    },
+    "now": {
+     "salt": 7,
+     "rep": [
+      {
+       "f": "salzgilde",
+       "n": 5
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "An der Küste erzählt man sich, wer Großmutters Ring verkauft hat. Man nennt dabei deinen Namen.",
+      "en": "Along the coast they tell who sold grandmother's ring. They use your name."
+     },
+     "rep": [
+      {
+       "f": "kuestenvolk",
+       "n": -5
+      }
+     ]
+    }
+   },
+   {
+    "id": "fischer",
+    "name": {
+     "de": "Den Fischern bringen",
+     "en": "Take it to the fishers"
+    },
+    "say": {
+     "de": "Die alte Frau steckt ihn an. Er passt.",
+     "en": "The old woman puts it on. It fits."
+    },
+    "now": {
+     "rep": [
+      {
+       "f": "kuestenvolk",
+       "n": 8
+      },
+      {
+       "f": "salzgilde",
+       "n": -4
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Ein Junge läuft dir nach, außer Atem. „Von Großmutter“, sagt er und drückt dir ein Bündel in die Hand.",
+      "en": "A boy runs after you, out of breath. “From grandmother”, he says and presses a bundle into your hand."
+     },
+     "item": 1
+    }
+   }
+  ]
+ },
+ {
+  "story": "irrlichter",
+  "text": {
+   "de": "Eines der Lichter war kein Licht. Es war eine Laterne, und eine Schwester hielt sie, um Verirrte heimzuführen.",
+   "en": "One of the lights was not a light. It was a lantern, held by a sister to lead the lost home."
+  },
+  "opts": [
+   {
+    "id": "verschweigen",
+    "name": {
+     "de": "Für dich behalten",
+     "en": "Keep it to yourself"
+    },
+    "say": {
+     "de": "Der Orden zählt drei und zahlt drei.",
+     "en": "The Order counts three and pays for three."
+    },
+    "now": {
+     "salt": 8,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 5
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Wieder hat sich jemand im Moor verlaufen. Die Schwestern wissen, warum keine Laterne mehr brannte.",
+      "en": "Someone has been lost in the moor again. The Sisters know why no lantern was burning."
+     },
+     "rep": [
+      {
+       "f": "moorschwestern",
+       "n": -6
+      }
+     ]
+    }
+   },
+   {
+    "id": "gestehen",
+    "name": {
+     "de": "Den Schwestern gestehen",
+     "en": "Confess to the Sisters"
+    },
+    "say": {
+     "de": "Es dauert lange, bis jemand antwortet. „Dann trägst du jetzt die Laterne.“",
+     "en": "It takes a long time until someone answers. “Then you carry the lantern now.”"
+    },
+    "now": {
+     "salt": -2,
+     "rep": [
+      {
+       "f": "moorschwestern",
+       "n": 10
+      },
+      {
+       "f": "grauer_orden",
+       "n": -3
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Die Schwestern lassen dir ausrichten, dass sie mit dem Orden reden würden, wenn jemand den Brief trägt.",
+      "en": "The Sisters send word: they would talk to the Order, if someone carried the letter."
+     },
+     "item": 1,
+     "quest": "laterne_und_siegel"
+    }
+   }
+  ]
+ },
+ {
+  "story": "kraeuter",
+  "text": {
+   "de": "Seite zwölf klebte im Einband. Es ist das Rezept für ein Gift, das keiner schmeckt.",
+   "en": "Page twelve was stuck in the binding. It is the recipe for a poison no one can taste."
+  },
+  "opts": [
+   {
+    "id": "geben",
+    "name": {
+     "de": "Seite zurückgeben",
+     "en": "Give the page back"
+    },
+    "say": {
+     "de": "Die Schwester liest sie, faltet sie klein und lächelt nicht.",
+     "en": "The sister reads it, folds it small and does not smile."
+    },
+    "now": {
+     "rep": [
+      {
+       "f": "moorschwestern",
+       "n": 8
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Im Dorf hinter dir ist ein Vogt gestorben, der keinem fehlt. Die Schwestern schicken ein Geschenk, ohne Brief.",
+      "en": "In the village behind you a bailiff has died whom nobody misses. The Sisters send a gift, without a letter."
+     },
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": -4
+      }
+     ],
+     "item": 1
+    }
+   },
+   {
+    "id": "verbrennen",
+    "name": {
+     "de": "Seite verbrennen",
+     "en": "Burn the page"
+    },
+    "say": {
+     "de": "Sie brennt grün. Die Schwester sieht zu und sagt nichts.",
+     "en": "It burns green. The sister watches and says nothing."
+    },
+    "now": {
+     "rep": [
+      {
+       "f": "moorschwestern",
+       "n": -4
+      },
+      {
+       "f": "haintreue",
+       "n": 8
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Der Hain hat das grüne Feuer gerochen. Am Wegrand steht ein Bündel, in frische Blätter gewickelt.",
+      "en": "The grove smelled the green fire. By the road stands a bundle wrapped in fresh leaves."
+     },
+     "item": 1
+    }
+   },
+   {
+    "id": "verkaufen",
+    "name": {
+     "de": "An die Gilde verkaufen",
+     "en": "Sell it to the Guild"
+    },
+    "say": {
+     "de": "„Nur für die Ratten“, sagt der Händler und zählt sehr genau.",
+     "en": "“Only for the rats”, says the trader and counts very carefully."
+    },
+    "now": {
+     "salt": 13,
+     "rep": [
+      {
+       "f": "moorschwestern",
+       "n": -6
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Jemand will die Seite zurück und glaubt, du hättest noch eine Abschrift.",
+      "en": "Someone wants the page back and believes you still have a copy."
+     },
+     "foes": "freie_klingen"
+    }
+   }
+  ]
+ },
+ {
+  "story": "faehrmann",
+  "text": {
+   "de": "Der Fährmann hat sich verzählt. In deinem Beutel liegt das Geld für seinen Winter.",
+   "en": "The ferryman has miscounted. In your purse lies the money for his winter."
+  },
+  "opts": [
+   {
+    "id": "behalten",
+    "name": {
+     "de": "Behalten",
+     "en": "Keep it"
+    },
+    "say": {
+     "de": "Er winkt dir nach. Er hat nichts gemerkt.",
+     "en": "He waves after you. He has noticed nothing."
+    },
+    "now": {
+     "salt": 11
+    },
+    "later": {
+     "text": {
+      "de": "Der Fährmann hat nachgezählt. Jetzt zählen an der Küste alle nach, wenn du bezahlst.",
+      "en": "The ferryman has counted again. Now everyone on the coast counts twice when you pay."
+     },
+     "rep": [
+      {
+       "f": "kuestenvolk",
+       "n": -6
+      }
+     ]
+    }
+   },
+   {
+    "id": "zurueck",
+    "name": {
+     "de": "Zurückgeben",
+     "en": "Give it back"
+    },
+    "say": {
+     "de": "Er wird rot bis unter die Mütze und schüttelt dir beide Hände.",
+     "en": "He turns red to the cap and shakes both your hands."
+    },
+    "now": {
+     "rep": [
+      {
+       "f": "kuestenvolk",
+       "n": 7
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Der Fährmann hat für dich gefragt. Einer seiner Gäste kannte einen Ort, den keine Karte zeigt.",
+      "en": "The ferryman has asked around for you. One of his guests knew a place no map shows."
+     },
+     "salt": 3,
+     "secret": true
+    }
+   }
+  ]
+ },
+ {
+  "story": "raubritter",
+  "text": {
+   "de": "In seiner Truhe liegt das Brückengeld eines ganzen Sommers. Die Hälfte davon stammt von Bauern.",
+   "en": "His chest holds a whole summer of bridge tolls. Half of it came from farmers."
+  },
+  "opts": [
+   {
+    "id": "behalten",
+    "name": {
+     "de": "Die Truhe behalten",
+     "en": "Keep the chest"
+    },
+    "say": {
+     "de": "Schwer trägt sich gut, wenn es Salz ist.",
+     "en": "Heavy is easy to carry when it is salt."
+    },
+    "now": {
+     "salt": 10
+    },
+    "later": {
+     "text": {
+      "de": "Die Männer des Raubritters waren nicht alle an der Brücke. Der Rest hat deine Spur gefunden.",
+      "en": "Not all of the robber knight's men were at the bridge. The rest have found your trail."
+     },
+     "foes": "freie_klingen"
+    }
+   },
+   {
+    "id": "teilen",
+    "name": {
+     "de": "Den Bauern zurückgeben",
+     "en": "Return it to the farmers"
+    },
+    "say": {
+     "de": "Sie stellen sich an, einer nach dem anderen, und jeder kennt seinen Betrag.",
+     "en": "They line up one by one, and each knows the amount."
+    },
+    "now": {
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 7
+      },
+      {
+       "f": "salzgilde",
+       "n": 3
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Eine Bäuerin hält dich an. „Der Ritter hatte auch das hier. Wir haben keine Verwendung dafür.“",
+      "en": "A farmer stops you. “The knight had this too. We have no use for it.”"
+     },
+     "item": 1
+    }
+   }
+  ]
+ },
+ {
+  "story": "vollmond",
+  "text": {
+   "de": "Im Morgenlicht ist er wieder der Sohn der Müllerin. Sie fragt überall, ob ihn jemand gesehen hat.",
+   "en": "In the morning light he is the miller's son again. She is asking everyone whether they have seen him."
+  },
+  "opts": [
+   {
+    "id": "schweigen",
+    "name": {
+     "de": "Schweigen, wie der Orden will",
+     "en": "Stay silent, as the Order wishes"
+    },
+    "say": {
+     "de": "„Besser so“, sagt der Orden. Die Müllerin stellt am Abend ein Licht ins Fenster.",
+     "en": "“Better so”, says the Order. In the evening the miller puts a light in the window."
+    },
+    "now": {
+     "salt": 7,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 6
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Die Müllerin hat es doch erfahren. Im Dorf senkt man die Stimme, wenn du vorbeigehst.",
+      "en": "The miller found out after all. In the village they lower their voices when you pass."
+     },
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": -6
+      }
+     ]
+    }
+   },
+   {
+    "id": "wahrheit",
+    "name": {
+     "de": "Ihr die Wahrheit sagen",
+     "en": "Tell her the truth"
+    },
+    "say": {
+     "de": "Sie setzt sich auf die Schwelle. Nach einer Weile fragt sie, ob er Schmerzen hatte.",
+     "en": "She sits down on the doorstep. After a while she asks whether he was in pain."
+    },
+    "now": {
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": -4
+      },
+      {
+       "f": "haintreue",
+       "n": 8
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Die Müllerin schickt dir, was er am Gürtel trug. „Es soll jemand tragen, der die Wahrheit sagt.“",
+      "en": "The miller sends you what he wore on his belt. “Someone who tells the truth should carry it.”"
+     },
+     "item": 1
+    }
+   }
+  ]
+ },
+ {
+  "story": "weisser_waechter",
+  "text": {
+   "de": "In seiner Brust schlägt noch etwas: ein Herz aus Salz, warm wie Brot.",
+   "en": "Something still beats in its chest: a heart of salt, warm as bread."
+  },
+  "opts": [
+   {
+    "id": "gilde",
+    "name": {
+     "de": "Der Gilde verkaufen",
+     "en": "Sell it to the Guild"
+    },
+    "say": {
+     "de": "Sie legen es auf die Waage. Es wird leiser, während sie rechnen.",
+     "en": "They put it on the scales. It grows quieter while they do the sums."
+    },
+    "now": {
+     "salt": 11,
+     "rep": [
+      {
+       "f": "salzgilde",
+       "n": 4
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Seit das Herz verkauft ist, riecht dich im Dunkeln etwas. Heute hat es dich eingeholt.",
+      "en": "Since the heart was sold, something in the dark can smell you. Today it has caught up."
+     },
+     "foes": "rabenkult"
+    }
+   },
+   {
+    "id": "begraben",
+    "name": {
+     "de": "In der Saline begraben",
+     "en": "Bury it in the salt works"
+    },
+    "say": {
+     "de": "Du gräbst mit den Händen. Als du fertig bist, ist der Boden warm.",
+     "en": "You dig with your hands. When you are done, the ground is warm."
+    },
+    "now": {
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 6
+      },
+      {
+       "f": "moorschwestern",
+       "n": 4
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Wo du geschlafen hast, ist über Nacht Salz aus dem Boden gewachsen. Darin steckt etwas für dich.",
+      "en": "Where you slept, salt has grown from the ground overnight. Something in it is meant for you."
+     },
+     "item": 1
+    }
+   }
+  ]
+ },
+ {
+  "story": "wurmfeuer",
+  "text": {
+   "de": "Unter dem Lindwurm liegt ein Ei, groß wie ein Eimer. Es ist noch warm.",
+   "en": "Beneath the lindworm lies an egg, as big as a bucket. It is still warm."
+  },
+  "opts": [
+   {
+    "id": "hain",
+    "name": {
+     "de": "Dem Hain lassen",
+     "en": "Leave it to the grove"
+    },
+    "say": {
+     "de": "Sie rollen es unter die älteste Linde. „Diesmal ziehen wir es richtig auf.“",
+     "en": "They roll it beneath the oldest linden. “This time we will raise it properly.”"
+    },
+    "now": {
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 9
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Etwas Kleines mit Schuppen hat dir etwas vor die Füße gelegt und ist stolz davongeflattert.",
+      "en": "Something small with scales has laid a thing at your feet and fluttered off, proud."
+     },
+     "item": 1
+    }
+   },
+   {
+    "id": "verkaufen",
+    "name": {
+     "de": "An die Gilde verkaufen",
+     "en": "Sell it to the Guild"
+    },
+    "say": {
+     "de": "Drei Händler bieten. Der vierte zahlt.",
+     "en": "Three traders bid. The fourth one pays."
+    },
+    "now": {
+     "salt": 15,
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": -6
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Das Ei ist auf dem Markt geschlüpft. Zwei Stände sind abgebrannt, und alle wissen, wer es gebracht hat.",
+      "en": "The egg hatched at the market. Two stalls have burned down, and everyone knows who brought it."
+     },
+     "rep": [
+      {
+       "f": "salzgilde",
+       "n": -6
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "story": "klingen_ohne_ehre",
+  "text": {
+   "de": "Einer der Grabräuber ist kaum älter als seine Stiefel. Er bietet dir seinen Dolch an, Griff voran.",
+   "en": "One of the grave robbers is hardly older than his boots. He offers you his dagger, hilt first."
+  },
+  "opts": [
+   {
+    "id": "orden",
+    "name": {
+     "de": "Dem Orden übergeben",
+     "en": "Hand him to the Order"
+    },
+    "say": {
+     "de": "Er bekommt einen Spaten und zwei Jahre Friedhof.",
+     "en": "He gets a spade and two years of graveyard."
+    },
+    "now": {
+     "salt": 6,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 7
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "Der Junge hatte einen großen Bruder. Der hat Freunde, und alle haben Dolche.",
+      "en": "The boy had a big brother. He has friends, and all of them have daggers."
+     },
+     "foes": "freie_klingen"
+    }
+   },
+   {
+    "id": "frei",
+    "name": {
+     "de": "Ihn ziehen lassen",
+     "en": "Let him go"
+    },
+    "say": {
+     "de": "Er rennt, bleibt stehen, verbeugt sich und rennt weiter.",
+     "en": "He runs, stops, bows, and runs on."
+    },
+    "now": {
+     "rep": [
+      {
+       "f": "freie_klingen",
+       "n": 10
+      },
+      {
+       "f": "grauer_orden",
+       "n": -4
+      }
+     ]
+    },
+    "later": {
+     "text": {
+      "de": "„Schulden zahlt man“, sagt der Junge aus dem Gebüsch und wirft dir etwas zu. Gestohlen ist es sicher.",
+      "en": "“Debts get paid”, says the boy from the bushes and tosses you something. Surely stolen."
+     },
+     "item": 1
+    }
+   }
+  ]
+ }
+]

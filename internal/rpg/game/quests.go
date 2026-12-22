@@ -4,6 +4,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/world"
@@ -187,7 +188,12 @@ func (g *Game) shareSalt() bool {
 	g.S.World.Rituals[strconv.Itoa(i)] = (g.Day() - 1) / 7
 	g.addRep(f, 6+4*min(g.S.Hero.Effect("salt_rite"), 1))
 	g.log(EvRitual, f, strconv.Itoa(g.RitualCost()))
-	// Geheimnis: der nächste noch unbekannte Ort
+	g.tellPlace()
+	return true
+}
+
+// tellPlace: jemand verrät den nächsten noch unbekannten Ort.
+func (g *Game) tellPlace() {
 	best, bd := -1, 1<<30
 	for j, pl := range g.W.Places {
 		if g.Found(j) || g.Deep() {
@@ -203,7 +209,6 @@ func (g *Game) shareSalt() bool {
 		g.see(pl.X, pl.Y)
 		g.log(EvSecret, pl.Name, DirKey(pl.X-g.S.Pos.X, pl.Y-g.S.Pos.Y)+"|"+strconv.Itoa(bd))
 	}
-	return true
 }
 
 // DirKey: Himmelsrichtung als festes Kürzel (n, no, o, so, s, sw, w, nw).
@@ -274,9 +279,12 @@ func (g *Game) board(i int) *Board {
 		return b
 	}
 	r := rand.NewPCG(splitmix(g.S.Seed.Value()^uint64(i)<<16^uint64(week)<<40), 0x9e57)
-	// zuerst ein erzählter Auftrag dieser Fraktion, den es noch nicht gab
-	for _, s := range content.Get().Quests.Stories {
-		if s.Giver != f || slices.Contains(g.S.StoryDone, s.ID) || g.questActive(s.ID) {
+	// zuerst ein erzählter Auftrag dieser Fraktion, den es noch nicht gab;
+	// was aus einer Entscheidung folgt, geht vor
+	stories := slices.Clone(content.Get().Quests.Stories)
+	slices.SortStableFunc(stories, func(a, b content.Story) int { return strings.Compare(b.Needs, a.Needs) })
+	for _, s := range stories {
+		if s.Giver != f || !g.chosen(s.Needs) || slices.Contains(g.S.StoryDone, s.ID) || g.questActive(s.ID) {
 			continue
 		}
 		if q, ok := g.makeQuest(r, i, f, s.Tpl, s.Target, s.Faction, s.N); ok {
@@ -499,6 +507,9 @@ func (g *Game) completeQuest(k int) {
 		g.gain(rollItem(g.rng, h.Level+1, content.RarUncommon, content.RarSet))
 	}
 	g.xp(q.XP, "quest")
+	if q.Story != "" {
+		g.offerFate(q.Story)
+	}
 }
 
 // abandonQuest: Auftrag aufgeben (kostet etwas Ruf beim Geber).
@@ -538,15 +549,20 @@ func (g *Game) questKey(k string) bool {
 			n = len(b.Offers)
 		}
 	}
+	if ui.Side == 2 {
+		n = len(g.S.Fates)
+	}
 	switch k {
 	case "esc", "q":
 		ui.Screen, ui.Sel, ui.Side = "", 0, 0
 		return true
 	case "tab", "left", "right", "h", "l":
-		if b != nil {
-			ui.Side, ui.Sel = 1-ui.Side, 0
+		for {
+			ui.Side, ui.Sel = (ui.Side+1)%3, 0
+			if ui.Side == 0 || ui.Side == 1 && b != nil || ui.Side == 2 && len(g.S.Fates) > 0 {
+				return true
+			}
 		}
-		return true
 	case "up", "k":
 		ui.Sel = max(0, ui.Sel-1)
 		return true

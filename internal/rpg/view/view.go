@@ -45,6 +45,17 @@ type Options struct {
 	Pulse bool
 	// Flash: Getroffene blitzen auf (kurz nach einem Zug)
 	Flash bool
+	// Alert: ein Tab von sshTermy wartet oder ist fertig (nil = nichts)
+	Alert *Alert
+}
+
+// Alert: Rabenpost aus sshTermy.
+type Alert struct {
+	Key  string // Taste, die hinführt
+	Tab  string // Name des Tabs
+	Text string
+	More string // „+2“: weitere Tabs
+	Wait bool   // wartet auf eine Eingabe (dringend)
 }
 
 func toRGB(c color.Color) rgb {
@@ -96,6 +107,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(craftScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrVault && !g.NeedsHero():
 		lines = append(lines, place(vaultScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrPal && !g.NeedsHero():
+		lines = append(lines, place(palScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrSecrets && !g.NeedsHero():
 		lines = append(lines, place(secretScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrCook && !g.NeedsHero():
@@ -110,6 +123,10 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(riseScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrGamble && g.S.Shop != nil:
 		lines = append(lines, place(gambleScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrRiddle && !g.NeedsHero():
+		lines = append(lines, place(riddleScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case (g.S.UI.Screen == game.ScrFate || g.S.UI.Screen == game.ScrEcho) && !g.NeedsHero():
+		lines = append(lines, place(fateScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrShrine && !g.NeedsHero():
 		lines = append(lines, place(shrineScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrChest && !g.NeedsHero():
@@ -349,10 +366,30 @@ func statusLine(g *game.Game, w int, st sty, o Options) string {
 		clock(g) + night + " ",
 	}
 	right := opts[len(opts)-1]
+	if o.Alert != nil {
+		opts = nil
+	}
 	for _, r := range opts {
 		if lipgloss.Width(left)+lipgloss.Width(r)+1 <= w {
 			right = r
 			break
+		}
+	}
+	if al := o.Alert; al != nil {
+		// Rabenpost geht vor Uhr und Seed; die Uhr bleibt, wenn sie passt
+		tone := st.ok
+		if al.Wait {
+			tone = st.gold
+		}
+		more := ""
+		if al.More != "" {
+			more = " (" + al.More + ")"
+		}
+		key := bar.Render(" ") + st.key.Render(al.Key)
+		room := w - lipgloss.Width(left) - lipgloss.Width(key) - 4
+		left += bar.Render("  ") + bar.Inherit(tone).Render(ansi.Truncate("◆ "+al.Tab+": "+al.Text+more, max(1, room), "…")) + key
+		if lipgloss.Width(left)+lipgloss.Width(right)+1 > w {
+			right = ""
 		}
 	}
 	gap := max(1, w-lipgloss.Width(left)-lipgloss.Width(right))
@@ -562,6 +599,9 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 				continue
 			}
 			bg, gl, fg := cellColors(g.W.At(x, y))
+			if z := g.Zone(x, y); z >= game.ZoneBad {
+				bg, fg = zoneTint(bg, z), zoneTint(fg, z)
+			}
 			if frost(x, y) {
 				bg, fg = frostTint(bg), frostTint(fg).mix(hexc("#3a6a90"), 0.45)
 			}
@@ -590,6 +630,11 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 	for _, gr := range g.S.World.Graves {
 		if c, r, ok := in(gr.X, gr.Y); ok && g.Seen(gr.X, gr.Y) {
 			wg[r][c] = mcell{'†', graveFg, wg[r][c].bg, true}
+		}
+	}
+	for _, m := range g.S.Roam {
+		if c, r, ok := in(m.X, m.Y); ok && g.Visible(m.X, m.Y) {
+			wg[r][c] = roamCell(g, m, wg[r][c].bg)
 		}
 	}
 	for _, pn := range g.S.World.Pins {
@@ -772,6 +817,16 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 		}
 		out = append(out, wr(lipgloss.NewStyle().Foreground(lipgloss.Color(frostFg.hex())), s)...)
 	}
+	if z := g.HeroZone(); !g.NeedsHero() && !g.Deep() {
+		if s := ZoneName(z) + " · " + zoneNote(z); z == game.ZoneWild || z == game.ZoneSafe {
+			out = append(out, wr(st.muted, s)...)
+		} else {
+			out = append(out, wr(dangerStyle(z), s)...)
+		}
+	}
+	if l, d := roamLine(g); l != "" {
+		out = append(out, wr(dangerStyle(d), l)...)
+	}
 	if l, d := trackLine(g); l != "" {
 		out = append(out, wr(dangerStyle(d), l)...)
 	}
@@ -821,6 +876,9 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 			}
 		}
 	}
+	if _, open := g.PendingFate(); open {
+		out = append(out, st.keyRows(st.gold, i18n.T("q Entscheidung offen"), w)...)
+	}
 	if !g.NeedsHero() && len(g.S.Quests) > 0 {
 		q := g.S.Quests[0]
 		out = append(out, wr(st.accent, "! "+QuestName(g, q))...)
@@ -858,6 +916,9 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 			row(placeColor(k).fg().Render(string(placeGlyph(k))), KindName(k))
 		}
 		row(trackFg.fg().Bold(true).Render("×"), i18n.T("Spuren: hier lauert etwas"))
+		row(huntBg.mix(dangerFgs[3], 0.9).fg().Render("W"), i18n.T("Wesen: rot hinterlegt jagt es dich"))
+		row(gameFg.fg().Render("Y•"), i18n.T("Reh, Hase: Wildfleisch"))
+		row(looks[world.Plain].hi.mix(deadTint, 0.62).fg().Render("█"), i18n.T("Totenland, rötlich: Unland"))
 		if len(g.S.World.Pins) > 0 {
 			row(pinFg.fg().Bold(true).Render("◆"), i18n.T("Wegmarke"))
 		}
@@ -902,7 +963,22 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 			info = day[1:2] // nur das Band
 		}
 	}
-	return st.withActions(g, append(append(core, info...), legend...), w, h)
+	top := append(append(slices.Clone(core), info...), legend...)
+	// Bild des nächsten Wesens oder der üblen Gegend unter dem Text; dafür
+	// weichen die Angaben zu Schritt und Welt, das Himmelsband bleibt
+	if pic := roamSprite(g, st.o.Alert != nil); pic != "" && !g.NeedsHero() && w >= SpriteCols && g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y) < 0 {
+		for _, t := range [][]string{top, append(append(slices.Clone(core), day...), legend...)} {
+			acts := len(st.fitActions(g, len(t), w, h))
+			if acts > 0 {
+				acts++ // Leerzeile davor
+			}
+			if h-len(t)-acts > SpriteRows {
+				top = append(append(t, ""), spriteLines(pic, st.base)...)
+				break
+			}
+		}
+	}
+	return st.withActions(g, top, w, h)
 }
 
 // actsLow: In breiten, nicht sehr hohen Fenstern reicht die Seitenleiste nicht
@@ -973,10 +1049,10 @@ func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
 // Als ganze Liste übersetzt, damit kurze Wörter nicht mit anderen Stellen
 // kollidieren.
 func worldActions(g *game.Game) [][2]string {
-	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
+	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
 	if g.InCrypt() {
 		// Gruft: Zoom passt sich selbst an, keine Zeichenerklärung
-		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · F1 Hilfe")
+		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · F1 Hilfe")
 	}
 	if len(g.S.Hero.MutOffer) > 0 {
 		list = i18n.T("M Mutation") + " · " + list
@@ -1125,6 +1201,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 		if g.Mist(x, y) {
 			return mistColor(g, x, y, base)
 		}
+		bg = zoneTint(bg, g.Zone(x, y))
 		if frost(x, y) {
 			return frostTint(bg)
 		}
@@ -1214,6 +1291,12 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 		lg.text("█", frostTint(looks[world.Plain].hi), base, false)
 		lg.text(" "+i18n.T("Frost")+"  ", toRGB(p.Muted), base, false)
 	}
+	for _, z := range []int{game.ZoneBad, game.ZoneDead} {
+		if !g.NeedsHero() && !g.Deep() {
+			lg.text("█", zoneTint(looks[world.Plain].hi, z), base, false)
+			lg.text(" "+ZoneName(z)+"  ", toRGB(p.Muted), base, false)
+		}
+	}
 	for _, b := range []world.Biome{world.Forest, world.Plain, world.Steppe, world.Swamp, world.Hill, world.Mount, world.Snow, world.Sand, world.Water} {
 		if lg.n+3+len([]rune(BiomeName(b))) > iw {
 			break
@@ -1277,6 +1360,9 @@ func entryText(e game.Entry) string {
 	case game.EvHero:
 		return fmt.Sprintf(i18n.T("%s bricht auf."), e.Arg)
 	case game.EvXP:
+		if e.Arg2 == "riddle" {
+			return fmt.Sprintf(i18n.T("+%s Erfahrung (%s)."), e.Arg, i18n.T("Rätsel"))
+		}
 		return fmt.Sprintf(i18n.T("+%s Erfahrung (%s)."), e.Arg, KindName(world.PlaceKind(e.Arg2)))
 	case game.EvLevel:
 		return fmt.Sprintf(i18n.T("Stufe %s erreicht! Lebenspunkte voll, vielleicht ein neuer Punkt (c, t)."), e.Arg)
@@ -1334,6 +1420,18 @@ func entryText(e game.Entry) string {
 		return s
 	}
 	if s := abyssEntry(e); s != "" {
+		return s
+	}
+	if s := palEntry(e); s != "" {
+		return s
+	}
+	if s := riddleEntry(e); s != "" {
+		return s
+	}
+	if s := fateEntry(e); s != "" {
+		return s
+	}
+	if s := roamEntry(e); s != "" {
 		return s
 	}
 	if s := roleEntry(e); s != "" {
@@ -1411,6 +1509,7 @@ func helpBox(g *game.Game, w, h int, st sty, o Options) []string {
 		{"w", i18n.T("im Kampf: nächsten Zauber auf f legen")},
 		{"a", i18n.T("ansprechen: im Kampf zum Abzug überreden, sonst mit fast allem reden")},
 		{"G", i18n.T("Geheimnisse: selbst nutzen oder an Barden und Hehler verkaufen")},
+		{"C", i18n.T("Gefährte: Werte, Befehl, entlassen; anwerben beim Wirt. Im Kampf: Befehl wechseln")},
 		{"K", i18n.T("Kochen: Zutaten vom Rasten und Jagen, Rezepte von den Wirten")},
 		{"F", i18n.T("Fundbuch: Vitrine mit allen besonderen Stücken, über alle Helden hinweg")},
 		{"B", i18n.T("Bestiarium: alle Wesen mit Bild, Schwächen und Werten; wer eine Art oft besiegt, wird zum Kenner")},
