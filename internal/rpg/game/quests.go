@@ -92,6 +92,9 @@ func (g *Game) PlaceFaction(i int) string {
 	if i < 0 || i >= len(g.W.Places) {
 		return ""
 	}
+	if k := g.WarIndex(i); k >= 0 {
+		return g.War().Own[k]
+	}
 	pl := g.W.Places[i]
 	switch pl.Kind {
 	case world.Town:

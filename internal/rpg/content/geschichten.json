@@ -299,6 +299,143 @@
    ]
   },
   {
+   "id": "banner",
+   "title": {
+    "de": "Krieg der drei Banner",
+    "en": "War of the Three Banners"
+   },
+   "hard": 2,
+   "lead": {
+    "de": "Gilde, Orden und Haintreue streiten um zwölf Siedlungen, und jede Seite hat gute Gründe. Wähle ein Banner und gewinne Ort um Ort, mit der Klinge oder mit Worten.",
+    "en": "Guild, Order and Grovekeepers quarrel over twelve settlements, and every side has good reasons. Choose a banner and win place after place, by blade or by words."
+   },
+   "feel": {
+    "de": "Eroberung: Die Karte wechselt die Farben, und die anderen schlagen zurück.",
+    "en": "Conquest: the map changes colours, and the others strike back."
+   },
+   "length": {
+    "de": "lang, etwa 8 bis 14 Stunden",
+    "en": "long, about 8 to 14 hours"
+   },
+   "ask": {
+    "de": "Nach dem Krieg fragen",
+    "en": "Ask about the war"
+   },
+   "acts": [
+    {
+     "id": "n_ruf",
+     "title": {
+      "de": "Auftakt: Drei gleiche Briefe",
+      "en": "Prologue: Three Identical Letters"
+     },
+     "text": {
+      "de": "Drei Boten, drei Banner, drei Briefe, und in jedem steht: Die anderen haben angefangen. Zwölf Siedlungen haben ihre Tore geschlossen. Wer hier noch reisen will, muss Farbe bekennen.",
+      "en": "Three messengers, three banners, three letters, and each one says: the others started it. Twelve settlements have closed their gates. Whoever still wants to travel here must show their colours."
+     },
+     "goal": {
+      "de": "Entscheide dich für ein Banner (g).",
+      "en": "Choose a banner (g)."
+     },
+     "talk": {
+      "de": "Frag nicht, wer angefangen hat. Frag, wer die Lanzen verkauft.",
+      "en": "Do not ask who started it. Ask who sells the lances."
+     }
+    },
+    {
+     "id": "n_krieg",
+     "title": {
+      "de": "Akt 1: Ort um Ort",
+      "en": "Act 1: Place after Place"
+     },
+     "text": {
+      "de": "Dein Banner weht, aber der Wind dreht alle paar Tage. Was du nimmst, will man zurück. Palisaden halten einen Angriff auf, ein gutes Wort hält länger.",
+      "en": "Your banner flies, but the wind turns every few days. What you take, they want back. Palisades stop one attack, a good word lasts longer."
+     },
+     "goal": {
+      "de": "Banner {have} von {need}. Als Nächstes {place}, Besatzung Stufe {level}: dort stürmen oder verhandeln (g).",
+      "en": "Banners {have} of {need}. Next {place}, garrison level {level}: storm it or negotiate there (g)."
+     },
+     "talk": {
+      "de": "Letzten Monat waren wir noch bei den anderen. Ich habe die Fahne einfach umgedreht.",
+      "en": "Last month we still belonged to the others. I simply turned the flag around."
+     }
+    },
+    {
+     "id": "n_turm",
+     "title": {
+      "de": "Finale: Der Kriegstreiber",
+      "en": "Finale: The Warmonger"
+     },
+     "text": {
+      "de": "In den Kassen aller drei Seiten lag dieselbe Rechnung, gesiegelt in {tower}. Dort sitzt jemand, der jeder Seite dieselben Lanzen verkauft hat und jetzt nicht will, dass eine gewinnt.",
+      "en": "In the coffers of all three sides lay the same invoice, sealed in {tower}. Someone sits there who sold every side the same lances and now does not want any of them to win."
+     },
+     "goal": {
+      "de": "Steig in {tower} und beende das Geschäft.",
+      "en": "Climb into {tower} and close the business."
+     },
+     "talk": {
+      "de": "Dieselbe Rechnung? Bei uns auch? Dann, bei allen Heiligen, geh und bezahl sie.",
+      "en": "The same invoice? With us too? Then, by all the saints, go and pay it."
+     }
+    },
+    {
+     "id": "n_ende",
+     "title": {
+      "de": "Nachklang",
+      "en": "Aftermath"
+     },
+     "text": {
+      "de": "Die Tore stehen wieder offen. Manche Fahnen sind jetzt Vorhänge.",
+      "en": "The gates are open again. Some of the flags are curtains now."
+     },
+     "goal": {
+      "de": "Die Geschichte dieser Welt ist erzählt.",
+      "en": "The story of this world is told."
+     },
+     "talk": {
+      "de": "Mein Schwager ist wieder da. Er war auf der anderen Seite. Er sagt, dort gab es auch nur Suppe.",
+      "en": "My brother-in-law is back. He was on the other side. He says they only had soup there, too."
+     }
+    }
+   ],
+   "endings": [
+    {
+     "id": "n_tisch",
+     "title": {
+      "de": "Ein Tisch für drei",
+      "en": "A Table for Three"
+     },
+     "text": {
+      "de": "Du hast mehr geredet als gekämpft, und das hat sich herumgesprochen. Am Ende saßen drei Banner an einem Tisch und stritten über Salzpreise. Es war der schönste Streit seit Jahren.",
+      "en": "You talked more than you fought, and word got around. In the end three banners sat at one table and argued about the price of salt. It was the loveliest argument in years."
+     }
+    },
+    {
+     "id": "n_banner",
+     "title": {
+      "de": "Ein Banner",
+      "en": "One Banner"
+     },
+     "text": {
+      "de": "Über zwölf Orten weht jetzt deine Farbe. Die Straßen sind sicher, die Steuern pünktlich, und nur manchmal liegt nachts eine alte Fahne auf der Schwelle.",
+      "en": "Your colours now fly over twelve places. The roads are safe, the taxes punctual, and only sometimes an old flag lies on the doorstep at night."
+     }
+    },
+    {
+     "id": "n_asche",
+     "title": {
+      "de": "Herr über Asche",
+      "en": "Lord of Ashes"
+     },
+     "text": {
+      "de": "Du hast gewonnen. Die Orte haben noch Namen, aber kaum noch Dächer. Die Kinder spielen Krieg, und keines will deine Farbe sein.",
+      "en": "You have won. The places still have names, but hardly any roofs. The children play at war, and none of them wants to be your colour."
+     }
+    }
+   ]
+  },
+  {
    "id": "hinab",
    "title": {
     "de": "Hinab",

@@ -291,11 +291,22 @@ func shots(t *testing.T) []shot {
 		put(fmt.Sprint("blut-geschichte", sz[0]), Render(bl, sz[0], sz[1], pal, Options{}))
 		put(fmt.Sprint("hinab-geschichte", sz[0]), Render(dp, sz[0], sz[1], pal, Options{}))
 	}
+	wa, wc := warGame(), taleGame(game.TaleWar)
+	wa.S.UI.Tour = 0
+	put("banner-karte", Render(wa, 160, 46, pal, Options{}))
+	wa.Key("g")
+	wc.Key("g")
+	for _, sz := range [][2]int{{132, 40}, {80, 24}} {
+		put(fmt.Sprint("banner-geschichte", sz[0]), Render(wa, sz[0], sz[1], pal, Options{}))
+		put(fmt.Sprint("banner-wahl", sz[0]), Render(wc, sz[0], sz[1], pal, Options{}))
+	}
+	wa.Storm()
+	put("banner-sturm", Render(wa, 132, 40, pal, Options{}))
 	bl.S.UI.Screen = ""
 	bl.Duel()
 	put("blut-kampf", Render(bl, 132, 40, pal, Options{}))
-	put("geschichtenwahl-blut", RenderTales(Tales{Sel: 4, Blood: bl.Echo()}, 132, 40, pal, Options{}))
-	put("geschichtenwahl-zu", RenderTales(Tales{Sel: 4}, 132, 40, pal, Options{}))
+	put("geschichtenwahl-blut", RenderTales(Tales{Sel: 5, Blood: bl.Echo()}, 132, 40, pal, Options{}))
+	put("geschichtenwahl-zu", RenderTales(Tales{Sel: 5}, 132, 40, pal, Options{}))
 	put("geschichtenwahl-los", RenderTales(Tales{Sel: len(content.Get().Tales.List)}, 132, 40, pal, Options{}))
 	we := testReport(game.EndVictory, game.Normal)
 	we.Cause, we.CauseArg, we.Tale, we.Last = "frostkoenigin", "w_halb", "winter", nil

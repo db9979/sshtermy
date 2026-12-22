@@ -1853,6 +1853,123 @@
   }
  },
  {
+  "id": "kriegstreiber",
+  "name": {
+   "de": "Der Kriegstreiber",
+   "en": "The Warmonger"
+  },
+  "glyph": "K",
+  "level": 11,
+  "hp": 148,
+  "ac": 16,
+  "hit": 8,
+  "dmg": {
+   "die": 10,
+   "n": 2,
+   "bonus": 2
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "melee",
+  "boss": true,
+  "home": "tower",
+  "final": true,
+  "xp": 3000,
+  "salt": 300,
+  "tale": "banner",
+  "summon": "wegelagerer",
+  "telegraph": {
+   "name": {
+    "de": "Drei Lanzen",
+    "en": "Three Lances"
+   },
+   "die": 8,
+   "n": 3,
+   "shape": "cone",
+   "len": 3
+  },
+  "lore": {
+   "de": "Er hat jeder Seite dieselbe Lanze verkauft und jeder gesagt, sie sei die einzige.",
+   "en": "He sold every side the same lance and told each it was the only one."
+  }
+ },
+ {
+  "id": "gildensoeldner",
+  "name": {
+   "de": "Gildensöldner",
+   "en": "Guild Mercenary"
+  },
+  "glyph": "S",
+  "level": 5,
+  "hp": 28,
+  "ac": 14,
+  "hit": 5,
+  "dmg": {
+   "die": 8,
+   "n": 1,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "melee",
+  "xp": 220,
+  "salt": 14
+ },
+ {
+  "id": "ordenswache",
+  "name": {
+   "de": "Ordenswache",
+   "en": "Order Guard"
+  },
+  "glyph": "O",
+  "level": 5,
+  "hp": 30,
+  "ac": 15,
+  "hit": 5,
+  "dmg": {
+   "die": 8,
+   "n": 1,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "melee",
+  "resist": [
+   "radiant"
+  ],
+  "xp": 220,
+  "salt": 14
+ },
+ {
+  "id": "hainwaechter",
+  "name": {
+   "de": "Hainwächterin",
+   "en": "Grove Warden"
+  },
+  "glyph": "H",
+  "level": 5,
+  "hp": 26,
+  "ac": 13,
+  "hit": 5,
+  "dmg": {
+   "die": 6,
+   "n": 1,
+   "bonus": 1
+  },
+  "range": 5,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "ranged",
+  "vuln": [
+   "fire"
+  ],
+  "xp": 220,
+  "salt": 14
+ },
+ {
   "id": "schlund",
   "name": {
    "de": "Der Schlund",

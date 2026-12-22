@@ -137,7 +137,7 @@ func TestBosses(t *testing.T) {
 			}
 		}
 	}
-	if bosses != 8 || finals != 6 {
+	if bosses != 8 || finals != 7 {
 		t.Fatalf("%d Bosse, %d weitere Endgegner", bosses, finals)
 	}
 }

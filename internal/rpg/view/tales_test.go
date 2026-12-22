@@ -72,6 +72,25 @@ func deepGame() *game.Game {
 	return g
 }
 
+// warGame: Banner gewählt, sechs Siedlungen, der Held steht vor einer fremden.
+func warGame() *game.Game {
+	g := taleGame(game.TaleWar)
+	g.ChooseBanner("salzgilde")
+	w := g.War()
+	for k := range w.Own {
+		if g.Held("salzgilde") < 6 {
+			w.Own[k] = "salzgilde"
+		}
+	}
+	w.Forts[0], w.Talks = true, 2
+	g.S.World.Found = append(g.S.World.Found, g.WarPlaces()...)
+	slices.Sort(g.S.World.Found)
+	g.S.World.Found = slices.Compact(g.S.World.Found)
+	g.S.Hero.Salt = 200
+	goTo(g, g.StoryGoal())
+	return g
+}
+
 // crimeGame: drei Verhöre, drei Spuren, ein Toter.
 func crimeGame() *game.Game {
 	g := taleGame(game.TaleCrime)
@@ -159,8 +178,20 @@ func TestTaleScreens(t *testing.T) {
 	want(g, 132, 40, "Hinab", "Seil ins Lager", "der Schlund", "Zettel 3 von 5", "besiegt")
 	check("hinab", g)
 
+	g = taleGame(game.TaleWar)
+	g.Key("g")
+	want(g, 132, 40, "Krieg der drei Banner", "Unter welchem Banner", "Salzgilde", "Haintreue", "für immer")
+	want(g, 80, 24, "Unter welchem Banner", "Haintreue")
+	check("bannerwahl", g)
+	g = warGame()
+	want(g, 160, 50, "Stürmen oder verhandeln")
+	g.Key("g")
+	want(g, 132, 40, "Banner 6 von 8", "Nächster Gegenschlag", "Kriegstreiber", "Verteidiger", "v verhandelt", "Enter stürmen")
+	want(g, 80, 24, "Enter stürmt", "v verhandelt")
+	check("banner", g)
+
 	// jeder Akt füllt seine Platzhalter
-	for _, id := range []string{game.TaleWinter, game.TaleCrime, game.TaleBlood, game.TaleDeep} {
+	for _, id := range []string{game.TaleWinter, game.TaleCrime, game.TaleBlood, game.TaleDeep, game.TaleWar} {
 		tl, _ := content.Get().Tale(id)
 		for _, a := range tl.Acts {
 			if a.ID == "k_jagd" {
@@ -175,7 +206,9 @@ func TestTaleScreens(t *testing.T) {
 		{Kind: game.EvGateIce, Arg: "1", Arg2: "4"}, {Kind: game.EvClue, Arg: "1", Arg2: "2"}, {Kind: game.EvAsked, Arg: "A"}, {Kind: game.EvAskedNo, Arg: "A"}, {Kind: game.EvMurder, Arg: "A"},
 		{Kind: game.EvHanged, Arg: "A"}, {Kind: game.EvUnmasked, Arg: "A", Arg2: "B"}, {Kind: game.EvAccuseNo},
 		{Kind: game.EvHaunt, Arg: "A", Arg2: "B"}, {Kind: game.EvDuel, Arg: "A", Arg2: "1"}, {Kind: game.EvDuelWon, Arg: "A", Arg2: "1"}, {Kind: game.EvDuelWon, Arg: "A", Arg2: "3"}, {Kind: game.EvMemory, Arg: "0"},
-		{Kind: game.EvGateBlood, Arg: "A"}, {Kind: game.EvMist}, {Kind: game.EvDeepLord, Arg: "rattenkoenig", Arg2: "4"}, {Kind: game.EvNote, Arg: "0"}} {
+		{Kind: game.EvGateBlood, Arg: "A"}, {Kind: game.EvMist}, {Kind: game.EvDeepLord, Arg: "rattenkoenig", Arg2: "4"}, {Kind: game.EvNote, Arg: "0"},
+		{Kind: game.EvBanner, Arg: "salzgilde"}, {Kind: game.EvTaken, Arg: "A", Arg2: "won"}, {Kind: game.EvTaken, Arg: "A", Arg2: "talked"}, {Kind: game.EvParleyNo, Arg: "A"}, {Kind: game.EvLost, Arg: "A", Arg2: "salzgilde"},
+		{Kind: game.EvWallHeld, Arg: "A", Arg2: "salzgilde"}, {Kind: game.EvFort, Arg: "A"}, {Kind: game.EvRaid, Arg: "A", Arg2: "salzgilde"}, {Kind: game.EvWarOpen}, {Kind: game.EvGateWar, Arg: "1", Arg2: "8"}, {Kind: game.EvSiege, Arg: "A"}} {
 		if s := entryText(e); s == "…" || s == "" || strings.Contains(s, "—") {
 			t.Errorf("kein Text für %+v: %q", e, s)
 		}

@@ -122,6 +122,8 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		return crimeScreen(g, w, h, st, o)
 	case game.TaleBlood:
 		return bloodScreen(g, w, h, st, o)
+	case game.TaleWar:
+		return warScreen(g, w, h, st, o)
 	case game.TaleDeep:
 		return deepScreen(g, w, h, st, o)
 	}

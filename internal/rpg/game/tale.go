@@ -20,6 +20,7 @@ const (
 	TaleCrime  = "mord"
 	TaleDeep   = "hinab"
 	TaleBlood  = "blut"
+	TaleWar    = "banner"
 )
 
 // Schwierigkeit, unabhängig vom Todesmodus.
@@ -63,6 +64,8 @@ func (g *Game) beginTale() {
 		g.beginCrime()
 	case TaleBlood:
 		g.beginBlood(blood)
+	case TaleWar:
+		g.beginWar()
 	case TaleDeep:
 		g.S.World.Found = []int{g.Camp()} // ringsum nur Nebel
 		for y := -campRange; y <= campRange; y++ {
@@ -120,6 +123,8 @@ func (g *Game) storyPass(before int64) {
 		g.crimePass()
 	case TaleBlood:
 		g.bloodPass()
+	case TaleWar:
+		g.warPass()
 	}
 }
 
@@ -134,6 +139,8 @@ func (g *Game) ending() string {
 		return g.deepEnding()
 	case TaleBlood:
 		return g.bloodEnding()
+	case TaleWar:
+		return g.warEnding()
 	}
 	return g.S.World.Story.Side
 }
@@ -155,6 +162,7 @@ func (g *Game) sanitizeTale() {
 	st.Day = max(st.Day, 0)
 	g.sanitizeDeep()
 	g.sanitizeBlood()
+	g.sanitizeWar()
 }
 
 // tuned: Werte eines Gegners für Schwierigkeit und Geschichte.
@@ -187,6 +195,8 @@ func (g *Game) tuneUnits(us []Unit) {
 			switch e.Tale {
 			case TaleWinter:
 				u.Pct = g.QueenPct()
+			case TaleWar:
+				u.Pct = g.MongerPct()
 			case TaleBlood:
 				if u.Echo == 0 {
 					u.Pct = g.EchoPct()

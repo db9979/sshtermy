@@ -43,6 +43,7 @@ type StoryState struct {
 	Pages []int  `json:"pages,omitempty"` // gefundene Chronikseiten, Erinnerungen, Zettel
 	Best  int    `json:"best,omitempty"`  // Hinab: tiefste Ebene (ab 0)
 	Downs []int  `json:"downs,omitempty"` // Hinab: Ebenen, deren Herr besiegt ist
+	War   *War   `json:"war,omitempty"`   // Krieg der drei Banner
 	Blood *Blood `json:"blood,omitempty"` // Das eigene Blut: der Wiedergänger
 }
 
@@ -82,6 +83,8 @@ func (g *Game) Act() string {
 		return g.deepAct()
 	case TaleBlood:
 		return g.bloodAct()
+	case TaleWar:
+		return g.warAct()
 	}
 	switch {
 	case g.BossDown(g.FinalTower()):
@@ -107,6 +110,8 @@ func (g *Game) StoryGoal() int {
 		return g.crimeGoal()
 	case TaleBlood:
 		return g.bloodGoal()
+	case TaleWar:
+		return g.warGoal()
 	case TaleDeep:
 		return -1 // es geht nur hinab
 	}
@@ -165,8 +170,8 @@ func (g *Game) storyCheck() {
 // findPage: nächste Chronikseite (Truhen in Grüften, jeder Herr eine).
 func (g *Game) findPage() {
 	switch g.Tale() {
-	case TaleWinter:
-		return // hier zählt nur die Glut
+	case TaleWinter, TaleWar:
+		return // hier gibt es keine Seiten
 	case TaleCrime:
 		g.findClue()
 		return
@@ -190,6 +195,12 @@ func (g *Game) findPage() {
 // gateOpen: Turm des Königs zu betreten? Erst mit den Siegeln und der Wahl,
 // denn die gewählte Seite bestimmt das Ende.
 func (g *Game) gateOpen(i int) bool {
+	if w := g.War(); w != nil && i == g.FinalTower() {
+		if !w.Open {
+			g.log(EvGateWar, strconv.Itoa(g.Held(g.Banner())), strconv.Itoa(g.WarGoal()))
+		}
+		return w.Open
+	}
 	if i != g.FinalTower() || g.S.World.Story.Side != "" || g.Tale() == TaleCrime || g.Deep() {
 		return true
 	}
@@ -247,6 +258,11 @@ func (g *Game) storyKey(k string) bool {
 		last = max(0, len(g.FrostList())-1)
 	case TaleCrime:
 		last = Suspects - 1
+	case TaleWar:
+		last = len(g.WarPlaces()) - 1
+		if g.Banner() == "" {
+			last = len(Banners) - 1
+		}
 	case TaleBlood, TaleDeep:
 		last = max(0, len(g.S.World.Story.Pages)-1)
 	}
@@ -268,6 +284,8 @@ func (g *Game) storyKey(k string) bool {
 		return g.crimeKey(k, confirm)
 	case TaleBlood:
 		return (k == "enter" || k == "space") && g.Duel()
+	case TaleWar:
+		return g.warKey(k, confirm)
 	case TaleDeep:
 		return false
 	}

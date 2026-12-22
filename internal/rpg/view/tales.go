@@ -91,6 +91,9 @@ func taleFill(g *game.Game, s string) string {
 		k := min(b.Won+1, game.Duels)
 		kv = append(kv, "name", b.Name, "class", ClassName(b.Class), "fell", fell, "duel", strconv.Itoa(k), "level", strconv.Itoa(game.DuelLevel(k)), "until", strconv.Itoa(b.Until))
 	}
+	if g.War() != nil {
+		kv = append(kv, warFill(g)...)
+	}
 	switch g.Tale() {
 	case game.TaleWinter:
 		left := max(0, g.NeedSeals()-g.Seals())
@@ -401,6 +404,9 @@ func taleEntry(e game.Entry) string {
 	if s := tale2Entry(e); s != "" {
 		return s
 	}
+	if s := warEntry(e); s != "" {
+		return s
+	}
 	switch e.Kind {
 	case game.EvFrozen:
 		return fmt.Sprintf(i18n.T("Der Frost hat %s erreicht. Dort macht niemand mehr auf."), e.Arg)
@@ -463,6 +469,8 @@ func taleHelp(g *game.Game) string {
 		return i18n.T("Der Mörder von Eisbrück: Truhen und Herren der Grüfte geben Spuren, Verhöre die Merkmale der sechs Verdächtigen. Wer zu allen Spuren passt, war es. Alle zwölf Tage gibt es einen weiteren Toten, und eine falsche Anklage kostet ein Leben. Angeklagt wird in der Geschichte (g) mit a.") + goal
 	case game.TaleBlood:
 		return i18n.T("Das eigene Blut: dein früherer Held zieht von Siedlung zu Siedlung. Dort stellst du ihn in der Geschichte (g) mit Enter zum Zweikampf, dreimal, dann öffnet sich der Turm. Bleibt er zu lange an einem Ort, wird er stärker. Fünf Erinnerungen entscheiden das Ende.") + goal
+	case game.TaleWar:
+		return i18n.T("Krieg der drei Banner: zwölf Siedlungen, drei Fraktionen. In der Geschichte (g) wählst du ein Banner. In fremden Siedlungen stürmst du mit Enter oder verhandelst mit v, eigene befestigst du mit Enter. Alle vier Tage schlagen die anderen zurück. Mit acht Siedlungen öffnet sich der Turm. Wer viel verhandelt, bekommt ein anderes Ende als wer viel kämpft.") + goal
 	case game.TaleDeep:
 		return i18n.T("Hinab: vom Lager führt > in den Schacht mit zwölf Ebenen. Auf Ebene 4 und 8 versperrt ein Herr die Treppe. Ist er besiegt, hängt dahinter ein Seil: von dort kommst du mit < ins Lager und mit > wieder zurück. Die Gegner werden mit der Tiefe stärker, nicht mit dir.")
 	}
@@ -475,6 +483,15 @@ func taleHere(g *game.Game, place, w int, st sty) []string {
 	case game.TaleWinter:
 		if g.CanLight() {
 			return st.keyRows(st.gold, i18n.T("g Glutkern entzünden"), w)
+		}
+	case game.TaleWar:
+		k := g.WarHere()
+		switch {
+		case k < 0:
+		case g.War().Own[k] != g.Banner():
+			return st.keyRows(st.gold, i18n.T("g Stürmen oder verhandeln"), w)
+		case g.CanFort():
+			return st.keyRows(st.gold, i18n.T("g Palisaden bauen"), w)
 		}
 	case game.TaleBlood:
 		if g.CanDuel() {

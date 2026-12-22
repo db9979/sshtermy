@@ -566,7 +566,7 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 	}
 	for i, pl := range g.W.Places {
 		if c, r, ok := in(pl.X, pl.Y); ok && g.Found(i) {
-			wg[r][c] = mcell{placeGlyph(pl.Kind), placeColor(pl.Kind), wg[r][c].bg, true}
+			wg[r][c] = mcell{placeGlyph(pl.Kind), placeFg(g, i), wg[r][c].bg, true}
 		}
 	}
 	for _, gr := range g.S.World.Graves {
@@ -603,7 +603,7 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 		label := []rune(" " + pl.Name + " ")
 		if sc+len(label) <= iw {
 			for k, l := range label {
-				grid[sr][sc+k] = mcell{l, placeColor(pl.Kind), labelBg, true}
+				grid[sr][sc+k] = mcell{l, placeFg(g, i), labelBg, true}
 			}
 		}
 	}
@@ -1065,7 +1065,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 		if c < 0 || r < 0 || c >= iw || r >= ih {
 			continue
 		}
-		grid[r][c] = mcell{placeGlyph(pl.Kind), placeColor(pl.Kind), labelBg, true}
+		grid[r][c] = mcell{placeGlyph(pl.Kind), placeFg(g, i), labelBg, true}
 		label := []rune(" " + pl.Name + " ")
 		if pl.Kind == world.Village && s > 2.5 {
 			continue // Dörfer ohne Schild, sonst wird die Karte unlesbar
@@ -1079,7 +1079,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 			}
 			if free {
 				for k, ch := range label {
-					grid[r][c+1+k] = mcell{ch, placeColor(pl.Kind), labelBg, true}
+					grid[r][c+1+k] = mcell{ch, placeFg(g, i), labelBg, true}
 				}
 			}
 		}

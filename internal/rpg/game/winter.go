@@ -260,7 +260,7 @@ func (g *Game) gotSeal() {
 	switch g.Tale() {
 	case TaleWinter:
 		g.log(EvEmber, strconv.Itoa(g.Embers()), "")
-	case TaleCrime, TaleBlood: // die Spur steht schon im Protokoll
+	case TaleCrime, TaleBlood, TaleWar: // steht schon im Protokoll
 	default:
 		g.log(EvSeal, strconv.Itoa(g.Seals()), strconv.Itoa(g.NeedSeals()))
 	}
