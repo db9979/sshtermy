@@ -137,7 +137,14 @@ func TestRPGPixelsRaw(t *testing.T) {
 	gfx.SetOff(false)
 	t.Cleanup(func() { gfx.SetOff(false); gfx.Disable() })
 	a.rpgPress(t, "alt+r")
+	if img := a.View().Content; !strings.ContainsRune(img, 0x10E000) || !gfx.HasScenes() {
+		t.Fatal("Gegend ist keine Szene")
+	}
+	a.rpgPress(t, "m") // die Übersicht bleibt aus Zeichen und Halbblöcken
 	a.View()
+	if gfx.HasScenes() {
+		t.Fatal("Szene noch gemeldet, obwohl sie nicht zu sehen ist")
+	}
 	l := gfx.CurrentLayout()
 	if l == nil || len(l.Raw) == 0 {
 		t.Fatal("keine Pixelflächen gemeldet")

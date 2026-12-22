@@ -268,7 +268,6 @@ type model struct {
 	ps    []part
 	group int
 	alpha float64 // Geister: durchscheinend
-	top   float64 // Höhe für den Bildausschnitt (0 = aus den Teilen)
 }
 
 // next beginnt eine neue Gruppe.

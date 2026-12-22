@@ -10,6 +10,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/figure"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/seed"
 	"github.com/db9979/sshtermy/internal/rpg/world"
@@ -136,4 +137,149 @@ func arenaModel() *Model {
 	m.Actors = []Actor{{ID: "u0", Hero: true, Friend: true, Look: &content.Look{Race: "elf", Class: "magier", Weapon: "runenstab"}, X: 1.5, Y: 1.93, Size: 1.4, HP: 0.8},
 		{ID: "u1", Fig: "skelett", X: 4.5, Y: 1.93, Size: 1.38, HP: 0.6, Target: true, Left: true}}
 	return m
+}
+
+// TestFigures: alles, was auftreten kann, hat eine räumliche Figur.
+func TestFigures(t *testing.T) {
+	c := content.Get()
+	for _, e := range c.Enemies {
+		if !figure.Known(e.ID) {
+			t.Errorf("Gegner %s ohne Figur", e.ID)
+		}
+	}
+	for _, r := range c.Towns.Roles {
+		if !figure.Known("p/" + r.ID) {
+			t.Errorf("Rolle %s ohne Figur", r.ID)
+		}
+	}
+	for _, p := range c.Pals {
+		if !figure.Known("c/" + p.ID) {
+			t.Errorf("Gefährte %s ohne Figur", p.ID)
+		}
+	}
+	for _, id := range []string{game.Deer, "hase"} {
+		if !figure.Known(id) {
+			t.Errorf("Wild %s ohne Figur", id)
+		}
+	}
+}
+
+// TestSpellFx: jeder Zauber hat einen eigenen Stil und ist zu sehen.
+func TestSpellFx(t *testing.T) {
+	gfx.Enable()
+	gfx.SetMotion(2)
+	t.Cleanup(gfx.Disable)
+	pics := newLib() // die Figuren sind immer dieselben
+	pics.inner = true
+	for _, sp := range content.Get().Spells.List {
+		a := game.Act{Kind: sp.Kind, Spell: sp.ID, El: sp.Element, Radius: sp.Radius}
+		if actStyle(a) == "" {
+			t.Errorf("%s ohne Stil", sp.ID)
+			continue
+		}
+		s := NewStage()
+		s.lib = pics
+		s.Set(arenaModel(), t0)
+		v := gfx.View{W: 7 * 4 * 8, H: 3 * 2 * 16, CellW: 8, CellH: 16, Motion: 2}
+		calm := s.Compose(v, t0.Add(time.Second))
+		m := arenaModel()
+		m.Seq = 1
+		m.Acts = []Act{{By: "u0", From: [2]float64{1.5, 1.93}, To: [2]float64{4.5, 1.93}, Kind: sp.Kind, Style: actStyle(a), Radius: sp.Radius}}
+		s.Set(m, t0.Add(time.Second))
+		hit, _ := timing(sp.Kind, 3)
+		most := 0
+		for _, q := range []time.Duration{hit / 2, hit + 60*time.Millisecond, hit + 200*time.Millisecond} {
+			f := s.Compose(v, t0.Add(time.Second+q))
+			most = max(most, len(f.Glow)+len(f.Base)+len(f.Lights)-len(calm.Glow)-len(calm.Base)-len(calm.Lights))
+		}
+		if most <= 0 {
+			t.Errorf("%s (%s): nichts zu sehen", sp.ID, sp.Kind)
+		}
+	}
+}
+
+// TestPlanes: alle vier Ansichten lassen sich bauen und malen; ohne
+// Bewegung steht das Bild, dieselbe Zeit ergibt dasselbe Bild.
+func TestPlanes(t *testing.T) {
+	g := demo(t)
+	explore(g)
+	win := func(plane string, x, y int) Window {
+		return Window{Plane: plane, X0: x, Y0: y, CW: 4, CH: 2, Cols: 14, Rows: 8}
+	}
+	check := func(name string, w Window) {
+		t.Helper()
+		v := gfx.View{W: 14 * 4 * 5, H: 8 * 2 * 10, CellW: 5, CellH: 10}
+		pics := newLib()
+		pics.inner = true
+		for motion := range 3 {
+			v.Motion = motion
+			var last *gfx.Frame
+			for range 2 {
+				s := NewStage()
+				s.lib = pics
+				s.Set(Build(g, w), t0)
+				s.Compose(v, t0)
+				f := s.Compose(v, t0.Add(5*time.Second))
+				if f == nil || len(f.Base) == 0 || f.Mask == nil {
+					t.Fatalf("%s: leeres Bild", name)
+				}
+				if motion == 0 && f.Next != 0 {
+					t.Errorf("%s: ohne Bewegung steht das Bild nicht (%v)", name, f.Next)
+				}
+				if last != nil && (len(last.Base) != len(f.Base) || len(last.Glow) != len(f.Glow) || len(last.Texts) != len(f.Texts)) {
+					t.Errorf("%s: zweimal gebaut, zwei Bilder", name)
+				}
+				last = f
+			}
+			Raster(last, int(v.W), int(v.H))
+		}
+	}
+	check("welt", win("welt", g.S.Pos.X-7, g.S.Pos.Y-4))
+	g.S.Pos.X += 2
+	if !g.Fight() {
+		t.Fatal("kein Kampf")
+	}
+	check("kampf", win("kampf", 0, 0))
+	g.S.Battle = nil
+	for i, p := range g.W.Places {
+		if p.Kind == world.Town {
+			pl := g.Plan(i)
+			g.S.Town = &game.TownVisit{Place: i, X: pl.W / 2, Y: pl.H / 2, NPC: -1}
+			check("ort", win("ort", pl.W/2-7, 2))
+			g.S.Town = nil
+			break
+		}
+	}
+	for _, p := range g.W.Places {
+		if p.Kind == world.Ruin {
+			g.S.Pos = game.Point{X: p.X, Y: p.Y}
+			g.Key(">")
+			if g.S.Crypt == nil {
+				t.Fatal("keine Gruft")
+			}
+			check("gruft", win("gruft", g.S.Crypt.Pos.X-7, g.S.Crypt.Pos.Y-4))
+			break
+		}
+	}
+}
+
+func BenchmarkBuildCompose(b *testing.B) {
+	g := demo(b)
+	explore(g)
+	s := NewStage()
+	s.lib.inner = true
+	w := Window{Plane: "welt", X0: g.S.Pos.X - 16, Y0: g.S.Pos.Y - 9, CW: 4, CH: 2, Cols: 32, Rows: 18}
+	v := gfx.View{W: 1280, H: 720, CellW: 10, CellH: 20, Motion: 2}
+	s.Set(Build(g, w), t0)
+	s.Compose(v, t0)
+	b.Run("build", func(b *testing.B) {
+		for b.Loop() {
+			s.Set(Build(g, w), t0)
+		}
+	})
+	b.Run("compose", func(b *testing.B) {
+		for i := 0; b.Loop(); i++ {
+			s.Compose(v, t0.Add(time.Duration(i)*16*time.Millisecond))
+		}
+	})
 }

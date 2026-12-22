@@ -42,7 +42,6 @@ type build struct {
 	claws  bool
 	wings  *mat
 	tail   *mat
-	seed   int
 }
 
 var (

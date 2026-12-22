@@ -72,7 +72,7 @@ func (l *lib) get(k any, rank int, now time.Time, fn func() (*image.NRGBA, float
 		return p
 	}
 	l.jobs = append(l.jobs, job{p, rank, fn})
-	if l.busy < max(1, runtime.GOMAXPROCS(0)/2) {
+	if l.busy < max(1, runtime.GOMAXPROCS(0)*3/4) {
 		l.busy++
 		safe.Go("rpg/scene/lib.go", l.work)
 	}
@@ -112,13 +112,6 @@ func (l *lib) work() {
 		l.mu.Unlock()
 		gfx.Touch()
 	}
-}
-
-// pending: wird noch gemalt?
-func (l *lib) pending() bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.busy > 0
 }
 
 func paintPic(p figure.Pic) (*image.NRGBA, float64, float64) { return p.Img, p.X, p.Y }

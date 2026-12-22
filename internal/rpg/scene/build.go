@@ -678,7 +678,17 @@ func buildArena(g *game.Game, m *Model) {
 		m.Ambient = m.Ambient.mix(col{1, 1, 1}, 0.35) // Kampf bleibt auch nachts lesbar
 	}
 	m.fill(func(x, y int) (Mat, float32) {
-		q, v := arenaMat[tile(x, y)], float32(1)
+		t := tile(x, y)
+		switch t { // was darauf steht, ist ein Ding; der Boden läuft durch
+		case game.TRock, game.TKeg, game.TFire:
+			for _, d := range [][2]int{{-1, 0}, {1, 0}, {0, 1}, {0, -1}} {
+				if n := tile(x+d[0], y+d[1]); n != game.TRock && n != game.TKeg && n != game.TFire && n != game.TWater {
+					t = n
+					break
+				}
+			}
+		}
+		q, v := arenaMat[t], float32(1)
 		if g.InCrypt() && (q.C == arenaMat[game.TFloor].C) {
 			q = Mat{Kind: matSlab}
 		}

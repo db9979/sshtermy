@@ -9,7 +9,6 @@ func pm(v mat) *mat { return &v }
 var (
 	flesh  = m("#d9a884", skin)
 	pale   = m("#b9b4a4", skin)
-	grey   = m("#5a5a64", cloth)
 	brownC = m("#5a4028", cloth)
 	blackC = m("#24202c", cloth)
 	bootsD = m("#3a2a20", leather)

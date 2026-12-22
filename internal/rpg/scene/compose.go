@@ -251,9 +251,14 @@ func (s *Stage) bodies(f *frame, T int, now time.Time) {
 		var pc *pic
 		if h := p.House; h != nil {
 			hh, v := *h, p.V
-			pc = s.lib.get(figKey{fig: "haus:" + h.Kind, look: string(rune('a' + h.W)), v: v, px: T, pos: int(h.Door*4) + int(b2f(h.Front))*1000}, 1, now, func() (*image.NRGBA, float64, float64) {
-				return paintPic(figure.Building(hh.Kind, hh.W, hh.Door, hh.Front, v, unit))
-			})
+			get := func(px, rank int) *pic {
+				return s.lib.get(figKey{fig: "haus:" + h.Kind, look: string(rune('a' + h.W)), v: v, px: px, pos: int(h.Door*4) + int(b2f(h.Front))*1000}, rank, now, func() (*image.NRGBA, float64, float64) {
+					return paintPic(figure.Building(hh.Kind, hh.W, hh.Door, hh.Front, v, float64(px)))
+				})
+			}
+			if pc = get(T, 5); pc == nil && T > houseDraft && !s.lib.inner { // erst grob, dann fein
+				pc, unit = get(houseDraft, 2), houseDraft
+			}
 		} else {
 			q := max(8, int(float64(T)*p.Size/6+0.5)*6)
 			fig, v := p.Fig, p.V
@@ -323,6 +328,9 @@ func (s *Stage) bodies(f *frame, T int, now time.Time) {
 	}
 }
 
+// houseDraft: Bildpunkte je Feld, in denen ein Haus vorab gemalt wird.
+const houseDraft = 22
+
 func b2f(b bool) float64 {
 	if b {
 		return 1
@@ -347,9 +355,9 @@ func (s *Stage) actor(f *frame, p *player, T int, a float32, now time.Time) []dr
 		return nil
 	}
 	unit := float64(T) * p.Size
-	pose, rank := 0, 2
+	pose, rank := 0, 1
 	if p.Hero {
-		rank = 1
+		rank = -1
 	}
 	if p.walk > 0 {
 		pose = 1 + int(p.walk*walkPoses)%walkPoses
@@ -599,11 +607,6 @@ func (s *Stage) weather(f *frame) {
 			f.glow(f.st.smoke, x, hash(i, 8, 110)*f.H, w*2, w, 0, col{0.72, 0.75, 0.80}.mul(0.4+0.6*lum(m.Ambient)), 0.30, false)
 		}
 	}
-}
-
-func rgba(c col) color.RGBA {
-	b := func(f float32) uint8 { return uint8(min(max(f, 0), 1)*255 + 0.5) }
-	return color.RGBA{b(c.r), b(c.g), b(c.b), 255}
 }
 
 var hitColor = map[string]color.RGBA{"hit": {255, 214, 94, 255}, "hurt": {255, 110, 100, 255}, "heal": {130, 230, 130, 255}, "miss": {200, 206, 222, 255}}
