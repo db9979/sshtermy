@@ -47,6 +47,9 @@ func (g *Game) openShop() bool {
 		g.log(EvNoShop, "", "")
 		return true
 	}
+	if g.silent(i) {
+		return true
+	}
 	if g.Shunned(i) {
 		g.log(EvShunned, g.PlaceFaction(i), "")
 		return true

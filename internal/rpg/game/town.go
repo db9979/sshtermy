@@ -318,6 +318,9 @@ func (g *Game) enterTown() bool {
 	if p == nil {
 		return false
 	}
+	if g.silent(i) {
+		return true
+	}
 	g.S.Town = &TownVisit{Place: i, X: p.Entry.X, Y: p.Entry.Y, NPC: -1}
 	g.log(EvTownIn, g.W.Places[i].Name, "")
 	return true
@@ -556,13 +559,17 @@ func (g *Game) Talk(opt string) bool {
 		}
 		g.song()
 	case "chronicle":
+		if g.Tale() == TaleWinter {
+			g.frostTalk(t.Place)
+			return true
+		}
 		key := "c" + strconv.Itoa(t.Place)
 		week := (g.Day() - 1) / 7
 		if w, ok := g.S.World.Talked[key]; ok && w == week {
 			g.say("week")
 			return true
 		}
-		if len(g.S.World.Story.Pages) >= content.StoryPages {
+		if n := g.S.World.Story; g.Tale() == TaleCrime && (n.Clues >= content.StoryPages || n.Side != "") || g.Tale() == TaleSalt && len(n.Pages) >= content.StoryPages {
 			g.kingTalk()
 			return true
 		}
@@ -571,6 +578,10 @@ func (g *Game) Talk(opt string) bool {
 		}
 		g.talked(key, week)
 		g.findPage()
+		if g.Tale() == TaleCrime {
+			g.say("clue")
+			return true
+		}
 		g.say("page", strconv.Itoa(len(g.S.World.Story.Pages)))
 	case "teach":
 		g.teach(pay)
@@ -692,6 +703,10 @@ func (g *Game) song() {
 // kingTalk: was man im aktuellen Akt über den König weiß.
 func (g *Game) kingTalk() {
 	act := g.Act()
+	if g.Tale() != TaleSalt {
+		g.say("king", act)
+		return
+	}
 	switch act {
 	case "spur":
 		name := ""
@@ -774,4 +789,13 @@ func (g *Game) fence() {
 	h.Salt += salt
 	g.log(EvFence, strconv.Itoa(n), strconv.Itoa(salt))
 	g.say("fence", strconv.Itoa(n), strconv.Itoa(salt))
+}
+
+// frostTalk: Gelehrte rechnen aus, wann der Frost hier ist.
+func (g *Game) frostTalk(place int) {
+	if d := g.FrostDay(place); d > 0 {
+		g.say("frostday", strconv.Itoa(d-g.Day()))
+		return
+	}
+	g.say("frostnever")
 }

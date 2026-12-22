@@ -64,6 +64,8 @@ type Unit struct {
 	Nem    int            `json:"nem,omitempty"`    // Erzfeind (Rang)
 	Guard  bool           `json:"guard,omitempty"`  // Wächter einer Gruft
 	Cond   map[string]int `json:"cond,omitempty"`   // Zustände: Kennung → Restrunden
+	Hard   int            `json:"hard,omitempty"`   // Schwierigkeit des Laufs
+	Pct    int            `json:"pct,omitempty"`    // Lebenspunkte in Prozent mehr (Geschichte)
 	Moved  bool           `json:"moved,omitempty"`  // in diesem Zug gegangen (Blutung)
 }
 
@@ -391,6 +393,7 @@ func (g *Game) summon(i int, e content.Enemy) {
 			continue
 		}
 		b.Units = append(b.Units, Unit{Enemy: add.ID, N: len(b.Units), X: p.X, Y: p.Y, HP: add.HP})
+		g.tuneUnits(b.Units[len(b.Units)-1:])
 		b.Order = append(b.Order, len(b.Units)-1)
 		n++
 	}
@@ -455,6 +458,7 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	slices.SortStableFunc(bt.Order, func(a, c int) int { return bt.Units[c].Init - bt.Units[a].Init })
 	bt.Target = 1
 	bt.Round = 1
+	g.tuneUnits(bt.Units)
 	bt.Tally = Tally{StartHP: h.HP, StartMP: h.MP, StartSP: h.SP}
 	g.S.Battle = bt
 	g.log(EvEncounter, e.ID, strconv.Itoa(n))
@@ -560,10 +564,11 @@ func (g *Game) InBattle() bool { return g.S.Battle != nil }
 // enemy: Daten des Gegners einer Figur.
 func enemyOf(u Unit) content.Enemy {
 	e, _ := content.Get().Enemy(u.Enemy)
+	r := u.Nem
 	if u.Guard {
-		return boosted(e, guardRank)
+		r = guardRank
 	}
-	return boosted(e, u.Nem)
+	return tuned(boosted(e, r), u.Hard, u.Pct)
 }
 
 // prof: Übungsbonus.
@@ -1266,11 +1271,15 @@ func (g *Game) enemyTurn(i int) {
 		return
 	}
 	d := Dist(u.pos(), hero)
-	if tg := e.Telegraph; tg != nil && u.Cool == 0 && d <= tg.Len && pick(g.rng, 2) == 0 {
+	if tg := e.Telegraph; tg != nil && u.Cool == 0 && d <= tg.Len && (pick(g.rng, 2) == 0 || u.Hard > 0) {
 		u.Wind = true
 		u.Area = shapeArea(tg.Shape, tg.Len, u.pos(), hero)
 		g.log(EvWindup, u.Enemy, "")
 		return
+	}
+	if u.Hard > 0 && e.Range > 1 && d <= 1 && !e.Boss && u.Frozen == 0 {
+		g.stepAway(i, e) // kluge Schützen suchen Abstand
+		d = Dist(u.pos(), hero)
 	}
 	if d <= e.Range && (d <= 1 || b.Sight(u.pos(), hero)) {
 		g.enemyAttack(i)

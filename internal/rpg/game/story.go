@@ -29,6 +29,15 @@ const SealsNeeded = 4
 
 // StoryState: Fortschritt der Hauptgeschichte (gehört zur Welt).
 type StoryState struct {
+	ID    string `json:"id,omitempty"`    // Geschichte (leer: das verlorene Salz)
+	Day   int    `json:"day,omitempty"`   // Tag, an dem sie anfing
+	Roll  uint64 `json:"roll,omitempty"`  // Würfel dieses Laufs (Täter …)
+	Saved []int  `json:"saved,omitempty"` // Winter: Siedlungen mit Glutkern
+	Clues int    `json:"clues,omitempty"` // Mord: gefundene Spuren
+	Asked []int  `json:"asked,omitempty"` // Mord: verhört
+	Dead  []int  `json:"dead,omitempty"`  // Mord: weitere Opfer
+	Wrong []int  `json:"wrong,omitempty"` // Mord: unschuldig angeklagt
+	Den   int    `json:"den,omitempty"`   // Mord: Versteck des Täters
 	Told  string `json:"told,omitempty"`  // zuletzt erzählter Akt
 	Side  string `json:"side,omitempty"`  // Fraktion, der die Siegel gehören
 	Pages []int  `json:"pages,omitempty"` // gefundene Chronikseiten
@@ -61,6 +70,12 @@ func (g *Game) NeedSeals() int { return min(SealsNeeded, g.SealsTotal()) }
 
 // Act: aktueller Akt (Kennung aus geschichte.json).
 func (g *Game) Act() string {
+	switch g.Tale() {
+	case TaleWinter:
+		return g.winterAct()
+	case TaleCrime:
+		return g.crimeAct()
+	}
 	switch {
 	case g.BossDown(g.FinalTower()):
 		return "ende"
@@ -80,23 +95,16 @@ func (g *Game) Act() string {
 // unbesiegte Herr, bei gleicher Stufe der nähere zum Start, im Finale der Turm
 // des Königs. So führt die Geschichte nie zuerst zu einem übermächtigen Herrn.
 func (g *Game) StoryGoal() int {
+	if g.Tale() == TaleCrime {
+		return g.crimeGoal()
+	}
 	switch g.Act() {
-	case "finale":
+	case "finale", "w_finale":
 		return g.FinalTower()
-	case "wahl", "ende":
+	case "wahl", "ende", "w_ende":
 		return -1
 	}
-	best, bl, bd := -1, 0, 0
-	for i := range g.W.Places {
-		if !g.SealPlace(i) || g.BossDown(i) {
-			continue
-		}
-		e, _ := g.BossOf(i)
-		if d := g.startDist(i); best < 0 || e.Level < bl || e.Level == bl && d < bd {
-			best, bl, bd = i, e.Level, d
-		}
-	}
-	return best
+	return g.weakestLord()
 }
 
 // Figure: wer der König einmal war (fest je Welt).
@@ -144,6 +152,13 @@ func (g *Game) storyCheck() {
 
 // findPage: nächste Chronikseite (Truhen in Grüften, jeder Herr eine).
 func (g *Game) findPage() {
+	switch g.Tale() {
+	case TaleWinter:
+		return // hier zählt nur die Glut
+	case TaleCrime:
+		g.findClue()
+		return
+	}
 	st := &g.S.World.Story
 	if len(st.Pages) >= content.StoryPages {
 		return
@@ -156,7 +171,10 @@ func (g *Game) findPage() {
 // gateOpen: Turm des Königs zu betreten? Erst mit den Siegeln und der Wahl,
 // denn die gewählte Seite bestimmt das Ende.
 func (g *Game) gateOpen(i int) bool {
-	if i != g.FinalTower() || g.S.World.Story.Side != "" {
+	if i != g.FinalTower() || g.S.World.Story.Side != "" || g.Tale() == TaleCrime {
+		return true
+	}
+	if g.Tale() == TaleWinter && g.Seals() >= g.NeedSeals() {
 		return true
 	}
 	if g.Seals() >= g.NeedSeals() {
@@ -194,6 +212,10 @@ func (g *Game) storyKey(k string) bool {
 	confirm := ui.Confirm
 	ui.Confirm = ""
 	sides := content.Get().Saga.Sides
+	last := len(sides) - 1
+	if g.Tale() != TaleSalt {
+		last = Suspects - 1
+	}
 	switch k {
 	case "esc", "q", "g":
 		ui.Screen = ""
@@ -202,8 +224,16 @@ func (g *Game) storyKey(k string) bool {
 		ui.Sel = max(0, ui.Sel-1)
 		return true
 	case "down", "j":
-		ui.Sel = min(len(sides)-1, ui.Sel+1)
+		ui.Sel = min(last, ui.Sel+1)
 		return true
+	}
+	switch g.Tale() {
+	case TaleWinter:
+		return g.winterKey(k)
+	case TaleCrime:
+		return g.crimeKey(k, confirm)
+	}
+	switch k {
 	case "enter", "space":
 		if g.Act() != "wahl" || ui.Sel < 0 || ui.Sel >= len(sides) {
 			return false
@@ -219,8 +249,9 @@ func (g *Game) storyKey(k string) bool {
 
 // sanitizeStory: nach dem Laden.
 func (g *Game) sanitizeStory() {
+	g.sanitizeTale()
 	st := &g.S.World.Story
-	if _, ok := content.Get().Side(st.Side); !ok {
+	if _, ok := content.Get().Side(st.Side); !ok && (g.Tale() != TaleCrime || st.Side != sideHunt) {
 		st.Side = ""
 	}
 	var pages []int

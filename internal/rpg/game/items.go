@@ -603,6 +603,12 @@ func (g *Game) dropFrom(e content.Enemy) {
 	if g.S.Hero.Blessed("gluecksfund") {
 		chance, floor = chance+15, content.RarUncommon
 	}
+	if g.S.Hard == HardHard { // mehr Gefahr, mehr Beute
+		chance += 12
+		if e.Level%2 == 0 {
+			floor = max(floor, content.RarUncommon)
+		}
+	}
 	if pick(g.rng, 100) < chance {
 		b.Loot = append(b.Loot, rollItem(g.rng, e.Level, floor, content.RarSet))
 	}

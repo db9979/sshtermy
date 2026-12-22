@@ -99,7 +99,7 @@ func (g *Game) nemesisBattle(bk string) bool {
 	}
 	b := g.S.Battle
 	b.Units[1].Nem = n.Rank
-	b.Units[1].HP = boosted(e, n.Rank).HP
+	b.Units[1].HP = enemyOf(b.Units[1]).HP
 	g.log(EvNemesisSeen, n.Name, "")
 	return true
 }

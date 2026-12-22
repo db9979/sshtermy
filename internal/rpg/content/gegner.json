@@ -1756,5 +1756,100 @@
    "cond": "fluch",
    "turns": 3
   }
+ },
+ {
+  "id": "frostkoenigin",
+  "name": {
+   "de": "Die Frostkönigin",
+   "en": "The Frost Queen"
+  },
+  "glyph": "Q",
+  "level": 12,
+  "hp": 138,
+  "ac": 15,
+  "hit": 8,
+  "dmg": {
+   "die": 10,
+   "n": 2,
+   "bonus": 1
+  },
+  "range": 4,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "ranged",
+  "boss": true,
+  "home": "tower",
+  "final": true,
+  "xp": 3000,
+  "salt": 200,
+  "tale": "winter",
+  "summon": "frostfuchs",
+  "element": "cold",
+  "resist": [
+   "cold"
+  ],
+  "vuln": [
+   "fire"
+  ],
+  "telegraph": {
+   "name": {
+    "de": "Weißer Atem",
+    "en": "White Breath"
+   },
+   "die": 8,
+   "n": 3,
+   "shape": "cone",
+   "len": 5
+  },
+  "lore": {
+   "de": "Man vergaß sie in ihrem Turm. Sie friert seitdem, und sie teilt.",
+   "en": "She was forgotten in her tower. She has been freezing ever since, and she shares."
+  }
+ },
+ {
+  "id": "maskierter",
+  "name": {
+   "de": "Die Maske von Eisbrück",
+   "en": "The Mask of Icebridge"
+  },
+  "glyph": "X",
+  "level": 9,
+  "hp": 112,
+  "ac": 15,
+  "hit": 8,
+  "dmg": {
+   "die": 6,
+   "n": 3,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 2,
+  "biomes": [],
+  "behavior": "melee",
+  "boss": true,
+  "home": "tower",
+  "final": true,
+  "xp": 2200,
+  "salt": 180,
+  "tale": "mord",
+  "summon": "wegelagerer",
+  "inflict": {
+   "cond": "blutung",
+   "turns": 3
+  },
+  "telegraph": {
+   "name": {
+    "de": "Klingenwirbel",
+    "en": "Whirl of Blades"
+   },
+   "die": 8,
+   "n": 2,
+   "shape": "ring",
+   "len": 1
+  },
+  "lore": {
+   "de": "Hinter der Maske ist ein Gesicht, das du kennst. Das macht es nicht besser.",
+   "en": "Behind the mask is a face you know. That does not make it better."
+  }
  }
 ]

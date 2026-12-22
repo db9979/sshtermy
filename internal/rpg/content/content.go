@@ -116,6 +116,7 @@ type Enemy struct {
 	Home      string     `json:"home,omitempty"`   // ruin oder tower
 	Summon    string     `json:"summon,omitempty"` // ruft bei halben Lebenspunkten zwei davon
 	Final     bool       `json:"final,omitempty"`  // Endgegner: Sieg beendet den Lauf
+	Tale      string     `json:"tale,omitempty"`   // Endgegner dieser Geschichte (leer: das verlorene Salz)
 	Lore      Text       `json:"lore,omitempty"`
 	XP        int64      `json:"xp"`
 	Salt      int        `json:"salt"`
@@ -170,7 +171,9 @@ type Set struct {
 	Sprites     map[string]Sprite // Pixelbilder (bilder.json)
 	Figures     Figures           // Ebenen der Heldenfigur (figuren.json)
 	Spells      Spells            // Zauberbuch (zauber.json)
-	Saga        Saga              // Hauptgeschichte (geschichte.json)
+	Saga        Saga              // Hauptgeschichte „Das verlorene Salz“ (geschichte.json)
+	Tales       Tales             // wählbare Geschichten (geschichten.json)
+	Panels      map[string]Sprite // Bildtafeln der Geschichten (tafeln.json)
 	Craft       Craft             // Handwerk (handwerk.json)
 	Towns       Towns             // Siedlungen, Leute, Gerüchte (orte.json)
 }
@@ -210,7 +213,7 @@ func load() (*Set, error) {
 	for _, f := range []struct {
 		name string
 		v    any
-	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}, {"gegenstaende.json", &s.Items}, {"fraktionen.json", &s.Quests}, {"bilder.json", &s.Sprites}, {"figuren.json", &s.Figures}, {"zauber.json", &s.Spells}, {"geschichte.json", &s.Saga}, {"handwerk.json", &s.Craft}, {"orte.json", &s.Towns}} {
+	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}, {"gegenstaende.json", &s.Items}, {"fraktionen.json", &s.Quests}, {"bilder.json", &s.Sprites}, {"figuren.json", &s.Figures}, {"zauber.json", &s.Spells}, {"geschichte.json", &s.Saga}, {"geschichten.json", &s.Tales}, {"tafeln.json", &s.Panels}, {"handwerk.json", &s.Craft}, {"orte.json", &s.Towns}} {
 		if err := read(f.name, f.v); err != nil {
 			return nil, err
 		}

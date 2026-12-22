@@ -394,7 +394,7 @@ func (g *Game) takeBattleMats(m map[string]int) {
 // ---------------------------------------------------------------- Werkbank
 
 // AtForge: Amboss erreichbar (in Dorf oder Stadt)?
-func (g *Game) AtForge() bool { return g.ShopHere() >= 0 }
+func (g *Game) AtForge() bool { return g.ShopHere() >= 0 && !g.FrozenPlace(g.ShopHere()) }
 
 // CraftBlock: warum ein Rezept gerade nicht geht ("" = geht).
 func (g *Game) CraftBlock(r content.Recipe) string {
