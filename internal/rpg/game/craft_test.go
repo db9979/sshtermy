@@ -61,6 +61,10 @@ func TestCraftRecipes(t *testing.T) {
 	h := &g.S.Hero
 	h.Inv = nil
 	h.Mats = map[string]int{"kraut": 5, "rubin_1": 7, "eisen": 10, "holz": 2}
+	if g.Craft("heiltrank"); h.Mats["kraut"] != 5 {
+		t.Fatal("Trank ohne Kessel")
+	}
+	atStation(t, g, StKettle)
 	for range 2 {
 		if !g.Craft("heiltrank") {
 			t.Fatal("Craft")
@@ -83,16 +87,14 @@ func TestCraftRecipes(t *testing.T) {
 	}
 	h.Salt = 500
 	g.LearnRecipe("klinge")
-	for g.ShopHere() >= 0 {
-		g.S.Pos.X++
-	}
+	g.S.Town = nil
 	if g.Craft("klinge"); h.Mats["eisen"] != 10 {
 		t.Fatal("Klinge ohne Amboss")
 	}
 	if k, a := lastKind(g); k != EvCraftNo || a != "forge" {
 		t.Fatalf("Meldung %s %s", k, a)
 	}
-	atPlace(t, g, world.Village, false)
+	atStation(t, g, StAnvil)
 	g.Craft("klinge")
 	if h.Mats["eisen"] != 6 || h.Mats["holz"] != 1 || h.Salt != 460 || len(h.Inv) != 2 {
 		t.Fatalf("Klinge: %v Salz %d, %d Dinge", h.Mats, h.Salt, len(h.Inv))
@@ -119,13 +121,10 @@ func TestSockets(t *testing.T) {
 	if k, a := lastKind(g); k != EvCraftNo || a != "sockets" {
 		t.Fatalf("Stein ohne Sockel: %s %s", k, a)
 	}
-	for g.ShopHere() >= 0 {
-		g.S.Pos.X++
-	}
 	if g.Drill(w); w.Sock != 0 {
 		t.Fatal("gebohrt ohne Amboss")
 	}
-	atPlace(t, g, world.Village, false)
+	atStation(t, g, StAnvil)
 	mx := MaxSockets(w.BaseOf())
 	for range mx + 1 {
 		g.Drill(w)
@@ -260,7 +259,7 @@ func TestCraftBalance(t *testing.T) {
 	// Ausrüstung vom Amboss: nie episch, im Schnitt nicht mehr Affixe als Beute
 	g := classGame(t, "krieger", 10)
 	h := &g.S.Hero
-	atPlace(t, g, world.Village, false)
+	atStation(t, g, StAnvil)
 	for _, id := range []string{"klinge", "ruestung", "schmuck"} {
 		g.LearnRecipe(id)
 	}

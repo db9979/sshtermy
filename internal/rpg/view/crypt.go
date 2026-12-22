@@ -41,6 +41,8 @@ func cryptCell(t game.CTile) (ch rune, fg, bg rgb, bold bool) {
 		return '†', cShrineFg, cFloorBg, true
 	case game.CRiddle:
 		return '◈', cLeadFg, cFloorBg, true
+	case game.CForge:
+		return '▣', forgeFg, cFloorBg, true
 	case game.CAltar:
 		return '◎', cAltarFg, cFloorBg, true
 	}
@@ -65,6 +67,9 @@ func cryptRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
 			gl, fg, bg, bold := cryptCell(g.CryptAt(x, y))
 			lit := g.CryptVisible(x, y)
 			if g.CryptAt(x, y) == game.CShrine && g.ShrineUsed() {
+				fg = cBoneFg
+			}
+			if g.CryptAt(x, y) == game.CForge && g.ForgeUsed() {
 				fg = cBoneFg
 			}
 			if g.CryptAt(x, y) == game.CRiddle && g.RiddleDone() {
@@ -135,6 +140,16 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 			out = append(out, st.muted.Render(t(i18n.T("Diese Pforte ist erledigt."))))
 		} else {
 			out = append(out, st.keyRows(st.gold, i18n.T("Enter Pforte ansehen"), w)...)
+		}
+	case game.CForge:
+		out = append(out, st.gold.Render(t(spotName(game.AtCrypt, game.StAnvil))))
+		if g.ForgeUsed() {
+			out = append(out, st.muted.Render(t(i18n.T("Der Amboss ist zersprungen."))))
+		} else {
+			out = append(out, st.keyRows(st.gold, i18n.T("Enter ein Werk schmieden"), w)...)
+			if nearMob(g) < 0 && w >= SpriteCols {
+				out = append(out, spriteLines(spotPic(game.AtCrypt, game.StAnvil), st.base)...)
+			}
 		}
 	case game.CShrine:
 		if g.ShrineUsed() {

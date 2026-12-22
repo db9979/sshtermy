@@ -703,8 +703,8 @@
    "en": "Dice for {cost} salt"
   },
   "forge": {
-   "de": "An die Werkbank und den Amboss",
-   "en": "To the workbench and anvil"
+   "de": "An den Amboss",
+   "en": "To the anvil"
   },
   "shop": {
    "de": "Handeln",
@@ -773,6 +773,14 @@
   "hire": {
    "de": "Wer sucht hier Arbeit? (Gefährten)",
    "en": "Who is looking for work here? (Companions)"
+  },
+  "cook": {
+   "de": "Am Herd selbst kochen",
+   "en": "Cook at the hearth yourself"
+  },
+  "brew": {
+   "de": "Am Kessel Tränke brauen",
+   "en": "Brew potions at the cauldron"
   }
  }
 }

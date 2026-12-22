@@ -10,18 +10,21 @@ import (
 
 // Kochen: Zutaten liegen in der Gegend (rasten) oder laufen darin herum. Ein
 // Gericht kostet Zeit und Vorrat und wirkt einige Kämpfe; mehr als eines
-// passt nicht in den Bauch. Neue Rezepte verraten die Wirte der Orte, deren
+// passt nicht in den Bauch. Am Feuer (station.go) hält es länger als kalt aus
+// der Tasche. Neue Rezepte verraten die Wirte der Orte, deren
 // Leibspeise es ist; sie bleiben allen späteren Helden erhalten.
 
 const (
 	ScrCook   = "cook"
 	EvForage  = "forage"   // Arg: Zutat, Arg2: Zahl
-	EvCook    = "cook"     // Arg: Gericht
-	EvCookNo  = "cook_no"  // Arg: food, known, crypt
+	EvCook    = "cook"     // Arg: Gericht, Arg2: Kämpfe
+	EvCookNo  = "cook_no"  // Arg: food, known
 	EvMealEnd = "meal_end" // Arg: Gericht
 
-	mealFights = 3
+	mealFights = 4  // warm vom Feuer
+	coldFights = 2  // kalt aus der Tasche
 	cookTime   = 30 // Minuten
+	coldTime   = 10
 	maxFood    = 20
 	forageOdds = 5 // Rasten: 1 zu 5
 
@@ -107,11 +110,8 @@ func (g *Game) foodDrop(e content.Enemy) {
 
 // CookBlock: warum das Gericht gerade nicht geht ("" = geht).
 func (g *Game) CookBlock(d content.Dish) string {
-	switch {
-	case !g.KnowsDish(d):
+	if !g.KnowsDish(d) {
 		return "known"
-	case g.InCrypt():
-		return "crypt"
 	}
 	for id, n := range d.In {
 		if g.S.Hero.FoodCount(id) < n {
@@ -142,23 +142,49 @@ func (g *Game) Cook(id string) bool {
 		}
 	}
 	g.S.Turn++
-	g.pass(cookTime)
-	g.eat(d)
+	g.pass(g.CookTime())
+	left, glow := g.MealFights(), g.Glowing(StFire)
+	g.eat(d, left)
+	if glow {
+		g.spendGlow(StFire)
+	}
 	return true
 }
 
-func (g *Game) eat(d content.Dish) {
+// CookTime: Minuten, bis das Essen fertig ist.
+func (g *Game) CookTime() int {
+	if g.StationHere(StFire) == "" {
+		return coldTime
+	}
+	return cookTime
+}
+
+// MealFights: so viele Kämpfe hält ein Gericht, das hier entsteht.
+func (g *Game) MealFights() int {
+	switch g.StationHere(StFire) {
+	case "":
+		return coldFights
+	case AtCamp:
+		if g.S.Hero.Camp.Hearth {
+			return mealFights + hearthMeals
+		}
+	case AtGrand:
+		if g.Glowing(StFire) {
+			return mealFights + ovenMeals
+		}
+	}
+	return mealFights
+}
+
+func (g *Game) eat(d content.Dish, fights int) {
 	h := &g.S.Hero
 	hp, mp, sp := h.MaxHP(), h.MaxMP(), h.MaxSP()
-	h.Meal = &Meal{ID: d.ID, Left: mealFights}
-	if g.AtCamp() && h.Camp.Hearth {
-		h.Meal.Left += hearthMeals
-	}
+	h.Meal = &Meal{ID: d.ID, Left: fights}
 	h.HP += max(0, h.MaxHP()-hp)
 	h.MP += max(0, h.MaxMP()-mp)
 	h.SP += max(0, h.MaxSP()-sp)
 	g.clampPools()
-	g.log(EvCook, d.ID, "")
+	g.log(EvCook, d.ID, strconv.Itoa(fights))
 }
 
 // mealFight: nach jedem Kampf ist der Bauch etwas leerer.
@@ -178,6 +204,9 @@ func (g *Game) cookKey(k string) bool {
 	ds := content.Get().Kitchen.Dishes
 	if k == "enter" || k == "space" {
 		return g.Cook(ds[min(max(g.S.UI.Sel, 0), len(ds)-1)].ID)
+	}
+	if k == "r" {
+		return g.CanGo(StFire) && g.GoStation(StFire)
 	}
 	return g.listKey(k, "K", len(ds))
 }
@@ -211,7 +240,7 @@ func (g *Game) orderDish(p *TownPlan, pay func(int) bool) {
 		}
 		g.S.Finds[dishPrefix+d.ID] = Find{Hero: g.S.Hero.Name, Day: g.Day(), Lvl: g.S.Hero.Level}
 	}
-	g.eat(d)
+	g.eat(d, mealFights)
 	g.say("dish", d.ID, fresh)
 }
 
@@ -247,7 +276,7 @@ func (g *Game) sanitizeFood() {
 		if _, ok := content.Get().Dish(m.ID); !ok || m.Left <= 0 {
 			h.Meal = nil
 		} else {
-			m.Left = min(m.Left, mealFights+hearthMeals)
+			m.Left = min(m.Left, mealFights+max(hearthMeals, ovenMeals))
 		}
 	}
 }

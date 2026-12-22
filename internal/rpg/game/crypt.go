@@ -37,6 +37,7 @@ const (
 	CBones  // Knochen, nur Zierde
 	CShrine // Schrein (shrine.go)
 	CRiddle // Rätselpforte (riddle.go)
+	CForge  // verlassene Schmiede (station.go)
 	NumCTiles
 )
 
@@ -47,7 +48,8 @@ type Mob struct {
 	Y     int    `json:"y"`
 	N     int    `json:"n,omitempty"` // Zahl der Gegner im Kampf
 	Boss  bool   `json:"boss,omitempty"`
-	Lead  string `json:"lead,omitempty"` // Anführer: Eigenschaften mit Komma
+	Lead  string `json:"lead,omitempty"`  // Anführer: Eigenschaften mit Komma
+	Awake bool   `json:"awake,omitempty"` // vom Lärm geweckt, sucht den Helden
 }
 
 // Crypt: der Held ist in einer Gruft.
@@ -300,6 +302,7 @@ func (g *Game) cryptCells() []CTile {
 	}
 	g.putShrine(cells, rooms)
 	g.putRiddle(cells, rooms)
+	g.putForge(cells, rooms)
 	c.cells = cells
 	return cells
 }
@@ -518,7 +521,7 @@ func (g *Game) cryptKey(k string) (bool, bool) {
 		g.cryptMobs()
 		return true, true
 	case "enter":
-		return true, g.openShrine() || g.openRiddle()
+		return true, g.openShrine() || g.openRiddle() || g.openForge()
 	case "<", ">":
 		t := g.CryptAt(c.Pos.X, c.Pos.Y)
 		if k == "<" && t == CUp || k == ">" && t == CDown {
@@ -554,7 +557,7 @@ func (g *Game) cryptStep(d Point) bool {
 		return true
 	}
 	g.cryptLook()
-	if t == CShrine && g.openShrine() || t == CRiddle && g.openRiddle() {
+	if t == CShrine && g.openShrine() || t == CRiddle && g.openRiddle() || t == CForge && g.openForge() {
 		return true
 	}
 	g.cryptMobs()
@@ -633,12 +636,17 @@ func (g *Game) cryptMobs() {
 	}
 	for i := range c.Mobs {
 		m := &c.Mobs[i]
-		if m.Boss || !g.CryptVisible(m.X, m.Y) {
+		if m.Boss || !m.Awake && !g.CryptVisible(m.X, m.Y) {
 			continue // der Herr wartet an seinem Platz
 		}
 		if Dist(Point{X: m.X, Y: m.Y}, c.Pos) <= 1 {
 			g.cryptFight(i)
 			return
+		}
+		if m.Awake {
+			p := g.wakeStep(i)
+			m.X, m.Y = p.X, p.Y
+			continue
 		}
 		best, bd := Point{X: m.X, Y: m.Y}, Dist(Point{X: m.X, Y: m.Y}, c.Pos)
 		for _, d := range dirs8 {

@@ -435,7 +435,10 @@ func (g *Game) TalkOptions() []string {
 	ro, _ := content.Get().Role(p.NPCs[t.NPC].Role)
 	opts := []string{ro.Act}
 	if ro.ID == "wirt" {
-		opts = append(opts, "dish", "hire", "dice")
+		opts = append(opts, "dish", "cook", "hire", "dice")
+	}
+	if ro.ID == "priester" {
+		opts = append(opts, "brew")
 	}
 	if ro.ID == "priester" && len(g.S.Hero.Muts) > 0 {
 		opts = append(opts, "cure")
@@ -563,7 +566,13 @@ func (g *Game) Talk(opt string) bool {
 		}
 	case "forge":
 		t.NPC = -1
-		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Side, g.S.UI.Pick = ScrCraft, 0, 1, 0
+		g.openStation(StAnvil)
+	case "cook":
+		t.NPC = -1
+		g.openStation(StFire)
+	case "brew":
+		t.NPC = -1
+		g.openStation(StKettle)
 	case "shop":
 		t.NPC = -1
 		g.openShop()

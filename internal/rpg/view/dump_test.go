@@ -227,6 +227,18 @@ func shots(t *testing.T) []shot {
 	er.Cause, er.CauseArg, er.Last = "salzloser_koenig", "haintreue", nil
 	sg.S.Death, sg.S.UI.Screen = &er, game.ScrDeath
 	put("ende", Render(sg, 132, 40, pal, Options{}))
+	for _, k := range game.Stations {
+		put("stelle_"+k, Render(spotGame(k), 132, 40, pal, Options{}))
+	}
+	xg := stationTownGame(game.StAnvil)
+	put("stelle_ort", Render(xg, 132, 40, pal, Options{}))
+	xg.Key("w")
+	put("stelle_werkbank", Render(xg, 132, 40, pal, Options{}))
+	xg = cookGame()
+	put("stelle_kalt", Render(xg, 132, 40, pal, Options{}))
+	put("stelle_gruft", Render(forgeGame(), 132, 40, pal, Options{}))
+	xg = campGame(0, 9)
+	put("stelle_lager", Render(xg, 132, 40, pal, Options{}))
 	wg := craftGame()
 	wg.Key("w")
 	put("werkbank", Render(wg, 132, 40, pal, Options{}))

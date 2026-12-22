@@ -596,6 +596,9 @@
   },
   "wetzstein": {
    "eisen": 1
+  },
+  "verband": {
+   "stoff": 1
   }
  },
  "drops": {
@@ -696,7 +699,8 @@
    "start": true,
    "from": [
     "potion"
-   ]
+   ],
+   "station": "kessel"
   },
   {
    "id": "grosser_heiltrank",
@@ -710,7 +714,8 @@
    "start": false,
    "from": [
     "potion"
-   ]
+   ],
+   "station": "kessel"
   },
   {
    "id": "manatrank",
@@ -724,7 +729,8 @@
    "start": false,
    "from": [
     "potion"
-   ]
+   ],
+   "station": "kessel"
   },
   {
    "id": "feuerflasche",
@@ -782,6 +788,20 @@
    ]
   },
   {
+   "id": "verband",
+   "kind": "make",
+   "out": "verband",
+   "n": 1,
+   "in": {
+    "kraut": 1,
+    "stoff": 1
+   },
+   "start": true,
+   "from": [
+    "tool"
+   ]
+  },
+  {
    "id": "wetzstein",
    "kind": "make",
    "out": "wetzstein",
@@ -808,7 +828,7 @@
     "holz": 1
    },
    "salt": 40,
-   "station": "schmiede",
+   "station": "amboss",
    "from": [
     "melee"
    ]
@@ -827,7 +847,7 @@
     "runenstaub": 1
    },
    "salt": 40,
-   "station": "schmiede",
+   "station": "amboss",
    "from": [
     "staff"
    ]
@@ -846,7 +866,7 @@
     "leder": 1
    },
    "salt": 40,
-   "station": "schmiede",
+   "station": "amboss",
    "from": [
     "bow"
    ]
@@ -865,7 +885,7 @@
     "eisen": 2
    },
    "salt": 35,
-   "station": "schmiede",
+   "station": "amboss",
    "from": [
     "shield"
    ]
@@ -884,7 +904,7 @@
     "runenstaub": 2
    },
    "salt": 45,
-   "station": "schmiede",
+   "station": "amboss",
    "from": [
     "focus"
    ]
@@ -902,7 +922,7 @@
     "eisen": 3
    },
    "salt": 30,
-   "station": "schmiede",
+   "station": "amboss",
    "from": [
     "armor"
    ]
@@ -921,7 +941,7 @@
     "leder": 2
    },
    "salt": 60,
-   "station": "schmiede",
+   "station": "amboss",
    "from": [
     "armor"
    ]
@@ -939,7 +959,7 @@
     "leder": 3
    },
    "salt": 25,
-   "station": "schmiede",
+   "station": "amboss",
    "from": [
     "armor"
    ]
@@ -957,7 +977,7 @@
     "leder": 3
    },
    "salt": 25,
-   "station": "schmiede",
+   "station": "amboss",
    "from": [
     "armor"
    ]
@@ -976,7 +996,7 @@
     "runenstaub": 1
    },
    "salt": 60,
-   "station": "schmiede",
+   "station": "amboss",
    "from": [
     "jewel"
    ]

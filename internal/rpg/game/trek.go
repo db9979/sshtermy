@@ -10,7 +10,7 @@ import (
 
 // Reise und Lager (Z): ein Reittier spart Zeit und trägt mit, frisst aber.
 // Ein Faltboot bringt über flaches Wasser. Ein eigenes Lager in der Wildnis
-// lässt sich ausbauen: Truhe, Garten, Feuerstelle.
+// lässt sich ausbauen: Truhe, Garten, Feuerstelle, Amboss, Kessel.
 
 const (
 	ScrTrek = "trek"
@@ -34,6 +34,8 @@ const (
 	TrekChest  = "truhe"
 	TrekGarden = "garten"
 	TrekHearth = "feuer"
+	TrekAnvil  = "amboss"
+	TrekKettle = "kessel"
 
 	StashMax    = 20
 	fodderDays  = 7
@@ -47,7 +49,7 @@ const (
 )
 
 // TrekItems: Zeilen in fester Reihenfolge.
-var TrekItems = []string{TrekSeason, TrekPony, TrekMule, TrekHorse, TrekBoat, TrekCamp, TrekChest, TrekGarden, TrekHearth}
+var TrekItems = []string{TrekSeason, TrekPony, TrekMule, TrekHorse, TrekBoat, TrekCamp, TrekChest, TrekGarden, TrekHearth, TrekAnvil, TrekKettle}
 
 // Beast: Werte eines Reittiers.
 type Beast struct {
@@ -63,7 +65,7 @@ var Beasts = map[string]Beast{
 	TrekHorse: {Speed: 35, Carry: 60, Fodder: 15},
 }
 
-var trekPrice = map[string]int{TrekPony: 90, TrekMule: 160, TrekHorse: 340, TrekBoat: 220, TrekCamp: 60, TrekChest: 80, TrekGarden: 100, TrekHearth: 120}
+var trekPrice = map[string]int{TrekPony: 90, TrekMule: 160, TrekHorse: 340, TrekBoat: 220, TrekCamp: 60, TrekChest: 80, TrekGarden: 100, TrekHearth: 120, TrekAnvil: 220, TrekKettle: 110}
 
 // HeroCamp: eigenes Lager des Helden.
 type HeroCamp struct {
@@ -72,6 +74,8 @@ type HeroCamp struct {
 	Chest   bool   `json:"chest,omitempty"`
 	Garden  bool   `json:"garden,omitempty"`
 	Hearth  bool   `json:"hearth,omitempty"`
+	Anvil   bool   `json:"anvil,omitempty"`
+	Kettle  bool   `json:"kettle,omitempty"`
 	Reaped  int    `json:"reaped,omitempty"` // Tag der letzten Ernte
 	Stashed []Item `json:"stashed,omitempty"`
 }
@@ -101,7 +105,7 @@ func (g *Game) HasTrek(id string) bool {
 		return h.Camp != nil
 	}
 	c := h.Camp
-	return c != nil && (id == TrekChest && c.Chest || id == TrekGarden && c.Garden || id == TrekHearth && c.Hearth)
+	return c != nil && (id == TrekChest && c.Chest || id == TrekGarden && c.Garden || id == TrekHearth && c.Hearth || id == TrekAnvil && c.Anvil || id == TrekKettle && c.Kettle)
 }
 
 // AtCamp: steht der Held an seinem Lager?
@@ -214,6 +218,10 @@ func (g *Game) buyTrek(id string) bool {
 		h.Camp.Garden, h.Camp.Reaped = true, g.Day()
 	case TrekHearth:
 		h.Camp.Hearth = true
+	case TrekAnvil:
+		h.Camp.Anvil = true
+	case TrekKettle:
+		h.Camp.Kettle = true
 	}
 	g.log(EvTrekBuy, id, strconv.Itoa(cost))
 	return true

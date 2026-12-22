@@ -3,6 +3,7 @@ package view
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
@@ -90,7 +91,11 @@ func dishDetail(g *game.Game, d content.Dish, w int, pic bool, st sty) []string 
 		out = append(out, row...)
 	}
 	add(st.ok.Render, dishEffects(d, h.Level))
-	add(st.muted.Render, i18n.T("Hält drei Kämpfe. Ein neues Gericht verdrängt das alte."))
+	hold := i18n.T("Warm gekocht hält es %s. Ein neues Gericht verdrängt das alte.")
+	if g.StationHere(game.StFire) == "" {
+		hold = i18n.T("Kalte Küche: hält nur %s. Am Feuer gekocht hält es länger.")
+	}
+	add(st.muted.Render, fmt.Sprintf(hold, fightCount(g.MealFights())))
 	out = append(out, "")
 	for _, f := range content.Get().Kitchen.Foods {
 		n := d.In[f.ID]
@@ -106,9 +111,6 @@ func dishDetail(g *game.Game, d content.Dish, w int, pic bool, st sty) []string 
 		if have < n {
 			add(st.muted.Render, "  "+f.From.S())
 		}
-	}
-	if g.CookBlock(d) == "crypt" {
-		add(st.danger.Render, i18n.T("Hier unten brennt kein Kochfeuer."))
 	}
 	out = append(out, "")
 	add(st.muted.Render, d.Lore.S())
@@ -130,8 +132,12 @@ func cookScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	if m := g.S.Hero.Meal; m != nil {
 		head += st.muted.Render(" · ") + mealLine(&g.S.Hero, max(8, iw-ansi.StringWidth(head)-3), st)
 	}
-	foot := append([]string{""}, st.keyRows(st.muted, i18n.T("↑↓ wählen · Enter kochen (30 Min.) · Esc zurück"), iw)...)
-	bodyH := max(1, h-4-len(foot))
+	act := i18n.T("↑↓ wählen · Enter kochen (%d Min.) · Esc zurück")
+	if g.StationHere(game.StFire) == "" {
+		act = i18n.T("↑↓ wählen · Enter kalt essen (%d Min.) · Esc zurück")
+	}
+	foot := append([]string{""}, st.keyRows(st.muted, fmt.Sprintf(act, g.CookTime()), iw)...)
+	bodyH := max(1, h-5-len(foot))
 	leftW := min(40, max(16, iw*2/5))
 	rightW := iw - leftW - 3
 	// unten links der Vorrat, wenn Platz ist
@@ -177,7 +183,23 @@ func cookScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	right := dishDetail(g, ds[sel], rightW, bodyH >= 16 && rightW >= SpriteCols, st)
 	body := joinH(steady(left, nil, bodyH), steady(right, nil, bodyH), 3)
-	return frame(steady(append([]string{ansi.Truncate(head, iw, "…"), ""}, body...), foot, h-2), iw, i18n.T("Kochen · K"), st, o)
+	return frame(steady(append([]string{ansi.Truncate(head, iw, "…"), stationLine(g, game.StFire, iw, st), ""}, body...), foot, h-2), iw, i18n.T("Kochen · K"), st, o)
+}
+
+// fightCount: „1 Kampf“, „4 Kämpfe“.
+func fightCount(n int) string {
+	if n == 1 {
+		return i18n.T("1 Kampf")
+	}
+	return fmt.Sprintf(i18n.T("%d Kämpfe"), n)
+}
+
+func cookedText(e game.Entry) string {
+	n, err := strconv.Atoi(e.Arg2)
+	if err != nil {
+		n = 3 // Einträge aus älteren Spielständen
+	}
+	return fmt.Sprintf(i18n.T("Du isst: %s. Das hält %s."), dishName(e.Arg), fightCount(n))
 }
 
 func cookEntry(e game.Entry) string {
@@ -185,15 +207,13 @@ func cookEntry(e game.Entry) string {
 	case game.EvForage:
 		return fmt.Sprintf(i18n.T("Für den Topf: %s× %s."), e.Arg2, foodName(e.Arg))
 	case game.EvCook:
-		return fmt.Sprintf(i18n.T("Du isst: %s. Das hält drei Kämpfe."), dishName(e.Arg))
+		return cookedText(e)
 	case game.EvMealEnd:
 		return fmt.Sprintf(i18n.T("Der Magen knurrt wieder (%s)."), dishName(e.Arg))
 	case game.EvCookNo:
 		switch e.Arg {
 		case "known":
 			return i18n.T("Dieses Rezept kennst du nicht.")
-		case "crypt":
-			return i18n.T("Hier unten brennt kein Kochfeuer.")
 		}
 		return i18n.T("Dafür fehlen Zutaten.")
 	}

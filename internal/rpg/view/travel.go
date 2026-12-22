@@ -50,6 +50,9 @@ func targetName(g *game.Game, t game.Target) string {
 	if t.Place >= 0 {
 		return g.W.Places[t.Place].Name
 	}
+	if t.Spot != "" {
+		return spotArg(t.Spot)
+	}
 	return fmt.Sprintf(i18n.T("Wegmarke %d"), t.Pin)
 }
 
@@ -58,10 +61,20 @@ func travelArg(s string) string {
 	if n, ok := strings.CutPrefix(s, "#"); ok {
 		return fmt.Sprintf(i18n.T("Wegmarke %s"), n)
 	}
+	if n, ok := strings.CutPrefix(s, "@"); ok {
+		return spotArg(n)
+	}
 	return s
 }
 
 func targetGlyph(g *game.Game, t game.Target) string {
+	if where, kind, ok := strings.Cut(t.Spot, ":"); ok {
+		if where == game.AtCamp {
+			return campFg.fg().UnsetBackground().Bold(true).Render("⌂")
+		}
+		gl, fg := spotGlyph(game.Spot{Kind: kind, Grand: where == game.AtGrand})
+		return fg.fg().UnsetBackground().Bold(true).Render(string(gl))
+	}
 	if t.Place < 0 {
 		return pinFg.fg().UnsetBackground().Bold(true).Render("◆")
 	}

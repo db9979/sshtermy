@@ -10613,5 +10613,211 @@
    ".bkkkkbblbkkkb..",
    ".cccccccclccccc."
   ]
+ },
+ "n/s_feuer": {
+  "pal": {
+   "a": "#ff9e64",
+   "b": "#ffd75f",
+   "c": "#f7768e",
+   "d": "#6b4a35",
+   "e": "#8a8fa8",
+   "g": "#4d6d36",
+   "i": "#a8adc4",
+   "w": "#e8dcc0"
+  },
+  "px": [
+   "................",
+   ".......c........",
+   ".......ca.......",
+   "......caa..c....",
+   ".....caaac.a....",
+   ".....abbaaac....",
+   "....cabbbbaa....",
+   "....aabwbbac....",
+   "..ee.abwwba.ee..",
+   ".eeiddddddddiee.",
+   "..edd.dddd.dde..",
+   "gggeeggeegggeegg"
+  ]
+ },
+ "n/s_ofen": {
+  "pal": {
+   "a": "#ff9e64",
+   "b": "#ffd75f",
+   "d": "#6b4a35",
+   "e": "#8a8fa8",
+   "g": "#4d6d36",
+   "h": "#2a2c3a",
+   "i": "#a8adc4",
+   "s": "#c0caf5",
+   "w": "#e8dcc0"
+  },
+  "px": [
+   "......ee........",
+   "......ei...s....",
+   "....eeeeee..s...",
+   "..eeiieeiiee....",
+   ".eeiieeeeiiiee..",
+   ".eiiehhhheeiie..",
+   "eeiehaaaahieiee.",
+   "eeiehabbahieiee.",
+   "eieehbwwbheeiie.",
+   "eeiieddddeiieee.",
+   "eeeieeiieeeieee.",
+   "gggggggggggggggg"
+  ]
+ },
+ "n/s_esse": {
+  "pal": {
+   "a": "#ff9e64",
+   "b": "#ffd75f",
+   "e": "#8a8fa8",
+   "f": "#444b6a",
+   "g": "#4d6d36",
+   "h": "#2a2c3a",
+   "i": "#a8adc4",
+   "s": "#c0caf5",
+   "w": "#e8dcc0"
+  },
+  "px": [
+   "...ff......ff...",
+   "..ffff....ffff..",
+   ".ffeefffffeeff..",
+   ".feeeefffeeeef..",
+   ".fehhaaaaahhef..",
+   ".fehabbbbbahef..",
+   ".fehabwwwbahef..",
+   ".feeeeeeeeeeef..",
+   "...siiiiiiiis...",
+   "....siiiiiis....",
+   "......siis......",
+   "ggg.ssssssss.ggg"
+  ]
+ },
+ "n/s_kessel": {
+  "pal": {
+   "a": "#ff9e64",
+   "b": "#ffd75f",
+   "c": "#f7768e",
+   "d": "#6b4a35",
+   "f": "#444b6a",
+   "g": "#4d6d36",
+   "h": "#2a2c3a",
+   "i": "#a8adc4",
+   "p": "#bb9af7",
+   "u": "#5f9a45",
+   "v": "#9ece6a"
+  },
+  "px": [
+   "....v...p.......",
+   "......v...v.....",
+   "...p....v.......",
+   "..iiiiiiiiiiii..",
+   "..vvuvvvvuvvvv..",
+   "..hhhhhhhhhhhh..",
+   ".hhfhhhhhhhhfhh.",
+   ".hffhhhhhhhhhhh.",
+   ".hhfhhhhhhhhhhh.",
+   "..hhhhhhhhhhhh..",
+   "...ac.abba.ca...",
+   "gdddddddddddddgg"
+  ]
+ },
+ "n/s_schmiede": {
+  "pal": {
+   "a": "#ff9e64",
+   "c": "#f7768e",
+   "d": "#6b4a35",
+   "f": "#444b6a",
+   "h": "#2a2c3a",
+   "i": "#a8adc4",
+   "s": "#c0caf5"
+  },
+  "px": [
+   "ffffffffffffffff",
+   "f.h....ff.....hf",
+   "f..hh.....hh...f",
+   "f..............f",
+   "f...s......dd..f",
+   "f.siiiiiiis.dd.f",
+   "f..siiiiis..dd.f",
+   "f....sis....ii.f",
+   "f....sis...iiiif",
+   "f...sssss......f",
+   "fc.dddddddd..acf",
+   "ffffffffffffffff"
+  ]
+ },
+ "n/t_amboss": {
+  "pal": {
+   "d": "#6b4a35",
+   "g": "#4d6d36",
+   "i": "#a8adc4",
+   "s": "#c0caf5"
+  },
+  "px": [
+   "................",
+   "................",
+   "..........dd....",
+   ".........idd....",
+   ".siiiiiiiiisss..",
+   "..siiiiiiiis....",
+   "....siiiis......",
+   ".....siis.......",
+   ".....siis.......",
+   "....ssssss......",
+   "...dddddddd.....",
+   "gggddddddddggggg"
+  ]
+ },
+ "n/t_kessel": {
+  "pal": {
+   "a": "#ff9e64",
+   "b": "#ffd75f",
+   "c": "#f7768e",
+   "d": "#6b4a35",
+   "e": "#8a8fa8",
+   "f": "#444b6a",
+   "g": "#4d6d36",
+   "h": "#2a2c3a",
+   "i": "#a8adc4",
+   "u": "#5f9a45",
+   "v": "#9ece6a"
+  },
+  "px": [
+   "..d..........d..",
+   "..dddddddddddd..",
+   "..d....e.....d..",
+   "..d....e.....d..",
+   "..d.iiiiiii..d..",
+   "..d.vvuvvvv..d..",
+   "..dhhhhhhhhh.d..",
+   "..dhfhhhhhhh.d..",
+   "..dhhhhhhhhh.d..",
+   "..d.hhhhhhh..d..",
+   "..d..acbba...d..",
+   "gggdddddddddgggg"
+  ]
+ },
+ "i/verband": {
+  "pal": {
+   "c": "#f7768e",
+   "s": "#c0caf5",
+   "w": "#e8dcc0"
+  },
+  "px": [
+   "................",
+   "................",
+   "....wwwwwww.....",
+   "...wwssssssww...",
+   "..wws.....sww...",
+   "..ws..www..sw...",
+   "..ws.wsssw.sw...",
+   "..ws..www..sw...",
+   "..wws.....swwwww",
+   "...wwssssswwcwww",
+   "....wwwwwwwcccww",
+   ".............cw."
+  ]
  }
 }

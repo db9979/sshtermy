@@ -163,8 +163,21 @@ func (g *Game) Pray() bool {
 
 // feud: der Schrein der Fehde ruft einen Anführer.
 func (g *Game) feud() {
-	c := g.S.Crypt
 	r := g.leadRng(0x62)
+	pool := g.cryptPool()
+	if len(pool) == 0 {
+		return
+	}
+	g.S.Crypt.Fight = -1
+	e := pool[pick(r, len(pool))]
+	g.leadNext = rollTraits(r, g.S.Hero.Level, e.Level)
+	g.battleWith("gruft", e, 1)
+}
+
+// cryptPool: die drei stärksten Gruftbewohner, die zum Helden und zur Ebene
+// passen.
+func (g *Game) cryptPool() []content.Enemy {
+	c := g.S.Crypt
 	lvl := g.S.Hero.Level
 	if g.Deep() {
 		lvl = min(lvl, deepLevel(c.Floor)+1)
@@ -179,14 +192,7 @@ func (g *Game) feud() {
 		}
 	}
 	slices.SortStableFunc(pool, func(a, b content.Enemy) int { return b.Level - a.Level })
-	if len(pool) == 0 {
-		return
-	}
-	pool = pool[:min(3, len(pool))]
-	c.Fight = -1
-	e := pool[pick(r, len(pool))]
-	g.leadNext = rollTraits(r, g.S.Hero.Level, e.Level)
-	g.battleWith("gruft", e, 1)
+	return pool[:min(3, len(pool))]
 }
 
 // boonFight: ein Kampf ist vorbei, der Segen zählt herunter.

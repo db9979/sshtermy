@@ -17,23 +17,22 @@ import (
 
 // Arten im Protokoll.
 const (
-	EvSalvage    = "salvage"  // Arg: Gegenstand, Arg2: Werkstoffe (matsText)
-	EvRecipe     = "recipe"   // Arg: Rezept
-	EvCraft      = "craft"    // Arg: Rezept, Arg2: Ergebnis (Item.Key oder Stein)
-	EvCraftNo    = "craft_no" // Arg: mats, forge, salt, full, known, sockets, gem, kind
-	EvGather     = "gather"   // Arg: Werkstoff
-	EvMats       = "mats"     // Arg: Werkstoffe aus dem Kampf
-	EvSocket     = "socket"   // Arg: Gegenstand
-	EvGemSet     = "gem_set"  // Arg: Stein, Arg2: Gegenstand
-	EvGemOut     = "gem_out"  // Arg: Gegenstand, Arg2: Zahl
-	EvReforge    = "reforge"  // Arg: Gegenstand
-	EvUpgrade    = "upgrade"  // Arg: Gegenstand (danach)
-	maxMat       = 99         // je Werkstoff im Beutel
-	gatherOdds   = 6          // Rasten im Grünen: 1 zu 6 ein Heilkraut
-	learnOdds    = 2          // Zerlegen: 1 zu 2, ein passendes Rezept zu lernen
-	ScrCraft     = "craft"    // Werkbank
-	craftTabs    = 4          // Rezepte, Sockel, Beutel, Runenworte
-	stationSmith = "schmiede" // Rezepte und Dienste nur in Siedlungen
+	EvSalvage  = "salvage"  // Arg: Gegenstand, Arg2: Werkstoffe (matsText)
+	EvRecipe   = "recipe"   // Arg: Rezept
+	EvCraft    = "craft"    // Arg: Rezept, Arg2: Ergebnis (Item.Key oder Stein)
+	EvCraftNo  = "craft_no" // Arg: mats, forge, kettle, salt, full, known, sockets, gem, kind
+	EvGather   = "gather"   // Arg: Werkstoff
+	EvMats     = "mats"     // Arg: Werkstoffe aus dem Kampf
+	EvSocket   = "socket"   // Arg: Gegenstand
+	EvGemSet   = "gem_set"  // Arg: Stein, Arg2: Gegenstand
+	EvGemOut   = "gem_out"  // Arg: Gegenstand, Arg2: Zahl
+	EvReforge  = "reforge"  // Arg: Gegenstand
+	EvUpgrade  = "upgrade"  // Arg: Gegenstand (danach)
+	maxMat     = 99         // je Werkstoff im Beutel
+	gatherOdds = 6          // Rasten im Grünen: 1 zu 6 ein Heilkraut
+	learnOdds  = 2          // Zerlegen: 1 zu 2, ein passendes Rezept zu lernen
+	ScrCraft   = "craft"    // Werkbank
+	craftTabs  = 4          // Rezepte, Sockel, Beutel, Runenworte
 )
 
 // MaxSockets: so viele Sockel kann ein Grundgegenstand tragen.
@@ -393,8 +392,8 @@ func (g *Game) takeBattleMats(m map[string]int) {
 
 // ---------------------------------------------------------------- Werkbank
 
-// AtForge: Amboss erreichbar (in Dorf oder Stadt)?
-func (g *Game) AtForge() bool { return g.ShopHere() >= 0 && !g.FrozenPlace(g.ShopHere()) }
+// AtForge: Amboss in Reichweite?
+func (g *Game) AtForge() bool { return g.StationHere(StAnvil) != "" }
 
 // CraftBlock: warum ein Rezept gerade nicht geht ("" = geht).
 func (g *Game) CraftBlock(r content.Recipe) string {
@@ -402,8 +401,10 @@ func (g *Game) CraftBlock(r content.Recipe) string {
 	switch {
 	case !g.KnowsRecipe(r.ID):
 		return "known"
-	case r.Station == stationSmith && !g.AtForge():
+	case r.Station == StAnvil && !g.AtForge():
 		return "forge"
+	case r.Station == StKettle && g.StationHere(StKettle) == "":
+		return "kettle"
 	case !h.hasMats(r.In):
 		return "mats"
 	case h.Salt < r.Salt:
@@ -423,6 +424,7 @@ func (g *Game) Craft(id string) bool {
 		return true
 	}
 	h := &g.S.Hero
+	glow := r.Station != "" && g.Glowing(r.Station)
 	var out string
 	switch r.Kind {
 	case "make":
@@ -431,6 +433,9 @@ func (g *Game) Craft(id string) bool {
 		if n := h.Effect("craft"); n > 0 && pick(g.craftRng(0x2b0), 8) < n {
 			it.N++ // geschickte Hände: eine Portion mehr
 		}
+		if glow {
+			it.N += potBrews
+		}
 		if !h.canTake(it) {
 			g.log(EvCraftNo, "full", id)
 			return true
@@ -438,7 +443,7 @@ func (g *Game) Craft(id string) bool {
 		h.addItem(it)
 		out = it.Key()
 	case "gear":
-		it, ok := g.craftGear(r)
+		it, ok := g.craftGear(r, glow)
 		if !ok || !h.canTake(it) {
 			g.log(EvCraftNo, "full", id)
 			return true
@@ -456,12 +461,19 @@ func (g *Game) Craft(id string) bool {
 	h.Salt -= r.Salt
 	h.Stats.Crafted++
 	g.log(EvCraft, id, out)
+	if glow {
+		g.spendGlow(r.Station)
+	}
+	if r.Station == StAnvil {
+		g.worked()
+	}
 	return true
 }
 
 // craftGear: Ausrüstung einer der Arten des Rezepts, auf Stufe des Helden,
-// mindestens ungewöhnlich, mit einem Sockel, gleich bekannt.
-func (g *Game) craftGear(r content.Recipe) (Item, bool) {
+// mindestens ungewöhnlich (glow: mindestens selten), mit einem Sockel, gleich
+// bekannt.
+func (g *Game) craftGear(r content.Recipe, glow bool) (Item, bool) {
 	c := content.Get()
 	h := &g.S.Hero
 	var bases []content.ItemBase
@@ -479,7 +491,7 @@ func (g *Game) craftGear(r content.Recipe) (Item, bool) {
 	rng := g.craftRng(0x9e4)
 	b := bases[pick(rng, len(bases))]
 	rar := content.RarUncommon
-	if pick(rng, 8) < 2+h.Effect("craft") {
+	if pick(rng, 8) < 2+h.Effect("craft") || glow {
 		rar = content.RarRare
 	}
 	if h.Effect("masterwork") > 0 && !h.Forged {
@@ -553,6 +565,7 @@ func (g *Game) service(id string) bool {
 	default:
 		h.takeMats(sv.In)
 		h.Salt -= sv.Salt
+		g.worked()
 		return true
 	}
 	return false
@@ -692,7 +705,7 @@ func (g *Game) Upgrade(it *Item) bool {
 	return true
 }
 
-// SetGem: Stein aus dem Beutel in einen freien Sockel (geht überall).
+// SetGem: Stein aus dem Beutel in einen freien Sockel, am Amboss.
 func (g *Game) SetGem(it *Item, gem string) bool {
 	h := &g.S.Hero
 	switch {
@@ -702,6 +715,8 @@ func (g *Game) SetGem(it *Item, gem string) bool {
 		g.log(EvCraftNo, "sockets", "")
 	case h.Mats[gem] <= 0:
 		g.log(EvCraftNo, "gem", "")
+	case !g.AtForge():
+		g.log(EvCraftNo, "forge", "")
 	default:
 		h.takeMats(map[string]int{gem: 1})
 		it.Gems = append(it.Gems, gem)
@@ -737,6 +752,8 @@ func (g *Game) craftKey(k, confirm string) bool {
 	case "esc", "w", "q":
 		ui.Screen, ui.Sel, ui.Side = "", 0, 0
 		return true
+	case "r":
+		return g.CanGo(g.CraftStation()) && g.GoStation(g.CraftStation())
 	case "tab", "shift+tab":
 		d := 1
 		if k == "shift+tab" {
