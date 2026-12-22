@@ -39,6 +39,8 @@ func cryptCell(t game.CTile) (ch rune, fg, bg rgb, bold bool) {
 		return '□', cStairFg, cFloorBg, true
 	case game.CShrine:
 		return '†', cShrineFg, cFloorBg, true
+	case game.CRiddle:
+		return '◈', cLeadFg, cFloorBg, true
 	case game.CAltar:
 		return '◎', cAltarFg, cFloorBg, true
 	}
@@ -63,6 +65,9 @@ func cryptRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
 			gl, fg, bg, bold := cryptCell(g.CryptAt(x, y))
 			lit := g.CryptVisible(x, y)
 			if g.CryptAt(x, y) == game.CShrine && g.ShrineUsed() {
+				fg = cBoneFg
+			}
+			if g.CryptAt(x, y) == game.CRiddle && g.RiddleDone() {
 				fg = cBoneFg
 			}
 			if i := g.MobAt(x, y); i >= 0 && lit {
@@ -125,6 +130,12 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 		}
 	case game.CDown:
 		out = append(out, st.gold.Render(t(i18n.T("> weiter in die Tiefe"))))
+	case game.CRiddle:
+		if g.RiddleDone() {
+			out = append(out, st.muted.Render(t(i18n.T("Diese Pforte ist erledigt."))))
+		} else {
+			out = append(out, st.keyRows(st.gold, i18n.T("Enter Pforte ansehen"), w)...)
+		}
 	case game.CShrine:
 		if g.ShrineUsed() {
 			out = append(out, st.muted.Render(t(i18n.T("Der Schrein schweigt jetzt."))))

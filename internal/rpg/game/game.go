@@ -194,6 +194,7 @@ type WorldState struct {
 	WarWeek  int            `json:"war_week,omitempty"`  // zuletzt nachgerechnete Woche
 	Chests   []string       `json:"chests,omitempty"`    // geöffnete Gruft-Truhen (Ort:Ebene)
 	Shrines  []string       `json:"shrines,omitempty"`   // benutzte Schreine (Ort:Ebene)
+	Riddles  []string       `json:"riddles,omitempty"`   // gelöste oder verschlossene Pforten (Ort:Ebene)
 	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
 	Pins     []Pin          `json:"pins,omitempty"`      // Wegmarken (n)
 	Heirs    []Heir         `json:"heirs,omitempty"`     // Erbtruhe, bleibt über alle Helden
@@ -384,7 +385,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal, ScrRiddle:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -404,6 +405,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeAbyss()
 	g.sanitizeCrypt()
 	g.sanitizeShrine()
+	g.sanitizeRiddles()
 	g.sanitizeMutations()
 	g.sanitizeFood()
 	g.sanitizeSecrets()
@@ -469,6 +471,7 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	// Neue Herren hüten die Siegel: jeder Held erlebt die Geschichte von
 	// vorn. Gefundene Chronikseiten bleiben der Welt erhalten.
 	g.S.World.Bosses, g.S.World.BossSeen, g.S.World.Guards, g.S.World.Chests, g.S.StoryDone = nil, nil, nil, nil, nil
+	g.S.World.Riddles = nil
 	g.S.World.Abyss = nil
 	g.lords = nil
 	g.beginTale()
@@ -1016,6 +1019,8 @@ func (g *Game) screenKey(k string) bool {
 		return g.riseKey(k)
 	case ScrGamble:
 		return g.gambleKey(k)
+	case ScrRiddle:
+		return g.riddleKey(k)
 	case ScrShrine:
 		return g.shrineKey(k)
 	case ScrRep:

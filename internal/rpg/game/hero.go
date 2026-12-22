@@ -66,6 +66,7 @@ type Stats struct {
 	Quests   int   `json:"quests,omitempty"`
 	Gambles  int   `json:"gambles,omitempty"` // gezogene verdeckte Stücke
 	Bosses   int   `json:"bosses,omitempty"`
+	Riddles  int   `json:"riddles,omitempty"` // geöffnete Rätselpforten
 	Salvaged int   `json:"salvaged,omitempty"`
 	Crafted  int   `json:"crafted,omitempty"`
 }

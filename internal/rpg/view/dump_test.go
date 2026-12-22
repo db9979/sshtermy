@@ -388,6 +388,21 @@ func shots(t *testing.T) []shot {
 		ag.S.Roam = nil
 		put("rabenpost", Render(ag, 160, 46, pal, Options{Alert: &Alert{Key: "F10", Tab: "db1", Text: "wartet auf ja/nein", More: "+1", Wait: true}}))
 	}
+	for _, kind := range game.Riddles {
+		rg := riddleGame(kind)
+		rg.Key("h")
+		switch kind {
+		case game.RiddleRunes:
+			for _, k := range []string{"1", "2", "3", "enter", "2", "4", "5", "enter", "1"} {
+				rg.Key(k)
+			}
+		case game.RiddleScale:
+			for _, k := range []string{"1", "2", "3", "4", "4", "5", "5", "6", "6", "w", "1"} {
+				rg.Key(k)
+			}
+		}
+		put("raetsel-"+kind, Render(rg, 132, 40, pal, Options{}))
+	}
 	put("runenworte", Render(wordGame(), 132, 40, pal, Options{}))
 	gb := shopGame()
 	put("haendler", Render(gb, 132, 40, pal, Options{}))

@@ -123,6 +123,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(riseScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrGamble && g.S.Shop != nil:
 		lines = append(lines, place(gambleScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrRiddle && !g.NeedsHero():
+		lines = append(lines, place(riddleScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrShrine && !g.NeedsHero():
 		lines = append(lines, place(shrineScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrChest && !g.NeedsHero():
@@ -1353,6 +1355,9 @@ func entryText(e game.Entry) string {
 	case game.EvHero:
 		return fmt.Sprintf(i18n.T("%s bricht auf."), e.Arg)
 	case game.EvXP:
+		if e.Arg2 == "riddle" {
+			return fmt.Sprintf(i18n.T("+%s Erfahrung (%s)."), e.Arg, i18n.T("Rätsel"))
+		}
 		return fmt.Sprintf(i18n.T("+%s Erfahrung (%s)."), e.Arg, KindName(world.PlaceKind(e.Arg2)))
 	case game.EvLevel:
 		return fmt.Sprintf(i18n.T("Stufe %s erreicht! Lebenspunkte voll, vielleicht ein neuer Punkt (c, t)."), e.Arg)
@@ -1413,6 +1418,9 @@ func entryText(e game.Entry) string {
 		return s
 	}
 	if s := palEntry(e); s != "" {
+		return s
+	}
+	if s := riddleEntry(e); s != "" {
 		return s
 	}
 	if s := roamEntry(e); s != "" {
