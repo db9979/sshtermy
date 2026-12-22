@@ -135,7 +135,7 @@ func (it Item) Effect(k string) int {
 	}
 	if u, ok := c.Unique(it.Uniq); ok {
 		if u.Mythic {
-			v += grown(u.Effects[k], it.Lvl, u.Level)
+			v += grown(k, u.Effects[k], it.Lvl, u.Level)
 		} else {
 			v += u.Effects[k]
 		}

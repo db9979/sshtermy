@@ -2780,9 +2780,9 @@
    "mythic": true,
    "power": "phoenix",
    "effects": {
-    "ac": 2,
-    "con": 2,
-    "hp": 10,
+    "ac": 1,
+    "con": 1,
+    "hp": 8,
     "fire_res": 1
    },
    "desc": {
@@ -2866,10 +2866,10 @@
    "mythic": true,
    "power": "spiegel",
    "effects": {
-    "str": 2,
-    "dmg": 2,
+    "str": 1,
+    "dmg": 1,
     "ac": 1,
-    "hit": 1
+    "hit": 2
    },
    "desc": {
     "de": "Die Finger schließen sich von selbst, wenn Unrecht geschieht.",
@@ -2887,11 +2887,11 @@
    "mythic": true,
    "power": "ernte",
    "effects": {
-    "spell_dmg": 2,
-    "sight": 2,
-    "night_sight": 2,
-    "mp": 4,
-    "hp": 4
+    "spell_dmg": 3,
+    "sight": 1,
+    "night_sight": 1,
+    "mp": 6,
+    "hp": 6
    },
    "desc": {
     "de": "Das Licht darin hat Namen. Es sagt sie leise auf.",
@@ -2978,12 +2978,12 @@
    "en": "Every defeated enemy gives back 15% of your hit points."
   },
   "phoenix": {
-   "de": "Einmal je Kampf stehst du bei 0 Lebenspunkten mit einem Viertel wieder auf.",
-   "en": "Once per fight you rise again at a quarter of your hit points instead of falling."
+   "de": "Einmal je Kampf stehst du bei 0 Lebenspunkten mit einem Fünftel wieder auf.",
+   "en": "Once per fight you rise again at a fifth of your hit points instead of falling."
   },
   "spiegel": {
-   "de": "Ein Viertel des Schadens, den du einsteckst, trifft auch den Angreifer.",
-   "en": "A quarter of the damage you take strikes the attacker too."
+   "de": "Ein Sechstel des Schadens, den du einsteckst, trifft auch den Angreifer.",
+   "en": "A sixth of the damage you take strikes the attacker too."
   },
   "erstschlag": {
    "de": "Dein erster Treffer in jedem Kampf ist immer kritisch.",

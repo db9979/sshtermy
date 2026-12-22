@@ -61,7 +61,7 @@ func (h *Hero) Power() Power {
 	hurt := float64(dice.Chance(3+h.Level/2, h.AC(), dice.Plain)) / 100
 	foe := 4 + float64(h.Level)
 	soak := math.Max(0.4, (foe-float64(h.Effect("dmg_reduce")))/foe)
-	guard := (float64(h.MaxHP()) + 3*float64(h.Effect("leech"))) / math.Max(0.05, hurt) / soak
+	guard := (float64(h.MaxHP()) + 3*float64(h.Effect("leech"))) / math.Max(0.15, hurt) / soak
 	for _, k := range []string{"fire_res", "cold_res", "lightning_res"} {
 		if h.Effect(k) > 0 {
 			guard *= 1.03
@@ -72,7 +72,7 @@ func (h *Hero) Power() Power {
 	for _, x := range []struct {
 		k    string
 		a, g float64
-	}{{"sprung", 1.2, 1}, {"ernte", 1, 1.12}, {"phoenix", 1, 1.25}, {"spiegel", 1.06, 1}, {"erstschlag", 1.08, 1}, {"wind", 1.08, 1.05}} {
+	}{{"sprung", 1.2, 1}, {"ernte", 1, 1.12}, {"phoenix", 1, 1.2}, {"spiegel", 1.04, 1}, {"erstschlag", 1.08, 1}, {"wind", 1.08, 1.05}} {
 		if h.Blessed(x.k) {
 			atk, guard = atk*x.a, guard*x.g
 		}

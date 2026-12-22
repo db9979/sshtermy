@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
@@ -111,6 +112,22 @@ func shots(t *testing.T) []shot {
 		}
 	}
 	lg.Key("e")
+	mg := lootGame()
+	mg.S.Hero.Level = 9
+	for n, u := range content.Get().Items.Uniques {
+		if u.Mythic && n%2 == 0 || !u.Mythic && n%3 == 0 {
+			if mg.S.Finds == nil {
+				mg.S.Finds = map[string]game.Find{}
+			}
+			mg.S.Finds[u.ID] = game.Find{Hero: "Ilsa Sturmfels", Day: 12, Lvl: 7}
+		}
+	}
+	mg.S.UI.Screen, mg.S.UI.Sel = game.ScrVault, 0
+	put("fundbuch", Render(mg, 132, 40, pal, Options{}))
+	put("fundbuch80", Render(mg, 80, 24, pal, Options{}))
+	mg.S.Hero.Inv = append([]game.Item{{Base: "langschwert", Uniq: "morgenrot", Rar: content.RarMythic, Lvl: 9, Dur: 60, MaxDur: 60}, {Base: "sternenstab", Rar: content.RarLegendary, Lvl: 9, Dur: 60, MaxDur: 60}}, mg.S.Hero.Inv...)
+	mg.S.UI.Screen, mg.S.UI.Sel = game.ScrInv, 9
+	put("mythisch", Render(mg, 180, 44, pal, Options{}))
 	put("haendler", Render(lg, 132, 40, pal, Options{}))
 	lg.S.UI.Screen = ""
 	lg.Key("q")

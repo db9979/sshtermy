@@ -120,11 +120,13 @@ func vaultScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	room := h - 2 - 2 - len(foot) - infoH - 1
 	cell := SpriteCols + 2
 	var body []string
+	bodyH := max(0, room)
 	if iw >= game.VaultCols*cell+4 && room >= SpriteRows+2 {
 		// Regal: fünf Fächer je Reihe
 		gap := (iw - game.VaultCols*cell) / (game.VaultCols - 1)
 		shelfH := SpriteRows + 2 // Bild, Name, Brett
 		shelves := room / shelfH
+		bodyH = shelves * shelfH
 		total := (len(rows) + game.VaultCols - 1) / game.VaultCols
 		first := max(0, min(sel/game.VaultCols-shelves/2, total-shelves))
 		_, _, _, _, hz, _ := corners(o)
@@ -174,7 +176,7 @@ func vaultScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			body = append(body, ansi.Truncate(mark+name, iw, "…"))
 		}
 	}
-	lines := append([]string{head, ""}, steady(body, nil, max(0, room))...)
+	lines := append([]string{head, ""}, steady(body, nil, bodyH)...)
 	lines = append(append(lines, ""), bottom...)
 	return frame(steady(lines, foot, h-2), iw, i18n.T("Fundbuch · F"), st, o)
 }

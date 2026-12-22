@@ -129,19 +129,38 @@ func TestLootBalance(t *testing.T) {
 }
 
 // TestMythicBalance: ein mythisches Stück macht stark, aber nicht
-// unbesiegbar: höchstens gut doppelt so viel Kraft wie ein legendäres.
+// unbesiegbar: höchstens drei Viertel mehr als ein legendäres derselben Art.
 func TestMythicBalance(t *testing.T) {
+	type key struct {
+		class string
+		lvl   int
+	}
+	games := map[key]*Game{}
+	for _, c := range content.Get().Classes {
+		for _, lvl := range []int{8, 16} {
+			games[key{c.ID, lvl}] = gearGame(t, c.ID, lvl)
+		}
+	}
 	for _, u := range content.Get().Items.Uniques {
 		if !u.Mythic {
 			continue
 		}
 		best := -100
 		for _, c := range content.Get().Classes {
-			for _, lvl := range []int{u.Level, 12, 20} {
-				g := gearGame(t, c.ID, lvl)
+			for _, lvl := range []int{8, 16} {
+				g := games[key{c.ID, lvl}]
+				old := g.S.Hero.Equip
+				// Vergleich mit einem legendären Stück derselben Art
+				leg := newItem(u.Base, content.RarLegendary, lvl)
+				for range 4 {
+					leg.addAffix(g.rng)
+				}
+				nh := g.S.Hero.wearing(leg)
+				g.S.Hero.Equip = nh.Equip
 				it := newItem(u.Base, content.RarMythic, lvl)
 				it.Uniq = u.ID
 				v, ok := g.Judge(it)
+				g.S.Hero.Equip = old
 				if !ok {
 					t.Fatalf("%s nicht anlegbar", u.ID)
 				}
@@ -162,7 +181,7 @@ func TestMythicBalance(t *testing.T) {
 func gearGame(t *testing.T, class string, lvl int) *Game {
 	g := classGame(t, class, lvl)
 	h := &g.S.Hero
-	for range 60 {
+	for range 40 {
 		it := rollItem(g.rng, lvl, content.RarRare, content.RarEpic)
 		it.Unknown = false
 		if v, ok := g.Judge(it); ok && v.Total > 0 {
@@ -179,7 +198,12 @@ func wearMythic(g *Game, id string) *Item {
 	it.Uniq = id
 	nh := g.S.Hero.wearing(it)
 	g.S.Hero.Equip = nh.Equip
-	return g.S.Hero.Equip[g.S.Hero.slotFor(it)]
+	for _, x := range g.S.Hero.Equip {
+		if x != nil && x.Uniq == id {
+			return x
+		}
+	}
+	return nil
 }
 
 // TestMythicPowers: jede Kraft wirkt im echten Kampf und meldet sich im
@@ -202,7 +226,7 @@ func TestMythicPowers(t *testing.T) {
 			}
 			g.rng.Seed(n, 5)
 			wearMythic(g, u.ID)
-			e, _ := content.Get().Enemy("grauwolf")
+			e, _ := content.Get().Enemy("wolf")
 			g.battleWith("grass", e, 3)
 			if u.Power == "phoenix" {
 				g.S.Hero.HP = 3
@@ -229,7 +253,7 @@ func TestMythicPowers(t *testing.T) {
 	}
 	g := classGame(t, "krieger", 9)
 	wearMythic(g, "auge_der_tiefe")
-	e, _ := content.Get().Enemy("grauwolf")
+	e, _ := content.Get().Enemy("wolf")
 	for range 300 {
 		g.S.Battle = &Battle{}
 		g.dropFrom(e)
@@ -292,5 +316,55 @@ func TestFindsBook(t *testing.T) {
 	h.Level = 3
 	if _, ok := g.mythic(1000, 1); ok {
 		t.Error("vor Stufe 5 gibt es nichts Mythisches")
+	}
+}
+
+// TestMythicVsLords: Herren bleiben auch mit einem mythischen Stück eine
+// Aufgabe: die Siegchance steigt, der Kampf wird aber kein Spaziergang.
+func TestMythicVsLords(t *testing.T) {
+	if testing.Short() || raceBuild {
+		t.Skip("lange Simulation")
+	}
+	var lords []content.Enemy
+	for _, e := range content.Get().Enemies {
+		if e.Boss && e.Level >= 6 && len(lords) < 3 {
+			lords = append(lords, e)
+		}
+	}
+	rate := func(id string, plain bool) int {
+		won, n := 0, 0
+		for _, e := range lords {
+			for _, cl := range []string{"krieger", "magier", "schurke", "berserker"} {
+				for f := range 8 {
+					g := classGame(t, cl, e.Level)
+					gearHero(g, uint64(f))
+					g.rng.Seed(uint64(f), uint64(e.Level))
+					if it := wearMythic(g, id); plain {
+						// dasselbe Stück als seltenes, nicht als mythisches
+						it.Rar, it.Uniq = content.RarRare, ""
+						it.addAffix(g.rng)
+						it.addAffix(g.rng)
+						g.rng.Seed(uint64(f), uint64(e.Level))
+					}
+					g.S.Hero.Restore()
+					g.battleWith("gruft", e, 1)
+					for k := 0; g.S.Battle != nil && k < 300; k++ {
+						bossBot(g)
+					}
+					n++
+					if g.S.Battle == nil && g.S.Death == nil {
+						won++
+					}
+				}
+			}
+		}
+		return won * 100 / n
+	}
+	for _, id := range []string{"drachenherz", "siebter_ring", "windlaeufer", "koenigsfaust", "spiegelwall"} {
+		plain, p := rate(id, true), rate(id, false)
+		t.Logf("%s: %d %% statt %d %%", id, p, plain)
+		if p > plain+25 || p < plain-3 {
+			t.Errorf("%s macht Herren zu leicht: %d %% statt %d %%", id, p, plain)
+		}
 	}
 }

@@ -88,9 +88,17 @@ func (g *Game) newMythic(r *rand.PCG) Item {
 // Mythic: Gegenstand ist mythisch.
 func (it Item) Mythic() bool { return it.Rar == content.RarMythic }
 
-// grown: mythische Wirkung v wächst je zehn Stufen über der Vorlage um das
-// Doppelte des Ausgangswerts.
-func grown(v, lvl, base int) int { return v + v*max(0, lvl-base)*2/10 }
+// grown: mythische Wirkung v wächst mit der Stufe, in zehn Stufen um den
+// Ausgangswert. Was schon in kleinen Schritten viel bringt (Rüstung,
+// kritische Treffer …), wächst halb so schnell.
+func grown(k string, v, lvl, base int) int {
+	per := 10
+	switch k {
+	case "ac", "crit", "dmg_reduce", "range", "hit", "hit_ranged", "initiative", "sight", "night_sight", "travel":
+		per = 20
+	}
+	return v + v*max(0, lvl-base)/per
+}
 
 // Blessed: der Held trägt ein (heiles) Stück mit der mythischen Kraft k.
 func (h *Hero) Blessed(k string) bool {

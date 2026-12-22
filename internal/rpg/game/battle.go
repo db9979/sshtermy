@@ -424,8 +424,11 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	for _, u := range bt.Units[1:] {
 		if !bt.reach(bt.Units[0].pos(), u.pos()) {
 			for _, p := range Line(bt.Units[0].pos(), u.pos()) {
-				if bt.At(p.X, p.Y) == TWater {
+				switch bt.At(p.X, p.Y) {
+				case TWater:
 					bt.set(p.X, p.Y, TMud, 0)
+				case TRock: // Fels neben Wasser: auch hier durch
+					bt.set(p.X, p.Y, TFloor, 0)
 				}
 			}
 		}
@@ -1020,7 +1023,7 @@ func (g *Game) hurtHero(dmg int, by, el string) {
 	}
 	if b := g.S.Battle; h.HP <= 0 && b != nil && !b.Rose && h.Blessed("phoenix") {
 		b.Rose = true
-		h.HP = max(1, h.MaxHP()/4)
+		h.HP = max(1, h.MaxHP()/5)
 		g.log(EvPower, "phoenix", strconv.Itoa(h.HP))
 	}
 	if h.HP <= 0 && g.S.Battle != nil {
@@ -1249,7 +1252,7 @@ func (g *Game) enemyAttack(i int) {
 	g.lastRoll, g.lastAC = r.Total(), ac
 	g.hurtHero(max(1, dmg), u.Enemy, e.Element)
 	if g.S.Battle != nil && g.S.Hero.Blessed("spiegel") {
-		back := max(1, dmg/4)
+		back := max(1, dmg/6)
 		g.log(EvPower, "spiegel", strconv.Itoa(back))
 		b.Units[i].HP -= back
 		g.fx(i, back, FxHit)
