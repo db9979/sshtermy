@@ -60,7 +60,7 @@ export const de = {
     { t: 'Tabs', ic: '▭', rows: [
       ['F7 / F8', 'Tab zurück / vor'],
       ['Alt+N / Alt+W', 'neuer Tab (Manager, auch +) / schließen (auch exit)'],
-      ['Alt+L · Alt+R', 'lokale Shell · Deimelis-Spiel (F10 parkt)'],
+      ['Alt+L', 'lokale Shell'],
       ['Alt+T / G / A', 'Tabs · wartet (? ◆) · Aufgaben'],
       ['Strg+R / D', '(Liste) umbenennen / duplizieren'],
       ['Alt+S', 'in allen Tabs suchen'],
@@ -250,7 +250,7 @@ export const en = {
     { t: 'Tabs', ic: '▭', rows: [
       ['F7 / F8', 'previous / next tab'],
       ['Alt+N / Alt+W', 'new tab (manager, +) / close (also exit)'],
-      ['Alt+L · Alt+R', 'local shell · Deimelis game (F10 parks)'],
+      ['Alt+L', 'local shell'],
       ['Alt+T / G · A', 'tab list · waits (? ◆) · tasks'],
       ['Ctrl+R / D', '(list) rename / duplicate'],
       ['Alt+S', 'search in all tabs'],

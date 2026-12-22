@@ -442,6 +442,9 @@ func (a *App) freeAltKeys(n int) []string {
 				break
 			}
 		}
+		for _, d := range hiddenDefs { // nicht als frei anbieten
+			used = used || a.keys.is(d.id, k)
+		}
 		if !used {
 			out = append(out, keyLabel(k))
 		}

@@ -13,6 +13,7 @@ import (
 	"errors"
 	"math/rand/v2"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -33,7 +34,7 @@ import (
 	"github.com/db9979/sshtermy/internal/ui/clickzone"
 )
 
-// rpgReleased: Deimelis ist für alle sichtbar (ab Meilenstein 5).
+// rpgReleased: Deimelis ist in jedem Build dabei, aber versteckt (rpgKnown).
 const rpgReleased = true
 
 // rpgDoubleF10: zweites F10 so schnell nach dem Parken schließt das Spiel.
@@ -94,6 +95,20 @@ func (a *App) rpgOn() bool {
 	return rpgAvailable() && (a.st == nil || !a.st.Settings().NoRPG)
 }
 
+// rpgKnown: auf diesem Rechner wurde Deimelis schon entdeckt. Erst dann
+// finden es die Suche der Palette und der Sync-Assistent; vorher verrät die
+// Oberfläche nichts (Easter Egg, Dominik 2026-12-22).
+func (a *App) rpgKnown() bool {
+	if !rpgAvailable() || a.st == nil {
+		return false
+	}
+	if a.rpg != nil || a.st.Settings().NoRPG {
+		return true
+	}
+	_, err := os.Stat(filepath.Join(a.st.Dir, save.SubDir, save.File))
+	return err == nil
+}
+
 // toggleRPG: Deimelis in den Einstellungen ein- oder ausblenden.
 func (a *App) toggleRPG() tea.Cmd {
 	on := !a.rpgOn()
@@ -114,7 +129,7 @@ func (a *App) toggleRPG() tea.Cmd {
 
 // rpgOpenKey: Taste zum Öffnen gedrückt (und Deimelis an)?
 func (a *App) rpgOpenKey(key string) bool {
-	return a.keys.is(actRPG, key) && a.rpgOn()
+	return a.keys.hiddenKey(actRPG, key) && a.rpgOn()
 }
 
 func rpgErrText(err error) string {

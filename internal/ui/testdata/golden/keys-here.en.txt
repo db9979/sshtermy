@@ -9,7 +9,6 @@
 ▸Explain key bar on/off                         Alt+M  ◆ here only default:  Shift+F9
  Quit                                           Ctrl+Q
  Open local shell                               Alt+L
- Open / resume Deimelis (role-playing game)     Alt+R
  TERMINAL
  Goal mode (agent)                              F2
  Ask AI                                         F3
@@ -26,6 +25,7 @@
  next tab                                       F8
  New tab                                        Alt+N
  close tab                                      Alt+W
+ All tabs (list)                                Alt+T
  ↓ more
 
   Alt+⏎  is blocked: Windows Terminal uses it for full screen.

@@ -249,12 +249,12 @@ func (a *App) palActions(s *session, inTerm, inMgr bool) []palItem {
 	}
 	add("tabs", palItem{icon: ic("reconnect"), label: i18n.T("Zuletzt geschlossene Tabs …"), hint: i18n.T("mit Ausgabe"),
 		keys: "zuletzt geschlossen wieder öffnen reopen closed tab rückgängig undo close verlauf", run: func() tea.Cmd { return a.openClosed() }})
-	if a.rpgOn() {
+	if a.rpgOn() && a.rpgKnown() { // versteckt: nur über die Suche und erst nach dem ersten Fund
 		label := i18n.T("Deimelis: Rollenspiel öffnen")
 		if a.rpg != nil {
 			label = i18n.T("Deimelis fortsetzen")
 		}
-		add("", palItem{icon: ic("game"), label: label, hint: a.keys.label(actRPG), pro: true,
+		add("", palItem{icon: ic("game"), label: label, hint: a.keys.label(actRPG), pro: true, hidden: true,
 			keys: "deimelis rpg spiel game rollenspiel roguelike pause", run: func() tea.Cmd { return a.openRPG(false) }})
 	}
 	add("", palItem{icon: ic("sshkey"), label: i18n.T("Jetzt sperren"), hint: i18n.T("Master-Passwort"), run: func() tea.Cmd { return a.lockNow() }})
@@ -1026,11 +1026,6 @@ func (a *App) palMenuItems() []palItem {
 		palToggle(ic("reconnect"), i18n.T("Auto-Reconnect: nach Abbruch neu verbinden"), a.autoReconnect(), "reconnect", func() tea.Cmd { return a.toggleAutoReconnect() }),
 		// nur über die Suche („exit“, „Tab schließen“)
 		hide(palToggle(ic("close"), i18n.T("Tab bei exit schließen"), a.closeTabOnExit(), "exit logout beenden schließen zu tab close quit", func() tea.Cmd { return a.toggleCloseTabOnExit() })),
-		func() palItem {
-			it := palToggle(ic("game"), i18n.T("Deimelis (Rollenspiel) anzeigen"), a.rpgOn(), "deimelis rpg spiel game rollenspiel roguelike", func() tea.Cmd { return a.toggleRPG() })
-			it.hidden = true // nur über die Suche („Deimelis“, „Spiel“), die Liste ist voll
-			return it
-		}(),
 		palCycle(pgSetBehave, ic("reach"), i18n.T("Online-Punkt: Erreichbarkeit der Hosts prüfen"), reachLabel(a.reachMode()),
 			"online reach erreichbar ordner zugeklappt", func(dir int) tea.Cmd { return a.cycleReach(dir) }).at(a.reachMode(), 3),
 		palCycle(pgSetBehave, ic("news"), i18n.T("Meldung, wenn lange Befehle fertig sind"), notifyLabel(a.notifyLevel()),
@@ -1067,6 +1062,9 @@ func (a *App) palMenuItems() []palItem {
 			keys: "kopfzeile header statuszeile befehl command vpn feld field", run: func() tea.Cmd { return a.askHeaderCmd() }}),
 		palCycle(pgSetBehave, ic("split"), i18n.T("Fenster beim Start"), winStartLabel(a.winStart()), "fenster vollbild fullscreen maximiert start window f11",
 			func(dir int) tea.Cmd { return a.cycleWinStart(dir) }).at(winStartIdx(a.winStart()), 3),
+	}
+	if a.rpgKnown() { // Easter Egg: nur über die Suche, und erst nach dem ersten Fund
+		items = append(items, hide(palToggle(ic("game"), i18n.T("Deimelis (Rollenspiel) anzeigen"), a.rpgOn(), "deimelis rpg spiel game rollenspiel roguelike", func() tea.Cmd { return a.toggleRPG() })))
 	}
 
 	// Aussehen: je ein Durchschalt-Eintrag, die Einzelwerte nur für die Suche.
