@@ -183,7 +183,7 @@ func TestCode(t *testing.T) {
 			t.Errorf("%q angenommen", bad)
 		}
 	}
-	if NewCode() == NewCode() {
+	if a, b := NewCode(), NewCode(); a == b {
 		t.Error("gleicher Code")
 	}
 	if got := HideLoc("https://ich:geheim@nas.example/dav/"); strings.Contains(got, "geheim") || !strings.Contains(got, "ich@") {
