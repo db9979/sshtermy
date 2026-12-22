@@ -45,6 +45,17 @@ type Options struct {
 	Pulse bool
 	// Flash: Getroffene blitzen auf (kurz nach einem Zug)
 	Flash bool
+	// Alert: ein Tab von sshTermy wartet oder ist fertig (nil = nichts)
+	Alert *Alert
+}
+
+// Alert: Rabenpost aus sshTermy.
+type Alert struct {
+	Key  string // Taste, die hinführt
+	Tab  string // Name des Tabs
+	Text string
+	More string // „+2“: weitere Tabs
+	Wait bool   // wartet auf eine Eingabe (dringend)
 }
 
 func toRGB(c color.Color) rgb {
@@ -351,10 +362,30 @@ func statusLine(g *game.Game, w int, st sty, o Options) string {
 		clock(g) + night + " ",
 	}
 	right := opts[len(opts)-1]
+	if o.Alert != nil {
+		opts = nil
+	}
 	for _, r := range opts {
 		if lipgloss.Width(left)+lipgloss.Width(r)+1 <= w {
 			right = r
 			break
+		}
+	}
+	if al := o.Alert; al != nil {
+		// Rabenpost geht vor Uhr und Seed; die Uhr bleibt, wenn sie passt
+		tone := st.ok
+		if al.Wait {
+			tone = st.gold
+		}
+		more := ""
+		if al.More != "" {
+			more = " (" + al.More + ")"
+		}
+		key := bar.Render(" ") + st.key.Render(al.Key)
+		room := w - lipgloss.Width(left) - lipgloss.Width(key) - 4
+		left += bar.Render("  ") + bar.Inherit(tone).Render(ansi.Truncate("◆ "+al.Tab+": "+al.Text+more, max(1, room), "…")) + key
+		if lipgloss.Width(left)+lipgloss.Width(right)+1 > w {
+			right = ""
 		}
 	}
 	gap := max(1, w-lipgloss.Width(left)-lipgloss.Width(right))
@@ -928,7 +959,7 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	top := append(append(slices.Clone(core), info...), legend...)
 	// Bild des nächsten Wesens oder der üblen Gegend unter dem Text; dafür
 	// weichen die Angaben zu Schritt und Welt, das Himmelsband bleibt
-	if pic := roamSprite(g); pic != "" && !g.NeedsHero() && w >= SpriteCols && g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y) < 0 {
+	if pic := roamSprite(g, st.o.Alert != nil); pic != "" && !g.NeedsHero() && w >= SpriteCols && g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y) < 0 {
 		for _, t := range [][]string{top, append(append(slices.Clone(core), day...), legend...)} {
 			acts := len(st.fitActions(g, len(t), w, h))
 			if acts > 0 {

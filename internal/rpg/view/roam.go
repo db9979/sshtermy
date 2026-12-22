@@ -124,14 +124,17 @@ func roamLine(g *game.Game) (string, int) {
 	return RoamName(m.ID) + " · " + how + " · " + dangerName(d), d
 }
 
-// roamSprite: Bild des nächsten Wesens, sonst der Zone (nur Unland und
-// Totenland).
-func roamSprite(g *game.Game) string {
+// roamSprite: Bild des nächsten Wesens, sonst der Rabe mit Post aus sshTermy,
+// sonst die Zone (nur Unland und Totenland).
+func roamSprite(g *game.Game, post bool) string {
 	if i := nearRoamer(g); i >= 0 {
 		if m := g.S.Roam[i]; m.Game() {
 			return "n/" + m.ID
 		}
 		return g.S.Roam[i].ID
+	}
+	if post {
+		return "n/rabenpost"
 	}
 	return []string{"", "", "n/unland", "n/totenland"}[g.HeroZone()]
 }

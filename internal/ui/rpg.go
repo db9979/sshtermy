@@ -368,7 +368,7 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 	}
 	switch {
 	case a.keys.is(actManager, key):
-		a.leaveRPG()
+		a.rpgLeaveKey()
 		return nil
 	case a.keys.is(actPrevTab, key), a.keys.is(actNextTab, key):
 		// Tab-Wechsel parkt: zum vorigen bzw. nächsten Terminal-Tab
@@ -536,7 +536,7 @@ func (a *App) viewRPG() string {
 	p := view.Palette{Bg: t.Bg, Surface: t.Surface, Text: t.Text, Muted: t.Muted, Accent: t.Accent,
 		Gold: t.Warn, Danger: t.Danger, OK: t.OK, Border: t.Border}
 	o := view.Options{Square: framesSetting != framesRund, English: i18n.English(), Cell: a.rpgCellZone,
-		Press: a.rpgPressZone, Pick: a.rpgPickZone, Pulse: a.rpg.pulse, Flash: a.rpg.flash}
+		Press: a.rpgPressZone, Pick: a.rpgPickZone, Pulse: a.rpg.pulse, Flash: a.rpg.flash, Alert: a.rpgAlert()}
 	img := view.MarkChips(a.viewRPG0(p, o), p, func(s, label string) string { return a.keyZone(label, s) })
 	if gfx.On() {
 		img = view.MarkPixels(img, func(s string) string { return a.z.Mark(s, clickzone.Action{Raw: true}) })

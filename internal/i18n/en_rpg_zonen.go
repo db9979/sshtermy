@@ -2,6 +2,7 @@ package i18n
 
 func init() {
 	for de, e := range map[string]string{
+		"hat sich gemeldet":                    "sent a notice",
 		"Geleitland":                           "Safe-conduct",
 		"Unland":                               "Badlands",
 		"Totenland":                            "Deadlands",
