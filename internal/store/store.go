@@ -215,6 +215,18 @@ func (s *Store) AfterUnlock() error {
 	return nil
 }
 
+// UpgradeKDF: nach dem Entsperren mit Passwort einen Passwort-Wrap mit
+// älteren, schwächeren Argon2id-Werten nachziehen und gleich speichern.
+// true = nachgezogen.
+func (s *Store) UpgradeKDF(password []byte) (bool, error) {
+	up, err := s.V.UpgradeKDF(password)
+	if err != nil || !up {
+		return false, err
+	}
+	s.changed()
+	return true, s.save()
+}
+
 // Lock sperrt und verwirft die entschlüsselten Daten.
 func (s *Store) Lock() {
 	_ = s.Flush()

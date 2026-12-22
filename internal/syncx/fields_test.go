@@ -97,7 +97,7 @@ func TestPayloadFields(t *testing.T) {
 
 // Ein Stand von einem neueren sshTermy wird nicht angefasst.
 func TestNewerPayloadRefused(t *testing.T) {
-	k, err := NewKey([]byte("sync-passwort-1"))
+	k, err := NewKey([]byte("sync-passwort-eins-lang"))
 	if err != nil {
 		t.Fatal(err)
 	}

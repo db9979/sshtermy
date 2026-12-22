@@ -21,7 +21,7 @@ func item(kind, id string, taken time.Time, data string) LocalItem {
 func TestArchiveTwoDevicesFolder(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
-	k, _ := NewKey([]byte("sync-passwort"))
+	k, _ := NewKey([]byte("sync-passwort-lang-genug"))
 	ar := Folder{Dir: dir}.Archive()
 	now := time.Date(2026, 11, 6, 10, 0, 0, 0, time.UTC)
 
@@ -91,7 +91,7 @@ func TestArchiveTwoDevicesFolder(t *testing.T) {
 
 	// anderer Sync-Schlüssel: fremde Dateien werden ignoriert, nicht gelöscht
 	_, _ = SyncArchive(ctx, ar, k, a[:1], nil, 90, "laptop-a", now)
-	other, _ := NewKey([]byte("anderes-pw"))
+	other, _ := NewKey([]byte("anderes-sync-passwort-lang"))
 	res, err = SyncArchive(ctx, ar, other, nil, nil, 90, "x", now)
 	if err != nil || len(res.Got) != 0 || res.Removed != 0 {
 		t.Fatalf("fremder Schlüssel: %+v %v", res, err)
@@ -101,7 +101,7 @@ func TestArchiveTwoDevicesFolder(t *testing.T) {
 func TestArchiveRejectsRenamedFile(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
-	k, _ := NewKey([]byte("sync-passwort"))
+	k, _ := NewKey([]byte("sync-passwort-lang-genug"))
 	ar := Folder{Dir: dir}.Archive()
 	now := time.Now().UTC()
 	_, _ = SyncArchive(ctx, ar, k, []LocalItem{item(KindLog, "20261106-090000-aabbccddeeff", now, "x")}, nil, 90, "a", now)
@@ -124,7 +124,7 @@ func TestArchiveWebDAV(t *testing.T) {
 	ctx := context.Background()
 	srv := httptest.NewServer(&fakeDAV{files: map[string][]byte{}})
 	defer srv.Close()
-	k, _ := NewKey([]byte("sync-passwort"))
+	k, _ := NewKey([]byte("sync-passwort-lang-genug"))
 	now := time.Now().UTC()
 	w := &WebDAV{URL: srv.URL + "/dav/"}
 	res, err := SyncArchive(ctx, w.Archive(), k, []LocalItem{item(KindBackup, "c/20261106T080000Z_3", now, "cfg")}, nil, 90, "a", now)
@@ -190,7 +190,7 @@ func (f *fakeDAV) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // TestGameFile: Spieldatei veränderlich, vom Archiv-Abgleich unberührt.
 func TestGameFile(t *testing.T) {
 	ctx := context.Background()
-	k, _ := NewKey([]byte("sync-passwort"))
+	k, _ := NewKey([]byte("sync-passwort-lang-genug"))
 	ar := Folder{Dir: t.TempDir()}.Archive()
 	if it, err := GetGame(ctx, ar, k, "spielstand"); it != nil || err != nil {
 		t.Fatal("leeres Archiv", it, err)

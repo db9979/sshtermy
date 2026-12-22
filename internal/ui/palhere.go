@@ -139,7 +139,7 @@ var palDefaults = map[string]string{
 	"Sync: Passwörter aus dem Schlüsselbund mitnehmen":        "aus",
 	"Einfügeschutz: Vorschau bei mehreren Zeilen":             "an",
 	"Server darf in die Zwischenablage kopieren (OSC 52)":     "an",
-	"Automatisch sperren bei Leerlauf":                        "aus",
+	"Automatisch sperren bei Leerlauf":                        "nach 15 min",
 	"Quelle":                                                  "fragt beim ersten Mal",
 	"Laufende Container mitprüfen":                            "an",
 	"KI-Datenschutz":                                          "alle Anbieter",

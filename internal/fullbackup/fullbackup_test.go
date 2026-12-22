@@ -3,6 +3,7 @@ package fullbackup
 import (
 	"bytes"
 	"crypto/rand"
+	"encoding/binary"
 	"errors"
 	"os"
 	"path/filepath"
@@ -115,5 +116,47 @@ func TestApplyPendingRejectsForeignDir(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(filepath.Join(dir, "store.vault")); string(b) != "A" {
 		t.Fatal("Store verändert")
+	}
+}
+
+// sealV1: Format 1 wie bis Dezember 2026 (feste Argon2id-Werte).
+func sealV1(t *testing.T, pass, plain []byte) []byte {
+	t.Helper()
+	salt, base := make([]byte, 16), make([]byte, 7)
+	_, _ = rand.Read(salt)
+	_, _ = rand.Read(base)
+	aead, err := newAEAD(deriveV1(pass, salt))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := append(append([]byte(magic), salt...), base...)
+	ct := aead.Seal(nil, nonce(base, 0, true), plain, []byte(magic))
+	out = binary.BigEndian.AppendUint32(out, uint32(len(ct)))
+	return append(out, ct...)
+}
+
+// Alte Sicherungen (Format 1) lassen sich weiter einspielen; neue sind Format 2.
+func TestFormatV1StillOpens(t *testing.T) {
+	got, err := open(bytes.NewReader(sealV1(t, []byte("pw"), []byte("inhalt"))), []byte("pw"))
+	if err != nil || string(got) != "inhalt" {
+		t.Fatalf("%q %v", got, err)
+	}
+	var buf bytes.Buffer
+	if err := seal(&buf, []byte("pw"), []byte("neu")); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.HasPrefix(buf.Bytes(), []byte(magic2)) {
+		t.Fatal("neue Sicherung nicht im Format 2")
+	}
+	if got, err := open(bytes.NewReader(buf.Bytes()), []byte("pw")); err != nil || string(got) != "neu" {
+		t.Fatalf("%q %v", got, err)
+	}
+	// Kopf ändern (Argon2id-Werte): Block passt nicht mehr bzw. Werte abgelehnt.
+	for _, off := range []int{len(magic2) + 3, len(magic2) + 6, len(magic2) + 8} {
+		b := append([]byte{}, buf.Bytes()...)
+		b[off] ^= 0x01
+		if _, err := open(bytes.NewReader(b), []byte("pw")); err == nil {
+			t.Errorf("Kopf an Stelle %d verändert und angenommen", off)
+		}
 	}
 }

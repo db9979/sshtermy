@@ -1145,7 +1145,7 @@ func (a *App) palMenuItems() []palItem {
 		safe(palToggle(ic("paste"), i18n.T("Einfügeschutz: Vorschau bei mehreren Zeilen"), a.pasteGuardEnabled(), "paste einfügen", func() tea.Cmd { return a.togglePasteGuard() })),
 		proItem(safe(palToggle(ic("paste"), i18n.T("Server darf in die Zwischenablage kopieren (OSC 52)"), a.osc52On(), "clipboard zwischenablage osc52 tmux vim", func() tea.Cmd { return a.toggleOSC52() }))),
 		palCycle(pgSetSafe, ic("sshkey"), i18n.T("Automatisch sperren bei Leerlauf"), lockLabel(set.LockAfterMin), "lock sperren idle leerlauf",
-			func(dir int) tea.Cmd { return a.cycleLockAfter(dir) }).at(indexInt(lockChoices, set.LockAfterMin), len(lockChoices)),
+			func(dir int) tea.Cmd { return a.cycleLockAfter(dir) }).at(indexInt(lockChoices, lockSetting(set.LockAfterMin)), len(lockChoices)),
 		palItem{group: pgSetSafe, menu: "settings", icon: ic("sshkey"), label: i18n.T("Master-Passwort ändern …"), hint: masterHint(a.st.V.HasDPAPI()),
 			keys: "master passwort password ändern change dpapi windows anmeldung", run: func() tea.Cmd { return a.openMasterForm() }},
 

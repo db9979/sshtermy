@@ -20,7 +20,9 @@
 //	    Für jedes Speichern wird eine neue 96-Bit-Nonce aus crypto/rand gezogen;
 //	    bei zufälligen Nonces ist das bis ~2^32 Speichervorgänge pro DEK sicher.
 //	  - Master-Passwort: wird nie gespeichert. Argon2id (RFC 9106, speicherhart,
-//	    Standard: t=3, m=64 MiB, p=4) leitet daraus den KEK ab, der den DEK
+//	    Standard seit Dezember 2026: t=3, m=256 MiB, p=4; Dateien mit
+//	    schwächeren Werten werden beim nächsten Entsperren per Passwort
+//	    nachgezogen, UpgradeKDF) leitet daraus den KEK ab, der den DEK
 //	    "einwickelt" (wrap). Falsches Passwort ⇒ GCM-Tag passt nicht ⇒ Fehler,
 //	    ohne dass ein Orakel über Teilergebnisse entsteht.
 //	  - DPAPI (nur Windows): CryptProtectData bindet den DEK an das Windows-Konto
@@ -54,12 +56,15 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"sync"
+	"testing"
 	"time"
 
 	"golang.org/x/crypto/argon2"
 
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/pwcheck"
 )
 
 const (
@@ -91,13 +96,49 @@ type KDFParams struct {
 	Threads   uint8  `json:"threads"`
 }
 
-// DefaultKDF: OWASP/RFC-9106-nahe Werte, auf ARM64-Laptops ~0,3–0,6 s.
+// DefaultKDF: frische Parameter für neue Wraps. 256 MiB, t=3, p=4 dauern auf
+// aktuellen Laptops etwa eine Sekunde und liegen weit über dem
+// OWASP-Minimum (19 MiB, t=2) und der zweiten Empfehlung aus RFC 9106
+// (64 MiB, t=3, p=4). 32-Bit-Systeme (uConsole armhf, Windows 386) nehmen
+// 128 MiB, damit der Adressraum reicht. In Tests (go test) gelten leichte
+// Werte, sonst würden Hunderte Tests je eine Sekunde rechnen.
 func DefaultKDF() (KDFParams, error) {
 	salt := make([]byte, saltLen)
 	if _, err := rand.Read(salt); err != nil {
 		return KDFParams{}, err
 	}
-	return KDFParams{Alg: "argon2id", Salt: salt, Time: 3, MemoryKiB: 64 * 1024, Threads: 4}, nil
+	p := targetKDF(testing.Testing())
+	p.Salt = salt
+	return p, nil
+}
+
+// lightKDF: Werte in Tests (ein Test hebt Time an, um UpgradeKDF zu prüfen).
+var lightKDF = KDFParams{Alg: "argon2id", Time: 1, MemoryKiB: 19 * 1024, Threads: 1}
+
+// targetKDF: Zielwerte ohne Salz; light = Testlauf.
+func targetKDF(light bool) KDFParams {
+	switch {
+	case light:
+		return lightKDF
+	case strconv.IntSize == 32:
+		return KDFParams{Alg: "argon2id", Time: 3, MemoryKiB: 128 * 1024, Threads: 4}
+	}
+	return KDFParams{Alg: "argon2id", Time: 3, MemoryKiB: 256 * 1024, Threads: 4}
+}
+
+// Outdated: schwächer als die heutigen Zielwerte? Dann lohnt es sich, den
+// Schlüssel mit dem Passwort neu einzuwickeln (UpgradeKDF).
+func (p KDFParams) Outdated() bool { return p.weakerThan(targetKDF(testing.Testing())) }
+
+func (p KDFParams) weakerThan(t KDFParams) bool {
+	return p.Alg != t.Alg || p.MemoryKiB < t.MemoryKiB || p.Time < t.Time
+}
+
+// Stronger: ist p mindestens so stark wie o und in einem Wert stärker?
+// (Sync: einen stärkeren Wrap aus der Datei übernehmen.)
+func (p KDFParams) Stronger(o KDFParams) bool {
+	return p.Alg == "argon2id" && p.MemoryKiB >= o.MemoryKiB && p.Time >= o.Time &&
+		(p.MemoryKiB > o.MemoryKiB || p.Time > o.Time)
 }
 
 func (p KDFParams) derive(password []byte) []byte {
@@ -202,8 +243,8 @@ func (v *Vault) findWrap(kind string) *Wrap {
 // Create legt einen neuen Store an: neuer DEK, Passwort-Wrap und (wenn
 // gewünscht und verfügbar) DPAPI-Wrap.
 func (v *Vault) Create(password []byte, useDPAPI bool) error {
-	if len(password) < 8 {
-		return errors.New(i18n.T("vault: Master-Passwort braucht mindestens 8 Zeichen"))
+	if err := pwcheck.Check(password, pwcheck.MinMaster); err != nil {
+		return fmt.Errorf(i18n.T("Master-Passwort %w"), err)
 	}
 	dek := make([]byte, keyLen)
 	if _, err := rand.Read(dek); err != nil {
@@ -253,6 +294,9 @@ func (v *Vault) UnlockPassword(password []byte) error {
 	if w == nil || v.hdr.KDF == nil {
 		return ErrNoUnlockPath
 	}
+	if err := v.hdr.KDF.Check(); err != nil { // manipulierte Datei: kein Speicher-DoS, kein Downgrade
+		return err
+	}
 	kek := v.hdr.KDF.derive(password)
 	defer wipe(kek)
 	dek, err := gcmOpen(kek, w.Nonce, w.Blob, []byte(aadWrapPassword))
@@ -272,6 +316,9 @@ func (v *Vault) CheckPassword(password []byte) error {
 	if w == nil || v.hdr.KDF == nil {
 		return ErrNoUnlockPath
 	}
+	if err := v.hdr.KDF.Check(); err != nil { // manipulierte Datei: kein Speicher-DoS, kein Downgrade
+		return err
+	}
 	kek := v.hdr.KDF.derive(password)
 	defer wipe(kek)
 	dek, err := gcmOpen(kek, w.Nonce, w.Blob, []byte(aadWrapPassword))
@@ -284,8 +331,8 @@ func (v *Vault) CheckPassword(password []byte) error {
 
 // ChangePassword wickelt denselben DEK mit einem neuen Passwort (neues Salz).
 func (v *Vault) ChangePassword(oldPw, newPw []byte) error {
-	if len(newPw) < 8 {
-		return errors.New(i18n.T("vault: Master-Passwort braucht mindestens 8 Zeichen"))
+	if err := pwcheck.Check(newPw, pwcheck.MinMaster); err != nil {
+		return fmt.Errorf(i18n.T("Master-Passwort %w"), err)
 	}
 	if err := v.UnlockPassword(oldPw); err != nil {
 		return err
@@ -307,6 +354,47 @@ func (v *Vault) ChangePassword(oldPw, newPw []byte) error {
 		}
 	}
 	return nil // wirksam mit dem nächsten Save
+}
+
+// KDFOutdated: wurde der Passwort-Wrap mit schwächeren Argon2id-Werten als
+// heute angelegt?
+func (v *Vault) KDFOutdated() bool {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.hdr.KDF != nil && v.findWrap("password") != nil && v.hdr.KDF.Outdated()
+}
+
+// UpgradeKDF wickelt den DEK mit demselben Passwort und den heutigen
+// Argon2id-Werten neu ein (neues Salz). Nur nach UnlockPassword mit genau
+// diesem Passwort aufrufen; wirksam mit dem nächsten Save. false = war schon
+// aktuell.
+func (v *Vault) UpgradeKDF(password []byte) (bool, error) {
+	if !v.KDFOutdated() {
+		return false, nil
+	}
+	if err := v.CheckPassword(password); err != nil {
+		return false, err
+	}
+	kdf, err := DefaultKDF()
+	if err != nil {
+		return false, err
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.dek == nil {
+		return false, ErrLocked
+	}
+	w, err := wrapWithPassword(v.dek, password, kdf)
+	if err != nil {
+		return false, err
+	}
+	v.hdr.KDF = &kdf
+	for i := range v.hdr.Wraps {
+		if v.hdr.Wraps[i].Kind == "password" {
+			v.hdr.Wraps[i] = w
+		}
+	}
+	return true, nil
 }
 
 // SetDPAPI legt den DPAPI-Wrap an (on) oder entfernt ihn. Der Store muss

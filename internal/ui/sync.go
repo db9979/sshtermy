@@ -14,6 +14,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/pwcheck"
 	"github.com/db9979/sshtermy/internal/sessionlog"
 	"github.com/db9979/sshtermy/internal/syncx"
 )
@@ -47,6 +48,7 @@ type syncDoneMsg struct {
 	stats  syncx.Stats
 	arch   archiveStats
 	rpg    rpgSyncDone
+	newKey string // Sync-Schlüssel mit stärkerem Wrap (syncx.Adopt), sonst ""
 	err    error
 }
 
@@ -145,6 +147,9 @@ func (a *App) runSync() tea.Cmd {
 		defer cancel()
 		m, stats, err := syncx.Run(ctx, b, k, local, deviceName())
 		done := syncDoneMsg{merged: m, rev: rev, stats: stats, err: err}
+		if err == nil && stats.KeyAdopted {
+			done.newKey = k.Marshal()
+		}
 		if err == nil && cfg.Archive {
 			actx, acancel := context.WithTimeout(context.Background(), 5*time.Minute)
 			defer acancel()
@@ -207,6 +212,9 @@ func (a *App) syncDone(m syncDoneMsg) tea.Cmd {
 		cur := syncx.FromData(d, nil)
 		syncx.Merge(cur, m.merged, now).ApplyTo(d)
 		d.Sync.LastSync, d.Sync.LastError = now, ""
+		if m.newKey != "" {
+			d.Sync.Key = domain.Secret(m.newKey)
+		}
 		d.Sync.Devices = map[string]time.Time{}
 		for n, t := range m.merged.Devices {
 			d.Sync.Devices[n] = t
@@ -494,7 +502,7 @@ func (w *syncWizard) refreshHelp() {
 	case w.keepKey():
 		sp.help = i18n.T("leer lassen = bisherigen Schlüssel behalten")
 	default:
-		sp.help = i18n.T("neu, mind. 8 Zeichen · verschlüsselt alles Ende-zu-Ende · gleich auf allen Rechnern")
+		sp.help = i18n.F("neu, mind. %d Zeichen, gern mehrere Wörter · verschlüsselt alles Ende-zu-Ende · gleich auf allen Rechnern", pwcheck.MinShared)
 	}
 }
 
@@ -703,8 +711,8 @@ func (a *App) wizSave() tea.Cmd {
 		}
 	}
 	switch {
-	case len(spw) < 8:
-		f.err = i18n.T("Das Sync-Passwort braucht mindestens 8 Zeichen.")
+	case pwcheck.Check([]byte(spw), pwcheck.MinShared) != nil:
+		f.err = i18n.T("Sync-Passwort ") + pwcheck.Check([]byte(spw), pwcheck.MinShared).Error()
 		return nil
 	case spw != spw2:
 		f.err = i18n.T("Die Sync-Passwörter stimmen nicht überein.")

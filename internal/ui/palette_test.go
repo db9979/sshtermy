@@ -131,9 +131,11 @@ func TestPaletteSettingsCompact(t *testing.T) {
 	}
 	sel("Automatisch sperren bei Leerlauf")
 	a.paletteKey(tea.KeyPressMsg{Code: tea.KeyRight})
-	if a.st.Settings().LockAfterMin != 5 {
+	if a.st.Settings().LockAfterMin != 30 { // Standard 15 → 30
 		t.Fatalf("→: %d", a.st.Settings().LockAfterMin)
 	}
+	a.paletteKey(tea.KeyPressMsg{Code: tea.KeyLeft})
+	a.paletteKey(tea.KeyPressMsg{Code: tea.KeyLeft})
 	a.paletteKey(tea.KeyPressMsg{Code: tea.KeyLeft})
 	a.paletteKey(tea.KeyPressMsg{Code: tea.KeyLeft})
 	if a.st.Settings().LockAfterMin != 60 || a.pal == nil || a.pal.menu != "settings" {

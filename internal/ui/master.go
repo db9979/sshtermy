@@ -9,6 +9,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/audit"
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/pwcheck"
 	"github.com/db9979/sshtermy/internal/vault"
 )
 
@@ -20,7 +21,7 @@ import (
 func (a *App) openMasterForm() tea.Cmd {
 	f := &form{title: i18n.T("Master-Passwort und Entsperren")}
 	f.secret("old", i18n.T("Bisheriges Passwort"), "", i18n.T("zur Bestätigung, auch wenn du nur die Windows-Anmeldung umschaltest"))
-	f.secret("new", i18n.T("Neues Passwort"), "", i18n.T("mindestens 8 Zeichen · leer lassen = Passwort bleibt"))
+	f.secret("new", i18n.T("Neues Passwort"), "", i18n.F("mindestens %d Zeichen, gern mehrere Wörter · leer lassen = Passwort bleibt", pwcheck.MinMaster))
 	f.secret("again", i18n.T("Neues Passwort wiederholen"), "", "")
 	if vault.DPAPIAvailable() || runtime.GOOS == "windows" {
 		f.toggle("dpapi", i18n.T("Mit der Windows-Anmeldung entsperren (DPAPI)"), a.st.V.HasDPAPI(),
