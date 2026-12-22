@@ -236,6 +236,8 @@ type window struct {
 	drawn      uint64
 	forceDraw  bool
 	cells      []uv.Cell
+	xoff       []float64 // Satzfluss vor Tasten-Knöpfen (flow.go), je Zelle
+	xoffCW     int
 
 	closeAt time.Time // letzter Schließversuch
 
@@ -598,6 +600,15 @@ func (w *window) cellAt(px, py int) (int, int) {
 	pad := padding * w.scale
 	x := int((float64(px) - pad) / w.cellW)
 	y := int((float64(py) - pad) / w.cellH)
+	if cw := w.xoffCW; w.xoff != nil && y >= 0 && (y+1)*cw <= len(w.xoff) {
+		// Satzfluss (flow.go): Knöpfe stehen weiter links als ihre Zelle
+		for xx := min(cw-1, x+maxFlowChip*2); xx >= 0 && xx >= x; xx-- {
+			if o := w.xoff[y*cw+xx]; o > 0 && float64(px) >= pad+float64(xx)*w.cellW-o {
+				x = xx
+				break
+			}
+		}
+	}
 	return max(0, min(x, w.cols-1)), max(0, min(y, w.rows-1))
 }
 
@@ -747,14 +758,18 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 		sh.blocks = findBlocks(w.cells, cw, ch, gfx.CurrentLayout().IsRaw, func(c *uv.Cell) (color.RGBA, color.RGBA, bool) { return cellColors(&c.Style, dFg, dBg) },
 			sh.flag, func(x, y int) bool { return curVis && x == curX && y == curY })
 	}
-	bgPass(false)
 	var prose []proseRun
+	w.xoff, w.xoffCW = nil, cw
+	if sh != nil {
+		prose = w.proseRuns(sh, w.cells, cw, ch, curX, curY, curVis)
+		w.xoff = flowShift(sh, prose, w.cells, cw, ch, w.cellW)
+	}
+	bgPass(false)
 	if sh != nil {
 		w.drawUnder(screen, sh, w.cells, cw, ch, pad, dFg, dBg)
 		bgPass(true)
 		w.drawShapes(screen, sh, w.cells, cw, ch, pad, dFg, dBg)
 		w.drawBlocks(screen, sh, w.cells, cw, ch, pad, dFg, dBg)
-		prose = w.proseRuns(sh, w.cells, cw, ch, curX, curY, curVis)
 	}
 	for y := 0; y < ch; y++ {
 		for x := 0; x < cw; x++ {
@@ -766,7 +781,7 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 			if curVis && x == curX && y == curY {
 				fg = bg
 			}
-			px, py := pad+float64(x)*w.cellW, pad+float64(y)*w.cellH
+			px, py := pad+float64(x)*w.cellW-w.shiftAt(x, y, cw), pad+float64(y)*w.cellH
 			if w.drawPlaceholder(screen, c, px, py) {
 				continue
 			}
