@@ -15,7 +15,7 @@ import (
 // Vergleich zum gewählten Stück.
 func chestScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	hero := &g.S.Hero
-	iw := min(w-4, 116)
+	iw := roomW(w, 116)
 	colW := max(24, (iw-3)/2)
 	rightW := iw - colW - 3
 	town := g.InSettlement()

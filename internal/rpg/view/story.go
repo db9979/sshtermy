@@ -144,14 +144,14 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	case game.TaleOwn:
 		return ownScreen(g, w, h, st, o)
 	}
-	iw := min(w-4, 116)
+	iw := roomW(w, 116)
 	leftW := min(58, max(24, iw/2))
 	rightW := max(20, iw-leftW-3)
 	act := g.Act()
 	gold := lipgloss.NewStyle().Foreground(lipgloss.Color(storyFg.hex())).Bold(true)
 	t := func(s string) string { return ansi.Truncate(s, leftW, "…") }
 	var left []string
-	if pic := spriteLines("g/"+act, st.base); pic != nil && h >= 30 {
+	if pic := st.pic("g/"+act, leftW-2-wreathW); pic != nil && h >= 30 {
 		left = append(left, pic...)
 		left = append(left, "")
 	}

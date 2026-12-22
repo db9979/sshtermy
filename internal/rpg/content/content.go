@@ -45,16 +45,17 @@ type Race struct {
 
 // Class: Klasse. Hybride schaltet ein Sieg frei.
 type Class struct {
-	ID      string   `json:"id"`
-	Name    Text     `json:"name"`
-	Desc    Text     `json:"desc"`
-	HD      int      `json:"hd"`  // Trefferwürfel
-	Res     string   `json:"res"` // "ma" (Mana) oder "au" (Ausdauer)
-	Primary []string `json:"primary"`
-	Hybrid  bool     `json:"hybrid"`
-	Trees   []string `json:"trees"`
-	Attack  Attack   `json:"attack"`
-	Kit     []string `json:"kit"` // Startausrüstung (Grundgegenstände)
+	ID      string         `json:"id"`
+	Name    Text           `json:"name"`
+	Desc    Text           `json:"desc"`
+	HD      int            `json:"hd"`  // Trefferwürfel
+	Res     string         `json:"res"` // "ma" (Mana) oder "au" (Ausdauer)
+	Primary []string       `json:"primary"`
+	Hybrid  bool           `json:"hybrid"`
+	Trees   []string       `json:"trees"`
+	Attack  Attack         `json:"attack"`
+	Grow    map[string]int `json:"grow,omitempty"` // Klassengabe: Wirkung → 1, dazu 1 je so viele Stufen
+	Kit     []string       `json:"kit"`            // Startausrüstung (Grundgegenstände)
 }
 
 // Attack: Grundangriffe einer Klasse, solange es noch keine Waffen gibt.

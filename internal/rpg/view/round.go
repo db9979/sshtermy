@@ -448,7 +448,7 @@ func RenderRound(d Round, g *game.Game, w, h int, p Palette, o Options) string {
 	}
 	full := h
 	h = dlgH(h)
-	iw := min(w-4, 112)
+	iw := roomW(w, 112)
 	rw := 40
 	wide := iw >= 44+4+rw
 	lw := iw

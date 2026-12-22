@@ -129,7 +129,7 @@ func RenderCreate(c Create, w, h int, p Palette, o Options) string {
 	left = append(left, "", row(CrMode, i18n.T("Todesmodus"), modeName(Modes[c.Mode])))
 
 	// Vorschau rechts: Endwerte und Texte zum gewählten Feld
-	rw := max(20, min(w-4, 110)-lw-3)
+	rw := max(20, roomW(w, 110)-lw-3)
 	full := rw
 	var fig []string
 	if h >= 26 && rw >= FigureCols+30 { // Figur links, Werte rechts daneben

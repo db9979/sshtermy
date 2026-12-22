@@ -264,7 +264,7 @@ func riddleScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		return nil
 	}
 	h = min(h, 22)
-	iw := min(w-4, 88)
+	iw := roomW(w, 88)
 	foot := append([]string{""}, st.keyRows(st.muted, riddleKeys(g, p), iw)...)
 	room := h - 2 - len(foot)
 	info := func(w, h int) []string {

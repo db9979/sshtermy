@@ -42,7 +42,7 @@ func rankName(r int) string {
 }
 
 func trophyScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	iw := min(w-4, 116)
+	iw := roomW(w, 116)
 	rows, done := g.Trophies()
 	sel := min(max(g.S.UI.Sel, 0), len(rows)-1)
 	col := func(r int) lipgloss.Style { return st.text.Foreground(lipgloss.Color(trophyRanks[r])) }

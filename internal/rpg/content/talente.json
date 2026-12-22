@@ -1908,11 +1908,11 @@
     "en": "Shadow Bolt"
    },
    "desc": {
-    "de": "+2 Zauberschaden.",
-    "en": "+2 spell damage."
+    "de": "+1 Zauberschaden.",
+    "en": "+1 spell damage."
    },
    "effects": {
-    "spell_dmg": 2
+    "spell_dmg": 1
    }
   },
   {
@@ -1984,12 +1984,12 @@
     "en": "The Debt"
    },
    "desc": {
-    "de": "+4 Zauberschaden und +6 Mana, doch jeder Kampf beginnt mit einem Zehntel weniger LP.",
-    "en": "+4 spell damage and +6 mana, but every fight starts with a tenth fewer HP."
+    "de": "+3 Zauberschaden und +6 Mana, doch jeder Kampf beginnt mit einem Zehntel weniger LP.",
+    "en": "+3 spell damage and +6 mana, but every fight starts with a tenth fewer HP."
    },
    "effects": {
     "debt": 1,
-    "spell_dmg": 4,
+    "spell_dmg": 3,
     "mp": 6
    }
   },

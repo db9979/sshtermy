@@ -66,7 +66,7 @@ func vaultItem(r game.VaultRow, lvl int) game.Item {
 }
 
 func vaultScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	iw := min(w-4, 116)
+	iw := roomW(w, 116)
 	rows := g.Vault()
 	sel := min(max(g.S.UI.Sel, 0), len(rows)-1)
 	found, myth, mythAll := 0, 0, 0

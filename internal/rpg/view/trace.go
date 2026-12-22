@@ -71,7 +71,7 @@ func traceEntry(e game.Entry) string {
 func traceScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	t, _ := g.TraceHere()
 	h = min(h, 22)
-	iw := min(w-4, 84)
+	iw := roomW(w, 84)
 	add := func(out []string, s lipgloss.Style, x string, w int) []string {
 		for _, l := range wrap(x, max(4, w)) {
 			out = append(out, s.Render(l))

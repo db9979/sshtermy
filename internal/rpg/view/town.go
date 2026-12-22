@@ -98,7 +98,7 @@ func townScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	t := g.S.Town
 	p := g.TownPlanNow()
 	pl := g.W.Places[t.Place]
-	iw := min(w-4, 116)
+	iw := roomW(w, 116)
 	sideW := max(0, iw-p.W-3)
 	if o.Scene != nil { // Bild so groß wie möglich, daneben das Gespräch
 		iw = w - 4

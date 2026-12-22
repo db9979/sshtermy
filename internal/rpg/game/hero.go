@@ -148,6 +148,9 @@ func (h *Hero) Effect(k string) int {
 			t += x.Effects[k]
 		}
 	}
+	if n := h.class().Grow[k]; n > 0 { // wächst mit der Stufe
+		t += 1 + h.Level/n
+	}
 	return t + h.gearEffect(k) + h.boonEffect(k) + h.mutEffect(k) + h.mealEffect(k)
 }
 

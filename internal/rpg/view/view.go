@@ -75,7 +75,7 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		return fit([]string{i18n.T("Fenster zu klein für Deimelis")}, w, h)
 	}
 	st := styles(p)
-	st.o = o
+	st.o, st.extra = o, dlgH(h-1)-34
 	lines := []string{statusLine(g, w, st, o)}
 	switch {
 	case g.S.UI.Help:
@@ -149,6 +149,7 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 }
 
 type sty struct {
+	extra                                              int  // Zeilen, um die Fenster auf großen Bildschirmen höher sind
 	low                                                bool // Aktionen stehen unten neben dem Protokoll
 	text, muted, accent, gold, danger, ok, border, bar lipgloss.Style
 	base                                               rgb            // Grund für Pixelbilder
@@ -1738,9 +1739,13 @@ func joinH(a, b []string, gap int) []string {
 }
 
 // dlgH: Außenhöhe der Spielfenster (Inventar, Händler, Hilfe …). Hängt nur
-// von der Fenstergröße ab; auf großen Bildschirmen nicht höher als 34 Zeilen,
-// damit das Fenster nicht leer wirkt.
-func dlgH(h int) int { return max(3, min(h, 34)) }
+// von der Fenstergröße ab; auf großen Bildschirmen höchstens 46
+// Zeilen, damit das Fenster nicht leer wirkt.
+func dlgH(h int) int { return max(3, min(h, 34+min(12, max(0, h-40)/2))) }
+
+// roomW: Innenbreite eines Fensters, das base Zeichen braucht. Auf großen
+// Bildschirmen wächst es mit, der Rand mit der Karte dahinter bleibt.
+func roomW(w, base int) int { return min(w-4, base+min(28, max(0, w-4-base-20)/3)) }
 
 // place: Kasten mittig in w×h (waagrecht und senkrecht).
 func place(box []string, w, h int) []string {

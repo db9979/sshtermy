@@ -72,7 +72,7 @@ func RenderSetup(s Setup, w, h int, p Palette, o Options) string {
 	lines = append(lines, "", st.keys(st.muted, keys))
 	// feste Breite: Tippen am Seed oder eine Fehlermeldung verschiebt den
 	// Kasten nicht
-	iw := min(w-4, 84)
+	iw := roomW(w, 84)
 	if pic := spriteLines("x/titel", st.base); pic != nil && h >= 26 {
 		lines = append(append(centered(pic, iw), ""), lines...)
 	}

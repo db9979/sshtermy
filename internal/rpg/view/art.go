@@ -67,7 +67,7 @@ func (a Art) lines(base rgb) []string {
 }
 
 // artSizes: Stufen, in denen ein Bild wächst, wenn Platz ist.
-var artSizes = [][2]int{{44, 22}, {36, 18}, {28, 14}, {22, 11}}
+var artSizes = [][2]int{{64, 32}, {54, 27}, {44, 22}, {36, 18}, {28, 14}, {22, 11}}
 
 // large: das größte Bild, das in w Spalten und room Zeilen passt, sonst small.
 func (a Art) large(w, room int, base rgb, small func() []string) []string {

@@ -111,6 +111,7 @@ type rpgState struct {
 	pulse                 bool         // Phase des Pulsierens (freie Punkte)
 	pulsing               bool         // Takt läuft
 	flash                 bool         // Getroffene blitzen gerade auf
+	behind                *scene.Stage // dieselbe Szene, abgedunkelt hinter einem Fenster
 	stage                 *scene.Stage // Karte, Gruft, Ort und Kampf im eigenen Fenster (rpgscene.go)
 	staged                bool         // im letzten Bild zu sehen
 	flashing              bool         // Takt zum Ausblenden läuft
@@ -286,6 +287,7 @@ func (a *App) parkRPG() {
 	r.st.Unlock()
 	r.active, r.parkedAt = false, now
 	gfx.SetScene(rpgSlot, nil, 0, 0)
+	gfx.SetBackScene(nil, 0, 0)
 	stills.clear()
 	if a.rpgIn != nil {
 		a.rpgTakeIncoming(r.st) // wartender Stand von einem anderen Rechner
@@ -660,6 +662,7 @@ func (a *App) viewRPG() string {
 	}
 	stills.end()
 	if gfx.On() {
+		a.rpgBehind()
 		a.rpgBackdrop()
 		img = view.MarkPixels(img, func(s string) string { return a.z.Mark(s, clickzone.Action{Raw: true}) })
 	}

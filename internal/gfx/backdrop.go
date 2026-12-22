@@ -33,3 +33,33 @@ func Backdrop() (image.Image, string) {
 	}
 	return nil, ""
 }
+
+type backScene struct {
+	s          Scene
+	cols, rows int
+}
+
+var backStage atomic.Pointer[backScene]
+
+// SetBackScene: Szene hinter den Fenstern statt eines Bildes, cols × rows
+// Zellen groß; nil = keine.
+func SetBackScene(s Scene, cols, rows int) {
+	old := backStage.Load()
+	switch {
+	case s == nil && old == nil, s != nil && old != nil && old.s == s && old.cols == cols && old.rows == rows:
+		return
+	case s == nil:
+		backStage.Store(nil)
+	default:
+		backStage.Store(&backScene{s, cols, rows})
+	}
+	gen.Add(1)
+}
+
+// BackScene: gemeldete Szene hinter den Fenstern und ihre Größe in Zellen.
+func BackScene() (Scene, int, int) {
+	if b := backStage.Load(); b != nil {
+		return b.s, b.cols, b.rows
+	}
+	return nil, 0, 0
+}

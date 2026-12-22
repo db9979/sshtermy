@@ -333,7 +333,7 @@ func RenderForge(f Forge, mini func(i, iw, ih int) []string, w, h int, p Palette
 	}
 	full := h
 	h = dlgH(h)
-	iw := min(w-4, 112)
+	iw := roomW(w, 112)
 	lw := min(44, iw)
 	wide := iw >= lw+4+28
 	if !wide {

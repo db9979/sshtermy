@@ -163,7 +163,7 @@ func craftWhy(why string) string {
 }
 
 func craftScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	iw := min(w-4, 116)
+	iw := roomW(w, 116)
 	leftW := min(40, max(26, iw/2-4))
 	rightW := max(20, iw-leftW-3)
 	ui := g.S.UI
@@ -253,7 +253,7 @@ func recipePage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 	r := rs[sel]
 	t := func(s string) string { return ansi.Truncate(s, rightW, "…") }
 	right = append(right, st.gold.Render(t(RecipeName(r))))
-	if p := spriteLines(recipePic(r), st.base); p != nil && pic && rightW >= SpriteCols {
+	if p := st.pic(recipePic(r), rightW); p != nil && pic && rightW >= SpriteCols {
 		right = append(right, p...)
 	}
 	switch r.Kind {
@@ -367,7 +367,7 @@ func pouchPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left, 
 	id := rows[sel]
 	t := func(s string) string { return ansi.Truncate(s, rightW, "…") }
 	right = append(right, st.gold.Render(t(MatName(id))))
-	if p := spriteLines("m/"+id, st.base); p != nil && pic && rightW >= SpriteCols {
+	if p := st.pic("m/"+id, rightW); p != nil && pic && rightW >= SpriteCols {
 		right = append(right, p...)
 	}
 	if m, ok := content.Get().Mat(id); ok {

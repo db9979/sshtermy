@@ -53,3 +53,22 @@ func sceneArena(o Options, z int) []string {
 	gr := Grid{Plane: "kampf", CW: 2 * z, CH: z}
 	return o.cells(o.Scene(gr, game.ArenaW*2*z, game.ArenaH*z), gr)
 }
+
+// BackGrid: Ausschnitt für die Szene hinter einem Fenster, so groß wie das
+// ganze Bild (w × h Zeichen).
+func BackGrid(g *game.Game, w, h int) Grid {
+	var gr Grid
+	o := Options{Scene: func(at Grid, _, _ int) []string { gr = at; return nil }}
+	switch p := g.TownPlanNow(); {
+	case g.S.Battle != nil:
+		z := max(1, min(w/(2*game.ArenaW), h/game.ArenaH))
+		gr = Grid{Plane: "kampf", CW: 2 * z, CH: z}
+	case p != nil:
+		sceneTown(g, p, w, h, o)
+	case g.InCrypt():
+		sceneCrypt(g, w, h, o)
+	default:
+		sceneMap(g, w, h, o)
+	}
+	return gr
+}

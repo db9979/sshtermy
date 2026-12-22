@@ -72,7 +72,7 @@ func RenderDaily(d Daily, w, h int, p Palette, o Options) string {
 	}
 	full := h
 	h = dlgH(h)
-	iw := min(w-4, 104)
+	iw := roomW(w, 104)
 	lw := 46
 	wide := iw >= lw+4+30
 	if !wide {

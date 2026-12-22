@@ -99,7 +99,7 @@ func lifeGraph(g *game.Game, sel, w, h int, st sty) []string {
 }
 
 func lifeScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	iw := min(w-4, 104)
+	iw := roomW(w, 104)
 	hero := &g.S.Hero
 	foot := append([]string{""}, st.keyRows(st.muted, i18n.T("↑↓ wählen · Bild↑↓ blättern · Esc zurück"), iw)...)
 	lines := []string{st.gold.Render(hero.Name) + st.muted.Render(" · "+heroTitle(hero)), ""}

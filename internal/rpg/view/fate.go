@@ -44,7 +44,7 @@ func fateName(story string) string {
 
 // fateScreen: Entscheidung, Ergebnis der Wahl oder spätere Folge.
 func fateScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	iw := min(w-4, 84)
+	iw := roomW(w, 84)
 	var title, keys, story string
 	var top, body []string
 	add := func(dst *[]string, s interface{ Render(...string) string }, x string, w int) {

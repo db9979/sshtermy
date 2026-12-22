@@ -193,7 +193,7 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	if r == nil {
 		return nil
 	}
-	iw := max(10, min(w-4, 76))
+	iw := max(10, roomW(w, 76))
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	lines := reportLines(*r, iw, st, h >= 30)
 	if pic := spriteLines("x/grab", st.base); pic != nil && r.End == game.EndDeath && h >= 34 {
@@ -301,7 +301,7 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 	}
 	full := h
 	h = dlgH(h)
-	iw := max(10, min(w-4, 110))
+	iw := max(10, roomW(w, 110))
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	var lines []string
 	if len(hs.List) == 0 {
@@ -351,7 +351,7 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 func RenderRewind(rw Rewind, w, h int, p Palette, o Options) string {
 	st := styles(p)
 	st.o = o
-	iw := max(10, min(w-4, 72))
+	iw := max(10, roomW(w, 72))
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	lines := []string{st.text.Render(t(i18n.T("Zurück zu einem früheren Stand dieses Helden. Was danach geschah, ist dann nie passiert."))), ""}
 	if len(rw.Items) == 0 {
@@ -375,7 +375,7 @@ func RenderRewind(rw Rewind, w, h int, p Palette, o Options) string {
 // RenderConflict: zwei Stände nach dem Sync, der Spieler wählt.
 func RenderConflict(c Conflict, w, h int, p Palette, o Options) string {
 	st := styles(p)
-	iw := max(10, min(w-4, 76))
+	iw := max(10, roomW(w, 76))
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	desc := func(m game.Meta) string {
 		if m.Name == "" {

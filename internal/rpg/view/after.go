@@ -68,7 +68,7 @@ func afterStats(g *game.Game, a *game.Aftermath, w int, st sty) []string {
 // und Gewinn, rechts die Beute mit Angaben zum gewählten Stück.
 func afterScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	a := g.S.After
-	iw := min(w-4, 110)
+	iw := roomW(w, 110)
 	leftW := min(38, max(26, iw*2/5))
 	rightW := max(20, iw-leftW-3)
 	n := h - 2

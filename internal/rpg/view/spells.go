@@ -239,7 +239,7 @@ func spellFacts(g *game.Game, sp content.Spell, w int, st sty) []string {
 // Unbekanntes verdeckt; rechts Bild und Angaben.
 func book(g *game.Game, w, h int, st sty, o Options) []string {
 	hero := &g.S.Hero
-	iw := min(w-4, 116)
+	iw := roomW(w, 116)
 	leftW := min(40, max(24, iw/2-4))
 	rightW := max(20, iw-leftW-3)
 	rows := g.BookRows()
@@ -470,7 +470,7 @@ func scrollFacts(g *game.Game, it game.Item, w int, st sty) []string {
 		return nil
 	}
 	out := []string{"", scrollStatus(g, it, w, st)}
-	if pic := spriteLines("z/"+sp.ID, st.base); pic != nil && w >= SpriteCols {
+	if pic := st.pic("z/"+sp.ID, w); pic != nil && w >= SpriteCols {
 		out = append(out, pic...)
 	}
 	out = append(out, spellFacts(g, sp, w, st)...)

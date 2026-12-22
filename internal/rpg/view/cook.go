@@ -118,7 +118,7 @@ func dishDetail(g *game.Game, d content.Dish, w int, pic bool, st sty) []string 
 }
 
 func cookScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	iw := min(w-4, 100)
+	iw := roomW(w, 100)
 	h = min(h, 28)
 	ds := content.Get().Kitchen.Dishes
 	sel := min(max(g.S.UI.Sel, 0), len(ds)-1)
