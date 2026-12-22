@@ -191,6 +191,7 @@ func (g *Game) tuneUnits(us []Unit) {
 			continue
 		}
 		u.Hard = g.S.Hard
+		u.Known = g.Mastered(u.Enemy)
 		if e, ok := content.Get().Enemy(u.Enemy); ok && e.Final {
 			switch e.Tale {
 			case TaleWinter:

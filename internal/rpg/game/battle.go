@@ -59,6 +59,7 @@ type Unit struct {
 	Area   []Point        `json:"area,omitempty"`   // Felder der Ansage
 	Cool   int            `json:"cool,omitempty"`   // Runden bis zur nächsten Ansage
 	Called bool           `json:"called,omitempty"` // Boss hat Hilfe gerufen
+	Known  bool           `json:"known,omitempty"`  // Bestiarium: Lücken in der Deckung bekannt
 	Weak   int            `json:"weak,omitempty"`   // Rüstung weniger (Zauber)
 	WeakT  int            `json:"weak_t,omitempty"` // Restrunden davon
 	Nem    int            `json:"nem,omitempty"`    // Erzfeind (Rang)
@@ -635,6 +636,9 @@ func (b *Battle) UnitAC(i int, ranged bool) int {
 	if u.WeakT > 0 {
 		ac -= u.Weak
 	}
+	if u.Known {
+		ac--
+	}
 	return ac
 }
 
@@ -927,6 +931,7 @@ func (g *Game) kill(i int) {
 	g.killRep(e)
 	g.questKill(e)
 	g.S.Hero.Stats.Kills++
+	g.beast(e.ID, 1)
 	g.log(EvKill, u.Enemy, "")
 	if h := &g.S.Hero; h.Blessed("ernte") && h.HP < h.MaxHP() {
 		v := max(1, h.MaxHP()*15/100)

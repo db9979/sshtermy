@@ -44,6 +44,7 @@ type Hero struct {
 	Active     string           `json:"active,omitempty"`    // Zauber auf f
 	Mats       map[string]int   `json:"mats,omitempty"`      // Beutel: Werkstoffe und Steine
 	Vial       *Vial            `json:"vial,omitempty"`      // herausgezogene Kraft
+	Life       []Entry          `json:"life,omitempty"`      // Lebenslauf (L)
 	Boon       *Boon            `json:"boon,omitempty"`      // Segen eines Schreins
 	Recipes    []string         `json:"recipes,omitempty"`   // gelernte Rezepte (ohne Grundrezepte)
 }

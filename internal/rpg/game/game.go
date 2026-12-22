@@ -374,7 +374,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -462,7 +462,12 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 }
 
 func (g *Game) log(kind, arg, arg2 string) {
-	g.S.Log = append(g.S.Log, Entry{Turn: g.S.Turn, Minute: g.S.Minute, Kind: kind, Arg: arg, Arg2: arg2})
+	e := Entry{Turn: g.S.Turn, Minute: g.S.Minute, Kind: kind, Arg: arg, Arg2: arg2}
+	g.remember(e)
+	if kind == EvFirst {
+		return // steht schon als Ankunft im Protokoll
+	}
+	g.S.Log = append(g.S.Log, e)
 	if len(g.S.Log) > maxLog {
 		g.S.Log = g.S.Log[len(g.S.Log)-maxLog:]
 	}
@@ -661,6 +666,12 @@ func (g *Game) Key(k string) (changed bool) {
 	case "F":
 		g.S.UI.Screen, g.S.UI.Sel = ScrVault, 0
 		return true
+	case "B":
+		g.S.UI.Screen, g.S.UI.Sel = ScrBeasts, 0
+		return true
+	case "L":
+		g.S.UI.Screen, g.S.UI.Sel = ScrLife, max(0, len(g.S.Hero.Life)-1)
+		return true
 	case "T":
 		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Side = ScrChest, 0, 0
 		return true
@@ -798,6 +809,7 @@ func (g *Game) step(d Point, confirmed bool) bool {
 		if !contains(g.S.World.Visited, i) {
 			g.S.World.Visited = append(g.S.World.Visited, i)
 			g.S.Hero.Stats.Visited++
+			g.log(EvFirst, pl.Name, string(pl.Kind))
 			xp := int64(15)
 			if pl.Kind == world.Town {
 				xp = 30
@@ -940,6 +952,10 @@ func (g *Game) screenKey(k string) bool {
 		return g.vaultKey(k)
 	case ScrChest:
 		return g.chestKey(k)
+	case ScrBeasts:
+		return g.beastKey(k)
+	case ScrLife:
+		return g.listKey(k, "L", len(g.S.Hero.Life))
 	case ScrRise:
 		return g.riseKey(k)
 	case ScrGamble:

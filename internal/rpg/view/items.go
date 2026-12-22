@@ -410,9 +410,9 @@ func buildLine(g *game.Game) string {
 	if sp, ok := h.ActiveSpell(); ok {
 		ranged = fmt.Sprintf(i18n.T("%s Ø %s (%s) · %d Mana"), SpellName(sp.ID), num(h.SpellAvg(sp)), signed(h.SpellHit(sp)), sp.Cost)
 	}
-	return fmt.Sprintf(i18n.T("Nahkampf Ø %s (%s) · %s · Rüstung %d · Gewicht %s/%s kg · Plätze %d/%d"),
+	return fmt.Sprintf(i18n.T("Nahkampf Ø %s (%s) · %s · Rüstung %d · Plätze %d/%d"),
 		num(h.AvgMelee()), signed(g.MeleeBonus()), ranged, h.AC(),
-		kg(h.Load()), kg(h.Carry()), len(h.Inv), game.MaxInv)
+		len(h.Inv), game.MaxInv)
 }
 
 // ---------------------------------------------------------------- Inventar
@@ -474,6 +474,9 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	if len(rows) == 0 {
 		left = append(left, st.muted.Render(i18n.T("Nichts dabei.")))
 	}
+	if free := listH - len(left); free > scaleH && !g.InBattle() && leftW >= scaleW {
+		left = append(steady(left, nil, listH-scaleH), scalePic(hero, st)...)
+	}
 	var right []string
 	it, r := g.SelItem()
 	// Figur mit allen Plätzen: neben der Liste, solange etwas Getragenes (oder
@@ -518,10 +521,17 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	for _, l := range bl[:2] {
 		foot = append(foot, st.muted.Render(l))
 	}
-	foot = append(foot, "")
-	if hero.Overloaded() {
-		foot[3] = st.danger.Render(ansi.Truncate(i18n.T("Zu schwer beladen: jeder Schritt dauert doppelt so lang."), iw, "…"))
+	weight := 0
+	if it != nil {
+		weight = it.Weight()
 	}
+	last := loadLine(hero, weight, iw, st)
+	if hero.Overloaded() {
+		if s := " · " + i18n.T("jeder Schritt dauert doppelt so lang"); lipgloss.Width(last+s) <= iw {
+			last += st.danger.Render(s)
+		}
+	}
+	foot = append(foot, ansi.Truncate(last, iw, "…"))
 	keys := i18n.T("↑↓ wählen · Enter anlegen, benutzen · x zerlegen · d wegwerfen · Tab Filter · Esc")
 	switch g.S.UI.Confirm {
 	case "drop":

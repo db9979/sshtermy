@@ -302,6 +302,17 @@ func shots(t *testing.T) []shot {
 	}
 	wa.Storm()
 	put("banner-sturm", Render(wa, 132, 40, pal, Options{}))
+	bg := bookGame()
+	bg.Key("B")
+	bg.S.UI.Sel = 7
+	put("bestiarium", Render(bg, 132, 40, pal, Options{}))
+	put("bestiarium80", Render(bg, 80, 24, pal, Options{}))
+	bg.Key("esc")
+	bg.Key("L")
+	put("lebenslauf", Render(bg, 132, 40, pal, Options{}))
+	bg.Key("esc")
+	bg.Key("i")
+	put("waage", Render(bg, 132, 40, pal, Options{}))
 	put("runenworte", Render(wordGame(), 132, 40, pal, Options{}))
 	gb := shopGame()
 	put("haendler", Render(gb, 132, 40, pal, Options{}))

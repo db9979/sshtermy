@@ -138,6 +138,12 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		left = append(left, pic...)
 		left = append(left, "")
 	}
+	if act != "wahl" && h >= 32 && leftW >= SpriteCols+2+wreathW {
+		left = joinH(left, sealWreath(g.Seals(), g.NeedSeals(), st), 2)
+		if len(left) == wreathH {
+			left = append(left, "")
+		}
+	}
 	left = append(left, gold.Render(t(actTitle(act))))
 	for _, l := range wrap(actText(g, act), leftW) {
 		left = append(left, st.text.Render(l))
