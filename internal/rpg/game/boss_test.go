@@ -59,6 +59,11 @@ func bossRate(t *testing.T, e content.Enemy, lvl, fights int) (all, worst int, w
 			pot.N = 3
 			g.S.Hero.Inv = []Item{pot}
 			g.battleWith("gruft", e, 1)
+			if !e.Boss {
+				u := &g.S.Battle.Units[1]
+				u.Guard = true
+				u.HP = enemyOf(*u).HP
+			}
 			for k := 0; g.S.Battle != nil && k < 300; k++ {
 				bossBot(g)
 			}
@@ -96,6 +101,35 @@ func TestBossBalance(t *testing.T) {
 				t.Errorf("auf Stufe %d gewinnt der Testspieler nur %d %%", e.Level+2, up)
 			}
 		})
+	}
+}
+
+// TestGuardBalance: Wächter sind leichter als die Herren, aber keine Dreingabe.
+func TestGuardBalance(t *testing.T) {
+	if raceBuild {
+		t.Skip("lange Simulation")
+	}
+	seen := map[string]bool{}
+	for n := range 3 {
+		s := s1
+		s.Number = n
+		g := newGame(t, s, world.Large)
+		for i := range g.W.Places {
+			e, ok := g.BossOf(i)
+			if !ok || e.Boss || seen[e.ID] {
+				continue
+			}
+			seen[e.ID] = true
+			base, _ := content.Get().Enemy(e.ID)
+			t.Run(e.ID, func(t *testing.T) {
+				t.Parallel()
+				all, worst, who := bossRate(t, base, e.Level, 8)
+				t.Logf("Stufe %d: %d %%, schwächste Klasse %s %d %%", e.Level, all, who, worst)
+				if all < 45 {
+					t.Errorf("Wächter zu stark: %d %%", all)
+				}
+			})
+		}
 	}
 }
 
