@@ -877,10 +877,10 @@ func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
 // Als ganze Liste übersetzt, damit kurze Wörter nicht mit anderen Stellen
 // kollidieren.
 func worldActions(g *game.Game) [][2]string {
-	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
+	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
 	if g.InCrypt() {
 		// Gruft: Zoom passt sich selbst an, keine Zeichenerklärung
-		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · m Übersicht · . Rasten · F1 Hilfe")
+		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · F1 Hilfe")
 	}
 	if g.S.After != nil {
 		list = strings.Replace(list, " · F1 ", " · "+i18n.T("v Letzter Kampf")+" · F1 ", 1)
@@ -1290,7 +1290,8 @@ func helpBox(g *game.Game, w, h int, st sty, o Options) []string {
 		{"[ ]", i18n.T("im Protokoll blättern")},
 		{"+ -", i18n.T("Karte größer, kleiner (auch Mausrad über der Karte)")},
 		{"o", i18n.T("Zeichenerklärung ein- oder ausklappen (in der ersten Spielstunde von selbst offen)")},
-		{"Strg+N", i18n.T("neue Welt")},
+		{"W", i18n.T("Welten: zwischen deinen Welten wechseln, jede bleibt gespeichert")},
+		{"Strg+N", i18n.T("neue Welt (die jetzige bleibt unter W erhalten)")},
 		{"F1 / ?", i18n.T("diese Hilfe")},
 		{"Esc", i18n.T("eine Ebene zurück, nie ins Terminal")},
 		{"F10", i18n.T("parken: sofort zurück ins Terminal, alles gespeichert")},

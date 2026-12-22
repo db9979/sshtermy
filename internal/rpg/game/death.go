@@ -376,6 +376,10 @@ type Meta struct {
 	Seed    seed.Seed `json:"seed"`
 	Created time.Time `json:"created"`
 	Place   string    `json:"place"`
+	Race    string    `json:"race,omitempty"`
+	Class   string    `json:"class,omitempty"`
+	Tale    string    `json:"tale,omitempty"` // Geschichte ("" = Salz)
+	Hard    int       `json:"hard,omitempty"`
 }
 
 // Day: Spieltag des Stands.
@@ -390,9 +394,10 @@ func Peek(data []byte) (Meta, error) {
 	if s.ID == "" {
 		s.ID = worldID(s.Seed, s.Created)
 	}
-	m := Meta{ID: s.ID, Turn: s.Turn, Mode: s.Mode, Minute: s.Minute, Seed: s.Seed, Created: s.Created}
+	m := Meta{ID: s.ID, Turn: s.Turn, Mode: s.Mode, Minute: s.Minute, Seed: s.Seed, Created: s.Created, Tale: s.World.Story.ID, Hard: s.Hard}
 	if s.Hero.Valid() {
 		m.Name, m.Level, m.Run = s.Hero.Name, s.Hero.Level, s.Hero.Run
+		m.Race, m.Class = s.Hero.Race, s.Hero.Class
 	}
 	best := 1 << 30
 	for _, pl := range s.World.Places {

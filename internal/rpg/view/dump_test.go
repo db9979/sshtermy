@@ -280,6 +280,7 @@ func shots(t *testing.T) []shot {
 		put(fmt.Sprint("mord-geschichte", sz[0]), Render(mo, sz[0], sz[1], pal, Options{}))
 		put(fmt.Sprint("geschichtenwahl", sz[0]), RenderTales(Tales{Sel: 1, Back: true, Seen: []string{"haintreue"}}, sz[0], sz[1], pal, Options{}))
 	}
+	put("welten", RenderWorlds(testWorlds(4), 132, 40, pal, Options{}))
 	put("geschichtenwahl-los", RenderTales(Tales{Sel: 3}, 132, 40, pal, Options{}))
 	we := testReport(game.EndVictory, game.Normal)
 	we.Cause, we.CauseArg, we.Tale, we.Last = "frostkoenigin", "w_halb", "winter", nil

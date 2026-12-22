@@ -231,7 +231,7 @@ func (a *App) rpgTakeIncoming(st *save.Store) (ask bool) {
 	lm, _ := rpgLocalMeta(st)
 	switch rpgDecide(lm, &in.meta, st.Base()) {
 	case rpgTake:
-		if st.Install(in.raw) != nil {
+		if rpgInstall(st, in) != nil {
 			return false // anderes Fenster spielt: später
 		}
 		_ = st.SetBase(save.SyncBase{ID: in.meta.ID, Turn: in.meta.Turn})
@@ -261,6 +261,9 @@ func (a *App) rpgConflictKey(key string) tea.Cmd {
 		// eigenen Stand behalten: der fremde gilt als gesehen, der eigene
 		// bekommt einen höheren Zug und geht beim nächsten Abgleich hoch
 		_ = r.st.SetBase(save.SyncBase{ID: in.meta.ID, Turn: in.meta.Turn})
+		if m, _ := rpgLocalMeta(r.st); m != nil && m.ID != in.meta.ID {
+			rpgShelveNewer(r.st, in.meta, in.raw) // andere Welt: ins Regal
+		}
 		if r.g != nil && r.g.S.ID == in.meta.ID && r.g.S.Turn <= in.meta.Turn {
 			r.g.S.Turn = in.meta.Turn + 1
 		}
@@ -271,7 +274,7 @@ func (a *App) rpgConflictKey(key string) tea.Cmd {
 		if r.w != nil {
 			r.w.Flush()
 		}
-		if err := r.st.Install(in.raw); err != nil {
+		if err := rpgInstall(r.st, in); err != nil {
 			a.flashErr(rpgErrText(err))
 			return nil
 		}
