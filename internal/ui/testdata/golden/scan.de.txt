@@ -1,9 +1,11 @@
  >_ sshTermy                                                                                   ● KI
 
-  ┌─ / Netzwerk-Scan: SSH-Geräte finden ─────────────────────────────────────────────────────────┐
+  ┌─ / Netzwerk-Scan: Server und Geräte finden ──────────────────────────────────────────────────┐
   │ ▌ Subnetz                192.168.1.0/24                                                      │
   │   Port                   22                                                                  │
+  │   Windows                ● an                                                                │
   │   Benutzer               golden                                                              │
+  │   Windows-Benutzer                                                                           │
   │   Anmeldung              agent                                                               │
   │   Ordner                 Netzwerk-Scan                                                       │
   │                                                                                              │
@@ -14,14 +16,12 @@
   │ Gesucht wird nur nach offenem SSH-Port und der SSH-Kennung (ohne Anmeldung).                 │
   │ Schon gespeicherte Verbindungen werden übersprungen.                                         │
   │ Switches und Router (Aruba, Cisco, MikroTik …) werden am Banner erkannt.                     │
+  │ Windows: WinRM wird als PowerShell-Verbindung angelegt (Passwort beim Verbinden).            │
+  │ Rechner mit nur Remotedesktop (RDP) werden angezeigt, aber nicht angelegt.                   │
   │ Eigene Netze: 192.168.1.0/24, 10.8.0.0/24                                                    │
   │                                                                                              │
   │  Strg+S  oder  ⏎  im letzten Feld startet den Scan                                           │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
-
-
-
-
 
 
 

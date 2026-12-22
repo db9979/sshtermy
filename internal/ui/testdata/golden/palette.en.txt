@@ -10,7 +10,7 @@
 ▌  ○   db-01│ ── FREQUENT ──────────────────────────────────────────────────────────── │ menu ·
  ○   nas    │ [$] Local shell in a new tab                                      Alt+L  │es profiles
  ○   spark  │ [*] Broadcast: command on several hosts                               m  │
-            │ [/] Network scan: find SSH devices                                    f  │
+            │ [/] Network scan: find servers and devices                            f  │
             │ [#] Search session logs                                               l  │
             │ ── CONNECTIONS ───────────────────────────────────────────────────────── │
             │ [·] ○ nas                                                admin@nas.local │

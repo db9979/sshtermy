@@ -26,6 +26,11 @@ import (
 // die Funde als Verbindungen anlegen. Am SSH-Banner wird erkannt, ob es ein
 // Switch/Router ist; dann wird die Verbindung gleich als Netzwerkgerät
 // gespeichert (keine Systemabfrage, kein EOF bei Aruba & Co.).
+//
+// Schalter „Windows“: auch WinRM (5985/5986) und Remotedesktop (3389)
+// prüfen. Windows-Rechner ohne SSH werden als PowerShell-Verbindung (WinRM)
+// angelegt; Rechner mit nur Remotedesktop zeigt die Liste an, wählbar sind
+// sie nicht (RDP kann sshTermy nicht).
 
 type scanPhase int
 
@@ -73,7 +78,7 @@ func (a *App) openScan() tea.Cmd {
 	if prev != nil {
 		sc.seq = prev.seq
 	}
-	f := &form{title: i18n.T("Netzwerk-Scan: SSH-Geräte finden")}
+	f := &form{title: i18n.T("Netzwerk-Scan: Server und Geräte finden")}
 	subnet := ""
 	if l := netscan.LocalSubnets(); len(l) > 0 {
 		subnet = l[0]
@@ -83,16 +88,21 @@ func (a *App) openScan() tea.Cmd {
 		user = os.Getenv("USERNAME")
 	}
 	auth, keypath, group := string(domain.AuthAgent), "", i18n.T("Netzwerk-Scan")
+	windows, winuser := true, ""
 	if prev != nil && prev.f != nil {
 		subnet, user, auth, keypath, group = prev.f.str("subnet"), prev.f.str("user"), prev.f.sel("auth"), prev.f.str("keypath"), prev.f.str("group")
+		windows, winuser = prev.f.flag("windows"), prev.f.str("winuser")
 	}
 	f.text("subnet", i18n.T("Subnetz"), subnet, i18n.T("z. B. 192.168.1.0/24 · 10.0.0.10-50 · mehrere mit Komma (höchstens 4096 Adressen)"))
 	port := 22
 	if prev != nil && prev.f != nil && prev.f.num("port") > 0 {
 		port = prev.f.num("port")
 	}
-	f.number("port", "Port", port, i18n.T("Standard 22"))
+	f.number("port", "Port", port, i18n.T("SSH, Standard 22"))
+	f.toggle("windows", "Windows", windows, i18n.T("auch WinRM (5985/5986) und Remotedesktop (3389) prüfen"))
 	f.text("user", i18n.T("Benutzer"), user, i18n.T("für die neuen Verbindungen"))
+	noWin := func(f *form) bool { return !f.flag("windows") }
+	f.text("winuser", i18n.T("Windows-Benutzer"), winuser, i18n.T("für PowerShell-Verbindungen, z. B. Administrator oder FIRMA\\name (leer = Benutzer oben)")).hidden = noWin
 	f.choice("auth", i18n.T("Anmeldung"), []string{"agent", "keyfile", "password"}, auth, i18n.T("agent = ssh-agent (empfohlen) · Passwort fragt beim Verbinden"))
 	f.text("keypath", "Keyfile", keypath, i18n.T("z. B. ~/.ssh/id_ed25519")).hidden = func(f *form) bool { return f.sel("auth") != "keyfile" }
 	f.text("group", i18n.T("Ordner"), group, i18n.T("Ordner der neuen Verbindungen, „A / B“ verschachtelt (leer = oberste Ebene)"))
@@ -142,6 +152,7 @@ func (a *App) scanStart() tea.Cmd {
 	}
 	known := maps.Clone(sc.known)
 	sc.phase = scRun
+	windows := f.flag("windows")
 	ev := a.events
 	go func() {
 		defer safe.Recover("ui/scan.go")
@@ -153,7 +164,7 @@ func (a *App) scanStart() tea.Cmd {
 			}
 		}
 		last := time.Time{}
-		netscan.Scan(ctx, addrs, netscan.Options{Port: port},
+		netscan.Scan(ctx, addrs, netscan.Options{Port: port, Windows: windows},
 			func(d, n int) {
 				// Fortschritt höchstens 10× pro Sekunde, das Ende immer.
 				if d == n || time.Since(last) > 100*time.Millisecond {
@@ -186,7 +197,7 @@ func (a *App) scanMsg(msg tea.Msg) (tea.Cmd, bool) {
 			}
 			sc.hosts = append(sc.hosts, m.h)
 			sortHosts(sc.hosts)
-			sc.picked[hostKey(m.h.IP, m.h.Port)] = true
+			sc.picked[hostKey(m.h.IP, m.h.Port)] = m.h.Connectable()
 		}
 		return nil, true
 	case scanSkipMsg:
@@ -203,7 +214,10 @@ func (a *App) scanMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if sc != nil && m.seq == sc.seq {
 			sc.running, sc.done = false, sc.total
 			sc.elapsed = time.Since(sc.started)
-			msg := fmt.Sprintf(i18n.T("Scan fertig: %s gefunden"), plural(len(sc.hosts), i18n.T("neues SSH-Gerät"), i18n.T("neue SSH-Geräte")))
+			msg := fmt.Sprintf(i18n.T("Scan fertig: %s gefunden"), plural(len(sc.hosts), i18n.T("neues Gerät"), i18n.T("neue Geräte")))
+			if n := scanRDPOnly(sc.hosts); n > 0 {
+				msg += fmt.Sprintf(i18n.T(", %d nur mit Remotedesktop"), n)
+			}
 			if n := len(sc.skipped); n > 0 {
 				msg += fmt.Sprintf(i18n.T(", %d schon gespeichert"), n)
 			}
@@ -218,20 +232,33 @@ func scanPort(c domain.Connection) int {
 	if c.Port > 0 {
 		return c.Port
 	}
-	if c.Protocol == domain.ProtoTelnet {
-		return 23
+	return c.DefaultPort()
+}
+
+// scanRDPOnly: Funde, die nur Remotedesktop haben (nicht verbindbar).
+func scanRDPOnly(hosts []netscan.Host) int {
+	n := 0
+	for _, h := range hosts {
+		if !h.Connectable() {
+			n++
+		}
 	}
-	return 22
+	return n
 }
 
 // scanKnown: Ist der Fund schon als Verbindung gespeichert? Verglichen werden
-// IP, voller Reverse-DNS-Name und Kurzname, jeweils mit Port.
+// IP, voller Reverse-DNS-Name und Kurzname, jeweils mit Port (bei
+// Windows-Rechnern SSH- und WinRM-Port).
 func scanKnown(known map[string]string, h netscan.Host) (string, bool) {
-	keys := []string{hostKey(h.IP, h.Port)}
-	if n := strings.ToLower(strings.TrimSuffix(h.Name, ".")); n != "" {
-		keys = append(keys, hostKey(n, h.Port))
-		if i := strings.Index(n, "."); i > 0 && !looksLikeIP(n) {
-			keys = append(keys, hostKey(n[:i], h.Port))
+	var keys []string
+	n := strings.ToLower(strings.TrimSuffix(h.Name, "."))
+	for _, p := range h.Ports() {
+		keys = append(keys, hostKey(h.IP, p))
+		if n != "" {
+			keys = append(keys, hostKey(n, p))
+			if i := strings.Index(n, "."); i > 0 && !looksLikeIP(n) {
+				keys = append(keys, hostKey(n[:i], p))
+			}
 		}
 	}
 	for _, k := range keys {
@@ -296,8 +323,10 @@ func ipLess(a, b string) bool {
 	return false
 }
 
-// scanConnection: aus einem Fund wird eine Verbindung.
-func scanConnection(h netscan.Host, user string, auth domain.AuthMethod, keypath, group string) domain.Connection {
+// scanConnection: aus einem Fund wird eine Verbindung. Windows-Rechner ohne
+// SSH werden PowerShell-Verbindungen (WinRM) mit winuser (leer = user);
+// das Passwort fragt sshTermy beim Verbinden.
+func scanConnection(h netscan.Host, user string, auth domain.AuthMethod, keypath, group, winuser string) domain.Connection {
 	alias := h.IP
 	if h.Name != "" {
 		alias = h.Name
@@ -312,6 +341,14 @@ func scanConnection(h netscan.Host, user string, auth domain.AuthMethod, keypath
 	if h.Network {
 		c.Device = domain.DeviceNetwork
 	}
+	if !h.SSH() && h.WinRM > 0 {
+		c.Protocol, c.Port, c.WinRMHTTPS = domain.ProtoWinRM, h.WinRM, h.TLS
+		c.Auth, c.KeyPath = domain.AuthPassword, ""
+		if winuser != "" {
+			c.Username = winuser
+		}
+		c.Tags = append(c.Tags, "windows")
+	}
 	return c
 }
 
@@ -323,14 +360,14 @@ func (a *App) scanCreate() tea.Cmd {
 	sc := a.scan
 	f := sc.f
 	auth := domain.AuthMethod(f.sel("auth"))
-	n, nets := 0, 0
+	n, nets, wins := 0, 0, 0
 	var firstErr error
 	for _, h := range sc.hosts {
 		k := hostKey(h.IP, h.Port)
-		if !sc.picked[k] {
+		if !sc.picked[k] || !h.Connectable() {
 			continue
 		}
-		c := scanConnection(h, f.str("user"), auth, f.str("keypath"), f.str("group"))
+		c := scanConnection(h, f.str("user"), auth, f.str("keypath"), f.str("group"), f.str("winuser"))
 		if err := store.Validate(c); err != nil {
 			firstErr = err
 			continue
@@ -346,6 +383,9 @@ func (a *App) scanCreate() tea.Cmd {
 		if h.Network {
 			nets++
 		}
+		if c.Protocol == domain.ProtoWinRM {
+			wins++
+		}
 	}
 	switch {
 	case firstErr != nil:
@@ -357,6 +397,9 @@ func (a *App) scanCreate() tea.Cmd {
 		msg := plural(n, i18n.T("Verbindung"), i18n.T("Verbindungen")) + i18n.T(" angelegt")
 		if nets > 0 {
 			msg += fmt.Sprintf(i18n.T(", davon %d als Netzwerkgerät"), nets)
+		}
+		if wins > 0 {
+			msg += fmt.Sprintf(i18n.T(", davon %d als PowerShell (WinRM)"), wins)
 		}
 		a.flash(msg)
 	}
@@ -406,18 +449,17 @@ func (a *App) updateScan(msg tea.Msg) tea.Cmd {
 		sc.cur = min(n-1, sc.cur+1)
 	case "space":
 		if sc.cur < n {
-			k := hostKey(sc.hosts[sc.cur].IP, sc.hosts[sc.cur].Port)
-			sc.picked[k] = !sc.picked[k]
+			sc.toggle(sc.hosts[sc.cur])
 		}
 	case "a":
 		all := false
 		for _, h := range sc.hosts {
-			if !sc.picked[hostKey(h.IP, h.Port)] {
+			if h.Connectable() && !sc.picked[hostKey(h.IP, h.Port)] {
 				all = true
 			}
 		}
 		for _, h := range sc.hosts {
-			sc.picked[hostKey(h.IP, h.Port)] = all
+			sc.picked[hostKey(h.IP, h.Port)] = all && h.Connectable()
 		}
 	case "enter", "ctrl+s":
 		return a.scanCreate()
@@ -435,6 +477,13 @@ func (a *App) updateScan(msg tea.Msg) tea.Cmd {
 		a.modal = a.helpModal()
 	}
 	return nil
+}
+
+// toggle wählt einen Fund an oder ab. Rechner mit nur Remotedesktop bleiben
+// abgewählt, sshTermy kann sie nicht verbinden.
+func (sc *scanState) toggle(h netscan.Host) {
+	k := hostKey(h.IP, h.Port)
+	sc.picked[k] = !sc.picked[k] && h.Connectable()
 }
 
 func (a *App) scanKeys() [][2]string {
@@ -462,6 +511,9 @@ func (a *App) viewScan() string {
 		sc.f.title = title
 		o.WriteString("\n" + s.Muted.Render(i18n.T("Gesucht wird nur nach offenem SSH-Port und der SSH-Kennung (ohne Anmeldung).\nSchon gespeicherte Verbindungen werden übersprungen.\n")+
 			i18n.T("Switches und Router (Aruba, Cisco, MikroTik …) werden am Banner erkannt.")) + "\n")
+		if sc.f.flag("windows") {
+			o.WriteString(s.Muted.Render(i18n.T("Windows: WinRM wird als PowerShell-Verbindung angelegt (Passwort beim Verbinden).\nRechner mit nur Remotedesktop (RDP) werden angezeigt, aber nicht angelegt.")) + "\n")
+		}
 		if l := netscan.LocalSubnets(); len(l) > 1 {
 			o.WriteString(s.Muted.Render(i18n.T("Eigene Netze: ")+strings.Join(l, ", ")) + "\n")
 		}
@@ -499,9 +551,9 @@ func (a *App) viewScan() string {
 			o.WriteString(s.Muted.Render(i18n.T("  suche …")) + "\n")
 		} else {
 			if len(sc.skipped) > 0 {
-				o.WriteString(s.Muted.Render(i18n.T("  Keine neuen SSH-Geräte: alle Funde sind schon gespeichert.")) + "\n")
+				o.WriteString(s.Muted.Render(i18n.T("  Keine neuen Geräte: alle Funde sind schon gespeichert.")) + "\n")
 			} else {
-				o.WriteString(keyText(s.Muted, i18n.T("  Keine SSH-Geräte gefunden. Subnetz oder Port prüfen (r).")) + "\n")
+				o.WriteString(keyText(s.Muted, i18n.T("  Keine Geräte gefunden. Subnetz oder Port prüfen (r).")) + "\n")
 			}
 		}
 	} else {
@@ -518,14 +570,23 @@ func (a *App) viewScan() string {
 		box := s.Muted.Render("[ ]")
 		if sc.picked[k] {
 			box = s.OK.Render("[x]")
+		} else if !h.Connectable() {
+			box = s.Muted.Render(" - ")
 		}
 		kind := s.Text.Render("Server       ")
-		if h.Network {
+		switch {
+		case h.Network:
 			kind = s.Warn.Render(i18n.T("Netzwerkgerät"))
+		case h.Windows():
+			kind = s.Accent.Render("Windows      ")
 		}
 		extra := ""
 		if alias, ok := sc.known[k]; ok {
 			extra = s.Muted.Render(i18n.T(" · angelegt: ") + alias)
+		} else if !h.Connectable() {
+			extra = s.Muted.Render(i18n.T(" · nur Remotedesktop, nicht verbindbar"))
+		} else if !h.SSH() {
+			extra = s.Muted.Render(i18n.T(" · als PowerShell"))
 		}
 		line := fmt.Sprintf("  %s %-15s %-22s %s  %s%s", box, h.IP, trunc(h.Name, 22), kind, s.Muted.Render(trunc(h.Label(), 30)), extra)
 		if i == sc.cur {
@@ -534,7 +595,7 @@ func (a *App) viewScan() string {
 			line = ansi.Truncate(line, w-4, "…")
 		}
 		i, k := i, k
-		line = a.z.Click(line, func(tea.Mouse, bool) tea.Cmd { sc.cur, sc.picked[k] = i, !sc.picked[k]; return nil })
+		line = a.z.Click(line, func(tea.Mouse, bool) tea.Cmd { sc.cur = i; sc.toggle(h); return nil })
 		o.WriteString(line + "\n")
 	}
 	return lipgloss.Place(a.w, a.h-2, lipgloss.Center, lipgloss.Center, s.Panel.Width(w).Render(o.String()))

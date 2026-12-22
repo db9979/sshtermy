@@ -10,7 +10,7 @@
 ▌  ○   db-01│ ── HÄUFIG ────────────────────────────────────────────────────────────── │s Menü ·
  ○   nas    │ [$] Lokale Shell in neuem Tab                                     Alt+L  │p  erstellt
  ○   spark  │ [*] Broadcast: Befehl auf mehreren Hosts                              m  │send).
-            │ [/] Netzwerk-Scan: SSH-Geräte finden                                  f  │
+            │ [/] Netzwerk-Scan: Server und Geräte finden                           f  │
             │ [#] Sitzungsprotokolle durchsuchen                                    l  │
             │ ── VERBINDUNGEN ──────────────────────────────────────────────────────── │
             │ [·] ○ nas                                                admin@nas.local │

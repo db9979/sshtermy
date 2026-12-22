@@ -15,15 +15,15 @@ var palSyn = map[string]string{
 	"Dateien (SFTP)": "dateien files sftp scp upload download hochladen herunterladen datei kopieren transfer explorer",
 	"Host-Übersicht": "host übersicht overview cpu ram speicher memory disk platte dienste services auslastung load uptime monitoring",
 	"Aufnahme starten (abspielbar mit asciinema)": "aufnahme aufzeichnen record recording video asciinema mitschnitt",
-	"Aufnahme beenden":                            "aufnahme stop beenden record recording",
-	"Terminal-Verlauf als Text exportieren":       "export speichern save verlauf scrollback text txt datei screenshot mitschnitt log",
-	"Markieren per Tastatur (v, y kopiert)":       "text markieren selection auswählen",
-	"Break senden (serielle Konsole)":             "break serial seriell konsole console",
-	"Jetzt sperren":                               "sperren lock bildschirmsperre abschließen pause weg",
-	"Tab bei exit schließen":                      "exit logout beenden tab schließen zu offen lassen close quit keep",
-	"Deimelis (Rollenspiel) anzeigen":             "deimelis rollenspiel spiel game rpg roguelike ausblenden anzeigen verstecken zocken",
-	"Deimelis: Rollenspiel öffnen":                "deimelis rollenspiel spiel game rpg roguelike pause zocken abenteuer held",
-	"Deimelis fortsetzen":                         "deimelis rollenspiel spiel game rpg weiterspielen fortsetzen pause zocken",
+	"Aufnahme beenden":                      "aufnahme stop beenden record recording",
+	"Terminal-Verlauf als Text exportieren": "export speichern save verlauf scrollback text txt datei screenshot mitschnitt log",
+	"Markieren per Tastatur (v, y kopiert)": "text markieren selection auswählen",
+	"Break senden (serielle Konsole)":       "break serial seriell konsole console",
+	"Jetzt sperren":                         "sperren lock bildschirmsperre abschließen pause weg",
+	"Tab bei exit schließen":                "exit logout beenden tab schließen zu offen lassen close quit keep",
+	"Deimelis (Rollenspiel) anzeigen":       "deimelis rollenspiel spiel game rpg roguelike ausblenden anzeigen verstecken zocken",
+	"Deimelis: Rollenspiel öffnen":          "deimelis rollenspiel spiel game rpg roguelike pause zocken abenteuer held",
+	"Deimelis fortsetzen":                   "deimelis rollenspiel spiel game rpg weiterspielen fortsetzen pause zocken",
 
 	// Schnellbefehle & Tunnel
 	"Tunnel-Panel":              "tunnel port weiterleiten forwarding portforward socks proxy weiterleitung -L -R",
@@ -42,7 +42,7 @@ var palSyn = map[string]string{
 	// Mehrere Hosts & Netzwerk
 	"Broadcast: Befehl auf mehreren Hosts":      "broadcast mehrere alle hosts gleichzeitig parallel multi cluster ansible",
 	"Zeitpläne: Broadcast/Runbook nach Uhrzeit": "zeitplan schedule cron timer uhrzeit automatisch regelmäßig planen",
-	"Netzwerk-Scan: SSH-Geräte finden":          "scan netzwerk network geräte devices finden discover nmap ip bereich subnetz",
+	"Netzwerk-Scan: Server und Geräte finden":   "scan netzwerk network geräte devices finden discover nmap ip bereich subnetz windows winrm rdp powershell server",
 
 	// Team & Teilen
 	"Mit dem Team teilen (verschlüsselt, ohne Passwörter)": "team teilen share kollegen exportieren paket verbindungen weitergeben",
