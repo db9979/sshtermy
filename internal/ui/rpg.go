@@ -588,7 +588,7 @@ func (a *App) rpgKeys() [][2]string {
 		return [][2]string{{"⏎", i18n.T("erschaffen")}, {"←/→", i18n.T("Größe")}, {"Tab", i18n.T("neuer Seed")}, {a.keys.label(actManager), i18n.T("parken")}}
 	}
 	if a.rpg != nil && a.rpg.g != nil && a.rpg.g.S.UI.Screen == game.ScrMap {
-		return [][2]string{{"m/Esc", i18n.T("zurück")}, {"F1", i18n.T("Hilfe")}, {a.keys.label(actManager), i18n.T("parken")}}
+		return [][2]string{{"⏎", i18n.T("reisen")}, {"↑/↓", i18n.T("Ziel")}, {"m/Esc", i18n.T("zurück")}, {"F1", i18n.T("Hilfe")}, {a.keys.label(actManager), i18n.T("parken")}}
 	}
 	return [][2]string{{a.keys.label(actManager), i18n.T("parken")}, {"F1", i18n.T("Hilfe")}, {"hjkl", i18n.T("gehen")}, {"i", i18n.T("Inventar")}, {"z", i18n.T("Zauber")}, {"q", i18n.T("Aufträge")}, {"g", i18n.T("Geschichte")}, {"m", i18n.T("Übersicht")}}
 }

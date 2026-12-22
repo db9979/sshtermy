@@ -307,6 +307,7 @@ func (g *Game) castAt(sp content.Spell, el string, roll func() int) {
 		ac := b.UnitAC(i, true)
 		r := dice.Check(g.rng, h.SpellHit(sp), ac, dice.Plain)
 		if !r.OK {
+			g.fx(i, 0, FxMiss)
 			g.log(EvMiss, b.Units[i].Enemy, strconv.Itoa(r.Total())+"/"+strconv.Itoa(ac))
 		}
 		return r, ac, r.OK

@@ -20,7 +20,6 @@ var (
 	cBoneFg  = hexc("#8a8478")
 	cStairFg = hexc("#e0c068")
 	cAltarFg = hexc("#f7768e")
-	cMobFg   = hexc("#f7768e")
 	cBossFg  = hexc("#bb9af7")
 )
 
@@ -62,7 +61,7 @@ func cryptRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
 			if i := g.MobAt(x, y); i >= 0 && lit {
 				m := c.Mobs[i]
 				e, _ := content.Get().Enemy(m.Enemy)
-				gl, fg, bold = []rune(e.Glyph)[0], cMobFg, true
+				gl, fg, bold = []rune(e.Glyph)[0], dangerColor(g.Danger(e.Level, m.Boss)), true
 				if m.Boss {
 					fg = cBossFg
 				}
@@ -122,7 +121,10 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 		case g.BossDown(c.Place):
 			out = append(out, st.ok.Render(t(fmt.Sprintf(i18n.T("%s ist besiegt"), b.Name.S()))))
 		case g.S.World.BossSeen != nil && containsInt(g.S.World.BossSeen, c.Place):
-			out = append(out, st.danger.Render(t(fmt.Sprintf(i18n.T("Herr: %s, Stufe %d"), b.Name.S(), b.Level))))
+			d := g.Danger(b.Level, true)
+			for _, l := range wrap(fmt.Sprintf(i18n.T("Herr: %s, Stufe %d"), b.Name.S(), b.Level)+" · "+dangerName(d), w) {
+				out = append(out, dangerStyle(d).Render(l))
+			}
 		default:
 			out = append(out, st.muted.Render(t(i18n.T("Ganz unten wartet ein Herr."))))
 		}
@@ -140,7 +142,8 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 			style = st.accent
 		}
 		info := []string{style.Render(ansi.Truncate(name, max(4, w-SpriteCols-2), "…")),
-			st.muted.Render(ansi.Truncate(fmt.Sprintf(i18n.T("Stufe %d"), e.Level), max(4, w-SpriteCols-2), "…"))}
+			st.muted.Render(ansi.Truncate(fmt.Sprintf(i18n.T("Stufe %d"), e.Level), max(4, w-SpriteCols-2), "…")),
+			dangerStyle(g.Danger(e.Level, m.Boss)).Render(ansi.Truncate(dangerName(g.Danger(e.Level, m.Boss)), max(4, w-SpriteCols-2), "…"))}
 		if sp := spriteLines(e.ID, st.base); sp != nil && w >= SpriteCols+2+10 {
 			out = append(out, joinH(sp, info, 2)...)
 		} else {

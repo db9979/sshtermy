@@ -191,6 +191,7 @@ type WorldState struct {
 	WarWeek  int            `json:"war_week,omitempty"`  // zuletzt nachgerechnete Woche
 	Chests   []string       `json:"chests,omitempty"`    // geöffnete Gruft-Truhen (Ort:Ebene)
 	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
+	Pins     []Pin          `json:"pins,omitempty"`      // Wegmarken (n)
 }
 
 // State: alles, was gespeichert wird.
@@ -426,8 +427,11 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	}
 	g.log(EvHero, h.Name, "")
 	g.chronicle(EvHero, h.Name, h.Class)
-	g.look()                  // Sicht des Volkes
-	g.S.World.Story.Told = "" // jeder neue Held hört, wo die Geschichte steht
+	g.look() // Sicht des Volkes
+	// Neue Herren hüten die Siegel: jeder Held erlebt die Geschichte von
+	// vorn. Gefundene Chronikseiten bleiben der Welt erhalten.
+	g.S.World.Bosses, g.S.World.BossSeen, g.S.World.Chests, g.S.StoryDone = nil, nil, nil, nil
+	g.S.World.Story.Side, g.S.World.Story.Told = "", ""
 	g.storyCheck()
 	if g.S.Turn == 0 {
 		g.S.UI.Tour = 1 // erster Held dieser Welt: Rundgang
@@ -592,7 +596,7 @@ func (g *Game) Key(k string) (changed bool) {
 		h.HP, h.MP, h.SP = min(h.HP+1, h.MaxHP()), min(h.MP+1, h.MaxMP()), min(h.SP+2, h.MaxSP())
 		return true
 	case "m":
-		g.S.UI.Screen = ScrMap
+		g.S.UI.Screen, g.S.UI.Sel = ScrMap, 0
 		return true
 	case "c":
 		g.S.UI.Screen, g.S.UI.Sel = ScrSheet, 0
@@ -625,6 +629,8 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "s":
 		return g.shareSalt()
+	case "p":
+		return g.TogglePin()
 	case "+", "=":
 		if g.S.UI.Zoom < ZoomMax {
 			g.S.UI.Zoom++
@@ -862,6 +868,25 @@ func (g *Game) screenKey(k string) bool {
 		return g.storyKey(k)
 	case ScrCraft:
 		return g.craftKey(k, confirm)
+	case ScrMap:
+		ts := g.TravelTargets()
+		switch k {
+		case "tab", "down", "j":
+			if len(ts) > 0 {
+				ui.Sel = (ui.Sel + 1) % len(ts)
+			}
+			return true
+		case "shift+tab", "up", "k":
+			if len(ts) > 0 {
+				ui.Sel = (ui.Sel + len(ts) - 1) % len(ts)
+			}
+			return true
+		case "enter":
+			if ui.Sel < len(ts) {
+				return g.Travel(ts[ui.Sel])
+			}
+			return false
+		}
 	case ScrRep:
 		switch k {
 		case "esc", "q", "r":

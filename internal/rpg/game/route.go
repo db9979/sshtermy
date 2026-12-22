@@ -34,14 +34,16 @@ func (g *Game) Plane() string {
 // (Gegner, Person: der letzte Schritt greift an bzw. spricht an).
 // Ins Gebirge führt ein Weg nur, wenn es das Ziel ist (Kletterprobe).
 // nil: kein Weg oder schon da.
-func (g *Game) Route(to Point) []string {
+func (g *Game) Route(to Point) []string { return g.route(to, RouteMax) }
+
+func (g *Game) route(to Point, most int) []string {
 	from, pass := g.routeRules(to)
 	if pass == nil || from == to || !pass(to) {
 		return nil
 	}
 	prev := map[Point]Point{from: from}
 	queue := []Point{from}
-	for len(queue) > 0 && len(prev) < 1<<16 {
+	for len(queue) > 0 && len(prev) < 1<<18 {
 		cur := queue[0]
 		queue = queue[1:]
 		if cur == to {
@@ -64,7 +66,7 @@ func (g *Game) Route(to Point) []string {
 		q := prev[p]
 		keys = append(keys, stepKeys[Point{X: p.X - q.X, Y: p.Y - q.Y}])
 	}
-	if len(keys) > RouteMax {
+	if len(keys) > most {
 		return nil
 	}
 	for i, j := 0, len(keys)-1; i < j; i, j = i+1, j-1 {

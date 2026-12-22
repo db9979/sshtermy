@@ -238,12 +238,18 @@ func (g *Game) respawn(r *Report) {
 // gehört dem Helden und geht mit ihm.
 func (g *Game) endRun(r Report) {
 	g.S.HallPending = append(g.S.HallPending, r)
+	g.leaveWorld(r)
+}
+
+// leaveWorld: der Held verlässt die Welt. Alles, was nur ihm gehörte, geht mit
+// (Kampf, Gruft, Aufträge, Karte, Wegmarken).
+func (g *Game) leaveWorld(r Report) {
 	g.chronicle(EvRunEnd, r.Name, r.End)
 	g.S.Hero = Hero{}
 	g.S.Pos, g.S.Home = g.W.Start, g.W.Start
 	clear(g.S.World.Seen)
-	g.S.World.Found, g.S.World.Visited = nil, nil
-	g.S.Snap, g.S.Battle, g.S.Crypt = false, nil, nil
+	g.S.World.Found, g.S.World.Visited, g.S.World.Pins = nil, nil, nil
+	g.S.Snap, g.S.Battle, g.S.Crypt, g.S.Town = false, nil, nil, nil
 	// Die Welt erinnert sich, aber nur halb; Aufträge gehen mit dem Helden
 	g.S.Quests, g.S.Board, g.S.Shop = nil, nil, nil
 	for f, v := range g.S.World.Rep {
@@ -448,11 +454,7 @@ func (g *Game) EndFromHall(r Report) bool {
 	if r.End == EndDeath && r.Mode == Iron && g.GraveAt(g.S.Pos.X, g.S.Pos.Y) < 0 {
 		g.S.World.Graves = append(g.S.World.Graves, Grave{X: g.S.Pos.X, Y: g.S.Pos.Y, Name: r.Name, Run: r.Run, Day: r.Day})
 	}
-	g.chronicle(EvRunEnd, r.Name, r.End)
-	g.S.Hero = Hero{}
-	g.S.Pos, g.S.Home = g.W.Start, g.W.Start
-	clear(g.S.World.Seen)
-	g.S.World.Found, g.S.World.Visited = nil, nil
+	g.leaveWorld(r)
 	rr := r
 	g.S.Death = &rr
 	g.S.UI.Screen, g.S.UI.Confirm = ScrDeath, ""

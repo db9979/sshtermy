@@ -910,7 +910,9 @@ func (g *Game) chain(at Point, dmgOverride int) {
 			g.hurtHero(dmg, "", "lightning")
 			continue
 		}
-		b.Units[i].HP -= scaled(dmg, "lightning", enemyOf(u))
+		dmg = scaled(dmg, "lightning", enemyOf(u))
+		b.Units[i].HP -= dmg
+		g.fx(i, dmg, FxHit)
 		if b.Units[i].HP <= 0 {
 			g.kill(i)
 			if g.S.Battle == nil {
@@ -1028,7 +1030,9 @@ func (g *Game) advance() {
 					return
 				}
 			} else {
-				u.HP -= scaled(dmg, "fire", enemyOf(*u))
+				dmg = scaled(dmg, "fire", enemyOf(*u))
+				u.HP -= dmg
+				g.fx(i, dmg, FxHit)
 				g.log(EvBurn, u.Enemy, strconv.Itoa(dmg))
 				if u.HP <= 0 {
 					g.kill(i)
