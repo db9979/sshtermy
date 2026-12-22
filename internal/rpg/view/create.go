@@ -129,25 +129,31 @@ func RenderCreate(c Create, w, h int, p Palette, o Options) string {
 
 	// Vorschau rechts: Endwerte und Texte zum gewählten Feld
 	rw := max(20, min(w-4, 110)-lw-3)
+	full := rw
+	var fig []string
+	if h >= 26 && rw >= FigureCols+30 { // Figur links, Werte rechts daneben
+		fig = figureLines(kitLook(race.ID, cl), st.base)
+		rw -= FigureCols + 2
+	}
 	t := func(s string) string { return ansi.Truncate(s, rw, "…") }
 	var right []string
 	var a1 strings.Builder
 	for i := range 6 {
 		fmt.Fprintf(&a1, "%s %2d (%s)  ", AttrShort(i), hero.Attr(i), signed(dice.Mod(hero.Attr(i))))
-		if i == 2 {
+		if i == 2 || rw < 34 && i%2 == 1 && i < 5 {
 			right = append(right, st.text.Render(t(strings.TrimSpace(a1.String()))))
 			a1.Reset()
 		}
 	}
 	right = append(right, st.text.Render(t(strings.TrimSpace(a1.String()))))
-	if pic := spritePair("v/"+race.ID, "k/"+cl.ID, st.base); pic != nil && h >= 30 && rw >= 2*SpriteCols+2 {
-		right = append(append(pic, ""), right...)
-	}
 	res := fmt.Sprintf(i18n.T("LP %d · AU %d · Rüstung %d · Salz %d"), hero.MaxHP(), hero.MaxSP(), hero.AC(), hero.Salt)
 	if hero.MaxMP() > 0 {
 		res = fmt.Sprintf(i18n.T("LP %d · MA %d · AU %d · Rüstung %d · Salz %d"), hero.MaxHP(), hero.MaxMP(), hero.MaxSP(), hero.AC(), hero.Salt)
 	}
-	right = append(right, st.gold.Render(t(res)), "")
+	for _, l := range wrap(res, rw) {
+		right = append(right, st.gold.Render(l))
+	}
+	right = append(right, "")
 	wrapAdd := func(head string, body string) {
 		right = append(right, st.accent.Render(t(head)))
 		for _, l := range wrap(body, rw) {
@@ -175,7 +181,10 @@ func RenderCreate(c Create, w, h int, p Palette, o Options) string {
 
 	// feste Größe: Breite und Höhe hängen nicht vom gewählten Feld ab, sonst
 	// springt der Kasten bei jedem ↑↓ (Beschreibungen sind verschieden lang)
-	iw := min(w-4, lw+3+rw)
+	if fig != nil {
+		right = joinH(fig, right, 2)
+	}
+	iw := min(w-4, lw+3+full)
 	body := steady(joinH(left, right, 3), nil, max(len(left), 16))
 	body = append(body, "")
 	switch {

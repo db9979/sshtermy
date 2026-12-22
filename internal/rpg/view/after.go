@@ -163,11 +163,11 @@ func afterScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			if i == sel {
 				mark = st.accent.Render("▶ ")
 			}
-			l := mark + itemLabel(rows[i], st)
+			l, tag := mark+itemLabel(rows[i], st), verdictTag(g, rows[i], st)
 			if i >= len(a.Loot) {
-				l += st.ok.Render(" ✓")
+				l, tag = l+st.ok.Render(" ✓"), ""
 			}
-			right = append(right, ansi.Truncate(l, rightW, "…"))
+			right = append(right, tagged(l, tag, rightW))
 		}
 		if more := len(rows) - listH; more > 0 {
 			right = append(right, st.muted.Render(fmt.Sprintf(i18n.T("  ↑↓ %d weitere"), more)))

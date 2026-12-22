@@ -291,9 +291,6 @@ func TestSprites(t *testing.T) {
 		}
 	}
 	need := []string{"x/grab", "x/titel"}
-	for _, r := range c.Races {
-		need = append(need, "v/"+r.ID)
-	}
 	for _, k := range c.Classes {
 		need = append(need, "k/"+k.ID)
 	}

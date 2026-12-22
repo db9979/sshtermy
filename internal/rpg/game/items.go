@@ -414,6 +414,9 @@ func (h *Hero) freeSlot(it Item) int {
 	return -1
 }
 
+// TwoHanded: die Waffe braucht beide Hände.
+func (h *Hero) TwoHanded() bool { return h.twoHanded() }
+
 func (h *Hero) twoHanded() bool {
 	w := h.Equip[EqWeapon]
 	return w != nil && w.BaseOf().Two
@@ -435,6 +438,9 @@ func (h *Hero) slotFor(it Item) int {
 	}
 	return -1
 }
+
+// SlotFor: Platz, auf den it käme (-1: nichts zum Anlegen).
+func (h *Hero) SlotFor(it Item) int { return h.slotFor(it) }
 
 // sanitizeGear: nach dem Laden (unbekannte Kennungen fallen weg, alles am
 // richtigen Platz, Gepäck begrenzt).
@@ -991,18 +997,7 @@ func (g *Game) CompareItem(it Item) []Stat {
 	if it.BaseOf().IsUse() {
 		return nil
 	}
-	try := h        // Equip ist ein Feld: die Kopie ändert den Helden nicht
-	if it.Unknown { // Wirkung unbekannter Affixe zeigt die Ansicht nicht
-		it.Unknown, it.Aff, it.Uniq = false, nil, ""
-	}
-	s := try.slotFor(it)
-	try.Equip[s] = &it
-	if s == EqWeapon && it.BaseOf().Two {
-		try.Equip[EqOffhand] = nil
-	}
-	if s == EqOffhand && try.twoHanded() {
-		try.Equip[EqWeapon] = nil
-	}
+	try := h.wearing(it)
 	stats := func(x *Hero) []Stat {
 		out := []Stat{
 			{Key: "melee", Before: x.AvgMelee()},
