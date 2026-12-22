@@ -12,6 +12,8 @@ type Mat struct {
 	Grass  bool
 	Kind   uint8  // matOpen …
 	Tex    string // gemalte Kachel (floor.go)
+	Pat    uint8  // Bauweise (style.go), Farben C und Blades
+	Top    col    // Mauerkrone
 }
 
 // ground malt cols × rows Felder mit T Punkten je Feld ab Weltfeld (x0, y0).

@@ -156,6 +156,7 @@ type UIState struct {
 	Legend    int    `json:"legend,omitempty"`  // Zeichenerklärung: 0 von selbst, 1 an, 2 aus
 	Zoom      int    `json:"zoom,omitempty"`    // Karte: 0 klein, 1 mittel, 2 groß (+ und -)
 	Tour      int    `json:"tour,omitempty"`    // Rundgang „Erste Schritte“: Karte 1…TourCards, 0 aus
+	NoMini    bool   `json:"noMini,omitempty"`  // Minikarte der Gruft zugeklappt (o)
 	TourAt    int64  `json:"tourAt,omitempty"`  // Schritte, bei denen diese Karte begann
 }
 
@@ -282,6 +283,7 @@ type Game struct {
 	surpriseNext     bool              // nächster Kampf: der Held überrascht den Gegner
 	zones            []uint8           // Gefahrenzone je Feld + 1 (0 = noch nicht berechnet)
 	surprised        bool              // Eintrag dazu steht noch aus
+	vaults           []string          // Art der Gruft je Ort (vaults.go, nie gespeichert)
 	lords            []int             // Orte der Herren (lordPlaces, nie gespeichert)
 }
 
@@ -347,7 +349,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		if w.SetPatch(s.World.Patch) != nil {
 			return nil, ErrState
 		}
-		g.W = w
+		g.W, g.vaults = w, nil
 		if len(g.S.World.Seen) != (w.W*w.H+7)/8 {
 			g.S.World.Seen = make([]byte, (w.W*w.H+7)/8)
 		}
@@ -1180,7 +1182,7 @@ func biomeKey(b world.Biome) string {
 // Scenery: Landschaft, in der der Held steht (Bilder grund/<name>).
 func (g *Game) Scenery() string {
 	if g.InCrypt() {
-		return "gruft"
+		return g.VaultHere()
 	}
 	if g.InTown() {
 		return "dorf"

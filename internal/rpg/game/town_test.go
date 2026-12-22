@@ -155,8 +155,17 @@ func talkRole(t *testing.T, g *Game, p *TownPlan, role string) {
 
 func TestTownWalkAndTalk(t *testing.T) {
 	g, p := townGame(t, "krieger", world.Village)
-	g.Key("l")
-	if g.S.Town.X != p.Entry.X+1 {
+	step := false
+	for _, k := range []string{"l", "j", "k"} { // was am Eingang frei ist, hängt vom Plan ab
+		if g.Key(k); g.S.Town == nil {
+			t.Fatal("beim Gehen aus dem Ort gefallen")
+		}
+		step = step || g.S.Town.X != p.Entry.X || g.S.Town.Y != p.Entry.Y
+		if step {
+			break
+		}
+	}
+	if !step {
 		t.Fatal("kein Schritt im Ort")
 	}
 	talkRole(t, g, p, "wirt")

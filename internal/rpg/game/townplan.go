@@ -223,6 +223,9 @@ func (b *builder) lane(from, to Point, wide bool) {
 	}
 }
 
+// plotW: so breit baut man, je Hausart.
+var plotW = map[string][2]int{"haus": {4, 6}, "taverne": {6, 7}, "schmiede": {5, 6}, "laden": {4, 5}, "tempel": {5, 6}, "turm": {4, 4}, "gildenhaus": {6, 7}}
+
 // houses: erst die Häuser mit Aufgabe nah am Platz, dann die Wohnhäuser.
 func (b *builder) houses() {
 	kinds := []string{"taverne", "schmiede", "laden", "tempel"}
@@ -240,7 +243,7 @@ func (b *builder) houses() {
 			if try > 220 && score < 1<<30 {
 				break
 			}
-			w := b.between(5, 7)
+			w := b.between(plotW[kind][0], plotW[kind][1])
 			q := Building{Kind: kind, X: b.between(1, b.W-w-2), Y: b.between(2, b.H-6), W: w, H: 3}
 			if !b.vacant(q.X-1, q.Y-2, q.W+2, q.H+3) {
 				continue

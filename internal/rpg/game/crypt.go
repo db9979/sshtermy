@@ -256,7 +256,9 @@ func (g *Game) cryptRand(place, floor int) *rand.PCG {
 
 // layout: Räume und Gänge einer Ebene (ohne Gegner).
 func (g *Game) layout(place, floor int) ([]CTile, []room) {
-	return cellar.Layout(g.cryptRand(place, floor))
+	cells, rooms := cellar.Layout(g.cryptRand(place, floor))
+	cellar.Dress(g.cryptRand(place, floor+600), vaultShape[g.VaultAt(place, floor)], cells, rooms)
+	return cells, rooms
 }
 
 // cryptCells: Felder der aktuellen Ebene samt Treppen, Truhe und Altar.
@@ -526,6 +528,9 @@ func (g *Game) cryptKey(k string) (bool, bool) {
 	switch k {
 	case ".", "5", "space":
 		g.cryptRest()
+		return true, true
+	case "o":
+		g.S.UI.NoMini = !g.S.UI.NoMini
 		return true, true
 	case "enter":
 		return true, g.openShrine() || g.openRiddle() || g.openForge()
@@ -852,7 +857,7 @@ func (g *Game) sanitizeCrypt() {
 	}
 	c.Mobs = slices.DeleteFunc(c.Mobs, func(m Mob) bool {
 		_, ok := content.Get().Enemy(m.Enemy)
-		return !ok || m.X < 0 || m.Y < 0 || m.X >= CryptW || m.Y >= CryptH || m.N < 0 || m.N > 3
+		return !ok || m.X < 0 || m.Y < 0 || m.X >= CryptW || m.Y >= CryptH || g.CryptAt(m.X, m.Y) == CWall || m.N < 0 || m.N > 3
 	})
 	if c.Fight >= len(c.Mobs) || g.S.Battle == nil {
 		c.Fight = -1

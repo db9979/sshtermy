@@ -35,11 +35,11 @@ func sceneMap(g *game.Game, iw, ih int, o Options) ([]string, Grid) {
 }
 
 // sceneCrypt: die Gruft als Szene.
-func sceneCrypt(g *game.Game, iw, ih int, o Options) []string {
+func sceneCrypt(g *game.Game, iw, ih int, o Options) ([]string, Grid) {
 	cw, ch := sceneField(ih, 11, 1)
 	p := g.S.Crypt.Pos
 	gr := Grid{Plane: "gruft", X0: view0(p.X, max(1, iw/cw), game.CryptW), Y0: view0(p.Y, max(1, ih/ch), game.CryptH), CW: cw, CH: ch}
-	return o.cells(o.Scene(gr, iw, ih), gr)
+	return o.Scene(gr, iw, ih), gr
 }
 
 // sceneTown: der Ort als Szene, der Blick folgt dem Helden.

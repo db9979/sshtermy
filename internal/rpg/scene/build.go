@@ -417,19 +417,50 @@ func (m *Model) spot(kind string, grand bool, x, y float64) {
 
 // vault: Wände, Boden und Dinge eines Gewölbes. sight ist die Sicht je Feld,
 // used sagt, was schon verbraucht ist.
-func (m *Model) vault(at func(x, y int) game.CTile, sight func(x, y int) float32, used func(game.CTile) bool) {
+func (m *Model) vault(l look, at func(x, y int) game.CTile, sight func(x, y int) float32, used func(game.CTile) bool) {
+	open := func(x, y int) bool { return at(x, y) != game.CWall }
+	// eine Säule: Wand, um die man ringsum herumgehen kann
+	column := func(x, y int) bool {
+		return !open(x, y) && open(x-1, y) && open(x+1, y) && open(x, y-1) && open(x, y+1)
+	}
+	wet := func(x, y int) bool {
+		return l.pool != poolNone && !open(x, y) && !open(x, y+1) && noise(float64(x)*0.23, float64(y)*0.31, 121) > -0.12
+	}
+	pool := func(x, y int) bool { // kein einzelnes Feld
+		return wet(x, y) && (wet(x-1, y) || wet(x+1, y) || wet(x, y-1) || wet(x, y+1))
+	}
+	ground, wall, face, deep := l.floorMat(), l.wallMat(matRock), l.wallMat(matFace), l.poolMat()
 	m.fill(func(x, y int) (Mat, float32) {
-		q := Mat{Kind: matSlab}
-		if at(x, y) == game.CWall {
-			q.Kind = matRock
-			if at(x, y+1) != game.CWall {
-				q.Kind = matFace
+		v := sight(x, y)
+		switch {
+		case open(x, y) || column(x, y):
+			return ground, v
+		case pool(x, y):
+			for d := 1; d <= 2 && v == 0; d++ { // man sieht darüber hinweg
+				for _, q := range [][2]int{{0, -d}, {-d, 0}, {d, 0}, {0, d}} {
+					if pool(x+q[0], y+q[1]) {
+						v = max(v, sight(x+q[0], y+q[1]))
+					}
+				}
 			}
+			return deep, v
+		case open(x, y+1):
+			return face, v
 		}
-		return q, sight(x, y)
+		return wall, v
 	})
 	m.each(func(x, y int) {
 		if sight(x, y) == 0 {
+			return
+		}
+		if column(x, y) {
+			m.column(l, x, y)
+			return
+		}
+		if pool(x, y) {
+			if l.pool == poolLava && hash(x, y, 122) > 0.45 {
+				m.Lamps = append(m.Lamps, Lamp{X: float64(x) + 0.5, Y: float64(y) + 0.5, R: 2.6, C: hx("#ff7028"), A: 0.75, Flicker: true, Halo: 0.10})
+			}
 			return
 		}
 		fx, fy := float64(x)+0.5, float64(y)+0.85
@@ -440,9 +471,8 @@ func (m *Model) vault(at func(x, y int) game.CTile, sight func(x, y int) float32
 		dim := float32(0)
 		switch at(x, y) {
 		case game.CWall:
-			if at(x, y+1) == game.CFloor && hash(x, y, 75) > 0.82 {
-				put(Prop{Fig: "fackel", Size: 1, Fire: 0.42, FireY: 0.22})
-				light(3.8, "#ffb060", 0.95, 0.12)
+			if at(x, y+1) == game.CFloor {
+				m.wallThing(l, x, y)
 			}
 		case game.CUp:
 			put(Prop{Fig: "treppe_hinauf", Size: 1})
@@ -479,9 +509,7 @@ func (m *Model) vault(at func(x, y int) game.CTile, sight func(x, y int) float32
 			}
 			put(Prop{Fig: "schmiede", Size: 1.15, Dim: dim})
 		case game.CFloor:
-			if hash(x, y, 76) > 0.965 {
-				put(Prop{Fig: "stein", V: (x + y) % 6, Size: 0.45})
-			}
+			m.floorThing(l, x, y, !open(x, y-1), open(x-1, y) != open(x+1, y))
 		}
 	})
 }
@@ -489,11 +517,12 @@ func (m *Model) vault(at func(x, y int) game.CTile, sight func(x, y int) float32
 func buildCrypt(g *game.Game, m *Model) {
 	c := g.S.Crypt
 	m.Key = fmt.Sprint("gruft:", g.S.ID, ":", c.Place, ":", c.Floor)
-	m.Ambient = hx("#34344e")
+	l := digLook(g.VaultHere())
+	m.Ambient = l.glow
 	if g.InAbyss() {
-		m.Ambient = hx("#402a48")
+		m.Ambient = m.Ambient.mix(hx("#402a48"), 0.5)
 	}
-	m.vault(g.CryptAt, func(x, y int) float32 {
+	m.vault(l, g.CryptAt, func(x, y int) float32 {
 		switch {
 		case x < 0 || y < 0 || x >= game.CryptW || y >= game.CryptH || !g.CryptSeen(x, y):
 			return 0
@@ -538,7 +567,7 @@ func BuildDig(d adventure.DigView, w Window) *Model {
 		}
 		return t
 	}
-	m.vault(at, func(x, y int) float32 {
+	m.vault(digLook(game.VaultCrypt), at, func(x, y int) float32 {
 		if x < 0 || y < 0 || x >= game.CryptW || y >= game.CryptH {
 			return 0
 		}
@@ -703,22 +732,19 @@ func (m *Model) room(g *game.Game, p *game.TownPlan) {
 	if g.Night() {
 		m.Ambient = hx("#5c5058")
 	}
-	stone := p.Kind == "tempel" || p.Kind == "schmiede" || p.Kind == "turm"
+	l := roomLook(p.Kind, p.Place+p.House)
+	ground, wall, face := l.floorMat(), l.wallMat(matRock), l.wallMat(matFace)
 	m.fill(func(x, y int) (Mat, float32) {
 		if x < 0 || y < 0 || x >= p.W || y >= p.H {
-			return Mat{Kind: matBeam}, 0
+			return wall, 0
 		}
 		switch t := p.At(x, y); {
 		case t == game.OWall && y == 0:
-			return Mat{Kind: matFace}, 1
-		case t == game.OWall && stone:
-			return Mat{Kind: matRock}, 1
+			return face, 1
 		case t == game.OWall:
-			return Mat{Kind: matBeam}, 1
-		case stone:
-			return Mat{Kind: matSlab}, 1
+			return wall, 1
 		}
-		return Mat{Kind: matPlank}, 1
+		return ground, 1
 	})
 	light := func(x, y, r float64, c string, a, halo float32) {
 		m.Lamps = append(m.Lamps, Lamp{X: x, Y: y, R: r, C: hx(c), A: a, Halo: halo, Flicker: true})
@@ -861,8 +887,9 @@ func buildArena(g *game.Game, m *Model) {
 	tile := func(x, y int) game.Terrain {
 		return game.Terrain(b.Cells[min(max(y, 0), game.ArenaH-1)*game.ArenaW+min(max(x, 0), game.ArenaW-1)])
 	}
+	dig := digLook(g.VaultHere())
 	if g.InCrypt() {
-		m.Ambient = hx("#a49cac")
+		m.Ambient = hx("#a49cac").mix(dig.glow.mul(2.6), 0.35)
 	} else {
 		m.sky(g)
 		m.Ambient = m.Ambient.mix(col{1, 1, 1}, 0.35) // Kampf bleibt auch nachts lesbar
@@ -880,7 +907,7 @@ func buildArena(g *game.Game, m *Model) {
 		}
 		q, v := arenaMat[t], float32(1)
 		if g.InCrypt() && (q.C == arenaMat[game.TFloor].C) {
-			q = Mat{Kind: matSlab}
+			q = dig.floorMat()
 		}
 		if x < 0 || y < 0 || x >= game.ArenaW || y >= game.ArenaH {
 			v = 0.6

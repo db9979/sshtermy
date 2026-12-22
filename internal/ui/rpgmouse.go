@@ -57,6 +57,16 @@ func (a *App) rpgCellZone(row string, gr view.Grid, r int) string {
 			if gr.Plane == "uebersicht" || gr.Plane == "ziele" {
 				return a.rpgClickTarget(gr, dx, r, double)
 			}
+			if gr.Plane == view.PlaneMini {
+				if a.rpg == nil || a.rpg.g == nil || !a.rpg.g.InCrypt() {
+					return nil
+				}
+				p, ok := view.MiniAt(a.rpg.g, gr, dx, r)
+				if !ok {
+					return nil
+				}
+				return a.rpgClickCell("gruft", p, double)
+			}
 			cw, ch := max(1, gr.CW), max(1, gr.CH)
 			return a.rpgClickCell(gr.Plane, game.Point{X: gr.X0 + dx/cw, Y: gr.Y0 + r/ch}, double)
 		},
