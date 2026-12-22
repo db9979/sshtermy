@@ -19,8 +19,8 @@ import (
 var paintDirs = map[string]string{
 	"i": "ding/", "u": "einzig/", "m": "stoff/", "rw": "rune/", "z": "zauber/", "f": "wappen/", "t": "szene/",
 	"kd": "kueche/kd_", "kf": "kueche/kf_", "p": "leute/p_", "c": "leute/c_", "v": "leute/v_",
-	"eigen": "eigen/",
-	"g":     "szene/g_", "x": "szene/x_", "o": "szene/o_", "e": "szene/e_",
+	"eigen": "eigen/", "n": "klein/n_", "w": "klein/w_",
+	"g": "szene/g_", "x": "szene/x_", "o": "szene/o_", "e": "szene/e_",
 }
 
 // painting: Name des gemalten Bilds, leer = noch keins.

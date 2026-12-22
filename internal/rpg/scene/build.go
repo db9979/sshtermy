@@ -612,7 +612,7 @@ func (m *Model) village(g *game.Game, p *game.TownPlan) {
 	if frozen {
 		grass = seasonMat(world.Plain, game.Winter, grass)
 	}
-	road := Mat{C: hx("#9a8260"), Rough: 0.9, Kind: matRoad}
+	road := Mat{C: hx("#9a8260"), Rough: 0.9, Kind: matRoad, Tex: "weg"}
 	if winter {
 		road.C = road.C.mix(hx("#e0e4ea"), 0.4)
 	}

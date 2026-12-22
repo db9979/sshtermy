@@ -113,6 +113,10 @@ func (c *Canvas) contact(px, py, T int) {
 // nahtlos aneinanderpassen.
 func (c *Canvas) slab(px, py, T, x, y int) {
 	s := float64(T)
+	if f := floorTex("gruftboden", T); f != nil {
+		c.tex(f, px, py, T, x, y, hx("#6c6678"))
+		return
+	}
 	for j := range T {
 		for i := range T {
 			u, v := float64(i)/s, float64(j)/s
@@ -170,8 +174,22 @@ func (c *Canvas) wall(px, py, T int, face bool, x, y int) {
 	}
 }
 
+// tex: ein Feld mit gemalter Zeichnung in der Farbe k. Fugen müssen passen,
+// deshalb liegt hier nur eine Lage.
+func (c *Canvas) tex(f *floor, px, py, T, x, y int, k col) {
+	for j := range T {
+		for i := range T {
+			c.blend(px+i, py+j, f.pick(float64(x)+float64(i)/float64(T), float64(y)+float64(j)/float64(T)).over(k), 1)
+		}
+	}
+}
+
 func (c *Canvas) plank(px, py, T, x, y int) {
 	s := float64(T)
+	if f := floorTex("dielen", T); f != nil {
+		c.tex(f, px, py, T, x, y, hx("#6a5034"))
+		return
+	}
 	for j := range T {
 		for i := range T {
 			wx, wy := float64(x)+float64(i)/s, float64(y)+float64(j)/s
