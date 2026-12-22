@@ -328,8 +328,8 @@ func (a *App) startPatch(folder string, conns []domain.Connection, scope patchru
 		if scope == patchrun.ScopeSecurity {
 			j.pkgs = a.patchPkgs(c.ID)
 		}
-		if c.Password.IsSet() {
-			j.pws = append(j.pws, c.Password.Reveal())
+		if pw := sshx.Effective(c).Password; pw.IsSet() {
+			j.pws = append(j.pws, pw.Reveal()) // auch das Passwort des Ordners
 		}
 		if c.Keychain {
 			j.pws = append(j.pws, sshx.KeychainSecret(c.ID, sshx.SecretSudo), sshx.KeychainSecret(c.ID, sshx.SecretPassword))

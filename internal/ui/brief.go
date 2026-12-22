@@ -22,6 +22,7 @@ import (
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/psremote"
 	"github.com/db9979/sshtermy/internal/safe"
+	"github.com/db9979/sshtermy/internal/sshx"
 )
 
 // Steckbrief (F6 p, Manager p, Palette): was macht die Maschine? Inventur
@@ -458,7 +459,7 @@ func (a *App) briefMsgs1(m briefMsg) tea.Cmd {
 		b := m.b
 		b.Alias, b.Host = x.conn.Alias, x.conn.Host
 		if b.User == "" {
-			b.User = x.conn.Username
+			b.User = sshx.Effective(x.conn).Username
 		}
 		if prev := a.briefRecord(x.conn.ID); prev != nil {
 			b.Delta, b.Changes, b.PrevAt = brief.Diff(&prev.Brief, b), nil, prev.Brief.At

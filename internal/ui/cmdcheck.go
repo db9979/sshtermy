@@ -30,6 +30,7 @@ import (
 	"github.com/db9979/sshtermy/internal/cmdcheck"
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/sshx"
 )
 
 // cardCheck: Prüfstand einer Antwortkarte.
@@ -112,7 +113,7 @@ func (a *App) checkSys(s *session) cmdcheck.Sys {
 	case "apt-get", "aptitude":
 		pm = "apt"
 	}
-	return cmdcheck.Sys{PkgManager: pm, Root: s.conn.Username == "root"}
+	return cmdcheck.Sys{PkgManager: pm, Root: sshx.Effective(s.conn).Username == "root"}
 }
 
 // fetchDocs holt die Doku zu den noch unbekannten Programmen und ruft

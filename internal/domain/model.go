@@ -47,6 +47,9 @@ const (
 	// AuthKerberos: Anmeldung mit dem Kerberos-Ticket der Firmen-Domäne
 	// (gssapi-with-mic): Windows mit Domänen-Konto, sonst nach kinit.
 	AuthKerberos AuthMethod = "kerberos"
+	// AuthFolder: Anmeldung des Ordners nehmen (Folder.Creds, creds.go).
+	// Hat kein Ordner darüber eine, gilt AuthAuto.
+	AuthFolder AuthMethod = "folder"
 )
 
 // DeviceKind: was am anderen Ende hängt. Netzwerkgeräte (Switches, Router,

@@ -629,13 +629,17 @@ func (a *App) mgrConnDetails(c domain.Connection, rightW int, now time.Time) str
 	row := func(k, v string) {
 		rb.WriteString(" " + label.Render(k) + s.Text.Render(ansi.Truncate(v, textW, "…")) + "\n")
 	}
+	// Benutzer und Anmeldung so zeigen, wie sie gelten (auch aus dem Ordner)
+	fc, fcFrom := a.st.FolderCreds(c.Group)
+	fromFolder := c.Protocol != domain.ProtoLocal && (c.Username == "" && fc.Username != "" || !c.OwnAuth() && fc.Auth != "")
+	c = c.WithCreds(fc)
 	a.mgrSection(&rb, i18n.T("Verbindung"), "")
 	row(i18n.T("Ziel"), c.Target())
 	row(i18n.T("Status"), a.reachText(c))
 	if sp := a.reachSpark(c.ID); sp != "" && !a.connected(c.ID) {
 		row(i18n.T("Verlauf"), sp+s.Muted.Render(i18n.T("  je Minute")))
 	}
-	auth := map[domain.AuthMethod]string{domain.AuthPassword: i18n.T("Passwort (verschlüsselt)"), domain.AuthKeyFile: "Keyfile", domain.AuthAgent: i18n.T("SSH-Agent"), domain.AuthKerberos: "Kerberos"}[c.Auth]
+	auth := map[domain.AuthMethod]string{domain.AuthPassword: i18n.T("Passwort (verschlüsselt)"), domain.AuthKeyFile: "Keyfile", domain.AuthAgent: i18n.T("SSH-Agent"), domain.AuthKerberos: "Kerberos", domain.AuthAuto: i18n.T("automatisch (Agent, ~/.ssh, Passwort)")}[c.Auth]
 	if c.Auth == domain.AuthKeyFile {
 		if c.KeyAuto {
 			auth += " " + c.KeyPath + i18n.T(" (geht eingebettet mit dem Sync mit)")
@@ -664,6 +668,9 @@ func (a *App) mgrConnDetails(c domain.Connection, rightW int, now time.Time) str
 			row(i18n.T("Startordner"), c.LocalDir)
 		}
 	} else {
+		if fromFolder {
+			auth += " · " + i18n.F("aus Ordner %s", fcFrom)
+		}
 		row(i18n.T("Anmeldung"), auth)
 	}
 	if c.JumpHostID != "" {
@@ -846,7 +853,20 @@ func (a *App) openConnForm(c domain.Connection) tea.Cmd {
 	uf := f.text("user", i18n.T("Benutzer"), c.Username, "")
 	uf.help = i18n.T("Telnet/Konsole: optional, wird eingetippt, sobald das Gerät fragt · WinRM: DOMÄNE\\name oder name@domäne")
 	uf.hidden = func(*form) bool { return isProto(domain.ProtoLocal) }
-	f.choice("auth", i18n.T("Verfahren"), []string{"agent", "keyfile", "password", "kerberos"}, string(c.Auth), i18n.T("agent = ssh-agent / Windows OpenSSH-Agent (empfohlen) · kerberos = Ticket der Firmen-Domäne (Windows-Anmeldung oder kinit)")).hidden = raw
+	// Anmeldung des Ordners (domain/creds.go): neue Verbindungen in einem
+	// Ordner mit Anmeldung nehmen sie gleich.
+	fc, fcFrom := a.st.FolderCreds(c.Group)
+	if fc.Username != "" {
+		uf.in.Placeholder = i18n.T("leer = aus dem Ordner: ") + fc.Username
+	}
+	if c.ID == "" && c.Auth == domain.AuthAgent && fc.Auth != "" {
+		c.Auth = domain.AuthFolder
+	}
+	authHelp := i18n.T("agent = ssh-agent / Windows OpenSSH-Agent (empfohlen) · kerberos = Ticket der Firmen-Domäne (Windows-Anmeldung oder kinit) · folder = Anmeldung des Ordners")
+	if fc.Auth != "" {
+		authHelp += " (" + fcFrom + ": " + string(fc.Auth) + ")"
+	}
+	f.choice("auth", i18n.T("Verfahren"), []string{"agent", "keyfile", "password", "kerberos", "folder"}, string(c.Auth), authHelp).hidden = raw
 	f.choice("winrm_auth", i18n.T("Verfahren"), []string{"negotiate", "kerberos", "basic"}, orDefault(c.WinRMAuth, "negotiate"),
 		i18n.T("negotiate = NTLM, auch Domänenkonten (Standard) · kerberos = Domäne ohne NTLM, Rechnername statt IP · basic = nur lokale Konten und nur über HTTPS")).hidden = func(f *form) bool { return !isProto(domain.ProtoWinRM) }
 	winrm := func(*form) bool { return isProto(domain.ProtoWinRM) }

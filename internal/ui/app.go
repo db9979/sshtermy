@@ -294,6 +294,7 @@ type App struct {
 }
 
 func New(st *store.Store) (*App, error) {
+	sshx.SetInherit(st.WithFolderCreds) // Anmeldung aus dem Ordner (domain/creds.go)
 	hk, err := sshx.NewHostKeyStore(st.KnownHostsPath())
 	if err != nil {
 		return nil, err

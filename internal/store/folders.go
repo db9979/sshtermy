@@ -2,6 +2,7 @@ package store
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"time"
 
@@ -446,4 +447,76 @@ func (s *Store) FolderTheme(group string) (theme, from string) {
 		}
 	}
 	return "", ""
+}
+
+// SetFolderCreds setzt die Anmeldung eines Ordners (leer = keine).
+func (s *Store) SetFolderCreds(path string, c domain.Creds) error {
+	s.Fresh()
+	path = domain.NormPath(path)
+	if path == "" {
+		return errors.New(i18n.T("kein Ordner gewählt"))
+	}
+	if c.IsZero() {
+		c = domain.Creds{}
+	}
+	if c.KeyPath != "" {
+		if home, err := os.UserHomeDir(); err == nil {
+			c.KeyPath = domain.PortableKeyPath(c.KeyPath, home) // ~/… passt auf allen Rechnern
+		}
+	}
+	if err := s.lockData(); err != nil {
+		return err
+	}
+	now := time.Now().UTC()
+	if c.IsZero() && s.folderIdx(path) < 0 {
+		s.mu.Unlock()
+		return nil
+	}
+	i := s.ensureFolder(path, now)
+	if s.data.Folders[i].Creds == c {
+		s.mu.Unlock()
+		return nil
+	}
+	s.data.Folders[i].Creds, s.data.Folders[i].UpdatedAt = c, now
+	s.mu.Unlock()
+	return s.save()
+}
+
+// FolderCreds: die Anmeldung, die Ordner für eine Verbindung im Ordner group
+// vorgeben, Benutzer und Anmeldung je vom nächsten Ordner nach oben, der sie
+// hat. from nennt den Ordner der Anmeldung (sonst den des Benutzers).
+func (s *Store) FolderCreds(group string) (c domain.Creds, from string) {
+	group = domain.NormPath(group)
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.data == nil {
+		return c, ""
+	}
+	userFrom := ""
+	for p := group; p != ""; p = domain.PathParent(p) {
+		i := s.folderIdx(p)
+		if i < 0 {
+			continue
+		}
+		fc := s.data.Folders[i].Creds
+		if c.Username == "" && fc.Username != "" {
+			userFrom = p
+		}
+		if c.Auth == "" && fc.Auth != "" {
+			from = p
+		}
+		c = c.Merge(fc)
+	}
+	if from == "" {
+		from = userFrom
+	}
+	return c, from
+}
+
+// WithFolderCreds: die Verbindung mit der Anmeldung ihres Ordners, soweit
+// sie selbst nichts festlegt (domain/creds.go). Nur zum Verbinden, nie
+// speichern.
+func (s *Store) WithFolderCreds(c domain.Connection) domain.Connection {
+	fc, _ := s.FolderCreds(c.Group)
+	return c.WithCreds(fc)
 }

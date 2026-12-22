@@ -22,7 +22,7 @@ import (
 type SecretPrompt func(label string) (string, error)
 
 func clientConfig(c domain.Connection, o Options) (*ssh.ClientConfig, error) {
-	c = withKeychain(c)
+	c = withKeychain(Effective(c))
 	methods, err := authMethods(c, o)
 	if err != nil {
 		return nil, err
