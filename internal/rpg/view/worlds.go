@@ -53,9 +53,9 @@ func RenderWorlds(c Worlds, w, h int, p Palette, o Options) string {
 	}
 	sel := min(max(c.Sel, 0), max(0, len(c.List)-1))
 
-	keys := i18n.T("↑↓ wählen · Enter spielen · n neue Welt · Esc zurück")
+	keys := i18n.T("↑↓ wählen · Enter spielen · n neue Welt · e eigene Abenteuer · Esc zurück")
 	if len(c.List) > 0 && !c.List[sel].Active {
-		keys = i18n.T("↑↓ wählen · Enter spielen · n neue Welt · d löschen · Esc zurück")
+		keys = i18n.T("↑↓ wählen · Enter spielen · n neue Welt · e eigene Abenteuer · d löschen · Esc zurück")
 	}
 	if c.Confirm {
 		keys = i18n.T("Noch einmal d: diese Welt für immer löschen. Andere Taste bricht ab.")

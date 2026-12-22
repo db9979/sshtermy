@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"math/rand/v2"
 	"slices"
 )
 
@@ -30,7 +31,7 @@ func (w *World) Draw(x, y int, b Biome) {
 		}
 		w.patch[i] = b
 	}
-	delete(w.cache, (y/secSize)*1024+x/secSize)
+	w.cache[(y/secSize)*1024+x/secSize][(y%secSize)*secSize+x%secSize] = w.compute(x, y) // At hat den Sektor geladen
 }
 
 // Drawn: Zahl der übermalten Felder.
@@ -121,4 +122,19 @@ func (w *World) Reach(ctx context.Context, from Point) ([]bool, error) {
 		}
 	}
 	return seen, nil
+}
+
+// FreeName: Name für einen neuen Ort, den es in dieser Welt noch nicht gibt.
+func (w *World) FreeName(kind PlaceKind) string {
+	used := map[string]bool{}
+	for _, p := range w.Places {
+		used[p.Name] = true
+	}
+	r := rand.NewPCG(w.Seed, uint64(len(w.Places))*0x9e37+uint64(len(used)))
+	for range 20 {
+		if n := placeName(r, kind, used); n != "" {
+			return n
+		}
+	}
+	return string(kind)
 }

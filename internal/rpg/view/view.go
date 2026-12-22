@@ -248,7 +248,7 @@ func (st sty) keyList(base lipgloss.Style, s string) string {
 }
 
 // listKeyRe: Taste am Anfang eines Abschnitts einer Tastenzeile.
-var listKeyRe = regexp.MustCompile(`^(d d|F10 F10|hjkl yubn|hjkl|Tab|Enter|Esc|Leertaste|Strg\+\S+|Alt\+\S+|F\d{1,2}|↑↓|←→|[A-Za-z.\[\]])( |$)`)
+var listKeyRe = regexp.MustCompile(`^(d d|F10 F10|hjkl yubn|hjkl|Tab|Enter|Esc|Leertaste|Space|Strg\+\S+|Alt\+\S+|F\d{1,2}|↑↓|←→|[A-Za-z.+\-\[\]])( |$)`)
 
 // wrapKeys: Text umbrechen und Tasten als Knöpfe zeigen; gemessen wird
 // mit Knöpfen (die sind breiter als ihr Buchstabe).
