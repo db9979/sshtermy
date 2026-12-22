@@ -235,10 +235,10 @@ var paintedHomes = map[string]paintedHome{
 	"taverne": {"bau_taverne", 0.50, 6.2, 0, 1}, "laden": {"bau_laden", 0.50, 4.0, 0, 0.95}, "schmiede": {"bau_schmiede", 0.49, 5.6, 0.92, 1},
 	"tempel": {"bau_tempel", 0.51, 5.8, 0, 1}, "gildenhaus": {"bau_gildenhaus", 0.50, 6.8, 0, 1}, "turm": {"bau_turm", 0.48, 2.3, 0, 0.9},
 	"haus0": {"bau_haus_0", 0.49, 5.8, 0, 1}, "haus1": {"bau_haus_1", 0.48, 5.8, 0, 1},
+	"haus2": {"bau_haus_2", 0.50, 5.8, 0.70, 1}, "haus3": {"bau_haus_3", 0.50, 3.3, 0, 0.9}, "haus4": {"bau_haus_4", 0.49, 5.8, 0, 1}, "haus5": {"bau_haus_5", 0.50, 5.0, 0, 1},
 }
 
-// homePic: gemaltes Bild dieses Hauses, false = das berechnete nehmen. Bei
-// Wohnhäusern haben nur manche Bauweisen eines (game.Centered).
+// homePic: gemaltes Bild dieses Hauses, false = das berechnete nehmen.
 func homePic(kind string, v int) (paintedHome, bool) {
 	if _, ok := paintedHomes[kind]; !ok {
 		kind = "haus" + strconv.Itoa(((v%game.HomeKinds)+game.HomeKinds)%game.HomeKinds)
