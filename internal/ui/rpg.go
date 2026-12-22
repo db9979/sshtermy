@@ -273,6 +273,7 @@ func (a *App) parkRPG() {
 	r.st.Unlock()
 	r.active, r.parkedAt = false, now
 	gfx.SetScene(rpgSlot, nil, 0, 0)
+	stills.clear()
 	if a.rpgIn != nil {
 		a.rpgTakeIncoming(r.st) // wartender Stand von einem anderen Rechner
 	}
@@ -617,11 +618,14 @@ func (a *App) viewRPG() string {
 	if gfx.On() {
 		o.Scene = a.rpgScene
 	}
+	view.SetArt(rpgArt)
+	stills.begin()
 	a.rpg.staged = false
 	img := view.MarkChips(a.viewRPG0(p, o), p, func(s, label string) string { return a.keyZone(label, s) })
 	if !a.rpg.staged {
 		gfx.SetScene(rpgSlot, nil, 0, 0)
 	}
+	stills.end()
 	if gfx.On() {
 		img = view.MarkPixels(img, func(s string) string { return a.z.Mark(s, clickzone.Action{Raw: true}) })
 	}

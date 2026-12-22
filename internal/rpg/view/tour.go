@@ -31,7 +31,7 @@ func tourLines(g *game.Game, w int, st sty, o Options) []string {
 	title, text, picID := tourCard(g, n)
 	pic := spriteLines(picID, st.base)
 	if picID == heroPic {
-		pic = faceLines(heroLook(&g.S.Hero), st.base)
+		pic = faceLines(g.S.Hero.Look(), st.base)
 	}
 	tw := w - 4
 	if pic != nil && w >= SpriteCols+40 {

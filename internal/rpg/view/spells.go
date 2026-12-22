@@ -324,13 +324,14 @@ func book(g *game.Game, w, h int, st sty, o Options) []string {
 			}
 			head := []string{st.gold.Render(t(name))}
 			if hero.Knows(sp.ID) {
-				if pic := spriteLines("z/"+sp.ID, st.base); pic != nil && rightW >= SpriteCols {
+				facts := append([]string{""}, spellFacts(g, sp, rightW, st)...)
+				cmp := spellCompare(g, sp, rightW, st)
+				if pic := bigSprite("z/"+sp.ID, st.base, rightW, listH-len(head)-len(facts)-len(cmp)-1); pic != nil && rightW >= SpriteCols {
 					head = append(head, pic...)
 				}
-				right = append(head, "")
-				right = append(right, spellFacts(g, sp, rightW, st)...)
-				if c := spellCompare(g, sp, rightW, st); c != nil && len(right)+1+len(c) <= listH {
-					right = append(append(right, ""), c...)
+				right = append(head, facts...)
+				if cmp != nil && len(right)+1+len(cmp) <= listH {
+					right = append(append(right, ""), cmp...)
 				}
 			} else if x, ok := content.Get().Talent(sp.Talent); ok {
 				tr, _ := content.Get().Tree(x.Tree)

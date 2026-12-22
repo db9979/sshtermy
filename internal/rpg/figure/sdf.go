@@ -77,6 +77,8 @@ const (
 	warty // grobe Haut von Trollen, Ghulen, Riesen
 	wraps // Leinenbinden
 	mail  // Kettengeflecht
+	gemst // geschliffener Stein, Glas: glatt, funkelt
+	edge  // blanke Klinge: dünn, liegt nie im eigenen Schatten
 )
 
 // mat: Farbe und Art der Oberfläche.
@@ -149,6 +151,7 @@ const (
 	shBall        // Ellipsoid um A, Halbachsen S, Achse nach B gedreht
 	shBox         // Quader um A, Halbachsen S, Kanten R1 rund
 	shRing        // Ring um A in der Ebene quer zu B−A, Radius R1, Dicke R2
+	shCut         // Stumpf von A nach B mit geraden Enden, bei nf > 0 mit so vielen Kanten
 )
 
 // part: ein Körperteil.
@@ -196,6 +199,8 @@ func (p *part) prep() {
 		p.bc, p.br = p.a, p.s.len()+p.r1
 	case shRing:
 		p.bc, p.br = p.a, p.r1+p.r2
+	case shCut:
+		p.bc, p.br = p.a.lerp(p.b, 0.5), math.Hypot(p.h/2, max(p.r1, p.r2))
 	}
 }
 
@@ -257,6 +262,28 @@ func (p *part) dist(q V) float64 {
 		e := V{math.Abs(l.X) - p.s.X, math.Abs(l.Y) - p.s.Y, math.Abs(l.Z) - p.s.Z}
 		o := V{max(e.X, 0), max(e.Y, 0), max(e.Z, 0)}
 		return o.len() + min(max(e.X, e.Y, e.Z), 0) - p.r1
+	case shCut:
+		q2 := math.Hypot(l.X, l.Z)
+		if p.nf > 0 { // Abstand zur Kante des Vielecks statt zum Kreis
+			w := 2 * math.Pi / p.nf
+			a := math.Mod(math.Atan2(l.X, l.Z)+2*math.Pi, w) - w/2
+			q2 *= math.Cos(a)
+		}
+		h := p.h / 2
+		y := l.Y - h
+		r := p.r1
+		if y > 0 {
+			r = p.r2
+		}
+		cx, cy := q2-min(q2, r), math.Abs(y)-h
+		kx, ky := p.r2-p.r1, 2*h
+		t := min(max(((p.r2-q2)*kx+(h-y)*ky)/(kx*kx+ky*ky), 0), 1)
+		bx, by := q2-p.r2+kx*t, y-h+ky*t
+		s := 1.0
+		if bx < 0 && cy < 0 {
+			s = -1
+		}
+		return s*math.Sqrt(min(cx*cx+cy*cy, bx*bx+by*by)) - p.open
 	case shRing:
 		return math.Hypot(math.Hypot(l.X, l.Z)-p.r1, l.Y) - p.r2
 	}
@@ -281,6 +308,9 @@ func (o *model) add(p part) *part {
 
 func (o *model) cone(a, b V, r1, r2 float64, mt mat, k float64) *part {
 	return o.add(part{shape: shCone, a: a, b: b, r1: r1, r2: r2, m: mt, k: k})
+}
+func (o *model) cut(a, b V, r1, r2 float64, edges int, mt mat, k float64) *part {
+	return o.add(part{shape: shCut, a: a, b: b, r1: r1, r2: r2, nf: float64(edges), m: mt, k: k})
 }
 func (o *model) ball(a, s V, mt mat, k float64) *part {
 	return o.add(part{shape: shBall, a: a, b: a.add(V{0, 1, 0}), s: s, m: mt, k: k})
@@ -538,6 +568,11 @@ func shade(mt mat, q, n, light, half V, sh, ao float64) rgb {
 		p := q.mul(f)
 		n = n.add(V{noise3(p), noise3(p.add(V{31, 7, 3})), noise3(p.add(V{5, 51, 9}))}.mul(a)).unit()
 	}
+	polish := 0.02
+	if mt.k == edge {
+		sh, ao, mt.k = max(sh, 0.85), max(ao, 0.8), metal
+		polish = 0.8
+	}
 	switch mt.k {
 	case glow:
 		return c.mul(0.75 + 0.35*max(n.Z, 0))
@@ -564,13 +599,20 @@ func shade(mt mat, q, n, light, half V, sh, ao float64) rgb {
 		c = c.mul(1 + 0.16*noise3(q.mul(22)))
 		bump(30, 0.10)
 	case metal:
-		spec, pow, wrap, rim = 0.85, 30, 0.02, 0.4
+		spec, pow, wrap, rim = 0.85, 30, polish, 0.4
 		scr := noise3(V{q.X * 26, q.Y * 90, q.Z * 26}) // Kratzer
 		c = c.mul(1+0.16*scr).mix(rgb{0.13, 0.070, 0.035}, 0.30*max(noise3(q.mul(9)), 0))
 		// gespiegelter Himmel: hell oben, dunkler Streifen am Horizont
 		r := n.Y*2*n.Z + 0.2
-		c = c.mul(0.45 + 0.9*min(max(r*1.2+0.35, 0), 1.2))
+		if polish > 0.1 { // Klinge: heller Streif, der schräg über sie läuft
+			c = c.mul(1.25 + 0.55*math.Sin(q.Y*9+q.X*14))
+		} else {
+			c = c.mul(0.45 + 0.9*min(max(r*1.2+0.35, 0), 1.2))
+		}
 		bump(40, 0.04)
+	case gemst:
+		spec, pow, wrap, rim = 1.5, 26, 0.7, 1.2
+		c = c.mul(0.75 + 0.45*(0.5+0.5*n.Y) + 0.35*noise3(q.mul(5)))
 	case bone:
 		spec, pow, wrap = 0.12, 16, 0.3
 		c = c.mul(1 + 0.12*noise3(q.mul(26)))
@@ -607,7 +649,7 @@ func shade(mt mat, q, n, light, half V, sh, ao float64) rgb {
 		bump(12, 0.3)
 	}
 	// Schmutz und Abnutzung: große Flecken, nach unten dunkler
-	if mt.k != ice {
+	if mt.k != ice && mt.k != gemst {
 		g := 0.5 + 0.5*noise3(q.mul(4.3))
 		g = 0.70 + 0.30*g + 0.10*noise3(q.mul(13))
 		c = c.mul(g)

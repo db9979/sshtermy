@@ -106,7 +106,7 @@ func traceScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	room := h - 2 - len(foot)
 	r := s.Report()
 	var out []string
-	face := faceRows(ghostly(content.Look{Race: s.Race, Class: s.Class}), st.base)
+	face := ghostLines(content.Look{Race: s.Race, Class: s.Class}, st.base)
 	pic := iw >= SpriteCols+24 && room >= len(face)+7
 	tw := iw
 	if pic {

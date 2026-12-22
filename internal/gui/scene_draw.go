@@ -152,7 +152,7 @@ func (w *window) composeSlot(n int, now time.Time) *sceneBuf {
 		b = nil
 	}
 	if b == nil {
-		b = &sceneBuf{full: ebiten.NewImage(pw, ph), light: ebiten.NewImage(pw/lightScale+1, ph/lightScale+1)}
+		b = &sceneBuf{full: ebiten.NewImage(pw, ph), light: ebiten.NewImage(pw/lightScale+3, ph/lightScale+3)}
 		s.slots[n] = b
 	}
 	b.seen = s.tick
@@ -163,10 +163,14 @@ func (w *window) composeSlot(n int, now time.Time) *sceneBuf {
 	half := func(v float32) uint8 { return uint8(min(max(v, 0), 2)*127.5 + 0.5) }
 	b.light.Fill(color.RGBA{half(f.Ambient[0]), half(f.Ambient[1]), half(f.Ambient[2]), 255})
 	for i := range f.Lights {
-		w.sceneOp(b.light, &f.Lights[i], 1.0/lightScale, 0.5, ebiten.BlendSourceOver)
+		// ein Punkt Rand rundum: weiches Vergrößern dunkelt sonst die Kanten ab
+		o := f.Lights[i]
+		o.X, o.Y = o.X+lightScale, o.Y+lightScale
+		w.sceneOp(b.light, &o, 1.0/lightScale, 0.5, ebiten.BlendSourceOver)
 	}
 	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear, Blend: blendLight}
 	op.GeoM.Scale(lightScale, lightScale)
+	op.GeoM.Translate(-lightScale, -lightScale)
 	b.full.DrawImage(b.light, op)
 	if f.Mask != nil {
 		w.sceneOp(b.full, f.Mask, 1, 1, blendMask)
@@ -207,7 +211,7 @@ func (w *window) sceneOp(dst *ebiten.Image, o *gfx.Op, q float64, dim float32, b
 	if o.Flip {
 		sx = -sx
 	}
-	if sx == 1 && sy == 1 && o.Rot == 0 {
+	if bw == 1 && bh == 1 || sx == 1 && sy == 1 && o.Rot == 0 { // ein einzelner Punkt würde weich gezogen zum Rand hin verblassen
 		op.Filter = ebiten.FilterNearest
 	}
 	op.GeoM.Translate(-bw/2, -bh/2)

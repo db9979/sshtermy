@@ -65,15 +65,23 @@ func heroBuild(l content.Look) build {
 	}
 	b.torso, b.c1, b.c2, b.trim, b.legs, b.boots = d.torso, d.c1, d.c2, d.trim, d.legs, d.boots
 	b.gloves, b.cape, b.pauld, b.belt, b.hat, b.hatC = d.gloves, d.cape, d.pauld, d.belt, d.hat, d.hatC
+	if l.Worn {
+		b.wear(l, d)
+	}
+	b.mw, b.mo, b.mh = finishOf(l.Marks[content.MarkWeapon]), finishOf(l.Marks[content.MarkOffhand]), finishOf(l.Marks[content.MarkHead])
+	hat := func(k string, c mat) {
+		b.hat = k
+		b.hatC, _, _ = b.mh.or(c, c, c)
+	}
 	switch l.Head {
 	case "lederkappe":
-		b.hat, b.hatC = "lederkappe", hide
+		hat("lederkappe", hide)
 	case "kapuze":
-		b.hat, b.hatC = "kapuze", m("#4f5a48", cloth)
+		hat("kapuze", m("#4f5a48", cloth))
 	case "eisenhelm":
-		b.hat, b.hatC = "helm", steel
+		hat("helm", steel)
 	case "visierhelm":
-		b.hat, b.hatC = "visier", steel
+		hat("visier", steel)
 	case "stirnreif":
 		b.hat = "stirnreif"
 	}

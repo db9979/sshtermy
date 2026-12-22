@@ -442,6 +442,19 @@ func (s *Stage) actor(f *frame, p *player, T int, a float32, now time.Time) []dr
 			op.H *= g
 		}
 		out = append(out, drawn{y + 0.5, op})
+		if p.Look != nil && !p.Dead { // besondere Stücke werfen Licht
+			if r, g, b, sh := figure.Shine(*p.Look); sh > 0 {
+				c, sx := col{r, g, b}, x-h*0.20
+				if p.flip {
+					sx = x + h*0.20
+				}
+				if f.motion > 1 {
+					sh *= float32(0.85 + 0.15*math.Sin(f.t*2.4))
+				}
+				f.glow(f.st.halo, sx, y-h*0.66, h*1.0, h*1.3, 0, c, sh, true)
+				f.light(x, y-h*0.4, f.fh*2.2, c, sh*0.9*a)
+			}
+		}
 		h = float64(pc.img.Bounds().Dy()) * k * min(1, pc.y/float64(pc.img.Bounds().Dy()))
 		if flash > 0 {
 			o := op

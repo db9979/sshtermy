@@ -146,6 +146,15 @@ func (r *rig) hat() {
 	b, c, h, k := r.b, r.skul, r.hr, r.b.hatC
 	at := func(x, y, z float64) V { return c.add(V{x * h, y * h, z * h}) }
 	tr := b.trimOr(gold)
+	if tr.k == glow {
+		tr = gold
+	}
+	if b.mh.trim != nil {
+		tr = *b.mh.trim
+	}
+	if b.mh.lvl > 1 {
+		tr = b.mh.rune(0)
+	}
 	r.next()
 	switch b.hat {
 	case "spitzhut":
@@ -206,9 +215,21 @@ func (r *rig) hat() {
 			r.cone(q, q.add(V{0.10 * h * math.Sin(a*2), (0.7 + 0.3*math.Sin(a*3)) * h, -0.1 * h}), 0.24*h, 0.02*h, flameM, 0.05)
 		}
 	case "stirnreif":
-		r.ring(at(0, 0.45, 0), V{0, 1, -0.1}, 0.95*h, 0.075*h, gold, 0)
+		reif, _, _ := b.mh.or(gold, gold, gold)
+		gem := mat{hx("#5cc8ff").mul(1.8), glow}
+		if b.mh.lvl > 0 {
+			gem = b.mh.rune(0)
+		}
+		if b.mh.lvl > 2 { // Zacken wie eine Krone
+			for i := range 7 {
+				a := (float64(i) - 3) * 0.42
+				p := at(0.95*math.Sin(a), 0.50, 0.95*math.Cos(a))
+				r.cone(p, p.add(V{0, (0.50 - 0.07*math.Abs(float64(i)-3)) * h, 0}), 0.085*h, 0.012*h, reif, 0.01)
+			}
+		}
+		r.ring(at(0, 0.45, 0), V{0, 1, -0.1}, 0.95*h, 0.075*h, reif, 0)
 		r.next()
-		r.ball(at(0, 0.52, 0.98), V{0.12 * h, 0.15 * h, 0.09 * h}, mat{hx("#5cc8ff").mul(1.8), glow}, 0)
+		r.ball(at(0, 0.52, 0.98), V{0.12 * h, 0.15 * h, 0.09 * h}, gem, 0)
 	case "krone":
 		r.ring(at(0, 0.62, 0), V{0, 1, -0.05}, 0.92*h, 0.12*h, gold, 0)
 		for i := range 8 {

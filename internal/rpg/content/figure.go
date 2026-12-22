@@ -29,7 +29,28 @@ type Figures struct {
 type Look struct {
 	Race, Class, Head, Weapon, Offhand string
 	Muts                               []string // Mutationen, liegen zuoberst
+	// Nur für die räumlichen Figuren (rpg/figure): was sonst noch getragen
+	// wird. Worn = false: unbekannt, die Figur trägt das Kleid ihrer Klasse
+	Worn              bool
+	Body, Hands, Feet string
+	Marks             [6]Mark // Seltenheit und Name der Stücke, siehe MarkWeapon …
 }
+
+// Mark: Seltenheit und einzigartige Kennung eines getragenen Stücks.
+type Mark struct {
+	Uniq string
+	Rar  int
+}
+
+// Plätze in Look.Marks (wie game.EqWeapon …).
+const (
+	MarkWeapon = iota
+	MarkOffhand
+	MarkHead
+	MarkBody
+	MarkHands
+	MarkFeet
+)
 
 // figWeapon: Zeichnung je Waffe.
 var figWeapon = map[string]string{

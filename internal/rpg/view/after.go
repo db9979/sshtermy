@@ -144,7 +144,7 @@ func afterScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	left = append(left, stats...)
 	if len(a.Foes) > 0 {
-		if p := enemySprite(g, a.Foes[0].Enemy, st.base); p != nil && len(left)+len(p)+1 <= room {
+		if p := bigEnemy(g, a.Foes[0].Enemy, st.base, leftW, room-len(left)-1); p != nil && len(left)+len(p)+1 <= room {
 			left = append(append(append([]string{}, p...), ""), left...)
 		}
 	}

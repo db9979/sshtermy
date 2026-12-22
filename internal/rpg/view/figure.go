@@ -23,19 +23,6 @@ const (
 // heroPic: Kennung für das Gesicht des eigenen Helden (kein Bild in bilder.json).
 const heroPic = "held"
 
-// heroLook: die Figur trägt, was der Held trägt.
-func heroLook(h *game.Hero) content.Look {
-	l := content.Look{Race: h.Race, Class: h.Class, Muts: h.Muts}
-	base := func(s int) string {
-		if it := h.Equip[s]; it != nil {
-			return it.Base
-		}
-		return ""
-	}
-	l.Head, l.Weapon, l.Offhand = base(game.EqHead), base(game.EqWeapon), base(game.EqOffhand)
-	return l
-}
-
 // kitLook: Figur mit der Startausrüstung der Klasse.
 func kitLook(race string, cl content.Class) content.Look {
 	l := content.Look{Race: race, Class: cl.ID}
@@ -48,8 +35,15 @@ func kitLook(race string, cl content.Class) content.Look {
 			l.Offhand = id
 		case content.SlotHead:
 			l.Head = id
+		case content.SlotBody:
+			l.Body = id
+		case content.SlotHands:
+			l.Hands = id
+		case content.SlotFeet:
+			l.Feet = id
 		}
 	}
+	l.Worn = true
 	return l
 }
 
@@ -83,12 +77,26 @@ func pixelRows(px [][]string, x0, y0, w, h int, base rgb) []string {
 
 // figureLines: ganze Figur.
 func figureLines(l content.Look, base rgb) []string {
+	if p := (Art{Look: &l, Cols: FigureCols, Rows: FigureRows}).lines(base); p != nil {
+		return p
+	}
 	return pixelRows(content.Get().Figure(l), 0, 0, content.FigureW, content.FigureH, base)
 }
 
 // faceLines: Kopf und Schultern in der Größe der übrigen Pixelbilder.
 func faceLines(l content.Look, base rgb) []string {
+	if p := (Art{Look: &l, Face: true, Cols: SpriteCols, Rows: SpriteRows}).lines(base); p != nil {
+		return p
+	}
 	return faceRows(content.Get().Figure(l), base)
+}
+
+// ghostLines: Gesicht eines Wiedergängers.
+func ghostLines(l content.Look, base rgb) []string {
+	if p := (Art{Look: &l, Face: true, Ghost: true, Cols: SpriteCols, Rows: SpriteRows}).lines(base); p != nil {
+		return p
+	}
+	return faceRows(ghostly(l), base)
 }
 
 func faceRows(px [][]string, base rgb) []string {
@@ -159,5 +167,5 @@ func dollLines(g *game.Game, slot int, st sty, o Options) []string {
 			}
 		}
 	}
-	return joinH(joinH(cols[0], figureLines(heroLook(&g.S.Hero), st.base), 0), cols[1], 0)
+	return joinH(joinH(cols[0], figureLines(g.S.Hero.Look(), st.base), 0), cols[1], 0)
 }

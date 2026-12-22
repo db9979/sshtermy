@@ -506,13 +506,14 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 		right = itemDetail(*it, rightW, st)
 	} else if it != nil {
 		right = itemDetail(*it, rightW, st)
-		if p := itemPic(*it, st.base); p != nil && h >= 34 && rightW >= SpriteCols {
-			right = append(append(right[:1:1], p...), right[1:]...)
-		}
 		right = append(right, scrollFacts(g, *it, rightW, st)...)
 		if r.Idx >= 0 && !it.BaseOf().IsUse() {
 			right = append(right, "")
 			right = append(right, compareLines(g, hero.Inv[r.Idx], rightW, st)...)
+		}
+		if h >= 34 && rightW >= SpriteCols { // das Bild nimmt, was die Angaben übrig lassen
+			p := bigItem(*it, st.base, rightW, listH-len(right))
+			right = append(append(right[:1:1], p...), right[1:]...)
 		}
 	}
 	if doll && !wide {

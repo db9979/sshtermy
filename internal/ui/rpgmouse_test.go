@@ -11,6 +11,7 @@ import (
 	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/scene"
 	"github.com/db9979/sshtermy/internal/rpg/view"
 )
 
@@ -275,5 +276,43 @@ func TestRPGMouseOnly(t *testing.T) {
 	}
 	if g.S.Battle != nil {
 		t.Error("Flucht per Maus geht nicht")
+	}
+}
+
+// TestStillSlots: große Bilder bekommen je einen Platz, behalten ihn und
+// geben ihn frei; reichen die Plätze nicht, bleibt das Pixelbild.
+func TestStillSlots(t *testing.T) {
+	gfx.Enable()
+	t.Cleanup(gfx.Disable)
+	var r rpgStills
+	t.Cleanup(r.clear)
+	spec := func(i int) scene.StillSpec { return scene.StillSpec{ID: "wolf", Base: [3]uint8{uint8(i)}} }
+	r.begin()
+	a := r.plate(spec(0), 16, 8)
+	r.end()
+	if len(a) != 8 {
+		t.Fatalf("%d Zeilen", len(a))
+	}
+	first, _, _ := gfx.GetScene(1)
+	r.begin()
+	b := r.plate(spec(0), 16, 8)
+	r.end()
+	if again, _, _ := gfx.GetScene(1); a[0] != b[0] || again != first {
+		t.Error("dasselbe Bild hat den Platz gewechselt")
+	}
+	r.begin()
+	n := 0
+	for i := range 80 {
+		if r.plate(spec(i), 16, 8) != nil {
+			n++
+		}
+	}
+	r.end()
+	if n != gfx.MaxSlots-1 {
+		t.Errorf("%d Plätze vergeben", n)
+	}
+	r.clear()
+	if gfx.HasScenes() {
+		t.Error("Plätze nicht geräumt")
 	}
 }

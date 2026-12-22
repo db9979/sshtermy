@@ -44,11 +44,8 @@ func ghostly(l content.Look) [][]string {
 // enemySprite: Bild eines Gegners. Der Wiedergänger trägt das Gesicht des
 // Helden, der er einmal war.
 func enemySprite(g *game.Game, id string, base rgb) []string {
-	if b := g.S.Battle; b != nil && b.Shade != nil && strings.HasPrefix(id, "blut_") {
-		return faceRows(ghostly(content.Look{Race: b.Shade.Race, Class: b.Shade.Class}), base)
-	}
-	if b := g.Echo(); b != nil && strings.HasPrefix(id, "blut_") {
-		return faceRows(ghostly(content.Look{Race: b.Race, Class: b.Class}), base)
+	if l := shadeLook(g, id); l != nil {
+		return ghostLines(*l, base)
 	}
 	return spriteLines(id, base)
 }
