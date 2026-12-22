@@ -243,6 +243,7 @@ sudo apt update && sudo apt install sshtermy</pre></div>
       <div class="cmd"><pre>winget install db9979.sshTermy</pre></div>
       <p><small>Available as soon as the package is approved in the winget catalog.</small></p>
       <p>Or download the <code>.exe</code> for your processor from the <a href="https://github.com/db9979/sshtermy/releases/latest">releases</a>: a double-click opens sshTermy in its own window. Started from <a href="https://aka.ms/terminal">Windows Terminal</a> it runs right there.</p>
+      <p><small>If Windows warns “Windows protected your PC”: see <a href="#faq-smartscreen">below</a>.</small></p>
     </div>
     <div class="card">
       <h3>macOS <span class="tag">Apple Silicon · Intel</span></h3>
@@ -320,7 +321,9 @@ sudo apt update && sudo apt install sshtermy</pre></div>
 
 <section id="faq">
   <h2>FAQ</h2>
-  <details><summary>Windows says “Windows protected your PC”</summary><p>The <code>.exe</code> is not code-signed yet, so SmartScreen warns on the first start. Click “More info” → “Run anyway”. Installing with winget usually avoids the warning.</p></details>
+  <details id="faq-smartscreen"><summary>Windows says “Windows protected your PC”</summary><p>The <code>.exe</code> is not code-signed yet, and Windows marks every file downloaded with the browser as “from the internet”, so SmartScreen warns on every start (“Unknown publisher”). If you downloaded the file yourself from the official <a href="https://github.com/db9979/sshtermy/releases/latest">releases</a> page, compare its checksum with <code>checksums.txt</code> of the same release (download it too) and remove the mark once, in PowerShell in the download folder (with your file name: <code>sshtermy_windows_amd64.exe</code>, <code>sshtermy_windows_arm64.exe</code> or <code>sshtermy_windows_386.exe</code>):</p><div class="cmd"><pre>Get-FileHash .\sshtermy_windows_amd64.exe
+Select-String sshtermy_windows_amd64.exe .\checksums.txt
+Unblock-File .\sshtermy_windows_amd64.exe</pre></div><p>The two hashes must match. Without PowerShell: right-click the <code>.exe</code> › Properties › tick “Unblock” under “Security” › OK. Only do this for a file you downloaded yourself from the GitHub page. sshTermy never removes the mark on its own. For a single start: “More info” → “Run anyway”. Installing with winget usually avoids the warning.</p></details>
   <details><summary>macOS says the app “cannot be opened”</summary><p>sshTermy has no Apple Developer ID yet, and files downloaded with the browser get a quarantine mark. For the app: System Settings › Privacy &amp; Security › “Open Anyway” (once). The one-line installer avoids the question. For a bare command file: <code>xattr -d com.apple.quarantine sshtermy_darwin_arm64</code>.</p></details>
   <details><summary>Where is my data?</summary><p>Windows: <code>%APPDATA%\sshtermy</code>, macOS: <code>~/Library/Application Support/sshtermy</code>, Linux: <code>~/.config/sshtermy</code>. The environment variable <code>SSHTERMY_HOME</code> moves it, e.g. onto a USB stick.</p></details>
   <details><summary>Which terminal should I use?</summary><p>Windows Terminal on Windows, Terminal or iTerm2 on macOS, any modern terminal on Linux. Function keys and truecolor should work. You do not need one at all: double-clicking the <code>.exe</code>, the <code>.app</code> or <code>sshtermy -window</code> opens sshTermy in its own window, where every key arrives.</p></details>
