@@ -61,15 +61,7 @@ func main() {
 		os.Exit(1)
 	}
 	if *notes != "" && len(rels) > 0 {
-		var b strings.Builder
-		b.WriteString("## Was ist neu\n\n")
-		if len(rels[0].items) == 0 {
-			rels[0].items = []string{nothingNew}
-		}
-		for _, it := range rels[0].items {
-			b.WriteString("- " + it + "\n")
-		}
-		if err := os.WriteFile(*notes, []byte(b.String()), 0o644); err != nil {
+		if err := os.WriteFile(*notes, []byte(releaseNotes(rels[0].items)), 0o644); err != nil {
 			fmt.Fprintln(os.Stderr, "changelog:", err)
 			os.Exit(1)
 		}
@@ -255,6 +247,41 @@ func dedupe(in []string) []string {
 	}
 	return out
 }
+
+// releaseNotes: Text eines GitHub-Releases, „Was ist neu“ plus der feste
+// Windows-Hinweis (SmartScreen, Unblock-File).
+func releaseNotes(items []string) string {
+	var b strings.Builder
+	b.WriteString("## Was ist neu\n\n")
+	if len(items) == 0 {
+		items = []string{nothingNew}
+	}
+	for _, it := range items {
+		b.WriteString("- " + it + "\n")
+	}
+	b.WriteString(windowsHint)
+	return b.String()
+}
+
+// windowsHint steht unter jedem Release: Die .exe ist noch nicht codesigniert,
+// der Browser markiert sie als „aus dem Internet“, SmartScreen warnt bei jedem
+// Start. Die Markierung entfernt nur der Nutzer selbst, nie sshTermy.
+const windowsHint = `
+## Windows: „Der Computer wurde durch Windows geschützt“ / "Windows protected your PC"
+
+Die ` + "`.exe`" + ` ist noch nicht codesigniert, deshalb warnt SmartScreen bei jedem Start. Hast du die Datei selbst von dieser Seite geladen, lade ` + "`checksums.txt`" + ` mit herunter, prüfe sie damit und gib sie einmal frei, in PowerShell im Download-Ordner (Dateiname passend: ` + "`sshtermy_windows_amd64.exe`" + ` x64, ` + "`sshtermy_windows_arm64.exe`" + ` ARM64, ` + "`sshtermy_windows_386.exe`" + ` 32 Bit):
+
+The ` + "`.exe`" + ` is not code-signed yet, so SmartScreen warns on every start. If you downloaded the file yourself from this page, download ` + "`checksums.txt`" + ` too, check it against that and unblock it once, in PowerShell in the download folder (use your file name: ` + "`sshtermy_windows_amd64.exe`" + ` x64, ` + "`sshtermy_windows_arm64.exe`" + ` ARM64, ` + "`sshtermy_windows_386.exe`" + ` 32 bit):
+
+` + "```" + `
+Get-FileHash .\sshtermy_windows_amd64.exe
+Select-String sshtermy_windows_amd64.exe .\checksums.txt
+Unblock-File .\sshtermy_windows_amd64.exe
+` + "```" + `
+
+Die beiden Prüfsummen müssen gleich sein. Ohne PowerShell: Rechtsklick › Eigenschaften › unten „Zulassen“ anhaken › OK. Nur bei einer Datei von dieser Seite, nie bei einer von anderswo; sshTermy entfernt die Markierung nie selbst.
+Both hashes must match. Without PowerShell: right-click › Properties › tick “Unblock” › OK. Only for a file from this page, never one from elsewhere; sshTermy never removes the mark on its own.
+`
 
 // nothingNew: Zeile für Versionen ohne eigene Punkte.
 const nothingNew = "Kleine Verbesserungen und Fehlerbehebungen"
