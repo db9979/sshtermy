@@ -11,3 +11,9 @@ Bei jeder sichtbaren Änderung (neue Funktion, neue oder geänderte Taste, neuer
 
 `TestHandoutKeysCurrent` (internal/ui/handout_test.go) schlägt fehl, sobald sich `actionDefs` oder `helpSections`
 ändern und die Kurzreferenz nicht neu erzeugt wurde.
+
+## Deimelis ist ein Easter Egg (Dominik, 2026-12-22)
+
+Das Spiel (`internal/rpg`, Alt+R) bleibt versteckt. Für Deimelis gilt die Doku-Regel oben nicht: nichts davon in README,
+Webseite, Kurzreferenz, Tastenliste, F1-Hilfe, `-help` oder sichtbaren Palette-Einträgen. PR-Titel beginnen mit
+„Deimelis:“, dann lässt `tools/changelog` sie im Changelog und in den Release-Notizen weg. `TestRPGSecret` prüft das.

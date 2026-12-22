@@ -87,6 +87,9 @@ func TestAfterBattle(t *testing.T) {
 	a = winFight(t, g, newItem("eisphiole", 0, 1))
 	g.Key("esc")
 	g.Key("esc")
+	if g.S.UI.Screen == ScrRise { // zwei Wölfe reichen für Stufe 2
+		g.Key("esc")
+	}
 	if g.S.UI.Screen != "" || len(a.Loot) != 0 || g.S.Log[len(g.S.Log)-1].Kind != EvLeftLoot {
 		t.Error("zweimal Esc lässt die Beute nicht liegen")
 	}

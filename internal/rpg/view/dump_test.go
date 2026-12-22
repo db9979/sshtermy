@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
@@ -111,6 +112,35 @@ func shots(t *testing.T) []shot {
 		}
 	}
 	lg.Key("e")
+	mg := lootGame()
+	mg.S.Hero.Level = 9
+	for n, u := range content.Get().Items.Uniques {
+		if u.Mythic && n%2 == 0 || !u.Mythic && n%3 == 0 {
+			if mg.S.Finds == nil {
+				mg.S.Finds = map[string]game.Find{}
+			}
+			mg.S.Finds[u.ID] = game.Find{Hero: "Ilsa Sturmfels", Day: 12, Lvl: 7}
+		}
+	}
+	rh := &mg.S.Hero
+	rh.AttrPts, rh.TalentPts = 1, 1
+	mg.S.Rise = &game.Rise{From: rh.Level - 1, To: rh.Level, HP: [2]int{rh.MaxHP() - 6, rh.MaxHP()}, MP: [2]int{rh.MaxMP() - 2, rh.MaxMP()}, SP: [2]int{rh.MaxSP() - 1, rh.MaxSP()}, Prof: [2]int{2, 3}, Learnt: rh.Spells[:1]}
+	mg.S.UI.Screen, mg.S.UI.Sel = game.ScrRise, 3
+	put("aufstieg", Render(mg, 132, 40, pal, Options{}))
+	put("aufstieg80", Render(mg, 80, 24, pal, Options{}))
+	mg.S.Rise = nil
+	mg.GiveChest()
+	put("erbtruhe", Render(mg, 132, 40, pal, Options{}))
+	put("erbtruhe80", Render(mg, 80, 24, pal, Options{}))
+	mg.S.World.Heirs = []game.Heir{{Item: game.Item{Base: "langschwert", Uniq: "morgenrot", Rar: content.RarMythic, Lvl: 14, Dur: 60, MaxDur: 60}, From: "Brun der Alte", Run: "x"}}
+	mg.S.UI.Sel = 3
+	put("erbtruhe-erbe", Render(mg, 132, 40, pal, Options{}))
+	mg.S.UI.Screen, mg.S.UI.Sel = game.ScrVault, 0
+	put("fundbuch", Render(mg, 132, 40, pal, Options{}))
+	put("fundbuch80", Render(mg, 80, 24, pal, Options{}))
+	mg.S.Hero.Inv = append([]game.Item{{Base: "langschwert", Uniq: "morgenrot", Rar: content.RarMythic, Lvl: 9, Dur: 60, MaxDur: 60}, {Base: "sternenstab", Rar: content.RarLegendary, Lvl: 9, Dur: 60, MaxDur: 60}}, mg.S.Hero.Inv...)
+	mg.S.UI.Screen, mg.S.UI.Sel = game.ScrInv, 9
+	put("mythisch", Render(mg, 180, 44, pal, Options{}))
 	put("haendler", Render(lg, 132, 40, pal, Options{}))
 	lg.S.UI.Screen = ""
 	lg.Key("q")

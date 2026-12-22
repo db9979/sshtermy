@@ -256,6 +256,9 @@ func TestWaterOnlyForSwimmers(t *testing.T) {
 			}
 			bt := g.S.Battle
 			for i, u := range bt.Units[1:] {
+				if enemyOf(u).Swim && bt.At(u.X, u.Y) == TWater {
+					continue // war schneller und schwimmt dem Helden schon entgegen
+				}
 				if !bt.reach(bt.Units[0].pos(), u.pos()) {
 					t.Fatalf("%v: Gegner %d unerreichbar", bm, i+1)
 				}

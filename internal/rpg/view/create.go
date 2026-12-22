@@ -108,7 +108,7 @@ func RenderCreate(c Create, w, h int, p Palette, o Options) string {
 			mark, ls, vs = "▶ ", st.accent, st.gold
 			value = "‹ " + value + " ›"
 		}
-		return ls.Render(fmt.Sprintf("%s%-14s", mark, label)) + vs.Render(ansi.Truncate(value, lw-16, "…"))
+		return st.pick(c.Focus == f, ls.Render(fmt.Sprintf("%s%-14s", mark, label))+vs.Render(ansi.Truncate(value, lw-16, "…")), lw)
 	}
 	left := []string{
 		row(CrRace, i18n.T("Volk"), race.Name.S()),
@@ -117,7 +117,7 @@ func RenderCreate(c Create, w, h int, p Palette, o Options) string {
 	}
 	name := c.Name
 	if c.Focus == CrName {
-		left = append(left, st.accent.Render(fmt.Sprintf("▶ %-14s", i18n.T("Name")))+st.gold.Render(ansi.Truncate(name+"▏", lw-16, "…")))
+		left = append(left, st.pick(true, st.accent.Render(fmt.Sprintf("▶ %-14s", i18n.T("Name")))+st.gold.Render(ansi.Truncate(name+"▏", lw-16, "…")), lw))
 	} else {
 		left = append(left, st.muted.Render(fmt.Sprintf("  %-14s", i18n.T("Name")))+st.text.Render(ansi.Truncate(name, lw-16, "…")))
 	}

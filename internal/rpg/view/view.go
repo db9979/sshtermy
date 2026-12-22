@@ -91,6 +91,12 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(storyScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrCraft && !g.NeedsHero():
 		lines = append(lines, place(craftScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrVault && !g.NeedsHero():
+		lines = append(lines, place(vaultScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrRise && !g.NeedsHero():
+		lines = append(lines, place(riseScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrChest && !g.NeedsHero():
+		lines = append(lines, place(chestScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrSpells && !g.NeedsHero():
 		lines = append(lines, place(book(g, w, dlgH(h-1), st, o), w, h-1)...)
 	default:
@@ -103,8 +109,28 @@ type sty struct {
 	text, muted, accent, gold, danger, ok, border, bar lipgloss.Style
 	base                                               rgb            // Grund für Pixelbilder
 	key                                                lipgloss.Style // Tasten im Text (keytext)
+	row                                                lipgloss.Style // Balken unter der gewählten Zeile
 	pts, pts2                                          lipgloss.Style // freie Punkte, zwei Phasen
 	o                                                  Options        // Maus und Takt (nur Render)
+}
+
+// pick: Zeile einer Liste. Die gewählte liegt über die ganze Breite w auf
+// einem Balken, damit man rechts (Preis, Urteil) nicht in der Zeile verrutscht.
+func (st sty) pick(on bool, line string, w int) string {
+	line = ansi.Truncate(line, w, "…")
+	if !on {
+		return line
+	}
+	line += strings.Repeat(" ", max(0, w-lipgloss.Width(line)))
+	bg, reset, ok := strings.Cut(st.row.Render("x"), "x")
+	if !ok || bg == "" {
+		return line
+	}
+	// jede Farbe in der Zeile endet mit einem Rücksetzen: danach geht der Balken weiter
+	for _, r := range []string{"\x1b[m", "\x1b[0m"} {
+		line = strings.ReplaceAll(line, r, r+bg)
+	}
+	return bg + line + reset
 }
 
 // press: Text anklickbar, ein Klick drückt key (ohne Maus unverändert).
@@ -252,6 +278,7 @@ func styles(p Palette) sty {
 		border: n.Foreground(p.Border), bar: n.Background(p.Surface).Foreground(p.Text),
 		base: toRGB(p.Bg),
 		key:  n.Background(p.Surface).Foreground(p.Accent).Bold(true).Padding(0, 1),
+		row:  n.Background(lipgloss.Color(toRGB(p.Bg).mix(toRGB(p.Accent), 0.18).hex())),
 		pts:  n.Background(p.Gold).Foreground(p.Bg).Bold(true),
 		pts2: n.Background(lipgloss.Color(toRGB(p.Gold).mix(rgb{255, 255, 255}, 0.35).hex())).Foreground(p.Bg).Bold(true),
 	}
@@ -830,10 +857,10 @@ func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
 // Als ganze Liste übersetzt, damit kurze Wörter nicht mit anderen Stellen
 // kollidieren.
 func worldActions(g *game.Game) [][2]string {
-	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
+	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
 	if g.InCrypt() {
 		// Gruft: Zoom passt sich selbst an, keine Zeichenerklärung
-		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · m Übersicht · . Rasten · F1 Hilfe")
+		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · m Übersicht · . Rasten · F1 Hilfe")
 	}
 	if g.S.After != nil {
 		list = strings.Replace(list, " · F1 ", " · "+i18n.T("v Letzter Kampf")+" · F1 ", 1)
@@ -1193,6 +1220,10 @@ func logLines(g *game.Game, w, h int, st sty) []string {
 			if k > 0 {
 				pre = strings.Repeat(" ", len(stamp))
 			}
+			if e.Kind == game.EvMythic {
+				out = append(out, pre+rainbow(l, st.base))
+				continue
+			}
 			out = append(out, pre+st.keys(st.text, l))
 		}
 	}
@@ -1224,6 +1255,8 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"w", i18n.T("Werkbank: Rezepte, Steine sockeln, Beutel (am Amboss in Siedlungen auch Ausrüstung)")},
 		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
 		{"w", i18n.T("im Kampf: nächsten Zauber auf f legen")},
+		{"F", i18n.T("Fundbuch: Vitrine mit allen besonderen Stücken, über alle Helden hinweg")},
+		{"T", i18n.T("Erbtruhe: Startstück wählen, in Siedlungen Stücke für den nächsten Helden hinterlegen")},
 		{"v", i18n.T("letzter Kampf: Zahlen und Beute noch einmal ansehen")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},
 		{"[ ]", i18n.T("im Protokoll blättern")},
@@ -1245,7 +1278,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie."),
 		i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung."),
 		i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Wasser trägt nur Schwimmer, Kälte friert es zu Eis, das alle trägt, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt. Ein einzelner Treffer tötet nie aus mehr als halbem Leben."),
-		i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set). Ab episch ist ein Fund unbekannt, bis du ihn erkennst."),
+		i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set ◎ mythisch, in Regenbogenschrift). Ab episch ist ein Fund unbekannt, bis du ihn erkennst; Mythisches erkennt man sofort. Stärkere Gegner lassen Besseres fallen. ▲ und ▼ mit Prozent zeigen, ob sich das Anlegen lohnt."),
 		i18n.T("Fraktionen: jede Siedlung gehört einer. Aufträge und geteiltes Salz bringen Ruf, erschlagene Mitglieder kosten ihn. Guter Ruf senkt die Preise, ab feindselig bleiben Laden und Herberge zu."),
 		i18n.T("Das verlorene Salz: jeder besiegte Herr gibt ein Siegel. Vier öffnen den Turm des Salzlosen Königs. Vorher entscheidest du, wem die Siegel gehören, und damit, wie die Geschichte endet. Das Hauptziel steht mit ◎ auf der Karte."),
 		i18n.T("Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Der fernste Turm gehört dem Salzlosen König: wer ihn besiegt, gewinnt den Lauf."),

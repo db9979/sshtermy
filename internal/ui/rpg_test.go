@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -338,5 +339,59 @@ func TestRPGOldWorldGetsHero(t *testing.T) {
 	a.rpgPress(t, "c", "t", "esc", "m", "esc")
 	if a.rpg.g.S.UI.Screen != "" {
 		t.Fatal("Bildschirme")
+	}
+}
+
+// TestRPGSecret: Easter Egg. Solange niemand Alt+R gedrückt hat, verrät die
+// Oberfläche nichts vom Spiel; danach findet es nur die Suche der Palette.
+func TestRPGSecret(t *testing.T) {
+	a := vulnTestApp(t)
+	a.scr = scrManager
+	a.w, a.h = 140, 50
+	t.Cleanup(func() { a.parkRPG() })
+	secret := func(where, s string) {
+		t.Helper()
+		if l := strings.ToLower(ansi.Strip(s)); strings.Contains(l, "deimelis") || strings.Contains(l, "rollenspiel") {
+			t.Errorf("%s verrät das Spiel", where)
+		}
+	}
+	palette := func() (listed, found bool) {
+		has := func(q string) bool {
+			a.openPalette()
+			defer func() { a.pal = nil }()
+			a.pal.in.SetValue(q)
+			return slices.ContainsFunc(a.paletteItems(), func(it palItem) bool { return strings.Contains(it.label, "Deimelis") })
+		}
+		return has(""), has("deimelis")
+	}
+	if listed, found := palette(); listed || found {
+		t.Error("Palette verrät das Spiel")
+	}
+	a.openKeys()
+	secret("Tastenliste", a.View().Content)
+	for _, sec := range helpSections {
+		for _, r := range sec.rows {
+			secret("F1-Hilfe", sec.title+r[0]+r[1])
+		}
+	}
+	a.scr = scrManager
+	for _, f := range a.freeAltKeys(26) {
+		if f == "Alt+R" {
+			t.Error("Alt+R wird als freie Taste angeboten")
+		}
+	}
+	a.rpgPress(t, "alt+r")
+	if a.scr != scrRPG {
+		t.Fatal("Alt+R öffnet das Spiel nicht")
+	}
+	if listed, found := palette(); listed || !found {
+		t.Errorf("nach dem Fund: gelistet=%v gefunden=%v", listed, found)
+	}
+	for _, p := range []string{"../../README.md", "../../README.de.md", "../../site/index.html", "../../site/de/index.html", "../../tools/handout/content.mjs"} {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		secret(p, string(b))
 	}
 }

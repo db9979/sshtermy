@@ -59,6 +59,7 @@ type Item struct {
 	Spell   string   `json:"s,omitempty"`  // Zauberrolle, Zauberbuch
 	Sock    int      `json:"k,omitempty"`  // Sockel (Handwerk)
 	Gems    []string `json:"gm,omitempty"` // eingesetzte Steine ("rubin_2")
+	Need    int      `json:"nd,omitempty"` // Erbstück: tragbar ab dieser Stufe
 }
 
 // BaseOf: Grundgegenstand.
@@ -106,6 +107,7 @@ func (it *Item) valid() bool {
 	}
 	it.Gems = gems
 	it.Lvl = min(max(it.Lvl, 1), MaxLevel)
+	it.Need = min(max(it.Need, 0), MaxLevel)
 	it.MaxDur = max(it.MaxDur, 0)
 	it.Dur = min(max(it.Dur, 0), it.MaxDur)
 	if b.IsUse() {
@@ -134,7 +136,11 @@ func (it Item) Effect(k string) int {
 		}
 	}
 	if u, ok := c.Unique(it.Uniq); ok {
-		v += u.Effects[k]
+		if u.Mythic {
+			v += grown(k, u.Effects[k], it.Lvl, u.Level)
+		} else {
+			v += u.Effects[k]
+		}
 	}
 	return v + it.gemEffect(k)
 }
@@ -469,6 +475,23 @@ func (h *Hero) sanitizeGear() {
 
 // ---------------------------------------------------------------- Würfeln
 
+// rarWeight: Häufigkeit der Seltenheit i auf der Stufe lvl. Starke Gegner
+// lassen Besseres fallen: aus gut der Hälfte Gewöhnlichem wird ein Drittel.
+func rarWeight(i, w, lvl int) int {
+	lvl = min(lvl, 14)
+	switch i {
+	case content.RarCommon:
+		return w - 18*lvl
+	case content.RarRare:
+		return w + 8*lvl
+	case content.RarEpic:
+		return w + 5*lvl
+	case content.RarLegendary, content.RarUnique, content.RarSet:
+		return w + 2*lvl
+	}
+	return w
+}
+
 // rollItem: Gegenstand der Stufe lvl, mindestens Seltenheit minRar.
 // Höchstens maxRar (Händler verkaufen nichts Unbekanntes).
 func rollItem(r *rand.PCG, lvl, minRar, maxRar int) Item {
@@ -477,7 +500,7 @@ func rollItem(r *rand.PCG, lvl, minRar, maxRar int) Item {
 	total := 0
 	for i, x := range c.Items.Rarities {
 		if i >= minRar && i <= maxRar && x.MinLvl <= lvl {
-			total += x.Weight
+			total += rarWeight(i, x.Weight, lvl)
 		}
 	}
 	rar := minRar
@@ -485,18 +508,18 @@ func rollItem(r *rand.PCG, lvl, minRar, maxRar int) Item {
 		n := pick(r, total)
 		for i, x := range c.Items.Rarities {
 			if i >= minRar && i <= maxRar && x.MinLvl <= lvl {
-				if n < x.Weight {
+				if n < rarWeight(i, x.Weight, lvl) {
 					rar = i
 					break
 				}
-				n -= x.Weight
+				n -= rarWeight(i, x.Weight, lvl)
 			}
 		}
 	}
 	if rar == content.RarUnique || rar == content.RarSet {
 		var us []content.Unique
 		for _, u := range c.Items.Uniques {
-			if u.Level <= lvl+2 && (u.Set != "") == (rar == content.RarSet) {
+			if !u.Mythic && u.Level <= lvl+2 && (u.Set != "") == (rar == content.RarSet) {
 				us = append(us, u)
 			}
 		}
@@ -576,8 +599,15 @@ func rollUse(r *rand.PCG, lvl int) Item {
 // dropFrom: Beute eines besiegten Gegners (landet im Kampf, kommt beim Sieg ins Gepäck).
 func (g *Game) dropFrom(e content.Enemy) {
 	b := g.S.Battle
-	if pick(g.rng, 100) < 22+3*e.Level {
-		b.Loot = append(b.Loot, rollItem(g.rng, e.Level, 0, content.RarSet))
+	chance, floor := 22+3*e.Level, content.RarCommon
+	if g.S.Hero.Blessed("gluecksfund") {
+		chance, floor = chance+15, content.RarUncommon
+	}
+	if pick(g.rng, 100) < chance {
+		b.Loot = append(b.Loot, rollItem(g.rng, e.Level, floor, content.RarSet))
+	}
+	if it, ok := g.mythic(mythFoe, uint64(g.S.Hero.Stats.Kills)); ok {
+		b.Loot = append(b.Loot, it)
 	}
 	if pick(g.rng, 100) < 15 {
 		b.Loot = append(b.Loot, rollUse(g.rng, e.Level))
@@ -586,6 +616,9 @@ func (g *Game) dropFrom(e content.Enemy) {
 
 // gain: Beute ins Gepäck, sonst bleibt sie liegen.
 func (g *Game) gain(it Item) {
+	if it.Mythic() {
+		g.log(EvMythic, it.Key(), "")
+	}
 	if g.looting != nil { // nach dem Kampf nimmt man selbst auf
 		g.looting.Loot = append(g.looting.Loot, it)
 		return
@@ -610,6 +643,14 @@ func (g *Game) chest(pl world.Place) {
 	g.gain(rollItem(g.rng, lvl, content.RarUncommon, content.RarSet))
 	if pick(g.rng, 2) == 0 {
 		g.gain(rollUse(g.rng, lvl))
+	}
+	g.gainMythic(mythChest)
+}
+
+// gainMythic: vielleicht ein mythisches Stück aus einer Quelle mit Gewicht w.
+func (g *Game) gainMythic(w int) {
+	if it, ok := g.mythic(w, uint64(w)); ok {
+		g.gain(it)
 	}
 }
 
@@ -795,6 +836,9 @@ func (g *Game) Equip(i int) bool {
 	s := h.slotFor(it)
 	if s < 0 {
 		return false
+	}
+	if h.Locked(it) {
+		return g.lockedNote(it)
 	}
 	both := s == EqWeapon && it.BaseOf().Two && h.Equip[EqWeapon] != nil && h.Equip[EqOffhand] != nil
 	if both && len(h.Inv) >= MaxInv {

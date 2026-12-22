@@ -174,6 +174,14 @@ func TestItems(t *testing.T) {
 			t.Errorf("Einzigartig %q unvollständig", u.ID)
 		}
 		ids[u.ID] = true
+		if u.Mythic {
+			if x, ok := it.Powers[u.Power]; !ok || x.De == "" || x.En == "" {
+				t.Errorf("%q: Kraft %q fehlt", u.ID, u.Power)
+			}
+			if _, ok := c.Sprite("u/" + u.ID); !ok {
+				t.Errorf("%q ohne eigenes Bild", u.ID)
+			}
+		}
 		if u.Set != "" {
 			if _, ok := c.ItemSet(u.Set); !ok {
 				t.Errorf("%q: Set %q fehlt", u.ID, u.Set)
@@ -290,7 +298,7 @@ func TestSprites(t *testing.T) {
 			t.Errorf("Gegner %s ohne Bild", e.ID)
 		}
 	}
-	need := []string{"x/grab", "x/titel"}
+	need := []string{"x/grab", "x/titel", "x/erbtruhe"}
 	for _, k := range c.Classes {
 		need = append(need, "k/"+k.ID)
 	}
@@ -363,7 +371,11 @@ func TestUniqueBudget(t *testing.T) {
 			}
 			p += float64(v) / d
 		}
-		if budget := 4 + float64(u.Level)/2; p > budget {
+		budget := 4 + float64(u.Level)/2
+		if u.Mythic {
+			budget += 3 // dazu kommt die Kraft
+		}
+		if p > budget {
 			t.Errorf("%s (Stufe %d): %.1f Punkte, erlaubt %.1f", u.ID, u.Level, p, budget)
 		}
 	}

@@ -522,6 +522,7 @@ func (g *Game) openChest() {
 	g.S.Hero.Salt += salt
 	g.log(EvCryptChest, strconv.Itoa(salt), "")
 	g.gain(rollItem(g.rng, lvl, content.RarUncommon, content.RarSet))
+	g.gainMythic(mythCrypt)
 	if pick(g.rng, 2) == 0 {
 		g.gain(rollUse(g.rng, lvl))
 	}
@@ -609,6 +610,7 @@ func (g *Game) cryptBattleOver(won bool) {
 		g.S.World.Guards = append(g.S.World.Guards, c.Place)
 		g.log(EvGuardDown, e.ID, g.W.Places[c.Place].Name)
 		g.gain(rollItem(g.rng, g.S.Hero.Level+1, content.RarRare, content.RarEpic))
+		g.gainMythic(mythGuard)
 		g.gain(scrollItem(g.rng, g.S.Hero.Level+1, false, g.S.Hero.Class))
 		return
 	}
@@ -618,6 +620,11 @@ func (g *Game) cryptBattleOver(won bool) {
 	g.chronicle(EvBossDown, e.ID, g.S.Hero.Name)
 	lvl := g.S.Hero.Level + 2
 	g.gain(rollItem(g.rng, lvl, content.RarLegendary, content.RarSet))
+	if e.Final {
+		g.gainMythic(mythKing)
+	} else {
+		g.gainMythic(mythLord)
+	}
 	g.gain(scrollItem(g.rng, lvl+2, true, g.S.Hero.Class)) // jeder Herr hütet ein Zauberbuch
 	if !e.Final {
 		g.findPage()

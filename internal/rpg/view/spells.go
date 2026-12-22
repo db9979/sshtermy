@@ -134,7 +134,12 @@ func spellFacts(g *game.Game, sp content.Spell, w int, st sty) []string {
 		cost += fmt.Sprintf(i18n.T(" · danach %d Runden Pause"), sp.Cool)
 	}
 	out = append(out, st.text.Render(t(cost)))
-	if sp.Targeted() {
+	if b := g.S.Battle; b != nil {
+		if a, ok := g.AimSpell(sp, b.Target); ok {
+			out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("Gegen %s: %d %% · %s Schaden"), EnemyName(b.Units[b.Target].Enemy), a.Hit, dmgSpan(a)))),
+				aimLine(a, t, st))
+		}
+	} else if sp.Targeted() {
 		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Treffer %s gegen die Rüstung des Ziels"), signed(h.SpellHit(sp))))))
 	}
 	where := i18n.T("nur im Kampf")
@@ -195,8 +200,17 @@ func book(g *game.Game, w, h int, st sty, o Options) []string {
 		tag := ""
 		if hero.Knows(sp.ID) {
 			tag = spellTag(hero, sp, st)
+			if b := g.S.Battle; b != nil { // im Kampf zählt das Ziel, nicht der Durchschnitt
+				if a, ok := g.AimSpell(sp, b.Target); ok {
+					s := st.text
+					if a.Kill >= 50 {
+						s = st.gold
+					}
+					tag = s.Render(fmt.Sprintf("%d %% · %s", a.Hit, dmgSpan(a)))
+				}
+			}
 		}
-		all = append(all, line{tagged(mark+txt, tag, leftW), i})
+		all = append(all, line{st.pick(i == sel, tagged(mark+txt, tag, leftW), leftW), i})
 	}
 	at := 0
 	for k, l := range all {
@@ -383,12 +397,16 @@ func activeLine(g *game.Game, sp content.Spell, d, i int, t func(string) string,
 		return st.keys(st.muted, t(i18n.T("f: keine freie Sicht")))
 	}
 	pct := dice.Chance(h.SpellHit(sp), b.UnitAC(i, true), dice.Plain)
-	n, die, _ := h.SpellDice(sp)
+	am, ok := g.AimSpell(sp, i)
 	if sp.Kind == "area" {
-		return st.keys(st.text, t(fmt.Sprintf(i18n.T("f %s: trifft sicher · %dW%d · Umkreis %d"), SpellName(sp.ID), n, die, sp.Radius)))
+		s := fmt.Sprintf(i18n.T("f %s: trifft sicher · %s · Umkreis %d"), SpellName(sp.ID), dmgSpan(am), sp.Radius)
+		if t(s) != s { // schmal: Umkreis steht im Zauberbuch
+			s = fmt.Sprintf(i18n.T("f %s: sicher · %s"), SpellName(sp.ID), dmgSpan(am))
+		}
+		return st.keys(st.text, t(s))
 	}
-	if die == 0 {
+	if !ok {
 		return st.keys(st.text, t(fmt.Sprintf(i18n.T("f %s: %d %%"), SpellName(sp.ID), pct)))
 	}
-	return st.keys(st.text, t(fmt.Sprintf(i18n.T("f %s: %d %% · %dW%d"), SpellName(sp.ID), pct, n, die)))
+	return st.keys(st.text, t(fmt.Sprintf(i18n.T("f %s: %d %% · %s"), SpellName(sp.ID), pct, dmgSpan(am))))
 }

@@ -114,7 +114,6 @@ var actionDefs = []actionDef{
 	{actCheat, "Tastenzeile erklären an/aus", "Überall", []string{"shift+f9", "f21"}},
 	{actQuit, "Beenden", "Überall", []string{"ctrl+q"}},
 	{actLocal, "Lokale Shell öffnen", "Überall", []string{"alt+l"}},
-	{actRPG, "Deimelis (Rollenspiel) öffnen / fortsetzen", "Überall", []string{"alt+r"}},
 	{actGoal, "Ziel-Modus (Agent)", "Terminal", []string{"f2"}},
 	{actAsk, "KI fragen", "Terminal", []string{"f3"}},
 	{actCompanion, "KI-Begleiter ‹Stufe›", "Terminal", []string{"alt+k"}},
@@ -189,6 +188,26 @@ var actionDefs = []actionDef{
 	{actSchedule, "Zeitpläne (Broadcast/Runbook nach Uhrzeit)", "Manager", []string{"z"}},
 }
 
+// hiddenDefs: Tasten, die in keiner Liste, Hilfe oder Kurzreferenz stehen.
+// Deimelis ist ein Easter Egg: Alt+R öffnet es, verraten wird das nirgends.
+var hiddenDefs = []actionDef{
+	{actRPG, "Deimelis", "Überall", []string{"alt+r"}},
+}
+
+// hiddenKey: Taste einer versteckten Aktion, die keine sichtbare belegt
+// (eine eigene Belegung geht immer vor).
+func (km keymap) hiddenKey(id action, key string) bool {
+	if !km.is(id, key) {
+		return false
+	}
+	for _, d := range actionDefs {
+		if km.is(d.id, key) {
+			return false
+		}
+	}
+	return true
+}
+
 func defOf(id action) actionDef {
 	for _, d := range actionDefs {
 		if d.id == id {
@@ -205,7 +224,7 @@ type keymap struct {
 
 func newKeymap(over map[string]string) keymap {
 	km := keymap{keys: map[action][]string{}}
-	for _, d := range actionDefs {
+	for _, d := range append(actionDefs[:len(actionDefs):len(actionDefs)], hiddenDefs...) {
 		km.keys[d.id] = d.def
 		if k := strings.TrimSpace(over[string(d.id)]); k != "" {
 			km.keys[d.id] = []string{k}

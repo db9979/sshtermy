@@ -434,6 +434,7 @@ func Rewind(cur *Game, snap []byte) (*Game, error) {
 	ng.S.PlaySeconds = cur.S.PlaySeconds
 	ng.S.Chronicle = cur.S.Chronicle
 	ng.S.HallPending = cur.S.HallPending
+	ng.KeepFinds(cur.S.Finds)
 	ng.S.Desecrated = ng.S.Desecrated || cur.S.Desecrated
 	ng.S.Death = nil
 	ng.S.UI = UIState{}

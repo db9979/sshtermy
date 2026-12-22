@@ -239,6 +239,9 @@ func salvageYield(it Item, r *rand.PCG) map[string]int {
 	if rar >= content.RarUnique {
 		rar = content.RarLegendary
 	}
+	if it.Mythic() {
+		out["seelensplitter"] += 2
+	}
 	for i, m := range []string{"runenstaub", "essenz", "sternmetall", "seelensplitter"} {
 		if rar >= i+1 {
 			out[m]++
@@ -261,6 +264,9 @@ func (g *Game) Salvage(i int) bool {
 		return false
 	}
 	it := h.Inv[i]
+	if h.Locked(it) {
+		return g.lockedNote(it)
+	}
 	if len(content.Get().Craft.Salvage[it.Base]) == 0 {
 		g.log(EvCraftNo, "kind", it.Key())
 		return true

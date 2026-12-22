@@ -73,6 +73,7 @@ const (
 	RarLegendary
 	RarUnique
 	RarSet
+	RarMythic // nie gewürfelt, siehe game/mythic.go
 	NumRarities
 )
 
@@ -94,6 +95,8 @@ type Unique struct {
 	Base    string         `json:"base"`
 	Level   int            `json:"level"`
 	Set     string         `json:"set,omitempty"`
+	Mythic  bool           `json:"mythic,omitempty"`
+	Power   string         `json:"power,omitempty"` // mythische Kraft (Items.Powers)
 	Effects map[string]int `json:"effects"`
 	Desc    Text           `json:"desc"`
 }
@@ -107,11 +110,12 @@ type ItemSet struct {
 
 // Items: alles zur Beute.
 type Items struct {
-	Rarities []Rarity   `json:"rarities"`
-	Bases    []ItemBase `json:"items"`
-	Affixes  []Affix    `json:"affixes"`
-	Uniques  []Unique   `json:"uniques"`
-	Sets     []ItemSet  `json:"sets"`
+	Rarities []Rarity        `json:"rarities"`
+	Bases    []ItemBase      `json:"items"`
+	Affixes  []Affix         `json:"affixes"`
+	Uniques  []Unique        `json:"uniques"`
+	Sets     []ItemSet       `json:"sets"`
+	Powers   map[string]Text `json:"powers"`
 }
 
 // Base: Grundgegenstand nach Kennung.

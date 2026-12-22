@@ -13,6 +13,7 @@ import (
 	"errors"
 	"math/rand/v2"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -33,7 +34,7 @@ import (
 	"github.com/db9979/sshtermy/internal/ui/clickzone"
 )
 
-// rpgReleased: Deimelis ist für alle sichtbar (ab Meilenstein 5).
+// rpgReleased: Deimelis ist in jedem Build dabei, aber versteckt (rpgKnown).
 const rpgReleased = true
 
 // rpgDoubleF10: zweites F10 so schnell nach dem Parken schließt das Spiel.
@@ -68,16 +69,17 @@ type rpgState struct {
 	genStop  context.CancelFunc
 	genSeq   int
 	st       *save.Store
-	w        *save.Writer // nil, solange geparkt
-	back     screen       // Ansicht vor dem Öffnen
-	active   bool         // gerade zu sehen
-	parkedAt time.Time    // für F10 zweimal schnell
-	lastAct  time.Time    // letzte Eingabe (Spielzeit)
-	touched  time.Time    // letztes Lebenszeichen der Sperre
-	conflict bool         // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
-	halls    *view.Halls  // Hallen der Gefallenen offen
-	rewind   *view.Rewind // Rückblick-Auswahl offen
-	walk     []string     // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
+	w        *save.Writer         // nil, solange geparkt
+	back     screen               // Ansicht vor dem Öffnen
+	active   bool                 // gerade zu sehen
+	parkedAt time.Time            // für F10 zweimal schnell
+	lastAct  time.Time            // letzte Eingabe (Spielzeit)
+	touched  time.Time            // letztes Lebenszeichen der Sperre
+	conflict bool                 // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
+	finds    map[string]game.Find // Fundbuch der vorigen Welt, kommt in die neue mit
+	halls    *view.Halls          // Hallen der Gefallenen offen
+	rewind   *view.Rewind         // Rückblick-Auswahl offen
+	walk     []string             // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
 	walkSeq  int
 	pulse    bool // Phase des Pulsierens (freie Punkte)
 	pulsing  bool // Takt läuft
@@ -91,6 +93,20 @@ func (a *App) StartRPG() { a.rpgPending = rpgAvailable() }
 // rpgOn: Deimelis ist da und auf diesem Rechner nicht ausgeblendet.
 func (a *App) rpgOn() bool {
 	return rpgAvailable() && (a.st == nil || !a.st.Settings().NoRPG)
+}
+
+// rpgKnown: auf diesem Rechner wurde Deimelis schon entdeckt. Erst dann
+// finden es die Suche der Palette und der Sync-Assistent; vorher verrät die
+// Oberfläche nichts (Easter Egg, Dominik 2026-12-22).
+func (a *App) rpgKnown() bool {
+	if !rpgAvailable() || a.st == nil {
+		return false
+	}
+	if a.rpg != nil || a.st.Settings().NoRPG {
+		return true
+	}
+	_, err := os.Stat(filepath.Join(a.st.Dir, save.SubDir, save.File))
+	return err == nil
 }
 
 // toggleRPG: Deimelis in den Einstellungen ein- oder ausblenden.
@@ -113,7 +129,7 @@ func (a *App) toggleRPG() tea.Cmd {
 
 // rpgOpenKey: Taste zum Öffnen gedrückt (und Deimelis an)?
 func (a *App) rpgOpenKey(key string) bool {
-	return a.keys.is(actRPG, key) && a.rpgOn()
+	return a.keys.hiddenKey(actRPG, key) && a.rpgOn()
 }
 
 func rpgErrText(err error) string {
@@ -671,6 +687,9 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 		r.genSeq++
 		seq, size, mode := r.genSeq, s.Size, game.Normal
 		s.Busy, s.Err = true, ""
+		if r.pending != nil {
+			r.finds = r.pending.S.Finds // Fundbuch einer Welt, deren Held gefallen ist
+		}
 		r.pending = nil
 		if r.create == nil {
 			r.create = newCreate(r.st) // Held erschaffen, während die Welt entsteht
@@ -856,7 +875,13 @@ func (a *App) rpgFinish() {
 		c.Waiting, c.Err = false, i18n.T("Der Held passt nicht zu dieser Welt.")
 		return
 	}
+	r.pending.KeepFinds(r.finds)
+	r.finds = nil
+	if r.g != nil { // Fundbuch gehört dem Spieler, nicht der Welt
+		r.pending.KeepFinds(r.g.S.Finds)
+	}
 	r.g, r.pending, r.create, r.setup = r.pending, nil, nil, nil
+	r.g.GiveChest()
 	r.lastAct = time.Now()
 	a.rpgSubmit()
 }
