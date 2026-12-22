@@ -564,6 +564,9 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 				continue
 			}
 			bg, gl, fg := cellColors(g.W.At(x, y))
+			if z := g.Zone(x, y); z >= game.ZoneBad {
+				bg, fg = zoneTint(bg, z), zoneTint(fg, z)
+			}
 			if frost(x, y) {
 				bg, fg = frostTint(bg), frostTint(fg).mix(hexc("#3a6a90"), 0.45)
 			}
@@ -592,6 +595,11 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 	for _, gr := range g.S.World.Graves {
 		if c, r, ok := in(gr.X, gr.Y); ok && g.Seen(gr.X, gr.Y) {
 			wg[r][c] = mcell{'†', graveFg, wg[r][c].bg, true}
+		}
+	}
+	for _, m := range g.S.Roam {
+		if c, r, ok := in(m.X, m.Y); ok && g.Visible(m.X, m.Y) {
+			wg[r][c] = roamCell(g, m, wg[r][c].bg)
 		}
 	}
 	for _, pn := range g.S.World.Pins {
@@ -774,6 +782,16 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 		}
 		out = append(out, wr(lipgloss.NewStyle().Foreground(lipgloss.Color(frostFg.hex())), s)...)
 	}
+	if z := g.HeroZone(); !g.NeedsHero() && !g.Deep() {
+		if s := ZoneName(z) + " · " + zoneNote(z); z == game.ZoneWild || z == game.ZoneSafe {
+			out = append(out, wr(st.muted, s)...)
+		} else {
+			out = append(out, wr(dangerStyle(z), s)...)
+		}
+	}
+	if l, d := roamLine(g); l != "" {
+		out = append(out, wr(dangerStyle(d), l)...)
+	}
 	if l, d := trackLine(g); l != "" {
 		out = append(out, wr(dangerStyle(d), l)...)
 	}
@@ -860,6 +878,9 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 			row(placeColor(k).fg().Render(string(placeGlyph(k))), KindName(k))
 		}
 		row(trackFg.fg().Bold(true).Render("×"), i18n.T("Spuren: hier lauert etwas"))
+		row(huntBg.mix(dangerFgs[3], 0.9).fg().Render("W"), i18n.T("Wesen: rot hinterlegt jagt es dich"))
+		row(gameFg.fg().Render("Y•"), i18n.T("Reh, Hase: Wildfleisch"))
+		row(looks[world.Plain].hi.mix(deadTint, 0.62).fg().Render("█"), i18n.T("Totenland, rötlich: Unland"))
 		if len(g.S.World.Pins) > 0 {
 			row(pinFg.fg().Bold(true).Render("◆"), i18n.T("Wegmarke"))
 		}
@@ -904,7 +925,22 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 			info = day[1:2] // nur das Band
 		}
 	}
-	return st.withActions(g, append(append(core, info...), legend...), w, h)
+	top := append(append(slices.Clone(core), info...), legend...)
+	// Bild des nächsten Wesens oder der üblen Gegend unter dem Text; dafür
+	// weichen die Angaben zu Schritt und Welt, das Himmelsband bleibt
+	if pic := roamSprite(g); pic != "" && !g.NeedsHero() && w >= SpriteCols && g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y) < 0 {
+		for _, t := range [][]string{top, append(append(slices.Clone(core), day...), legend...)} {
+			acts := len(st.fitActions(g, len(t), w, h))
+			if acts > 0 {
+				acts++ // Leerzeile davor
+			}
+			if h-len(t)-acts > SpriteRows {
+				top = append(append(t, ""), spriteLines(pic, st.base)...)
+				break
+			}
+		}
+	}
+	return st.withActions(g, top, w, h)
 }
 
 // actsLow: In breiten, nicht sehr hohen Fenstern reicht die Seitenleiste nicht
@@ -1127,6 +1163,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 		if g.Mist(x, y) {
 			return mistColor(g, x, y, base)
 		}
+		bg = zoneTint(bg, g.Zone(x, y))
 		if frost(x, y) {
 			return frostTint(bg)
 		}
@@ -1215,6 +1252,12 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	if g.Tale() == game.TaleWinter {
 		lg.text("█", frostTint(looks[world.Plain].hi), base, false)
 		lg.text(" "+i18n.T("Frost")+"  ", toRGB(p.Muted), base, false)
+	}
+	for _, z := range []int{game.ZoneBad, game.ZoneDead} {
+		if !g.NeedsHero() && !g.Deep() {
+			lg.text("█", zoneTint(looks[world.Plain].hi, z), base, false)
+			lg.text(" "+ZoneName(z)+"  ", toRGB(p.Muted), base, false)
+		}
 	}
 	for _, b := range []world.Biome{world.Forest, world.Plain, world.Steppe, world.Swamp, world.Hill, world.Mount, world.Snow, world.Sand, world.Water} {
 		if lg.n+3+len([]rune(BiomeName(b))) > iw {
@@ -1339,6 +1382,9 @@ func entryText(e game.Entry) string {
 		return s
 	}
 	if s := palEntry(e); s != "" {
+		return s
+	}
+	if s := roamEntry(e); s != "" {
 		return s
 	}
 	if s := roleEntry(e); s != "" {

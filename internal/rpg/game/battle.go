@@ -316,6 +316,7 @@ func (g *Game) encounterChance(b world.Biome) int {
 	if g.Grade() >= 6 {
 		c += c / 4
 	}
+	c = c * zoneChance[g.HeroZone()] * roamShare / 10000 // der Rest zieht sichtbar umher
 	return c * (100 - min(10*g.S.Hero.Effect("stealth"), 50)) / 100
 }
 
@@ -335,40 +336,19 @@ func (g *Game) maybeEncounter(b world.Biome) {
 }
 
 // candidates: Gegner, die hier und jetzt passen.
-func (g *Game) candidates(bk string) []content.Enemy {
-	lvl := g.S.Hero.Level
-	top := lvl + 1
-	if lvl <= 2 {
-		top = lvl // die ersten Stufen: nichts Stärkeres als man selbst
+func (g *Game) candidates(bk string) []content.Enemy { return g.candidatesIn(bk, g.HeroZone()) }
+
+// wildKey: Gelände b als Kampffeld.
+func wildKey(b world.Biome) string {
+	if b == world.Mount {
+		return "fels"
 	}
-	var out, all []content.Enemy
-	for _, e := range content.Get().Enemies {
-		if !slices.Contains(e.Biomes, bk) || e.Night && !g.Night() || e.Level > top {
-			continue
-		}
-		all = append(all, e)
-		if e.Level >= lvl-5 {
-			out = append(out, e)
-		}
-	}
-	if len(out) == 0 && len(all) > 0 {
-		// hier gibt es nichts Ebenbürtiges mehr: die Stärksten von hier
-		slices.SortStableFunc(all, func(a, b content.Enemy) int { return b.Level - a.Level })
-		for _, e := range all {
-			if e.Level == all[0].Level {
-				out = append(out, e)
-			}
-		}
-	}
-	return out
+	return biomeKey(b)
 }
 
 // startBattle: Begegnung im Gelände b.
 func (g *Game) startBattle(b world.Biome) bool {
-	bk := biomeKey(b)
-	if b == world.Mount {
-		bk = "fels"
-	}
+	bk := wildKey(b)
 	cs := g.candidates(bk)
 	if len(cs) == 0 {
 		return false
@@ -384,14 +364,24 @@ func (g *Game) startBattle(b world.Biome) bool {
 			}
 		}
 	}
-	g.ambushNext = g.rollAmbush(bk)
-	g.leadNext = g.wildLeader(e.Level)
+	return g.wildBattle(bk, e, cs, true)
+}
+
+// wildBattle: Kampf im Freien gegen e und vielleicht andere aus cs. sneak: ein
+// Hinterhalt ist möglich.
+func (g *Game) wildBattle(bk string, e content.Enemy, cs []content.Enemy, sneak bool) bool {
+	g.ambushNext = sneak && g.rollAmbush(bk)
+	g.wildNext = g.WildLevel(e, g.S.Pos.X, g.S.Pos.Y)
+	g.leadNext = g.wildLeader(g.wildNext)
 	n := 1
-	if e.Level < g.S.Hero.Level {
+	if g.wildNext < g.S.Hero.Level {
 		n += pick(g.rng, 2)
 	}
-	if e.Level+2 < g.S.Hero.Level {
+	if g.wildNext+2 < g.S.Hero.Level {
 		n += pick(g.rng, 2)
+	}
+	if z := g.HeroZone(); z == ZoneDead && pick(g.rng, 100) < deadPairs || z == ZoneBad && pick(g.rng, 100) < badPairs {
+		n = 2
 	}
 	if g.leadNext != nil {
 		n = 1 // er kommt allein
@@ -462,6 +452,13 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 		}
 		g.stormNext, e = 0, enemyOf(bt.Units[1])
 	}
+	if g.wildNext > e.Level { // Unland und Totenland heben schwache Gegner an
+		for i := 1; i < len(bt.Units); i++ {
+			bt.Units[i].Deep = g.wildNext
+		}
+		e = enemyOf(bt.Units[1])
+	}
+	g.wildNext = 0
 	lead := g.leadNext
 	if g.leadNext = nil; len(lead) > 0 {
 		bt.Units[1].Traits = lead
@@ -504,6 +501,13 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	for i := 1; i < len(bt.Units); i++ {
 		bt.Units[i].Init = dice.D(g.rng, 20) + e.Level/2
 	}
+	if g.surpriseNext {
+		g.surpriseNext = false
+		if !e.Boss {
+			bt.Units[0].Init = 99 // der Held hat sie kommen sehen, sie ihn nicht
+			g.surprised = true
+		}
+	}
 	bt.Order = make([]int, len(bt.Units))
 	for i := range bt.Order {
 		bt.Order[i] = i
@@ -530,6 +534,10 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	}
 	if bt.Ambush {
 		g.log(EvAmbush, e.ID, "")
+	}
+	if g.surprised {
+		g.surprised = false
+		g.log(EvSurprise, e.ID, "")
 	}
 	g.battleTalents()
 	g.advance()

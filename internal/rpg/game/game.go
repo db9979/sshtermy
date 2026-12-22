@@ -228,6 +228,7 @@ type State struct {
 	After       *Aftermath      `json:"after,omitempty"` // letzter Kampf: Beute und Zahlen
 	Rise        *Rise           `json:"rise,omitempty"`  // Aufstieg, noch nicht angesehen
 	Calm        int             `json:"calm,omitempty"`  // Schritte ohne Begegnung
+	Roam        []Roamer        `json:"roam,omitempty"`  // Wesen auf der Karte in der Nähe
 	Shop        *Shop           `json:"shop,omitempty"`
 	Crypt       *Crypt          `json:"crypt,omitempty"` // Held in einer Gruft
 	Light       int             `json:"light,omitempty"` // Züge mit Fackellicht
@@ -258,6 +259,10 @@ type Game struct {
 	leadNext         []string          // nächster Kampf: Eigenschaften des Anführers
 	ambushNext       bool              // nächster Kampf beginnt als Hinterhalt
 	looting          *Aftermath        // Kampfende: Beute wird gesammelt statt eingesteckt
+	wildNext         int               // nächster Kampf: Gegner mindestens auf dieser Stufe (Zone)
+	surpriseNext     bool              // nächster Kampf: der Held überrascht den Gegner
+	zones            []uint8           // Gefahrenzone je Feld + 1 (0 = noch nicht berechnet)
+	surprised        bool              // Eintrag dazu steht noch aus
 	lords            []int             // Orte der Herren (lordPlaces, nie gespeichert)
 }
 
@@ -407,6 +412,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeStory()
 	g.sanitizeTown()
 	g.sanitizeLively()
+	g.sanitizeRoam()
 	g.S.UI.Filter = min(max(g.S.UI.Filter, 0), NumFilters-1)
 	g.S.UI.Side = min(max(g.S.UI.Side, 0), 1)
 	if b := g.S.Battle; b != nil && !b.valid() {
@@ -452,6 +458,7 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	g.S.Hero.Run = g.runID()
 	g.S.Hero.giveKit()
 	g.S.Death, g.S.Snap, g.S.Battle, g.S.After, g.S.Calm = nil, true, nil, nil, 2*calmAfter
+	g.S.Roam = nil
 	g.S.Rise = nil
 	if g.S.UI.Screen == ScrDeath {
 		g.S.UI.Screen = ""
@@ -634,6 +641,7 @@ func (g *Game) Key(k string) (changed bool) {
 		g.log(EvWait, "", "")
 		g.gather()
 		g.forage()
+		g.roam(true)
 		h := &g.S.Hero
 		h.HP, h.MP, h.SP = min(h.HP+1, h.MaxHP()), min(h.MP+1, h.MaxMP()), min(h.SP+2, h.MaxSP())
 		return true
@@ -815,6 +823,7 @@ func (g *Game) step(d Point, confirmed bool) bool {
 		h.Stats.Climbs++
 		g.log(EvClimbOK, strconv.Itoa(r.Total()), strconv.Itoa(dice.Chance(bonus, dc, dice.Plain)))
 	}
+	from := g.S.Pos
 	g.S.Pos = n
 	g.S.Turn++
 	g.tick()
@@ -830,8 +839,15 @@ func (g *Game) step(d Point, confirmed bool) bool {
 	if h := &g.S.Hero; h.Overloaded() && h.Stats.Steps%20 == 1 {
 		g.log(EvOverload, "", "")
 	}
+	g.zoneStep(from)
 	if g.W.PlaceAt(n.X, n.Y) < 0 {
-		g.maybeEncounter(c.Biome)
+		if i := g.RoamAt(n.X, n.Y); i >= 0 {
+			g.roamMeet(i, false)
+			return true
+		}
+		if g.roam(false); g.S.Battle == nil {
+			g.maybeEncounter(c.Biome)
+		}
 		return true
 	}
 	if i := g.W.PlaceAt(n.X, n.Y); i >= 0 {

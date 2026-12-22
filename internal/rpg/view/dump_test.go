@@ -372,6 +372,17 @@ func shots(t *testing.T) []shot {
 	pg.S.Hero.Food = map[string]int{"fleisch": 2}
 	pg.Key("a")
 	put("reden", Render(pg, 132, 40, pal, Options{}))
+	for _, z := range []int{game.ZoneBad, game.ZoneDead} {
+		zg := roamGame(z)
+		put(fmt.Sprint("zone", z), Render(zg, 160, 46, pal, Options{}))
+		if z == game.ZoneDead {
+			for i := range zg.S.World.Seen {
+				zg.S.World.Seen[i] = 0xff
+			}
+			zg.Key("m")
+			put("zonen-uebersicht", Render(zg, 160, 46, pal, Options{}))
+		}
+	}
 	put("runenworte", Render(wordGame(), 132, 40, pal, Options{}))
 	gb := shopGame()
 	put("haendler", Render(gb, 132, 40, pal, Options{}))
