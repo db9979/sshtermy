@@ -302,7 +302,7 @@ func TestTourCard(t *testing.T) {
 	g := testGame()
 	g.S.UI.Tour = 1
 	out := ansi.Strip(Render(g, 132, 40, Palette{}, Options{}))
-	if !strings.Contains(out, "Erste Schritte 1/4") || !strings.Contains(out, "@") {
+	if !strings.Contains(out, "Erste Schritte 1/10") || !strings.Contains(out, "@") {
 		t.Fatal("Rundgang oder Held fehlt")
 	}
 	g.S.UI.Tour = 0

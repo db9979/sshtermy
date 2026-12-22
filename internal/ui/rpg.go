@@ -112,6 +112,8 @@ type rpgState struct {
 	pulsing               bool         // Takt läuft
 	flash                 bool         // Getroffene blitzen gerade auf
 	behind                *scene.Stage // dieselbe Szene, abgedunkelt hinter einem Fenster
+	finale                *game.Battle // der entschiedene Kampf, solange sein Ende noch läuft (rpgfinale.go)
+	finaleOn              bool         // Takt läuft
 	stage                 *scene.Stage // Karte, Gruft, Ort und Kampf im eigenen Fenster (rpgscene.go)
 	staged                bool         // im letzten Bild zu sehen
 	flashing              bool         // Takt zum Ausblenden läuft
@@ -408,6 +410,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 	}
 	key := k.String()
 	r.walk = nil // jede Taste hält einen Weg an
+	if !a.keys.is(actManager, key) && a.rpgFinaleSkip() {
+		return nil
+	}
 	if r.conflict && a.rpgIn != nil && !a.keys.is(actManager, key) {
 		return a.rpgConflictKey(key)
 	}
@@ -510,9 +515,14 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 // rpgGameKey: Taste ans Spiel; true, wenn sie etwas bewirkt hat.
 func (a *App) rpgGameKey(key string) bool {
 	r := a.rpg
+	if a.rpgFinaleSkip() {
+		return true
+	}
+	fight := r.g.S.Battle
 	if !r.g.Key(key) {
 		return false
 	}
+	a.rpgFinaleStart(fight)
 	a.rpgPlay(time.Now())
 	if ids := r.g.TakeTrophies(); len(ids) > 0 {
 		a.pushToast(toastOK, view.TrophyNews(ids))
@@ -731,6 +741,9 @@ func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 	}
 	if s := a.rpg.setup; s != nil {
 		return view.RenderSetup(*s, a.w, max(1, a.h-2), p, o)
+	}
+	if a.rpg.finale != nil {
+		return a.viewFinale(p, o)
 	}
 	return view.Render(a.rpg.g, a.w, max(1, a.h-2), p, o)
 }

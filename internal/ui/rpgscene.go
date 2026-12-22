@@ -24,7 +24,11 @@ func (a *App) rpgScene(gr view.Grid, iw, ih int) []string {
 	if gr.Plane == view.PlaneDig {
 		r.stage.Set(scene.BuildDig(r.edit.DigView(), win), time.Now())
 	} else {
-		r.stage.Set(scene.Build(r.g, win), time.Now())
+		m := scene.Build(r.g, win)
+		if gr.Plane == "kampf" {
+			a.rpgStageFight(m)
+		}
+		r.stage.Set(m, time.Now())
 	}
 	r.staged = true
 	gfx.SetScene(rpgSlot, r.stage, iw, ih)

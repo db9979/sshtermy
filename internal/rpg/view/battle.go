@@ -102,7 +102,7 @@ func battle(g *game.Game, w, h int, st sty, o Options) []string {
 func arenaScale(w, h int, o Options) int {
 	top := 4
 	if o.Scene != nil {
-		top = 6
+		top = 8
 	}
 	for z := top; z > 1; z-- {
 		if w-(game.ArenaW*2*z+2)-1 >= 36 && h-1-2-5 >= game.ArenaH*z {
@@ -560,6 +560,7 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 			out = append(out, st.accent.Render(t(i18n.T("gedeckt: Rüstung +2"))))
 		}
 		out = append(out, traitLines(u.Traits, tw, st)...)
+		out = append(out, phaseLines(u, tw, st)...)
 		if n >= 26 {
 			out = append(out, roleLines(e, tw, st)...)
 		}
@@ -789,6 +790,8 @@ func battleEntry(e game.Entry) string {
 		if en, ok := content.Get().Enemy(e.Arg); ok && en.Telegraph != nil {
 			return fmt.Sprintf(i18n.T("%s holt aus: %s! Verlasse die Felder mit !!."), en.Name.S(), en.Telegraph.Name.S())
 		}
+	case game.EvPhase, game.EvPull, game.EvBlink, game.EvLeech:
+		return phaseEntry(e)
 	case game.EvSmash:
 		if e.Arg2 == "0" {
 			return fmt.Sprintf(i18n.T("Der große Angriff von %s geht ins Leere."), EnemyName(e.Arg))

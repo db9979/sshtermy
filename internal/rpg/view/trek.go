@@ -326,6 +326,8 @@ func trekScreen(g *game.Game, w, h int, st sty, o Options) []string {
 // trekEntry: Protokoll zu Jahreszeit, Reise und Lager.
 func trekEntry(e game.Entry) string {
 	switch e.Kind {
+	case game.EvTour:
+		return i18n.T("Die ersten Schritte sind getan. Zum Dank liegen zwei Heiltränke und ein Beutel Salz in deinem Gepäck.")
 	case game.EvSeason:
 		n, _ := strconv.Atoi(e.Arg)
 		good, _ := seasonText(n)

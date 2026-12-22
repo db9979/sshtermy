@@ -77,6 +77,12 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 	st := styles(p)
 	st.o, st.extra = o, dlgH(h-1)-34
 	lines := []string{statusLine(g, w, st, o)}
+	full := h
+	if !g.S.UI.Help {
+		strip := tourStrip(g, w, h, st, o)
+		lines = append(lines, strip...)
+		h -= len(strip)
+	}
 	switch {
 	case g.S.UI.Help:
 		lines = append(lines, place(helpBox(g, w, dlgH(h-1), st, o), w, h-1)...)
@@ -145,7 +151,7 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 	default:
 		lines = append(lines, region(g, w, h-1, p, st, o)...)
 	}
-	return fit(lines, w, h)
+	return fit(lines, w, full)
 }
 
 type sty struct {

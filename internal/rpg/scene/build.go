@@ -707,11 +707,11 @@ func townSpot(g *game.Game, p *game.TownPlan, i int) (x, y int, ok bool) {
 
 func buildArena(g *game.Game, m *Model) {
 	b := g.S.Battle
-	names := make([]string, len(b.Units))
-	for i, u := range b.Units {
-		names[i] = u.Enemy + strconv.Itoa(u.N)
+	first := game.Unit{} // Herbeigerufene kommen später dazu: nur wer von Anfang an da ist
+	if len(b.Units) > 1 {
+		first = b.Units[1]
 	}
-	m.Key = fmt.Sprint("kampf:", g.S.ID, ":", g.S.Pos, ":", names, b.Order)
+	m.Key = fmt.Sprint("kampf:", g.S.ID, ":", g.S.Pos, ":", first.Enemy, first.N, ":", b.Units[0].Init, first.Init, ":", b.Tally.StartHP, b.Tally.StartMP, b.Tally.StartSP)
 	m.Grid = true
 	tile := func(x, y int) game.Terrain {
 		return game.Terrain(b.Cells[min(max(y, 0), game.ArenaH-1)*game.ArenaW+min(max(x, 0), game.ArenaW-1)])
