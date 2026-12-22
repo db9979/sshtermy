@@ -87,23 +87,23 @@ type mat struct {
 	k int
 }
 
-// m: Farbe wie angegeben, aber gedämpft wie gealterter Stoff, echtes Fell oder
-// Haut im Freien: weniger Sättigung, etwas dunkler, eine Spur wärmer.
+// m: Farbe wie angegeben, nur leicht gedämpft: satte, warme Malfarben, wie auf
+// einem gemalten Heldenbild (Dominiks Vorlage vom 22.12.).
 func m(c string, kind int) mat {
 	k := hx(c)
 	l := k.r*0.3 + k.g*0.59 + k.b*0.11
-	sat, dim := 0.58, 0.72
+	sat, dim := 0.92, 0.66
 	switch kind {
 	case skin:
-		sat, dim = 0.66, 0.74
+		sat, dim = 0.92, 0.72
 	case warty:
-		sat, dim = 0.55, 0.62
+		sat, dim = 0.70, 0.60
 	case metal, mail:
-		sat, dim = 0.62, 0.62
+		sat, dim = 0.90, 0.62
 	case fur, bone, wood, leather:
-		sat, dim = 0.62, 0.66
+		sat, dim = 0.88, 0.62
 	case stone, cliff, snowcap:
-		sat, dim = 0.55, 0.70
+		sat, dim = 0.70, 0.66
 	case foliage:
 		sat, dim = 0.84, 0.74
 	}
@@ -263,8 +263,16 @@ func (p *part) dist(q V) float64 {
 		o := V{max(e.X, 0), max(e.Y, 0), max(e.Z, 0)}
 		return o.len() + min(max(e.X, e.Y, e.Z), 0) - p.r1
 	case shCut:
+		fl := 1.0
+		if p.flat > 0 && p.flat != 1 {
+			fl = p.flat
+			l.Z /= fl
+		}
 		q2 := math.Hypot(l.X, l.Z)
-		if p.nf > 0 { // Abstand zur Kante des Vielecks statt zum Kreis
+		if p.folds > 0 { // Stoff: Wellen am Saum statt Kanten
+			t := min(max(1-l.Y/max(p.h, 1e-6), 0), 1)
+			q2 -= p.folds * t * math.Sin(math.Atan2(l.X, l.Z)*p.nf)
+		} else if p.nf > 0 { // Abstand zur Kante des Vielecks statt zum Kreis
 			w := 2 * math.Pi / p.nf
 			a := math.Mod(math.Atan2(l.X, l.Z)+2*math.Pi, w) - w/2
 			q2 *= math.Cos(a)
@@ -283,8 +291,12 @@ func (p *part) dist(q V) float64 {
 		if bx < 0 && cy < 0 {
 			s = -1
 		}
-		return s*math.Sqrt(min(cx*cx+cy*cy, bx*bx+by*by)) - p.open
+		return (s*math.Sqrt(min(cx*cx+cy*cy, bx*bx+by*by)) - p.open) * fl
 	case shRing:
+		if p.flat > 0 && p.flat != 1 { // eng anliegend: oval
+			l.Z /= p.flat
+			return (math.Hypot(math.Hypot(l.X, l.Z)-p.r1, l.Y) - p.r2) * p.flat
+		}
 		return math.Hypot(math.Hypot(l.X, l.Z)-p.r1, l.Y) - p.r2
 	}
 	return 1e9
@@ -292,6 +304,9 @@ func (p *part) dist(q V) float64 {
 
 // model: eine fertige Figur.
 type model struct {
+	lamp  V // Licht in der Hand (lampC schwarz: keins)
+	lampC rgb
+	lift  float64 // heller malen (kleine Figuren auf der Karte), 0 = 1
 	ps    []part
 	group int
 	alpha float64 // Geister: durchscheinend
@@ -338,6 +353,11 @@ func eval(ps []part, ids []int32, q V, want bool) (float64, mat) {
 				flush()
 			}
 			g, gd = p.g, 1e9
+		}
+		// zu weit weg, um etwas zu ändern: überspringen
+		far := min(best, gd) + p.br + p.k
+		if dx, dy, dz := q.X-p.bc.X, q.Y-p.bc.Y, q.Z-p.bc.Z; dx*dx+dy*dy+dz*dz > far*far {
+			continue
 		}
 		d := p.dist(q)
 		if p.k <= 0 || gd > 1e8 {
@@ -423,7 +443,8 @@ func (o *model) render(vw view) (img *image.NRGBA, fx, fy float64) {
 	for i := range all {
 		all[i] = int32(i)
 	}
-	light := V{-0.55, 0.75, 0.62}.unit()
+	light := V{-0.60, 0.72, 0.52}.unit()
+	lamp := o.lamp.rotY(vw.yaw).rotX(vw.pitch)
 	half := light.add(V{0, 0, 1}).unit()
 	var wg sync.WaitGroup
 	rows := make(chan int, h/tile+1)
@@ -489,7 +510,17 @@ func (o *model) render(vw view) (img *image.NRGBA, fx, fy float64) {
 								}
 								t += max(v, 0.025)
 							}
-							buf[y*w+x] = sample{shade(mt, q, n, light, half, max(sh, 0), min(max(1-ao, 0), 1)), 1, q.Z}
+							// Grat: nach innen kommt gleich wieder Luft
+							const in = 0.030
+							ridge := min(max((d(n.mul(-in))+in)/in, 0), 1)
+							buf[y*w+x] = sample{shade(mt, q, n, light, half, max(sh, 0), min(max(1-ao, 0), 1), ridge), 1, q.Z}
+							if o.lampC != (rgb{}) && mt.k != glow { // die Hand leuchtet die Figur an
+								v := lamp.sub(q)
+								l := v.len()
+								g := max(n.dot(v.mul(1/max(l, 0.01)))+0.15, 0) / (1 + 14*l*l) * 2.6
+								s := &buf[y*w+x]
+								s.c = s.c.add(rgb{(mt.c.r + 0.06) * o.lampC.r, (mt.c.g + 0.06) * o.lampC.g, (mt.c.b + 0.06) * o.lampC.b}.mul(g))
+							}
 						}
 					}
 				}
@@ -523,6 +554,10 @@ func (o *model) render(vw view) (img *image.NRGBA, fx, fy float64) {
 	}
 	ow, oh := w/ss, h/ss
 	img = image.NewNRGBA(image.Rect(0, 0, ow, oh))
+	expo := o.lift
+	if expo == 0 {
+		expo = 1
+	}
 	al := o.alpha
 	if al == 0 {
 		al = 1
@@ -543,7 +578,7 @@ func (o *model) render(vw view) (img *image.NRGBA, fx, fy float64) {
 			if a == 0 {
 				continue
 			}
-			c = c.mul(1 / a)
+			c = c.mul(expo / a)
 			f := func(v float64) uint8 {
 				v = max(v, 0)
 				v = v * (1 + v*0.12) / (1 + v*0.42)
@@ -561,7 +596,10 @@ func (o *model) render(vw view) (img *image.NRGBA, fx, fy float64) {
 }
 
 // shade: Licht auf einer Oberfläche.
-func shade(mt mat, q, n, light, half V, sh, ao float64) rgb {
+// shade malt einen Punkt wie mit dem Pinsel: breite Flächen aus Licht und
+// Schatten, kühle Schatten, warme Lichter, helle Grate und ein kalter Saum
+// gegen den Hintergrund. ridge 0 … 1: Kanten und Wülste.
+func shade(mt mat, q, n, light, half V, sh, ao, ridge float64) rgb {
 	c := mt.c
 	spec, pow, wrap, rim := 0.05, 12.0, 0.25, 0.25
 	bump := func(f, a float64) {
@@ -593,7 +631,7 @@ func shade(mt mat, q, n, light, half V, sh, ao float64) rgb {
 		c = c.mul(0.62 + 0.55*max(math.Sin(q.X*150)*math.Sin(q.Y*150), 0))
 	case cloth:
 		spec, wrap = 0.02, 0.2
-		c = c.mul(1 + 0.14*noise3(V{q.X * 110, q.Y * 110, q.Z * 110}) + 0.18*noise3(q.mul(7)))
+		c = c.mul(1 + 0.05*noise3(V{q.X * 110, q.Y * 110, q.Z * 110}) + 0.16*noise3(q.mul(6)))
 	case leather:
 		spec, pow = 0.16, 18
 		c = c.mul(1 + 0.16*noise3(q.mul(22)))
@@ -605,7 +643,7 @@ func shade(mt mat, q, n, light, half V, sh, ao float64) rgb {
 		// gespiegelter Himmel: hell oben, dunkler Streifen am Horizont
 		r := n.Y*2*n.Z + 0.2
 		if polish > 0.1 { // Klinge: heller Streif, der schräg über sie läuft
-			c = c.mul(1.25 + 0.55*math.Sin(q.Y*9+q.X*14))
+			c = c.mul(0.72 + 0.42*math.Sin(q.Y*9+q.X*14))
 		} else {
 			c = c.mul(0.45 + 0.9*min(max(r*1.2+0.35, 0), 1.2))
 		}
@@ -651,20 +689,44 @@ func shade(mt mat, q, n, light, half V, sh, ao float64) rgb {
 	// Schmutz und Abnutzung: große Flecken, nach unten dunkler
 	if mt.k != ice && mt.k != gemst {
 		g := 0.5 + 0.5*noise3(q.mul(4.3))
-		g = 0.70 + 0.30*g + 0.10*noise3(q.mul(13))
+		g = 0.84 + 0.16*g + 0.05*noise3(q.mul(13))
+		// Pinselstriche: schräg gezogene Töne, in Stufen
+		b := noise3(V{q.X*16 + q.Y*9, q.Y*6 - q.X*4, q.Z * 14})
+		g *= 1 + 0.10*math.Round(b*2.4)/2.4
 		c = c.mul(g)
-		c = c.mix(rgb{0.085, 0.066, 0.046}, 0.34*min(max(1-(q.Y+0.3*q.Z)/0.55, 0), 1)*boolf(mt.k == cloth || mt.k == leather || mt.k == metal))
+		c = c.mix(rgb{0.085, 0.066, 0.046}, 0.22*min(max(1-(q.Y+0.3*q.Z)/0.45, 0), 1)*boolf(mt.k == cloth || mt.k == leather || mt.k == metal))
 	}
+	c = c.mul(0.62 + 0.38*min(max((q.Y+0.3*q.Z)/1.0, 0), 1)) // nach unten ins Dunkle
 	df := max((n.dot(light)+wrap)/(1+wrap), 0)
-	df *= 0.12 + 0.88*sh
+	df *= 0.10 + 0.90*sh
+	t := min(max((df-0.16)/0.42, 0), 1)
+	df = df*0.5 + 0.5*(0.03+0.80*t*t*(3-2*t))
 	sky := 0.5 + 0.5*n.Y
-	amb := rgb{0.14, 0.12, 0.10}.mix(rgb{0.30, 0.35, 0.46}, sky)
-	k := rgb{2.55, 2.25, 1.80}.mul(df).add(amb.mul(0.10 + 0.90*ao*ao))
+	amb := rgb{0.07, 0.06, 0.13}.mix(rgb{0.20, 0.28, 0.48}, sky)
+	k := rgb{2.60, 2.08, 1.48}.mul(df).add(amb.mul(0.10 + 0.90*ao*ao))
 	out := rgb{c.r * k.r, c.g * k.g, c.b * k.b}
 	if mt.k == skin { // Licht schimmert durch die Haut
 		out = out.add(rgb{c.r * 0.30, c.g * 0.10, c.b * 0.06}.mul(max(0, 0.5-math.Abs(n.dot(light))) * (0.4 + 0.6*sh)))
 	}
+	// Grate fangen das Licht: helle Kante, bei Metall fast weiß
+	e := max(ridge-0.25, 0) / 0.75 * (0.30 + 0.70*max(n.dot(light)+0.25, 0)) * (0.35 + 0.65*sh)
+	switch mt.k {
+	case metal, scale:
+		e *= 1.35
+	case leather, wood, bone, warty:
+		e *= 0.65
+	case cloth, skin:
+		e *= 0.35
+	default:
+		e *= 0.15
+	}
+	out = out.add(c.mix(rgb{1, 0.90, 0.72}, 0.45).mul(e))
 	s := spec * math.Pow(max(n.dot(half), 0), pow) * (0.1 + 0.9*sh)
 	f := math.Pow(1-max(n.Z, 0), 3) * rim * (0.25 + 0.75*max(n.Y+0.2, 0)) * (0.2 + 0.8*ao)
-	return out.add(rgb{1, 0.93, 0.80}.mul(s)).add(rgb{0.50, 0.58, 0.75}.mul(f * 0.30))
+	// Gegenlicht von rechts hinten
+	back := math.Pow(1-max(n.Z, 0), 2.2) * max(n.X*0.9+n.Y*0.25, 0) * (0.25 + 0.75*ao)
+	if mt.k == fur || mt.k == foliage {
+		back *= 0.45
+	}
+	return out.add(rgb{1, 0.93, 0.80}.mul(s)).add(rgb{0.50, 0.58, 0.75}.mul(f * 0.22)).add(rgb{0.34, 0.50, 0.95}.mul(back * 0.62))
 }

@@ -241,3 +241,31 @@ func TestItems(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestStances: Helden in der Haltung der großen Bilder, nur zum Ansehen.
+func TestStances(t *testing.T) {
+	dir := os.Getenv("SCENE_OUT")
+	if dir == "" {
+		t.Skip()
+	}
+	im := image.NewRGBA(image.Rect(0, 0, 4*420, 2*560))
+	draw.Draw(im, im.Bounds(), image.NewUniform(color.RGBA{58, 66, 80, 255}), image.Point{}, draw.Src)
+	for i, l := range []content.Look{
+		{Race: "elf", Class: "magier", Weapon: "runenstab"}, {Race: "mensch", Class: "krieger", Weapon: "langschwert", Offhand: "rundschild"},
+		{Race: "zwerg", Class: "runenschmied", Weapon: "kriegshammer", Head: "eisenhelm"}, {Race: "elf", Class: "waldlaeufer", Weapon: "langbogen"},
+		{Race: "mensch", Class: "eidritter", Weapon: "langschwert", Offhand: "turmschild"}, {Race: "orkblut", Class: "berserker", Weapon: "grossaxt"},
+		{Race: "mensch", Class: "priester", Weapon: "kampfstab"}, {Race: "hoellenblut", Class: "paktierer"},
+	} {
+		p := HeroPortrait(l, 400, 540, false)
+		b := p.Img.Bounds()
+		draw.Draw(im, b.Add(image.Pt(i%4*420+(420-b.Dx())/2, i/4*560+550-b.Dy())), p.Img, image.Point{}, draw.Over)
+	}
+	f, err := os.Create(dir + "/haltung.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, im); err != nil {
+		t.Fatal(err)
+	}
+}

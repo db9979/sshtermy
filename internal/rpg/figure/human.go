@@ -6,7 +6,16 @@ import "math"
 type Pose struct {
 	Walk   float64 // Schritt 0 … 1 (0 = steht)
 	Strike float64 // Schlag 0 … 1 (0 = keiner, 0.5 = ausgeholt, 1 = getroffen)
+	Hero   int     // Haltung für große Bilder: poseCast, poseFight, poseAim
+	Magic  string  // Farbe des Zaubers in der Hand (poseCast)
 }
+
+const (
+	poseCast  = 1 + iota // beide Hände erhoben, Zauber in der Hand
+	poseFight            // Waffe ausgeholt, Schild vorn
+	poseAim              // Bogen gespannt, Blick zum Ziel
+	poseAuto             // passend zu Kleidung und Waffe
+)
 
 // build: Bauplan eines zweibeinigen Wesens.
 type build struct {
@@ -91,8 +100,9 @@ func newRig(b build, po Pose) *rig {
 	d(&b.head, 1)
 	d(&b.arm, 1)
 	d(&b.limb, 1)
-	b.limb *= 1.02
-	b.w *= 1.08
+	b.limb *= 1.10
+	b.w *= 1.12
+	b.head *= 1.04
 	r := &rig{model: &model{}, b: b, s: b.h}
 	w, h := b.w, b.hunch
 	leg := 1 - b.short
@@ -106,8 +116,8 @@ func newRig(b build, po Pose) *rig {
 	r.hipL, r.hipR = V{0.10 * w, 0.80 + low, 0}, V{-0.10 * w, 0.80 + low, 0}
 	st := 0.20 * sw
 	lift := func(v float64) float64 { return 0.09 * max(v, 0) }
-	r.footL = V{0.15 * w, 0.06 + lift(math.Cos(po.Walk*2*math.Pi)*boolf(po.Walk > 0)), 0.05 + st}
-	r.footR = V{-0.15 * w, 0.06 + lift(-math.Cos(po.Walk*2*math.Pi)*boolf(po.Walk > 0)), -0.03 - st}
+	r.footL = V{0.18 * w, 0.06 + lift(math.Cos(po.Walk*2*math.Pi)*boolf(po.Walk > 0)), 0.05 + st}
+	r.footR = V{-0.18 * w, 0.06 + lift(-math.Cos(po.Walk*2*math.Pi)*boolf(po.Walk > 0)), -0.03 - st}
 	knee := func(hip, foot V) V {
 		k := hip.lerp(foot, 0.5)
 		k.Z += 0.07 + 0.05*h
@@ -121,8 +131,8 @@ func newRig(b build, po Pose) *rig {
 	r.chest = V{0, 1.24 + low - 0.07*h, 0.13 * h}
 	r.neck = V{0, 1.42 + low - 0.14*h, 0.24 * h}
 	r.skul = V{0, 1.43 + low + r.hr*1.05 - 0.19*h, 0.02 + 0.36*h}
-	r.shL = V{0.215 * w, 1.36 + low - 0.10*h, 0.15 * h}
-	r.shR = V{-0.215 * w, 1.36 + low - 0.10*h, 0.15 * h}
+	r.shL = V{0.235 * w, 1.36 + low - 0.10*h, 0.15 * h}
+	r.shR = V{-0.235 * w, 1.36 + low - 0.10*h, 0.15 * h}
 	a := b.arm
 	r.elL = r.shL.add(V{0.10 * w, -0.26 * a, 0.03 + 0.10*sw})
 	r.haL = r.elL.add(V{-0.05, -0.15 * a, 0.21 * a})
@@ -139,6 +149,7 @@ func newRig(b build, po Pose) *rig {
 		r.haR = r.elR.add(V{0.06, -0.02, 0.24 * a})
 		r.gripUp = V{0.15, 0.05, 1}.unit()
 	}
+	r.heroic(po)
 	if b.claws { // Pranken hängen vorn
 		r.haL = r.elL.add(V{0.02, -0.24 * a, 0.14 * a})
 		r.haR = r.elR.add(V{-0.02, -0.24 * a, 0.14 * a})
@@ -147,6 +158,46 @@ func newRig(b build, po Pose) *rig {
 		}
 	}
 	return r
+}
+
+// heroic: große Bilder zeigen die Figur mitten in der Bewegung, breitbeinig,
+// mit Vorlage.
+func (r *rig) heroic(po Pose) {
+	if po.Hero == 0 {
+		return
+	}
+	w, a := r.b.w, r.b.arm
+	down := V{0, -0.05, 0}
+	for _, p := range []*V{&r.hipL, &r.hipR, &r.pelvis, &r.waist, &r.chest, &r.neck, &r.skul, &r.shL, &r.shR} {
+		*p = p.add(down)
+	}
+	r.footL, r.footR = V{0.31 * w, 0.06, 0.16}, V{-0.27 * w, 0.06, -0.16}
+	r.kneeL = r.hipL.lerp(r.footL, 0.5).add(V{0.045, 0.02, 0.14})
+	r.kneeR = r.hipR.lerp(r.footR, 0.5).add(V{-0.05, 0.02, 0.09})
+	lean := V{0.02, -0.015, 0.05}
+	for i, p := range []*V{&r.chest, &r.neck, &r.skul, &r.shL, &r.shR} {
+		*p = p.add(lean.mul([]float64{0.7, 1, 1.25, 1, 1}[i]))
+	}
+	switch po.Hero {
+	case poseCast:
+		r.elL = r.shL.add(V{0.20 * a, 0.03, 0.12})
+		r.haL = r.elL.add(V{0.04, 0.27 * a, 0.10})
+		r.elR = r.shR.add(V{-0.20 * a, -0.15, 0.08})
+		r.haR = r.elR.add(V{-0.10, 0.10 * a, 0.20 * a})
+		r.gripUp = V{-0.10, 0.98, 0.12}.unit()
+	case poseFight:
+		r.elR = r.shR.add(V{-0.25 * a, 0.05, -0.04})
+		r.haR = r.elR.add(V{-0.02, 0.25 * a, 0.06})
+		r.gripUp = V{0.42, 0.86, -0.22}.unit()
+		r.elL = r.shL.add(V{0.13, -0.19 * a, 0.12})
+		r.haL = r.elL.add(V{-0.03, 0.04, 0.23 * a})
+	case poseAim:
+		r.elR = r.shR.add(V{-0.24 * a, 0.0, 0.10})
+		r.haR = r.elR.add(V{-0.21 * a, 0.02, 0.13})
+		r.gripUp = V{0.16, 0.98, 0.08}.unit()
+		r.elL = r.shL.add(V{0.17, -0.02, 0.05})
+		r.haL = r.elL.add(V{-0.23 * a, 0.0, 0.14})
+	}
 }
 
 func boolf(b bool) float64 {
@@ -158,10 +209,23 @@ func boolf(b bool) float64 {
 
 // human baut die Figur zusammen.
 func human(b build, po Pose) *model {
+	if po.Hero == poseAuto {
+		switch {
+		case b.weapon == "bogen" || b.weapon == "langbogen" || b.weapon == "komposit" || b.weapon == "armbrust":
+			po.Hero = poseAim
+		case b.torso == "robe" && !b.claws:
+			po.Hero = poseCast
+			if po.Magic == "" && b.eyeGlow {
+				po.Magic = b.eye
+			}
+		default:
+			po.Hero = poseFight
+		}
+	}
 	r := newRig(b, po)
 	b = r.b
 	if b.cape != nil {
-		r.cape(*b.cape)
+		r.cape(*b.cape, po.Hero != 0)
 	}
 	if b.wings != nil {
 		r.wings(*b.wings)
@@ -178,12 +242,14 @@ func human(b build, po Pose) *model {
 	r.headParts()
 	r.hat()
 	r.arm()
+	r.magic(po)
 	for i := range r.ps { // Größe
 		p := &r.ps[i]
 		f := r.s
 		p.a, p.b, p.s = p.a.mul(f), p.b.mul(f), p.s.mul(f)
 		p.r1, p.r2, p.k, p.folds, p.open = p.r1*f, p.r2*f, p.k*f, p.folds*f, p.open*f
 	}
+	r.lamp = r.lamp.mul(r.s)
 	return r.model
 }
 
@@ -212,18 +278,35 @@ func (r *rig) legsArms() {
 			up = j[1].lerp(j[0], 0.20)
 		}
 		if b.torso == "robe" {
-			r.cone(j[1].add(V{0, -0.005, -0.02}), j[1].add(V{j[1].X * 0.2, -0.015, 0.17}), 0.052*l, 0.045*l, b.boots, 0.04)
+			r.cone(j[1].add(V{0, -0.005, -0.02}), j[1].add(V{j[1].X * 0.1, -0.018, 0.11}), 0.052*l, 0.036*l, b.boots, 0.04)
 			continue
 		}
-		r.cone(up, j[1].add(V{0, 0.03, -0.02}), 0.070*l, 0.056*l, b.boots, 0.02)
-		r.cone(j[1].add(V{0, -0.005, -0.02}), j[1].add(V{j[1].X * 0.2, -0.015, 0.12}), 0.048*l, 0.038*l, b.boots, 0.04)
+		r.cone(up, j[1].add(V{0, 0.03, -0.02}), 0.082*l, 0.060*l, b.boots, 0.02)
+		tip := j[1].add(V{j[1].X * 0.12, -0.014, 0.125})
+		r.cone(j[1].add(V{0, -0.002, -0.02}), tip, 0.056*l, 0.044*l, b.boots, 0.05)
+		if b.boots.k != skin && b.boots.k != fur && b.boots.k != warty {
+			r.next()
+			r.ring(j[1].add(V{0, 0.045, 0}), V{0, 1, 0.35}, 0.060*l, 0.010, hide, 0) // Riemen
+			r.next()
+		}
 		if b.boots.k == skin || b.boots.k == fur || b.boots.k == warty { // bloße Füße: Zehen
 			for t := range 3 {
 				r.ball(j[1].add(V{float64(t-1)*0.035*l + j[1].X*0.25, -0.035, 0.16}), V{0.022 * l, 0.022 * l, 0.03 * l}, b.boots, 0.015)
 			}
 		} else {
 			r.next()
-			r.ring(up, j[0].sub(j[1]), 0.068*l, b.seamW(), b.bootSeam(), 0)
+			r.ring(up, j[0].sub(j[1]), 0.080*l, b.seamW(), b.bootSeam(), 0)
+			if b.boots.k == metal { // Kniebuckel mit Grat
+				r.next()
+				fr := j[0].sub(up).cross(V{1, 0, 0}).unit()
+				if fr.Z < 0 {
+					fr = fr.mul(-1)
+				}
+				k := j[0].add(fr.mul(0.040))
+				r.ball(k, V{0.072 * l, 0.080 * l, 0.045 * l}, b.boots, 0)
+				r.next()
+				r.cone(k.add(V{0, 0.075 * l, 0.006}), k.add(V{0, -0.095 * l, 0.012}), 0.012, 0.007, b.trimOr(gold), 0)
+			}
 			r.next()
 		}
 	}
@@ -256,9 +339,9 @@ func (r *rig) legsArms() {
 		d := j[1].sub(j[0]).unit()
 		if b.gloves != nil {
 			hand = *b.gloves
-			r.cone(j[1].lerp(j[0], 0.55), j[1], 0.058*l, 0.052*l, hand, 0.02)
+			r.cuff(j[0], j[1], hand)
 		}
-		r.ball(j[1].add(d.mul(0.025)), V{0.042 * l, 0.042 * l, 0.050 * l}, hand, 0.02)
+		r.hand(j[1], d, hand)
 		if b.claws {
 			for t := range 4 {
 				o := V{(float64(t) - 1.5) * 0.034 * l, 0, 0.02}
@@ -371,7 +454,11 @@ func (r *rig) torso() {
 		p.folds, p.nf = 0.001, 3
 		r.cone(r.waist.add(V{0, 0, 0.090 * w}), r.chest.add(V{0, 0.05, 0.088 * w}), 0.040, 0.036, b.c2, 0.02).flat = 0.8
 		r.next()
-		r.ring(r.neck.add(V{0, -0.045, 0.01}), V{0, 1, 0.15}, 0.092*w, 0.026, b.trim, 0)
+		r.mantle(b.c2)
+		r.next()
+		for _, s := range []float64{1, -1} { // Borte beiderseits des Streifens
+			r.cone(V{0.066 * s, y, 0.262 * w}, r.waist.add(V{0.046 * s, 0, 0.112 * w}), 0.0085, 0.0075, b.trim, 0)
+		}
 	case "tunika":
 		r.next()
 		trunk(b.c1, 0.010)
@@ -414,10 +501,13 @@ func (r *rig) torso() {
 		trunk(b.c1, 0.012)
 		r.next()
 		skirt(b.c2, 0.24, 0.20, 0.014)
-		r.next() // Riemen quer über die Brust
-		p := r.cone(r.shL.add(V{-0.06, 0.02, 0.075}), r.waist.add(V{-0.08, 0, 0.085}), 0.022, 0.022, hide, 0)
-		p.flat, p.front = 0.8, fr
-		r.cone(r.shL.add(V{-0.06, 0.02, 0.075}).lerp(r.chest.add(V{0, 0, 0.13}), 0.6), r.waist.add(V{-0.08, 0, 0.085}), 0.024, 0.022, hide, 0.02)
+		r.next() // Lederschichten über dem Bauch
+		for i := range 3 {
+			p := r.ring(r.waist.add(V{0, 0.005 + 0.055*float64(i), 0}), V{0, 1, 0.06}, (0.118+0.011*float64(i))*w, 0.024, mat{b.c1.c.mul(0.72), leather}, 0)
+			p.flat, p.front = 0.80, fr
+		}
+		r.strap(1)
+		r.collar(b.c2)
 	case "kette":
 		r.next()
 		trunk(b.c1, 0.014)
@@ -429,8 +519,22 @@ func (r *rig) torso() {
 	case "platte":
 		r.next()
 		trunk(b.c1, 0.016)
-		r.ball(r.chest.add(V{0.055 * w, 0.0, 0.075}), V{0.095 * w, 0.105, 0.075}, b.c1, 0.03)
-		r.ball(r.chest.add(V{-0.055 * w, 0.0, 0.075}), V{0.095 * w, 0.105, 0.075}, b.c1, 0.03)
+		r.next() // Bauchreifen, darüber der Harnisch mit Grat und Saum
+		for i := range 3 {
+			p := r.ring(r.waist.add(V{0, -0.010 + 0.050*float64(i), 0}), V{0, 1, 0.05}, (0.120+0.010*float64(i))*w, 0.027, b.c1, 0)
+			p.flat, p.front = 0.80, fr
+			r.next()
+		}
+		r.ball(r.chest.add(V{0.060 * w, 0.020, 0.062}), V{0.112 * w, 0.110, 0.092}, b.c1, 0.03)
+		r.ball(r.chest.add(V{-0.060 * w, 0.020, 0.062}), V{0.112 * w, 0.110, 0.092}, b.c1, 0.03)
+		r.next()
+		tr := b.trimOr(gold)
+		r.cone(r.chest.add(V{0, 0.105, 0.140 * w}), r.chest.add(V{0, -0.080, 0.150 * w}), 0.011, 0.014, tr, 0)
+		for _, s := range []float64{1, -1} {
+			r.cone(r.chest.add(V{0, -0.080, 0.148 * w}), r.chest.add(V{0.142 * w * s, -0.045, 0.108 * w}), 0.012, 0.010, tr, 0)
+			r.cone(r.chest.add(V{0, 0.060, 0.152 * w}), r.chest.add(V{0.128 * w * s, 0.105, 0.108 * w}), 0.009, 0.008, tr, 0)
+		}
+		r.collar(b.c2)
 		r.next()
 		skirt(b.c2, 0.25, 0.20, 0.010)
 		r.next()
@@ -489,21 +593,174 @@ func (r *rig) torso() {
 		p := r.ring(r.waist.add(V{0, -0.05, 0}), V{0, 1, 0}, 0.122*w, 0.026, *b.belt, 0)
 		_ = p
 		r.next()
-		r.box(r.waist.add(V{0, -0.05, 0.128 * w}), V{0, 1, 0}, V{0.030, 0.026, 0.012}, 0.008, gold, 0)
+		q := r.waist.add(V{0, -0.055, 0.128 * w})
+		r.box(q, V{0, 1, 0}, V{0.052, 0.046, 0.014}, 0.014, b.trimOr(gold), 0)
+		r.next()
+		r.box(q.add(V{0, 0, 0.010}), V{0, 1, 0}, V{0.030, 0.026, 0.012}, 0.008, dark, 0)
+		r.next()
+		gm := mat{b.c2.c.mul(1.9), gemst}
+		if b.gem != nil {
+			gm = *b.gem
+		}
+		r.ball(q.add(V{0, 0, 0.020}), V{0.016, 0.020, 0.012}, gm, 0)
+		r.next()
+		r.ring(r.waist.add(V{0, -0.095, 0}), V{0.10, 1, 0}, 0.128*w, 0.012, *b.belt, 0) // zweiter Riemen
+		if b.torso != "robe" && b.torso != "nackt" && b.torso != "lumpen" {
+			r.tabard()
+		}
 	}
 	if b.pauld != nil {
 		r.next()
 		for _, s := range []V{r.shL, r.shR} {
 			x := 0.035 * math.Copysign(1, s.X)
-			r.ball(s.add(V{x, 0.030, 0}), V{0.105, 0.075, 0.105}, *b.pauld, 0.01)
-			r.ball(s.add(V{x * 1.6, -0.03, 0}), V{0.090, 0.060, 0.092}, *b.pauld, 0.006)
-			r.next()
-			r.ring(s.add(V{x * 1.5, -0.055, 0}), V{0.5 * math.Copysign(1, s.X), 1, 0}, 0.080, 0.013, b.trimOr(gold), 0)
+			sg := math.Copysign(1, s.X)
+			ax := V{0.62 * sg, 1, 0}.unit()
+			plate := func(c V, rx, ry float64) { // Schale, nach außen gekippt, mit Saum
+				p := r.ball(c, V{rx, ry, rx * 1.02}, *b.pauld, 0)
+				p.b = c.add(ax)
+				if b.pauld.k != fur {
+					r.next()
+					r.ring(c.add(ax.mul(-ry*0.30)), ax, rx*0.965, 0.015, b.trimOr(gold), 0)
+				}
+				r.next()
+			}
+			plate(s.add(V{x * 2.0, -0.055, 0}), 0.108, 0.070)
+			plate(s.add(V{x * 1.2, 0.020, 0}), 0.128, 0.092)
+			if b.pauld.k == metal { // Grat und Niete
+				r.cone(s.add(V{x*0.2 - 0.01*sg, 0.112, 0.02}), s.add(V{x*3.2 + 0.02*sg, 0.045, 0.05}), 0.016, 0.009, b.trimOr(gold), 0)
+				r.next()
+				r.ball(s.add(V{x * 1.6, 0.045, 0.118}), V{0.022, 0.022, 0.014}, b.trimOr(gold), 0)
+			}
 		}
 	}
 }
 
-func (r *rig) cape(mt mat) {
+// mantle: kurzer Schulterkragen über Robe oder Wams, mit Borte und Spange.
+func (r *rig) mantle(k mat) {
+	b, w := r.b, r.b.w
+	n := r.neck.add(V{0, -0.035, 0})
+	r.next()
+	p := r.cut(n.add(V{0, -0.200, 0.018}), n, 0.228*w, 0.085*w, 0, k, 0)
+	p.flat, p.front, p.folds, p.nf = 0.66, V{0, 0, 1}, 0.010, 9
+	r.next()
+	p = r.ring(n.add(V{0, -0.200, 0.018}), V{0, 1, 0}, 0.226*w, 0.010, b.trimOr(gold), 0)
+	p.flat, p.front = 0.66, V{0, 0, 1}
+	r.collar(b.c1)
+	r.next()
+	c := n.add(V{0, -0.075, 0.125 * w})
+	r.ball(c, V{0.034, 0.040, 0.018}, b.trimOr(gold), 0)
+	r.next()
+	r.ball(c.add(V{0, 0, 0.014}), V{0.018, 0.022, 0.012}, mat{b.c1.c.mul(2.2), gemst}, 0)
+}
+
+// collar: gewickeltes Halstuch.
+func (r *rig) collar(k mat) {
+	r.next()
+	for i := range 3 {
+		f := float64(i)
+		r.ring(r.neck.add(V{0, -0.045 + 0.026*f, 0.012}), V{0.10 * (f - 1), 1, 0.22}, (0.094-0.012*f)*r.b.w, 0.026, k, 0.006)
+	}
+}
+
+// strap: Riemen quer über die Brust, mit Schnalle und Tasche am Gürtel.
+func (r *rig) strap(s float64) {
+	a := r.shL.add(V{-0.06, 0.035, 0.070})
+	m := r.chest.add(V{0.012, -0.010, 0.150 * r.b.w})
+	z := r.waist.add(V{-0.095, -0.03, 0.088})
+	r.next()
+	for _, q := range [][2]V{{a, m}, {m, z}} {
+		p := r.cone(q[0], q[1], 0.026, 0.026, hide, 0.01)
+		p.flat, p.front = 0.45, V{0, 0.1, 1}
+	}
+	r.next()
+	r.box(m, z.sub(a), V{0.028, 0.030, 0.016}, 0.006, r.b.trimOr(gold), 0)
+	r.next()
+	r.box(r.waist.add(V{0.115 * r.b.w, -0.115, 0.075}), V{0, 1, 0}, V{0.045, 0.045, 0.032}, 0.016, hide, 0)
+	r.next()
+	r.box(r.waist.add(V{0.115 * r.b.w, -0.090, 0.082}), V{0, 1, 0}, V{0.049, 0.022, 0.033}, 0.010, mat{hide.c.mul(0.7), leather}, 0)
+}
+
+// cuff: Stulpe, die sich zum Ellbogen weitet, mit Saum.
+func (r *rig) cuff(el, ha V, k mat) {
+	l := r.b.limb
+	top := ha.lerp(el, 0.62)
+	r.cut(top, ha, 0.088*l, 0.052*l, 0, k, 0.012)
+	r.next()
+	r.ring(top, el.sub(ha), 0.084*l, 0.013, r.b.trimOr(k), 0)
+	if k.k == metal {
+		r.ring(ha.lerp(el, 0.30), el.sub(ha), 0.064*l, 0.010, r.b.trimOr(k), 0)
+	}
+	r.next()
+}
+
+// hand: Handteller, vier gekrümmte Finger, Daumen.
+func (r *rig) hand(h, d V, k mat) {
+	l := r.b.limb
+	r.ball(h.add(d.mul(0.020)), V{0.046 * l, 0.046 * l, 0.050 * l}, k, 0.02)
+	if r.b.claws {
+		return
+	}
+	s := d.cross(V{0, 1, 0}).unit()
+	u := s.cross(d).unit()
+	for i := range 4 {
+		o := s.mul((float64(i) - 1.5) * 0.024 * l)
+		p := h.add(d.mul(0.052 * l)).add(o).add(u.mul(0.012))
+		q := p.add(d.mul(0.034 * l)).add(u.mul(-0.016 * l))
+		r.cone(p, q, 0.0145*l, 0.0135*l, k, 0.008)
+		r.cone(q, q.add(d.mul(0.004*l)).add(u.mul(-0.030*l)), 0.0135*l, 0.011*l, k, 0.006)
+	}
+	r.cone(h.add(d.mul(0.010)).add(u.mul(0.030*l)), h.add(d.mul(0.050*l)).add(u.mul(0.052*l)), 0.016*l, 0.012*l, k, 0.010)
+}
+
+// tabard: Schurz vorn, mit Saum und Zeichen, fällt zwischen die Knie.
+func (r *rig) tabard() {
+	b, w := r.b, r.b.w
+	a := r.waist.add(V{0, -0.08, 0.125 * w})
+	z := V{r.pelvis.X, r.pelvis.Y - 0.40, 0.215 * w}
+	r.next()
+	p := r.cone(a, z, 0.066*w, 0.092*w, b.c2, 0.01)
+	p.flat, p.front, p.folds, p.nf = 0.26, V{0, 0, 1}, 0.010, 3
+	r.next()
+	for _, s := range []float64{1, -1} { // Saum
+		r.cone(a.add(V{0.060 * w * s, 0, 0.006}), z.add(V{0.085 * w * s, 0.01, 0.012}), 0.007, 0.009, b.trimOr(gold), 0)
+	}
+	r.next()
+	c := a.lerp(z, 0.60).add(V{0, 0, 0.030})
+	r.ring(c, V{0, 0.2, 1}, 0.034, 0.007, b.trimOr(gold), 0)
+	r.cone(c.add(V{0, 0.050, 0}), c.add(V{0, -0.050, 0}), 0.007, 0.004, b.trimOr(gold), 0)
+}
+
+// magic: leuchtende Kugel mit Schlieren in der erhobenen Hand.
+func (r *rig) magic(po Pose) {
+	if po.Hero != poseCast {
+		return
+	}
+	c := po.Magic
+	if c == "" {
+		c = "#d070ff"
+	}
+	g := hx(c)
+	h := r.haL.add(V{0.0, 0.13, 0.08})
+	r.lamp, r.lampC = h, g.mul(1.6)
+	r.next()
+	r.ball(h, V{0.036, 0.036, 0.036}, mat{g.mix(rgb{1, 1, 1}, 0.75).mul(2.2), glow}, 0)
+}
+
+func (r *rig) cape(mt mat, wind bool) {
+	if wind { // weht zur Seite
+		w := r.b.w
+		top := r.shL.lerp(r.shR, 0.5).add(V{0, 0.02, -0.095})
+		mid := V{-0.20 * w, top.Y - 0.48, -0.30}
+		end := V{-0.46 * w, 0.42, -0.40}
+		r.next()
+		for _, s := range [][3]V{{top, mid, {0.17, 0.27, 0}}, {mid, end, {0.27, 0.36, 0}}} {
+			p := r.cone(s[1], s[0], s[2].Y*w, s[2].X*w, mt, 0.10)
+			p.flat, p.front, p.folds, p.nf = 0.34, V{0.25, 0, 1}.unit(), 0.034, 6
+		}
+		r.next()
+		r.ring(r.neck.add(V{0, -0.035, -0.01}), V{0, 1, 0.3}, 0.115*w, 0.042, mt, 0)
+		return
+	}
 	r.next()
 	top := r.shL.lerp(r.shR, 0.5).add(V{0, 0.02, -0.085})
 	p := r.cone(V{0, 0.26, -0.24}, top, 0.25*r.b.w, 0.17*r.b.w, mt, 0)

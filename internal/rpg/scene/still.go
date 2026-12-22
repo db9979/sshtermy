@@ -68,6 +68,64 @@ var stillLib = newLib()
 // NewStill: Einzelbild zu s (HasStill vorher fragen).
 func NewStill(s StillSpec) *Still { return &Still{StillSpec: s, key: s.Key(), lib: stillLib} }
 
+// stillHot: wo im Bild der Zauber in der Hand sitzt, je Schlüssel.
+var stillHot sync.Map
+
+// scenery: gemalter Hintergrund, passend zum Lebensraum.
+func (s *Still) scenery(f *frame, now time.Time) {
+	id := s.place()
+	b := backdrops[id]
+	w, h := max(min(int(f.W), 520), 24), max(min(int(f.H), 520), 24)
+	p := s.lib.get(stillKey{"grund:" + id, w, h}, 0, now, func() (*image.NRGBA, float64, float64) { return b.paint(w, h, len(id)), 0, 0 })
+	if p == nil {
+		f.Next = 60 * time.Millisecond
+		return
+	}
+	f.base(p.img, f.W/2, f.H/2, f.W, f.H, 0, col{1, 1, 1}, 1)
+	if f.motion > 1 { // Glut bzw. Staub in der Luft
+		for i := range 10 {
+			q := math.Mod(f.t*0.07+hash(i, 1, 131), 1)
+			x := (hash(i, 2, 131) + 0.06*math.Sin(f.t*0.5+float64(i))) * f.W
+			r := min(f.W, f.H) * (0.006 + 0.008*hash(i, 3, 131))
+			f.glow(f.st.disc, x, f.H*(1-q), r, r, 0, b.light, float32(0.5*math.Sin(q*math.Pi)), true)
+		}
+	}
+}
+
+var biomeDrop = map[string]string{
+	"sand": "heide", "fels": "berge",
+	"forest": "wald", "wald": "wald", "swamp": "moor", "moor": "moor", "heath": "heide", "heide": "heide", "meadow": "heide", "wiese": "heide",
+	"hills": "berge", "huegel": "berge", "mountain": "berge", "gebirge": "berge", "berge": "berge", "snow": "schnee", "schnee": "schnee",
+	"coast": "heide", "kueste": "heide", "gruft": "gruft", "crypt": "gruft", "ruine": "ruine",
+}
+
+// place: Hintergrund zur Figur.
+func (s *Still) place() string {
+	if s.Look != nil || strings.HasPrefix(s.ID, "c/") {
+		return "ruine"
+	}
+	if strings.HasPrefix(s.ID, "p/") {
+		return "heide"
+	}
+	e, _ := content.Get().Enemy(s.ID)
+	for _, b := range e.Biomes {
+		if p := biomeDrop[b]; p != "" {
+			return p
+		}
+	}
+	switch {
+	case e.ID == "flammenwaechter":
+		return "glut"
+	case e.ID == "eiswitwe" || e.ID == "frostkoenigin":
+		return "schnee"
+	case e.ID == "moorhexe":
+		return "moor"
+	case e.ID == "":
+		return "wald"
+	}
+	return "gruft"
+}
+
 type stillKey struct {
 	key  string
 	w, h int
@@ -102,10 +160,13 @@ func (s *Still) Compose(v gfx.View, now time.Time) *gfx.Frame {
 		return f.Frame
 	}
 	item := s.Look == nil && figure.HasItem(s.ID)
+	if !item && !s.Shadow { // Figuren stehen vor einem gemalten Hintergrund
+		s.scenery(f, now)
+	}
 	glowC, glowA := s.halo()
 	if item && glowA > 0 {
 		back(glowC, 0.30)
-	} else {
+	} else if item || s.Shadow {
 		back(base.mix(col{1, 1, 1}, 0.14), 0.8)
 	}
 	w, h := v.W*0.90, v.H*0.88
@@ -149,6 +210,10 @@ func (s *Still) Compose(v gfx.View, now time.Time) *gfx.Frame {
 		o.H *= g
 	}
 	f.Base = append(f.Base, o)
+	if h, ok := stillHot.Load(s.key); ok && !s.Face {
+		h := h.(figure.Spark)
+		f.handMagic(o.X-o.W/2+h.X*o.W, o.Y-o.H/2+h.Y*o.H, m, col{h.R, h.G, h.B})
+	}
 	if s.Ghost {
 		o.Add, o.A = true, 0.16
 		f.Glow = append(f.Glow, o)
@@ -197,7 +262,15 @@ func (f *frame) twinkle(x, y, w, h float64, c col) {
 // pic: das gemalte Bild, solange es fehlt eine grobe Fassung.
 func (s *Still) pic(w, h float64, now time.Time) *pic {
 	get := func(w, h float64, rank int) *pic {
-		return s.lib.get(stillKey{s.key, int(w), int(h)}, rank, now, func() (*image.NRGBA, float64, float64) { return paintPic(s.paint(w, h)) })
+		return s.lib.get(stillKey{s.key, int(w), int(h)}, rank, now, func() (*image.NRGBA, float64, float64) {
+			p := s.paint(w, h)
+			if p.Hot != nil { // Anteil im Bild, gilt für jede Größe
+				q := *p.Hot
+				q.X, q.Y = q.X/float64(p.Img.Bounds().Dx()), q.Y/float64(p.Img.Bounds().Dy())
+				stillHot.Store(s.key, q)
+			}
+			return paintPic(p)
+		})
 	}
 	// in Stufen, damit eine andere Fenstergröße nicht alles neu malt
 	m := max(w, h)
@@ -327,4 +400,26 @@ func StillImage(s StillSpec, w, h int) *image.NRGBA {
 		}
 	}
 	return out
+}
+
+// handMagic: Zauber in der Hand des Helden: heller Kern, Schlieren, Funken und
+// ein Strahl, der schräg durchs Bild zieht.
+func (f *frame) handMagic(x, y, m float64, c col) {
+	hot := c.mix(col{1, 1, 1}, 0.7)
+	f.glow(f.st.halo, x, y, m*0.70, m*0.70, 0, c, 0.55, true)
+	f.glow(f.st.halo, x, y, m*0.26, m*0.26, 0, hot, 0.9, true)
+	for i := range 9 { // Schlieren drehen sich um den Kern
+		a := float64(i)*2.4 + f.t*(1.2+0.5*hash(i, 1, 130))
+		r := m * (0.045 + 0.055*hash(i, 2, 130))
+		f.glow(f.st.streak, x+math.Cos(a)*r, y+math.Sin(a)*r*0.75, m*(0.13+0.07*hash(i, 3, 130)), m*0.013, a+math.Pi/2+0.5, c.mix(hot, float32(hash(i, 4, 130))), 0.85, true)
+	}
+	for _, s := range []float64{1, -1} {
+		f.glow(f.st.streak, x+s*m*0.10, y-s*m*0.028, m*0.42, m*0.016, -0.28, hot, 0.75, true)
+	}
+	for i := range 12 {
+		q := math.Mod(f.t*0.5+hash(i, 5, 130), 1)
+		a := hash(i, 6, 130) * 2 * math.Pi
+		f.glow(f.st.disc, x+math.Cos(a)*m*0.20*q, y+math.Sin(a)*m*0.16*q-q*q*m*0.08, m*0.011, m*0.011, 0, hot, float32(1-q), true)
+	}
+	f.glow(f.st.star, x, y, m*0.20, m*0.20, f.t*0.2, col{1, 1, 1}, 0.9, true)
 }

@@ -94,3 +94,22 @@ func BenchmarkStillImage(b *testing.B) {
 		StillImage(StillSpec{ID: "waldtroll"}, 36, 36)
 	}
 }
+
+// TestHeroPics: Helden groß, wie im Heldenbogen (SCENE_OUT).
+func TestHeroPics(t *testing.T) {
+	if os.Getenv("SCENE_OUT") == "" {
+		t.Skip("SCENE_OUT nicht gesetzt")
+	}
+	const w, h = 300, 400
+	out := image.NewNRGBA(image.Rect(0, 0, 4*(w+6), 2*(h+6)))
+	for i, s := range []StillSpec{
+		{Look: &content.Look{Race: "elf", Class: "magier"}}, {Look: &content.Look{Race: "mensch", Class: "eidritter", Weapon: "langschwert", Offhand: "turmschild"}},
+		{Look: &content.Look{Race: "zwerg", Class: "runenschmied", Weapon: "kriegshammer", Head: "eisenhelm"}}, {Look: &content.Look{Race: "elf", Class: "waldlaeufer", Weapon: "langbogen"}},
+		{ID: "kultpriester"}, {ID: "todesritter"}, {ID: "knochenfuerst"}, {ID: "frostkoenigin"},
+	} {
+		s.Base = [3]uint8{24, 24, 32}
+		_, img := still(s, w, h, 2, 900*time.Millisecond)
+		draw.Draw(out, img.Bounds().Add(image.Pt(i%4*(w+6), i/4*(h+6))), img, image.Point{}, draw.Src)
+	}
+	write(t, "helden_gross", out)
+}
