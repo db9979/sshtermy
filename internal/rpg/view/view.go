@@ -93,6 +93,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(craftScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrVault && !g.NeedsHero():
 		lines = append(lines, place(vaultScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrRise && !g.NeedsHero():
+		lines = append(lines, place(riseScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrChest && !g.NeedsHero():
 		lines = append(lines, place(chestScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrSpells && !g.NeedsHero():

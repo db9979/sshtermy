@@ -221,6 +221,7 @@ type State struct {
 	Snap        bool            `json:"snap,omitempty"`  // Rückblick-Stand fällig
 	Battle      *Battle         `json:"battle,omitempty"`
 	After       *Aftermath      `json:"after,omitempty"` // letzter Kampf: Beute und Zahlen
+	Rise        *Rise           `json:"rise,omitempty"`  // Aufstieg, noch nicht angesehen
 	Calm        int             `json:"calm,omitempty"`  // Schritte ohne Begegnung
 	Shop        *Shop           `json:"shop,omitempty"`
 	Crypt       *Crypt          `json:"crypt,omitempty"` // Held in einer Gruft
@@ -367,7 +368,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -433,6 +434,7 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	g.S.Hero.Run = g.runID()
 	g.S.Hero.giveKit()
 	g.S.Death, g.S.Snap, g.S.Battle, g.S.After, g.S.Calm = nil, true, nil, nil, 2*calmAfter
+	g.S.Rise = nil
 	if g.S.UI.Screen == ScrDeath {
 		g.S.UI.Screen = ""
 	}
@@ -548,6 +550,7 @@ var dirs = map[string]Point{
 // geändert, also speichern.
 func (g *Game) Key(k string) (changed bool) {
 	defer g.keepsakes()
+	defer g.showRise()
 	defer g.resumeAfter()
 	defer func() {
 		if before := g.S.UI.Tour; before > 0 {
@@ -840,12 +843,7 @@ func (g *Game) xp(n int64, why string) {
 		return
 	}
 	g.log(EvXP, strconv.FormatInt(n, 10), why)
-	if ups := g.S.Hero.GainXP(n); ups > 0 {
-		g.log(EvLevel, strconv.Itoa(g.S.Hero.Level), "")
-		for range ups {
-			g.learnOnLevel()
-		}
-	}
+	g.climbLevels(n)
 }
 
 // Talent: Kennung des Talents unter der Auswahl im Talentbildschirm.
@@ -919,6 +917,8 @@ func (g *Game) screenKey(k string) bool {
 		return g.vaultKey(k)
 	case ScrChest:
 		return g.chestKey(k)
+	case ScrRise:
+		return g.riseKey(k)
 	case ScrRep:
 		switch k {
 		case "esc", "q", "r":

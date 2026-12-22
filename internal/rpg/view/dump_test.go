@@ -122,6 +122,13 @@ func shots(t *testing.T) []shot {
 			mg.S.Finds[u.ID] = game.Find{Hero: "Ilsa Sturmfels", Day: 12, Lvl: 7}
 		}
 	}
+	rh := &mg.S.Hero
+	rh.AttrPts, rh.TalentPts = 1, 1
+	mg.S.Rise = &game.Rise{From: rh.Level - 1, To: rh.Level, HP: [2]int{rh.MaxHP() - 6, rh.MaxHP()}, MP: [2]int{rh.MaxMP() - 2, rh.MaxMP()}, SP: [2]int{rh.MaxSP() - 1, rh.MaxSP()}, Prof: [2]int{2, 3}, Learnt: rh.Spells[:1]}
+	mg.S.UI.Screen, mg.S.UI.Sel = game.ScrRise, 3
+	put("aufstieg", Render(mg, 132, 40, pal, Options{}))
+	put("aufstieg80", Render(mg, 80, 24, pal, Options{}))
+	mg.S.Rise = nil
 	mg.GiveChest()
 	put("erbtruhe", Render(mg, 132, 40, pal, Options{}))
 	put("erbtruhe80", Render(mg, 80, 24, pal, Options{}))

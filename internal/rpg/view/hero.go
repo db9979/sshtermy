@@ -32,13 +32,23 @@ func signed(n int) string {
 
 // bar: Balken mit Zahl, Zustand auch als Zahl (nie nur Farbe).
 func bar(label string, cur, maxV, w int, fill lipgloss.Style, st sty) string {
+	return barLoss(label, cur, 0, maxV, w, fill, st)
+}
+
+// barLoss: Balken, dessen letztes Stück (loss) der nächste Treffer nimmt.
+func barLoss(label string, cur, loss, maxV, w int, fill lipgloss.Style, st sty) string {
 	num := fmt.Sprintf(" %d/%d", cur, maxV)
 	bw := max(4, w-lipgloss.Width(label)-len(num))
 	n := 0
 	if maxV > 0 {
 		n = min(bw, (cur*bw+maxV-1)/maxV)
 	}
-	return st.muted.Render(label) + fill.Render(strings.Repeat("█", n)) + st.border.Render(strings.Repeat("░", bw-n)) + st.text.Render(num)
+	gone := 0
+	if loss > 0 && maxV > 0 {
+		left := max(0, cur-loss)
+		gone = n - min(n, (left*bw+maxV-1)/maxV)
+	}
+	return st.muted.Render(label) + fill.Render(strings.Repeat("█", n-gone)) + st.gold.Render(strings.Repeat("▒", gone)) + st.border.Render(strings.Repeat("░", bw-n)) + st.text.Render(num)
 }
 
 func heroTitle(h *game.Hero) string {

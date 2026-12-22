@@ -397,6 +397,9 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	if a := g.S.After; a != nil && a.Open {
 		g.closeAfter()
 	}
+	if g.S.UI.Screen == ScrRise {
+		g.S.UI.Screen = "" // kommt nach dem Kampf wieder
+	}
 	bt := g.arena(bk)
 	bt.Weather = g.Weather()
 	bt.Units = []Unit{{X: 1, Y: ArenaH / 2}}
@@ -1370,12 +1373,8 @@ func (g *Game) endBattle(won bool) {
 		a.XP, a.Salt, a.Mats = b.XP, b.Salt, b.Mats
 		g.S.Hero.Salt += b.Salt
 		g.log(EvVictory, strconv.FormatInt(b.XP, 10), strconv.Itoa(b.Salt))
-		if ups := g.S.Hero.GainXP(b.XP); ups > 0 {
+		if g.climbLevels(b.XP) > 0 {
 			a.Level = g.S.Hero.Level
-			g.log(EvLevel, strconv.Itoa(g.S.Hero.Level), "")
-			for range ups {
-				g.learnOnLevel()
-			}
 		}
 		for _, it := range b.Loot {
 			g.gain(it)
