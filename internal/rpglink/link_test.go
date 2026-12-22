@@ -90,11 +90,11 @@ func TestFolder(t *testing.T) {
 	if after, _ := os.Stat(files[0]); !after.ModTime().Equal(before.ModTime()) {
 		t.Error("ohne Änderung neu geschrieben")
 	}
-	host, _ := os.Hostname()
+	host, _ := os.Hostname() // sehr kurze Namen („vm“) stehen zufällig im Geheimtext
 	for _, f := range files {
 		raw, _ := os.ReadFile(f)
 		for _, s := range []string{"Mara", "Jonas", "Ilsa", "Bär", host} {
-			if s != "" && strings.Contains(string(raw)+f[len(dir):], s) {
+			if len(s) > 2 && strings.Contains(string(raw)+f[len(dir):], s) {
 				t.Errorf("%q steht lesbar im Ordner", s)
 			}
 		}
