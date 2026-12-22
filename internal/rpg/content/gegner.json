@@ -2102,13 +2102,13 @@
   },
   "glyph": "S",
   "level": 5,
-  "hp": 31,
+  "hp": 28,
   "ac": 14,
   "hit": 6,
   "dmg": {
    "die": 8,
    "n": 1,
-   "bonus": 3
+   "bonus": 2
   },
   "range": 1,
   "speed": 1,
