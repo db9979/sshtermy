@@ -605,7 +605,7 @@ func (a *App) showBrief() {
 		if _, linux := a.briefLinuxSingle(); linux {
 			hint = i18n.T("o bestätigen · z Zweck neu (KI) · t KI-Tiefenanalyse · s mit sudo · r neu · e Markdown/HTML/PDF · c kopieren")
 		}
-		lines = append(lines, "", st.Muted.Render(hint))
+		lines = append(lines, "", keyText(st.Muted, hint))
 	}
 	scroll := 0
 	if a.modal != nil && a.modal.kind == mText && a.modal.brf {

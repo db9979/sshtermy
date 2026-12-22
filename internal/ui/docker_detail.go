@@ -125,7 +125,7 @@ func (a *App) viewDkDetail() string {
 	if dt.reveal {
 		note = i18n.T("Geheimnisse sichtbar · s verdeckt sie wieder")
 	}
-	b.WriteString(st.Muted.Render(trunc(note, w)))
+	b.WriteString(keyText(st.Muted, trunc(note, w)))
 	lines := a.dkDetailLines(w, true)
 	room := max(3, h-2)
 	dt.top = clamp(dt.top, 0, max(0, len(lines)-room))

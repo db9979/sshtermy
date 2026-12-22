@@ -768,7 +768,7 @@ func (a *App) viewBcConfirm() string {
 		if b.noCanary {
 			line = fmt.Sprintf(i18n.T("Alle Hosts gleichzeitig · stoppt nach %d Fehlern · p = Probelauf an"), bcStopAfter)
 		}
-		o.WriteString(s.Warn.Render(line) + "\n")
+		o.WriteString(keyText(s.Warn, line) + "\n")
 	}
 	back := s.Muted.Render(" · ") + a.hints(s.Muted, [2]string{"Esc", i18n.T("zurück")})
 	hint := a.hints(s.Muted, [2]string{"⏎", i18n.T("ausführen")}) + back
@@ -888,7 +888,7 @@ func (a *App) viewBcRun() string {
 	if !b.running && n > 0 {
 		more = strings.TrimPrefix(more+" · "+bcSummaryText(ok, failed, n-ok-failed), " · ")
 	}
-	lines = append(lines, " "+s.Muted.Render(more))
+	lines = append(lines, " "+keyText(s.Muted, more))
 	return strings.Join(lines, "\n")
 }
 

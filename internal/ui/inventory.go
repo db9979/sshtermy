@@ -280,7 +280,7 @@ func (a *App) showInventory() {
 				fmt.Fprintf(&md, "\n## %s\n\n", name)
 				for i, x := range xs {
 					if i >= 12 {
-						lines = append(lines, fmt.Sprintf(i18n.T("  … %d weitere (e speichert alles als CSV)"), len(xs)-12))
+						lines = append(lines, keyHint(fmt.Sprintf(i18n.T("  … %d weitere (e speichert alles als CSV)"), len(xs)-12)))
 						break
 					}
 					lines = append(lines, "  "+trunc(x, 150))
@@ -320,9 +320,9 @@ func (a *App) showInventory() {
 				fmt.Fprintf(&md, "| %s | %s | %s |\n", x.conn.Alias, changeSummary(x.changes), top)
 			}
 		}
-		lines = append(lines, "", i18n.T("Einzelheiten: Tab des Hosts öffnen, F6 › i."))
+		lines = append(lines, "", keyHint(i18n.T("Einzelheiten: Tab des Hosts öffnen, F6 › i.")))
 	}
-	lines = append(lines, "", i18n.T("c kopieren · e als CSV speichern · nur lesend"))
+	lines = append(lines, "", keyHint(i18n.T("c kopieren · e als CSV speichern · nur lesend")))
 	scroll := 0
 	if a.modal != nil && a.modal.kind == mText && a.modal.inv {
 		scroll = a.modal.scroll

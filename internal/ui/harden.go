@@ -345,7 +345,7 @@ func (a *App) showHarden() {
 				fmt.Fprintf(&md, "| %s | %d | %d | %s |\n", x.conn.Alias, b, w, top)
 			}
 		}
-		lines = append(lines, "", i18n.T("Einzelheiten mit Vorschlägen: Tab des Hosts öffnen, F6 › h."))
+		lines = append(lines, "", keyHint(i18n.T("Einzelheiten mit Vorschlägen: Tab des Hosts öffnen, F6 › h.")))
 	}
 	lines = append(lines, "", i18n.T("Nur lesend. sshTermy ändert nichts; die Vorschläge setzt du selbst um."))
 	scroll := 0

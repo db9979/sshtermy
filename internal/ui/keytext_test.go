@@ -147,3 +147,19 @@ func unmarkedKeys(a *App, view string) []string {
 	}
 	return out
 }
+
+// Hinweiszeilen in Textfenstern (Steckbrief, Inventar, Schlüssel …) zeigen
+// ihre Tasten als Knöpfe, die Datenzeilen bleiben unberührt.
+func TestTextModalHintKeys(t *testing.T) {
+	g := newGold(t, i18n.DE, 120, 32, true)
+	m := textModal("Inventar", []string{"a b c", "", keyHint("c kopieren · e als CSV speichern · nur lesend")})
+	g.a.modal = m
+	for _, miss := range unmarkedKeys(g.a, m.textView(g.a.s, 120, 32)) {
+		if !strings.Contains(miss, "a b c") {
+			t.Errorf("Taste ohne Knopf: %s", miss)
+		}
+	}
+	if strings.Contains(m.textView(g.a.s, 120, 32), hintMark) {
+		t.Error("Markierung sichtbar")
+	}
+}

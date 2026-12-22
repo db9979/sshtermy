@@ -414,7 +414,7 @@ func (a *App) viewPlayer() string {
 	if p.note != "" {
 		status += "  · " + p.note
 	}
-	b.WriteString(st.Text.Render(trunc(status, w)) + "\n")
+	b.WriteString(keyText(st.Text, trunc(status, w)) + "\n")
 	barW := max(10, w-2)
 	fill := 0
 	if dur > 0 {

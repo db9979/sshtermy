@@ -1098,6 +1098,13 @@ func (a *App) bar(pct, w, limit int) string {
 // ---------------------------------------------------------------- Textanzeige
 
 // textModal: großer, blätterbarer Text (Diff, Konfiguration).
+// keyHint markiert eine Hinweiszeile im Textfenster („c kopieren · e …“):
+// textView zeigt ihre Tasten als Knöpfe. Server-Daten in anderen Zeilen
+// bleiben unberührt.
+func keyHint(s string) string { return hintMark + s }
+
+const hintMark = "\x00keys\x00"
+
 func textModal(title string, lines []string) *modal {
 	return &modal{kind: mText, title: title, lines: lines}
 }
@@ -1110,6 +1117,10 @@ func (m *modal) textView(s Styles, w, h int) string {
 	end := min(total, m.scroll+maxBody)
 	var body []string
 	for _, l := range m.lines[m.scroll:end] {
+		if h, ok := strings.CutPrefix(l, hintMark); ok {
+			body = append(body, keyText(s.Muted, trunc(h, width)))
+			continue
+		}
 		if m.styled {
 			body = append(body, ansi.Truncate(l, width, "…"))
 			continue

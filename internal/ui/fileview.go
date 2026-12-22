@@ -736,7 +736,7 @@ func (a *App) viewPeek(s *session, p *pane, side int, w, h int) string {
 				if pk.kind == kindArchive {
 					more = i18n.T(" … ⏎ zeigt die ganze Liste")
 				}
-				body = append(body, st.Muted.Render(more))
+				body = append(body, keyText(st.Muted, more))
 				break
 			}
 			line := " " + trunc(l, w-2)

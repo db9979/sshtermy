@@ -682,10 +682,10 @@ func (a *App) showTunnelMap() {
 	edges := tunnels.Edges(hosts)
 	lines := []string{i18n.T("Wer tunnelt wohin (rot zuerst): ✓ eigen · ● bestätigt · × unbekannt · ▲ verdächtig"), ""}
 	lines = append(lines, tunnels.MapLines(edges, tunMark)...)
-	lines = append(lines, "", i18n.T("← zurück zur Liste · c kopieren"))
+	lines = append(lines, "", keyHint(i18n.T("← zurück zur Liste · c kopieren")))
 	a.modal = textModal(i18n.T("Tunnel-Karte: ")+t.title, lines)
 	a.modal.tun = true
-	a.modal.copy = strings.Join(lines, "\n")
+	a.modal.copy = strings.ReplaceAll(strings.Join(lines, "\n"), hintMark, "")
 	t.curID = ""
 }
 
