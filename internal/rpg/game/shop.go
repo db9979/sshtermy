@@ -98,7 +98,7 @@ func (g *Game) deal() int {
 // BuyPrice: Preis beim Händler für ein Stück.
 func (g *Game) BuyPrice(it Item) int {
 	it.N = 1
-	return max(1, it.Value()*(115-4*g.S.Hero.mod("cha")-g.S.Hero.Effect("barter")-g.deal()-g.repDeal())/100)
+	return max(1, g.dearer(it.Value()*(115-4*g.S.Hero.mod("cha")-g.S.Hero.Effect("barter")-g.deal()-g.repDeal())/100))
 }
 
 // talk: Bonus auf Proben mit Worten.

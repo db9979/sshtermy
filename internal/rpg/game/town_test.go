@@ -131,7 +131,7 @@ func TestTownWalkAndTalk(t *testing.T) {
 		t.Fatal("kein Schritt im Ort")
 	}
 	talkRole(t, g, p, "wirt")
-	if opts := g.TalkOptions(); opts[0] != "room" || opts[1] != "dice" || opts[len(opts)-1] != "bye" {
+	if opts := g.TalkOptions(); opts[0] != "room" || opts[1] != "dish" || opts[2] != "dice" || opts[len(opts)-1] != "bye" {
 		t.Fatalf("Antworten %v", opts)
 	}
 	found := len(g.S.World.Found)

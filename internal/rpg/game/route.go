@@ -89,7 +89,7 @@ func (g *Game) routeRules(to Point) (Point, func(Point) bool) {
 				return p == to && i > 0
 			}
 			t := b.At(p.X, p.Y)
-			return Passable(t) && (t != TFire || p == to)
+			return Passable(t) && t != TOil && t != TSpore && (t != TFire || p == to) || p == to && (t == TKeg || t == TOil || t == TSpore)
 		}
 	case "gruft":
 		c := g.S.Crypt

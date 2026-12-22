@@ -25,12 +25,17 @@
    "sand",
    "huegel"
   ],
+  "role": "rudel",
   "behavior": "melee",
   "vuln": [
    "fire"
   ],
   "xp": 25,
-  "salt": 2
+  "salt": 2,
+  "lore": {
+   "de": "Seit die Gräber kein Salz mehr halten, wird sie jedes Jahr ein Stück größer.",
+   "en": "Ever since the graves lost their salt, it grows a little larger each year."
+  }
  },
  {
   "id": "wolf",
@@ -56,12 +61,17 @@
    "huegel",
    "wiese"
   ],
+  "role": "rudel",
   "behavior": "melee",
   "vuln": [
    "fire"
   ],
   "xp": 60,
-  "salt": 4
+  "salt": 4,
+  "lore": {
+   "de": "Er greift nicht an, weil er böse ist. Er hat nur früher gemerkt als du, dass der Winter kommt.",
+   "en": "It does not attack out of malice. It just noticed winter coming before you did."
+  }
  },
  {
   "id": "irrlicht",
@@ -84,6 +94,7 @@
   "biomes": [
    "moor"
   ],
+  "role": "heiler",
   "behavior": "ranged",
   "night": true,
   "element": "lightning",
@@ -95,7 +106,11 @@
   ],
   "swim": true,
   "xp": 60,
-  "salt": 4
+  "salt": 4,
+  "lore": {
+   "de": "Folge ihm nie. Fischer nennen es die letzte Laterne.",
+   "en": "Never follow it. Fishermen call it the last lantern."
+  }
  },
  {
   "id": "wegelagerer",
@@ -122,9 +137,14 @@
    "huegel",
    "sand"
   ],
+  "role": "feig",
   "behavior": "melee",
   "xp": 60,
-  "salt": 4
+  "salt": 4,
+  "lore": {
+   "de": "Früher Siedeknecht, jetzt ohne Lohn. Er fragt höflich, aber nur einmal.",
+   "en": "Once a salt boiler, now without wages. He asks politely, but only once."
+  }
  },
  {
   "id": "armbruster",
@@ -149,9 +169,14 @@
    "heide",
    "huegel"
   ],
+  "role": "schuetze",
   "behavior": "ranged",
   "xp": 105,
-  "salt": 6
+  "salt": 6,
+  "lore": {
+   "de": "Zählt laut mit, während er spannt. Wer zuhört, weiß, wann er sich ducken muss.",
+   "en": "Counts aloud while he winds. Listen and you know when to duck."
+  }
  },
  {
   "id": "moorschlinger",
@@ -174,6 +199,7 @@
   "biomes": [
    "moor"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "resist": [
    "cold"
@@ -183,7 +209,11 @@
   ],
   "swim": true,
   "xp": 105,
-  "salt": 6
+  "salt": 6,
+  "lore": {
+   "de": "Das Moor hat keinen Grund, nur einen Magen.",
+   "en": "The mire has no bottom, only a stomach."
+  }
  },
  {
   "id": "keiler",
@@ -207,6 +237,7 @@
    "wald",
    "heide"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "telegraph": {
    "name": {
@@ -219,7 +250,11 @@
    "len": 3
   },
   "xp": 105,
-  "salt": 6
+  "salt": 6,
+  "lore": {
+   "de": "Läuft gerade. Immer. Bäume sind sein einziges Bedauern.",
+   "en": "Runs straight. Always. Trees are its only regret."
+  }
  },
  {
   "id": "skelett",
@@ -245,6 +280,7 @@
    "sand",
    "fels"
   ],
+  "role": "schild",
   "behavior": "melee",
   "night": true,
   "resist": [
@@ -254,7 +290,11 @@
    "radiant"
   ],
   "xp": 105,
-  "salt": 6
+  "salt": 6,
+  "lore": {
+   "de": "Es weiß nicht mehr, wofür es gekämpft hat, aber die Haltung stimmt noch.",
+   "en": "It no longer knows what it fought for, but its stance is still perfect."
+  }
  },
  {
   "id": "kuestenkrebs",
@@ -277,13 +317,18 @@
   "biomes": [
    "sand"
   ],
+  "role": "schild",
   "behavior": "melee",
   "vuln": [
    "lightning"
   ],
   "swim": true,
   "xp": 60,
-  "salt": 4
+  "salt": 4,
+  "lore": {
+   "de": "Sein Panzer ist hart wie ein Bootsrumpf und oft aus einem gemacht.",
+   "en": "Its shell is as hard as a hull, and often made from one."
+  }
  },
  {
   "id": "harpyie",
@@ -307,10 +352,15 @@
    "fels",
    "huegel"
   ],
+  "role": "schuetze",
   "behavior": "ranged",
   "element": "sonic",
   "xp": 160,
-  "salt": 8
+  "salt": 8,
+  "lore": {
+   "de": "Sie singt schief und weiß es. Lachen ist trotzdem keine gute Idee.",
+   "en": "She sings off key and knows it. Laughing is still a bad idea."
+  }
  },
  {
   "id": "feuerschrat",
@@ -335,6 +385,7 @@
    "heide",
    "fels"
   ],
+  "role": "schuetze",
   "behavior": "ranged",
   "element": "fire",
   "resist": [
@@ -344,7 +395,11 @@
    "cold"
   ],
   "xp": 160,
-  "salt": 8
+  "salt": 8,
+  "lore": {
+   "de": "Köhler lassen ihm abends eine Schale Harz stehen, damit er woanders brennt.",
+   "en": "Charcoal burners leave out a bowl of resin so he will burn somewhere else."
+  }
  },
  {
   "id": "steinoger",
@@ -368,6 +423,7 @@
    "fels",
    "huegel"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "vuln": [
    "lightning"
@@ -383,7 +439,11 @@
    "len": 2
   },
   "xp": 225,
-  "salt": 10
+  "salt": 10,
+  "lore": {
+   "de": "Wirft, was er findet. Meist findet er den Berg.",
+   "en": "Throws whatever he finds. Mostly he finds the mountain."
+  }
  },
  {
   "id": "nachtmahr",
@@ -409,6 +469,7 @@
    "wiese",
    "moor"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "night": true,
   "element": "cold",
@@ -424,6 +485,10 @@
   "inflict": {
    "cond": "furcht",
    "turns": 2
+  },
+  "lore": {
+   "de": "Du hast schon von ihm geträumt. Er von dir auch.",
+   "en": "You have dreamt of it before. It has dreamt of you, too."
   }
  },
  {
@@ -448,6 +513,7 @@
    "wald",
    "moor"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "vuln": [
    "fire"
@@ -464,7 +530,11 @@
    "len": 1
   },
   "xp": 300,
-  "salt": 12
+  "salt": 12,
+  "lore": {
+   "de": "Seine Wunden schließen sich schneller als sein Mund.",
+   "en": "His wounds close faster than his mouth."
+  }
  },
  {
   "id": "wildhund",
@@ -490,12 +560,17 @@
    "wald",
    "huegel"
   ],
+  "role": "rudel",
   "behavior": "melee",
   "xp": 25,
   "salt": 2,
   "vuln": [
    "fire"
-  ]
+  ],
+  "lore": {
+   "de": "Trägt noch ein Halsband. Den Namen darauf kann keiner mehr lesen.",
+   "en": "Still wears a collar. Nobody can read the name on it any more."
+  }
  },
  {
   "id": "schleuderkobold",
@@ -521,9 +596,14 @@
    "fels",
    "sand"
   ],
+  "role": "feig",
   "behavior": "ranged",
   "xp": 60,
-  "salt": 4
+  "salt": 4,
+  "lore": {
+   "de": "Trifft auf dreißig Schritt eine Walnuss und auf vierzig deine Nase.",
+   "en": "Hits a walnut at thirty paces and your nose at forty."
+  }
  },
  {
   "id": "sumpfnatter",
@@ -547,6 +627,7 @@
    "moor",
    "wald"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "xp": 60,
   "salt": 4,
@@ -557,6 +638,10 @@
   "inflict": {
    "cond": "gift",
    "turns": 3
+  },
+  "lore": {
+   "de": "Ihr Gift ist langsam. Sie hat Zeit.",
+   "en": "Her venom is slow. She has time."
   }
  },
  {
@@ -580,6 +665,7 @@
   "biomes": [
    "schnee"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "xp": 60,
   "salt": 4,
@@ -589,7 +675,11 @@
   ],
   "vuln": [
    "fire"
-  ]
+  ],
+  "lore": {
+   "de": "Wo er schläft, taut der Schnee ein Jahr lang nicht.",
+   "en": "Where it sleeps, the snow stays for a year."
+  }
  },
  {
   "id": "frostwolf",
@@ -613,6 +703,7 @@
    "schnee",
    "wald"
   ],
+  "role": "rudel",
   "behavior": "melee",
   "xp": 105,
   "salt": 6,
@@ -626,6 +717,10 @@
   "inflict": {
    "cond": "blutung",
    "turns": 2
+  },
+  "lore": {
+   "de": "Sein Atem ist kälter als sein Blick, aber nur wenig.",
+   "en": "Its breath is colder than its stare, but not by much."
   }
  },
  {
@@ -652,13 +747,18 @@
    "fels",
    "schnee"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "xp": 160,
   "salt": 8,
   "vuln": [
    "fire",
    "sonic"
-  ]
+  ],
+  "lore": {
+   "de": "Eine Krähe bringt Pech. Dieser Schwarm bringt es selbst vorbei.",
+   "en": "One crow means bad luck. This murder delivers it in person."
+  }
  },
  {
   "id": "eisgeist",
@@ -682,6 +782,7 @@
    "schnee",
    "fels"
   ],
+  "role": "schuetze",
   "behavior": "ranged",
   "xp": 225,
   "salt": 10,
@@ -693,7 +794,11 @@
   "vuln": [
    "fire",
    "radiant"
-  ]
+  ],
+  "lore": {
+   "de": "Jemand ist hier erfroren und hat es nicht akzeptiert.",
+   "en": "Someone froze to death here and did not accept it."
+  }
  },
  {
   "id": "raubritter",
@@ -718,6 +823,7 @@
    "heide",
    "huegel"
   ],
+  "role": "schild",
   "behavior": "melee",
   "xp": 380,
   "salt": 14,
@@ -730,6 +836,10 @@
    "n": 2,
    "shape": "line",
    "len": 3
+  },
+  "lore": {
+   "de": "Sein Wappen ist übermalt. Die Farbe darunter kennt jeder im Dorf.",
+   "en": "His crest is painted over. Everyone in the village knows the colour beneath."
   }
  },
  {
@@ -753,6 +863,7 @@
   "biomes": [
    "schnee"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 380,
   "salt": 14,
@@ -771,6 +882,10 @@
    "n": 3,
    "shape": "ring",
    "len": 1
+  },
+  "lore": {
+   "de": "Wartet im Schnee, bis ihn jemand für einen Hügel hält.",
+   "en": "Waits in the snow until someone mistakes him for a hill."
   }
  },
  {
@@ -796,6 +911,7 @@
    "heide",
    "wiese"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "xp": 480,
   "salt": 18,
@@ -806,6 +922,10 @@
   "inflict": {
    "cond": "blutung",
    "turns": 3
+  },
+  "lore": {
+   "de": "Am Morgen hilft er im Dorf suchen, wer es war.",
+   "en": "In the morning he helps the village search for the culprit."
   }
  },
  {
@@ -831,6 +951,7 @@
    "huegel",
    "schnee"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "xp": 480,
   "salt": 18,
@@ -851,6 +972,10 @@
   "inflict": {
    "cond": "blutung",
    "turns": 3
+  },
+  "lore": {
+   "de": "Er jagt vor dem Gewitter her. Oder das Gewitter ihm nach.",
+   "en": "It hunts ahead of the storm. Or the storm hunts after it."
   }
  },
  {
@@ -874,6 +999,7 @@
   "biomes": [
    "moor"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 590,
   "salt": 20,
@@ -893,6 +1019,10 @@
    "n": 3,
    "shape": "ring",
    "len": 2
+  },
+  "lore": {
+   "de": "Torf, Wurzeln und alles, was je im Moor versank, haben aufgehört zu warten.",
+   "en": "Peat, roots and all that ever sank into the mire have stopped waiting."
   }
  },
  {
@@ -917,6 +1047,7 @@
    "sand",
    "fels"
   ],
+  "role": "schild",
   "behavior": "melee",
   "xp": 700,
   "salt": 22,
@@ -936,6 +1067,10 @@
    "n": 3,
    "shape": "cone",
    "len": 3
+  },
+  "lore": {
+   "de": "Die Gilde baute ihn, um das Salz zu bewachen. Das Salz ist weg, der Auftrag nicht.",
+   "en": "The guild built it to guard the salt. The salt is gone, the order is not."
   }
  },
  {
@@ -961,6 +1096,7 @@
    "huegel",
    "schnee"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 950,
   "salt": 26,
@@ -980,6 +1116,10 @@
    "n": 3,
    "shape": "cone",
    "len": 4
+  },
+  "lore": {
+   "de": "Er schläft auf Gold, weil es kühl ist. Den Wert hat ihm nie jemand erklärt.",
+   "en": "It sleeps on gold because it is cool. No one ever explained its worth."
   }
  },
  {
@@ -1008,6 +1148,7 @@
    "moor",
    "sand"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 1080,
   "salt": 28,
@@ -1031,6 +1172,10 @@
   "inflict": {
    "cond": "furcht",
    "turns": 2
+  },
+  "lore": {
+   "de": "Er hält an jeder Kreuzung und wartet auf jemanden mit deinem Schritt.",
+   "en": "He stops at every crossroads, waiting for someone with your stride."
   }
  },
  {
@@ -1055,6 +1200,7 @@
    "schnee",
    "fels"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 1220,
   "salt": 30,
@@ -1074,6 +1220,10 @@
    "n": 3,
    "shape": "ring",
    "len": 2
+  },
+  "lore": {
+   "de": "Er erinnert sich an die Zeit, als das Meer noch Eis war, und fand sie besser.",
+   "en": "He remembers when the sea was still ice, and liked it better."
   }
  },
  {
@@ -1097,6 +1247,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "schild",
   "behavior": "melee",
   "xp": 60,
   "salt": 4,
@@ -1105,7 +1256,11 @@
   ],
   "vuln": [
    "radiant"
-  ]
+  ],
+  "lore": {
+   "de": "Sein Dienst endete vor dreihundert Jahren. Die Ablösung kam nie.",
+   "en": "His shift ended three hundred years ago. The relief never came."
+  }
  },
  {
   "id": "gruftspinne",
@@ -1128,12 +1283,17 @@
   "biomes": [
    "gruft"
   ],
+  "role": "rudel",
   "behavior": "melee",
   "xp": 105,
   "salt": 6,
   "inflict": {
    "cond": "gift",
    "turns": 3
+  },
+  "lore": {
+   "de": "Ihre Netze halten seit der letzten Grablegung. Sie putzt nur die Mitte.",
+   "en": "Her webs have held since the last burial. She only dusts the middle."
   }
  },
  {
@@ -1157,6 +1317,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "heiler",
   "behavior": "ranged",
   "xp": 105,
   "salt": 7,
@@ -1164,6 +1325,10 @@
   "inflict": {
    "cond": "fluch",
    "turns": 2
+  },
+  "lore": {
+   "de": "Hat dem König alles gegeben. Der König hat es nicht bemerkt.",
+   "en": "Gave the king everything. The king did not notice."
   }
  },
  {
@@ -1187,6 +1352,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 160,
   "salt": 8,
@@ -1197,6 +1363,10 @@
   "inflict": {
    "cond": "betaeubt",
    "turns": 1
+  },
+  "lore": {
+   "de": "Er kennt jede Familie im Tal, meist besser als die Nachbarn.",
+   "en": "It knows every family in the valley, mostly better than the neighbours do."
   }
  },
  {
@@ -1220,6 +1390,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "schuetze",
   "behavior": "ranged",
   "xp": 160,
   "salt": 8,
@@ -1228,7 +1399,11 @@
   ],
   "vuln": [
    "radiant"
-  ]
+  ],
+  "lore": {
+   "de": "Ihm fehlen die Augen. Den Pfeilen nicht.",
+   "en": "He lacks eyes. His arrows do not."
+  }
  },
  {
   "id": "schatten",
@@ -1251,6 +1426,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "xp": 225,
   "salt": 10,
@@ -1265,6 +1441,10 @@
   "inflict": {
    "cond": "fluch",
    "turns": 2
+  },
+  "lore": {
+   "de": "Er gehört jemandem, der längst weitergegangen ist.",
+   "en": "It belongs to someone who has long since moved on."
   }
  },
  {
@@ -1288,6 +1468,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 225,
   "salt": 10,
@@ -1304,6 +1485,10 @@
   "inflict": {
    "cond": "gift",
    "turns": 3
+  },
+  "lore": {
+   "de": "Gräbt Gänge, in denen später Baumeister berühmt werden.",
+   "en": "Digs the tunnels that later make architects famous."
   }
  },
  {
@@ -1327,6 +1512,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 300,
   "salt": 12,
@@ -1336,6 +1522,10 @@
   "inflict": {
    "cond": "fluch",
    "turns": 3
+  },
+  "lore": {
+   "de": "Gut gesalzen hält sich fast alles. Leider auch der Groll.",
+   "en": "Well salted, almost anything keeps. Grudges too, sadly."
   }
  },
  {
@@ -1359,13 +1549,18 @@
   "biomes": [
    "gruft"
   ],
+  "role": "heiler",
   "behavior": "ranged",
   "xp": 380,
   "salt": 14,
   "element": "cold",
   "resist": [
    "cold"
-  ]
+  ],
+  "lore": {
+   "de": "Was vom Salz übrig blieb, als es keinen Toten mehr hielt.",
+   "en": "What remained of the salt when it no longer held the dead."
+  }
  },
  {
   "id": "todesritter",
@@ -1388,6 +1583,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "schild",
   "behavior": "melee",
   "xp": 480,
   "salt": 18,
@@ -1410,6 +1606,10 @@
   "inflict": {
    "cond": "betaeubt",
    "turns": 1
+  },
+  "lore": {
+   "de": "Er schwor, bis zum Tod zu dienen, und hat das Kleingedruckte überlesen.",
+   "en": "He swore to serve until death and missed the small print."
   }
  },
  {
@@ -1814,7 +2014,7 @@
   },
   "glyph": "X",
   "level": 9,
-  "hp": 112,
+  "hp": 124,
   "ac": 15,
   "hit": 8,
   "dmg": {
@@ -1913,9 +2113,14 @@
   "range": 1,
   "speed": 1,
   "biomes": [],
+  "role": "schild",
   "behavior": "melee",
   "xp": 220,
-  "salt": 14
+  "salt": 14,
+  "lore": {
+   "de": "Bezahlt im Voraus. Darum kämpft er vorsichtig.",
+   "en": "Paid in advance. That is why he fights carefully."
+  }
  },
  {
   "id": "ordenswache",
@@ -1936,12 +2141,17 @@
   "range": 1,
   "speed": 1,
   "biomes": [],
+  "role": "schild",
   "behavior": "melee",
   "resist": [
    "radiant"
   ],
   "xp": 220,
-  "salt": 14
+  "salt": 14,
+  "lore": {
+   "de": "Betet vor jedem Schlag, wenn auch kürzer als früher.",
+   "en": "Prays before every blow, though more briefly than she used to."
+  }
  },
  {
   "id": "hainwaechter",
@@ -1962,12 +2172,17 @@
   "range": 5,
   "speed": 1,
   "biomes": [],
+  "role": "schuetze",
   "behavior": "ranged",
   "vuln": [
    "fire"
   ],
   "xp": 220,
-  "salt": 14
+  "salt": 14,
+  "lore": {
+   "de": "Halb Rinde, halb Eid. Beides splittert nicht leicht.",
+   "en": "Half bark, half oath. Neither splinters easily."
+  }
  },
  {
   "id": "schlund",

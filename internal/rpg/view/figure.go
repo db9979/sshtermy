@@ -25,7 +25,7 @@ const heroPic = "held"
 
 // heroLook: die Figur trägt, was der Held trägt.
 func heroLook(h *game.Hero) content.Look {
-	l := content.Look{Race: h.Race, Class: h.Class}
+	l := content.Look{Race: h.Race, Class: h.Class, Muts: h.Muts}
 	base := func(s int) string {
 		if it := h.Equip[s]; it != nil {
 			return it.Base

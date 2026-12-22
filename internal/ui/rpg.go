@@ -409,7 +409,7 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		case key == "W" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
 			a.rpgOpenWorlds()
 			return nil
-		case key == "r" && r.g.S.UI.Screen == game.ScrDeath && r.g.S.Mode != game.Iron && !r.g.NeedsHero():
+		case key == "r" && r.g.S.UI.Screen == game.ScrDeath && r.g.S.Mode != game.Iron && !r.g.NeedsHero() && !rpgWonNow(r.g):
 			a.rpgOpenRewind()
 			return nil
 		}
@@ -611,7 +611,7 @@ func (a *App) rpgKeys() [][2]string {
 			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrDeath:
 			keys := [][2]string{{"⏎", i18n.T("weiter")}, {"H", i18n.T("Hallen")}}
-			if r.g.S.Mode != game.Iron && !r.g.NeedsHero() {
+			if r.g.S.Mode != game.Iron && !r.g.NeedsHero() && !rpgWonNow(r.g) {
 				keys = append(keys, [2]string{"r", i18n.T("zurückspulen")})
 			}
 			return append(keys, [2]string{a.keys.label(actManager), i18n.T("parken")})
@@ -806,7 +806,8 @@ func autoBase(cl content.Class) [6]int {
 func (a *App) rpgNewHero(back bool) {
 	r := a.rpg
 	var seen []string
-	for _, rep := range rpgHalls(r.st) {
+	halls := rpgHalls(r.st)
+	for _, rep := range halls {
 		if rep.End == game.EndVictory {
 			seen = append(seen, rep.CauseArg)
 		}
@@ -819,6 +820,8 @@ func (a *App) rpgNewHero(back bool) {
 	}
 	r.tales, r.create = view.NewTales(seen, hard, back || a.rpgHasWorlds()), newCreate(r.st)
 	r.tales.Blood = rpgBlood(r.st)
+	r.tales.Grades = game.OpenGrade(halls)
+	r.tales.Hard = min(r.tales.Hard, game.HardHard+r.tales.Grades)
 }
 
 // rpgBlood: wer in „Das eigene Blut“ umgeht: der letzte Held aus den Hallen,
@@ -859,8 +862,8 @@ func (a *App) rpgTalesKey(key string) tea.Cmd {
 		if key == "left" || key == "h" {
 			d = -1
 		}
-		i := slices.Index(view.Hards, t.Hard)
-		t.Hard = view.Hards[min(max(i+d, 0), len(view.Hards)-1)]
+		hs := t.Hards()
+		t.Hard = hs[min(max(slices.Index(hs, t.Hard)+d, 0), len(hs)-1)]
 	case "enter", "space":
 		if t.SelLocked() {
 			return nil
@@ -1001,3 +1004,6 @@ func (a *App) rpgFinish() {
 	r.lastAct = time.Now()
 	a.rpgSubmit()
 }
+
+// rpgWonNow: der offene Bericht erzählt vom Sieg (nichts zurückzuspulen).
+func rpgWonNow(g *game.Game) bool { return g.S.Death != nil && g.S.Death.End == game.EndVictory }

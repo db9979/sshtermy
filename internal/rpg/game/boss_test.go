@@ -47,6 +47,9 @@ func bossBot(g *Game) {
 
 // bossRate: Siege in Prozent gegen e auf Stufe lvl, über alle Klassen, und die
 // schwächste Klasse. Der Held kommt ausgeruht und mit drei Heiltränken.
+// gradeHard: Schwierigkeit für bossRate.
+var gradeHard int
+
 func bossRate(t *testing.T, e content.Enemy, lvl, fights int) (all, worst int, who string) {
 	worst = 101
 	won, n := 0, 0
@@ -60,6 +63,7 @@ func bossRate(t *testing.T, e content.Enemy, lvl, fights int) (all, worst int, w
 			pot := newItem("heiltrank", 0, lvl)
 			pot.N = 3
 			g.S.Hero.Inv = []Item{pot}
+			g.S.Hard = gradeHard
 			g.battleWith("gruft", e, 1)
 			if !e.Boss {
 				u := &g.S.Battle.Units[1]

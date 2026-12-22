@@ -302,6 +302,65 @@ func shots(t *testing.T) []shot {
 	}
 	wa.Storm()
 	put("banner-sturm", Render(wa, 132, 40, pal, Options{}))
+	bg := bookGame()
+	bg.Key("B")
+	bg.S.UI.Sel = 7
+	put("bestiarium", Render(bg, 132, 40, pal, Options{}))
+	put("bestiarium80", Render(bg, 80, 24, pal, Options{}))
+	bg.Key("esc")
+	bg.Key("L")
+	put("lebenslauf", Render(bg, 132, 40, pal, Options{}))
+	bg.Key("esc")
+	bg.Key("i")
+	put("waage", Render(bg, 132, 40, pal, Options{}))
+	mg = mutGame()
+	rg := lootGame()
+	rg.S.Hero.Level, rg.S.Hero.Salt = 6, 140
+	rg.S.Hero.Restore()
+	rg.Fight()
+	if b := rg.S.Battle; b != nil {
+		b.Units = append(b.Units[:1:1], game.Unit{Enemy: "todesritter", N: 1, X: 6, Y: 3, HP: 41}, game.Unit{Enemy: "kultist", N: 1, X: 7, Y: 4, HP: 9}, game.Unit{Enemy: "wolf", N: 1, X: 3, Y: 2, HP: 11})
+		b.Units[0].X, b.Units[0].Y, b.Target = 3, 3, 2
+		b.Order = []int{0, 1, 2, 3}
+		b.Fx = []game.Fx{{Unit: 1, Dmg: 9, Kind: game.FxHeal}}
+		put("rollen", Render(rg, 132, 40, pal, Options{}))
+	}
+	ag := abyssGame(5)
+	ag.S.Hard = game.HardHard + 3
+	put("abgrund-tor", Render(ag, 132, 40, pal, Options{}))
+	ag.Key(">")
+	put("abgrund", Render(ag, 132, 40, pal, Options{}))
+	ar := testReport(game.EndVictory, game.Normal)
+	ar.Cause, ar.CauseArg = "salzloser_koenig", "haintreue"
+	ag.S.Crypt, ag.S.Death, ag.S.UI.Screen = nil, &ar, game.ScrDeath
+	put("sieg-weiter", Render(ag, 132, 44, pal, Options{}))
+	at := NewTales([]string{"haintreue"}, game.HardHard+7, true)
+	at.Grades = 7
+	put("salzgrade", RenderTales(*at, 132, 40, pal, Options{}))
+	put("mutation", Render(mg, 132, 40, pal, Options{}))
+	put("mutation80", Render(mg, 80, 24, pal, Options{}))
+	mg.Key("esc")
+	put("mutation-karte", Render(mg, 132, 40, pal, Options{}))
+	mg.S.Hero.Muts = []string{"hoerner", "federn", "kristall"}
+	mg.Key("c")
+	put("mutation-bogen", Render(mg, 132, 40, pal, Options{}))
+	put("mutation-galerie", mutGallery(pal))
+	put("umgebung", Render(hazardGame(), 132, 40, pal, Options{}))
+	kg := cookGame()
+	put("kampf-reden", Render(hazardGame(), 132, 40, pal, Options{}))
+	put("kochen", Render(kg, 132, 40, pal, Options{}))
+	put("kochen80", Render(kg, 80, 24, pal, Options{}))
+	kg.S.UI.Sel = 7
+	put("kochen-unbekannt", Render(kg, 132, 40, pal, Options{}))
+	kg.Key("esc")
+	put("kochen-karte", Render(kg, 132, 40, pal, Options{}))
+	kg.Key("G")
+	put("geheimnisse", Render(kg, 132, 40, pal, Options{}))
+	put("geheimnisse80", Render(kg, 80, 24, pal, Options{}))
+	pg := hazardGame()
+	pg.S.Hero.Food = map[string]int{"fleisch": 2}
+	pg.Key("a")
+	put("reden", Render(pg, 132, 40, pal, Options{}))
 	put("runenworte", Render(wordGame(), 132, 40, pal, Options{}))
 	gb := shopGame()
 	put("haendler", Render(gb, 132, 40, pal, Options{}))

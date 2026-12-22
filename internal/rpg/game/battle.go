@@ -41,7 +41,10 @@ const (
 	TFire  // brennt: 1W6 Feuer am Zuganfang
 	TIce   // −2 Rüstung, taut wieder
 	TSand
-	TAsh // abgebrannt
+	TAsh   // abgebrannt
+	TOil   // Öl: −2 Rüstung, brennt auf einen Schlag
+	TKeg   // Ölfass: rollt, wenn man dagegen geht, Feuer sprengt es
+	TSpore // Giftpilze
 	NumTerrain
 )
 
@@ -59,6 +62,7 @@ type Unit struct {
 	Area   []Point        `json:"area,omitempty"`   // Felder der Ansage
 	Cool   int            `json:"cool,omitempty"`   // Runden bis zur nächsten Ansage
 	Called bool           `json:"called,omitempty"` // Boss hat Hilfe gerufen
+	Known  bool           `json:"known,omitempty"`  // Bestiarium: Lücken in der Deckung bekannt
 	Weak   int            `json:"weak,omitempty"`   // Rüstung weniger (Zauber)
 	WeakT  int            `json:"weak_t,omitempty"` // Restrunden davon
 	Nem    int            `json:"nem,omitempty"`    // Erzfeind (Rang)
@@ -68,6 +72,10 @@ type Unit struct {
 	Pct    int            `json:"pct,omitempty"`    // Lebenspunkte in Prozent mehr (Geschichte)
 	Lvl    int            `json:"lvl,omitempty"`    // Besatzung einer Siedlung auf dieser Stufe
 	Echo   int            `json:"echo,omitempty"`   // Wiedergänger im Zweikampf (der wievielte)
+	Deep   int            `json:"deep,omitempty"`   // von der Tiefe auf diese Stufe gehoben
+	Struck bool           `json:"struck,omitempty"` // hat schon einmal zugeschlagen
+	Gone   bool           `json:"gone,omitempty"`   // über den Rand entkommen
+	Panic  bool           `json:"panic,omitempty"`  // läuft davon
 	Traits []string       `json:"traits,omitempty"` // Anführer mit diesen Eigenschaften
 	Moved  bool           `json:"moved,omitempty"`  // in diesem Zug gegangen (Blutung)
 }
@@ -77,6 +85,7 @@ func (u Unit) Alive() bool { return u.Enemy == "" || u.HP > 0 }
 
 // Battle: laufender Kampf (wird mitgespeichert, Parken mitten im Kampf geht).
 type Battle struct {
+	Talked  bool           `json:"talked,omitempty"` // schon geredet
 	Biome   string         `json:"biome"`
 	Cells   []Terrain      `json:"cells"`
 	Timer   []uint8        `json:"timer"` // Restrunden für Feuer und Eis
@@ -119,6 +128,7 @@ type Fx struct {
 // Arten der Kampfeffekte.
 const (
 	FxHit  = "hit"
+	FxHeal = "heal"
 	FxHurt = "hurt"
 	FxMiss = "miss"
 )
@@ -161,7 +171,7 @@ func (b *Battle) UnitAt(x, y int) int {
 }
 
 // Passable: Feld begehbar? Wasser nur für Schwimmer (Eis trägt alle).
-func Passable(t Terrain) bool { return t != TRock && t != TWater }
+func Passable(t Terrain) bool { return t != TRock && t != TWater && t != TKeg }
 
 // passFor: begehbar für eine Figur, die schwimmen kann oder nicht.
 func passFor(t Terrain, swim bool) bool { return Passable(t) || swim && t == TWater }
@@ -302,6 +312,9 @@ func (g *Game) encounterChance(b world.Biome) int {
 	if b == world.Forest || b == world.Swamp {
 		c += 20
 	}
+	if g.Grade() >= 6 {
+		c += c / 4
+	}
 	return c * (100 - min(10*g.S.Hero.Effect("stealth"), 50)) / 100
 }
 
@@ -382,6 +395,9 @@ func (g *Game) startBattle(b world.Biome) bool {
 	if g.leadNext != nil {
 		n = 1 // er kommt allein
 	}
+	if n > 1 {
+		g.mateNext = g.mateFor(e, cs)
+	}
 	return g.battleWith(bk, e, n)
 }
 
@@ -430,6 +446,15 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 		}
 		bt.Units = append(bt.Units, Unit{Enemy: e.ID, N: i + 1, X: p.X, Y: p.Y, HP: e.HP})
 	}
+	mate := g.mateNext
+	if g.mateNext = ""; mate != "" && n > 1 {
+		u := &bt.Units[n]
+		if m, _ := content.Get().Enemy(mate); m.Swim || bt.At(u.X, u.Y) != TWater {
+			u.Enemy, u.N, u.HP = m.ID, 1, m.HP
+		} else {
+			mate = ""
+		}
+	}
 	if g.stormNext > 0 {
 		for i := 1; i < len(bt.Units); i++ {
 			bt.Units[i].Lvl = g.stormNext
@@ -455,6 +480,9 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 			}
 		}
 	}
+	if !e.Boss { // Kämpfe gegen Herren bleiben frei von Zufällen
+		g.furnish(bt, bk)
+	}
 	// Wasser trägt nur Schwimmer: der Held braucht zu jedem Gegner eine
 	// Furt (Schlamm auf der geraden Linie), sonst stünde man getrennt
 	for _, u := range bt.Units[1:] {
@@ -463,7 +491,7 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 				switch bt.At(p.X, p.Y) {
 				case TWater:
 					bt.set(p.X, p.Y, TMud, 0)
-				case TRock: // Fels neben Wasser: auch hier durch
+				case TRock, TKeg: // Fels neben Wasser: auch hier durch
 					bt.set(p.X, p.Y, TFloor, 0)
 				}
 			}
@@ -485,7 +513,12 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	g.tuneUnits(bt.Units)
 	bt.Tally = Tally{StartHP: h.HP, StartMP: h.MP, StartSP: h.SP}
 	g.S.Battle = bt
-	g.log(EvEncounter, e.ID, strconv.Itoa(n))
+	if mate != "" && n > 1 {
+		g.log(EvEncounter, e.ID, strconv.Itoa(n-1))
+		g.log(EvMate, mate, "")
+	} else {
+		g.log(EvEncounter, e.ID, strconv.Itoa(n))
+	}
 	if len(lead) > 0 {
 		g.log(EvLeader, e.ID, joinTraits(lead))
 	}
@@ -595,7 +628,7 @@ func enemyOf(u Unit) content.Enemy {
 	if u.Guard {
 		r = guardRank
 	}
-	return tuned(echoed(levelled(led(boosted(e, r), u.Traits), u.Lvl), u.Echo), u.Hard, u.Pct)
+	return tuned(echoed(levelled(led(boosted(deepened(e, u.Deep), r), u.Traits), u.Lvl), u.Echo), u.Hard, u.Pct)
 }
 
 // prof: Übungsbonus.
@@ -617,7 +650,7 @@ func (g *Game) HeroAC(ranged bool) int {
 
 func terrainAC(t Terrain, ranged bool) int {
 	switch {
-	case t == TMud || t == TIce:
+	case t == TMud || t == TIce || t == TOil:
 		return -2
 	case t == TTree && ranged:
 		return 2
@@ -634,6 +667,12 @@ func (b *Battle) UnitAC(i int, ranged bool) int {
 	}
 	if u.WeakT > 0 {
 		ac -= u.Weak
+	}
+	if u.Known {
+		ac--
+	}
+	if b.Guarded(i) {
+		ac += shieldAC
 	}
 	return ac
 }
@@ -706,6 +745,8 @@ func (g *Game) battleKey(k string) bool {
 			return g.Cast(sp.ID)
 		}
 		return g.heroRanged()
+	case "a":
+		return g.persuade()
 	case "z":
 		g.S.UI.Screen, g.S.UI.Sel = ScrSpells, g.activeIndex()
 		return true
@@ -730,14 +771,9 @@ func (g *Game) heroMove(d Point) bool {
 	hu := &b.Units[0]
 	n := Point{X: hu.X + d.X, Y: hu.Y + d.Y}
 	if n.X < 0 || n.Y < 0 || n.X >= ArenaW || n.Y >= ArenaH {
-		// Flucht: Gegner daneben schlagen vorher zu
-		for i := 1; i < len(b.Units) && g.S.Hero.Effect("disengage") == 0; i++ {
-			if b.Units[i].Alive() && Dist(b.Units[i].pos(), hu.pos()) <= 1 && b.Units[i].Frozen == 0 && !b.has(i, CondStun) {
-				g.enemyAttack(i)
-				if g.S.Battle == nil {
-					return true
-				}
-			}
+		// Flucht: sie kostet Hiebe und Salz (FleePrice)
+		if !g.payFlight() {
+			return true
 		}
 		g.log(EvFlee, "", "")
 		g.endBattle(false)
@@ -750,6 +786,13 @@ func (g *Game) heroMove(d Point) bool {
 				g.heroMelee(i)
 			}
 		}
+		if g.S.Battle != nil {
+			g.endHeroTurn()
+		}
+		return true
+	}
+	if b.At(n.X, n.Y) == TKeg {
+		g.rollKeg(n, d)
 		if g.S.Battle != nil {
 			g.endHeroTurn()
 		}
@@ -920,6 +963,7 @@ func (g *Game) kill(i int) {
 	}
 	g.dropFrom(e)
 	g.matDrop(e)
+	g.foodDrop(e)
 	if u.Nem > 0 {
 		g.nemesisDown()
 	}
@@ -927,21 +971,14 @@ func (g *Game) kill(i int) {
 	g.killRep(e)
 	g.questKill(e)
 	g.S.Hero.Stats.Kills++
+	g.beast(e.ID, 1)
 	g.log(EvKill, u.Enemy, "")
 	if h := &g.S.Hero; h.Blessed("ernte") && h.HP < h.MaxHP() {
 		v := max(1, h.MaxHP()*15/100)
 		h.HP = min(h.MaxHP(), h.HP+v)
 		g.log(EvPower, "ernte", strconv.Itoa(v))
 	}
-	for _, o := range b.Units[1:] {
-		if o.Alive() {
-			if !b.Units[b.Target].Alive() {
-				g.retarget()
-			}
-			return
-		}
-	}
-	g.endBattle(true)
+	g.fallen()
 }
 
 // retarget: nächstes lebendes Ziel, das nächste zuerst.
@@ -972,12 +1009,15 @@ func (g *Game) element(el string, at Point, hit bool) {
 			}
 			b.set(at.X, at.Y, TFire, 3)
 			g.log(EvIgnite, "", "")
+		case TSpore:
+			b.set(at.X, at.Y, TFire, 3)
 		case TTree:
 			b.set(at.X, at.Y, TFire, 5)
 			g.log(EvIgnite, "", "")
 		case TIce:
 			b.set(at.X, at.Y, TWater, 0)
 		}
+		g.heat(at)
 	case "cold":
 		n := 0
 		for _, d := range append([]Point{{}}, dirs8...) {
@@ -1163,6 +1203,7 @@ func (g *Game) advance() {
 			b.Cur++
 			continue
 		}
+		g.spores(i)
 		// Feuer unter den Füßen
 		if b.At(u.X, u.Y) == TFire {
 			dmg := dice.D(g.rng, 6)
@@ -1216,13 +1257,22 @@ func (g *Game) advance() {
 func (g *Game) tickTerrain() {
 	b := g.S.Battle
 	var spread []Point
+	for y := range ArenaH { // Öl und Fässer neben Flammen
+		for x := range ArenaW {
+			if b.At(x, y) == TFire {
+				if g.heat(Point{X: x, Y: y}); g.S.Battle != b {
+					return
+				}
+			}
+		}
+	}
 	for y := range ArenaH {
 		for x := range ArenaW {
 			k := y*ArenaW + x
 			switch b.Cells[k] {
 			case TFire:
 				for _, d := range dirs4 {
-					if t := b.At(x+d.X, y+d.Y); (t == TGrass || t == TTree) && pick(g.rng, 3) == 0 {
+					if t := b.At(x+d.X, y+d.Y); (t == TGrass || t == TTree || t == TSpore) && pick(g.rng, 3) == 0 {
 						spread = append(spread, Point{X: x + d.X, Y: y + d.Y})
 					}
 				}
@@ -1304,6 +1354,9 @@ func (g *Game) enemyTurn(i int) {
 		g.stepAway(i, e)
 		return
 	}
+	if g.roleTurn(i, e) {
+		return
+	}
 	d := Dist(u.pos(), hero)
 	if tg := e.Telegraph; tg != nil && u.Cool == 0 && d <= tg.Len && (pick(g.rng, 2) == 0 || u.Hard > 0) {
 		u.Wind = true
@@ -1340,8 +1393,9 @@ func (g *Game) enemyTurn(i int) {
 func (g *Game) enemyAttack(i int) {
 	b := g.S.Battle
 	u := b.Units[i]
-	e := enemyOf(u)
 	ranged := Dist(u.pos(), b.Units[0].pos()) > 1
+	e := b.foe(i, ranged)
+	b.Units[i].Struck = true
 	ac := g.HeroAC(ranged)
 	hit := e.Hit
 	if ranged {
@@ -1391,6 +1445,9 @@ func (g *Game) enemyAttack(i int) {
 		}
 	}
 	g.afflict(i)
+	if !ranged {
+		g.shove(i)
+	}
 	if g.S.Battle != nil && g.S.Hero.Blessed("spiegel") {
 		back := max(1, dmg/6)
 		g.log(EvPower, "spiegel", strconv.Itoa(back))
@@ -1524,6 +1581,7 @@ func (g *Game) endBattle(won bool) {
 		g.identifyWorn()
 	}
 	g.boonFight()
+	g.mealFight()
 	g.cryptBattleOver(won)
 	if won && b.Units[1].Echo > 0 {
 		g.duelWon()

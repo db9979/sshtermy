@@ -197,6 +197,9 @@ type WorldState struct {
 	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
 	Pins     []Pin          `json:"pins,omitempty"`      // Wegmarken (n)
 	Heirs    []Heir         `json:"heirs,omitempty"`     // Erbtruhe, bleibt über alle Helden
+
+	Abyss     *Abyss `json:"abyss,omitempty"`      // Abgrund, nach dem Sieg dieses Helden
+	AbyssBest int    `json:"abyss_best,omitempty"` // tiefste Ebene aller Helden dieser Welt
 }
 
 // State: alles, was gespeichert wird.
@@ -219,7 +222,7 @@ type State struct {
 	Death       *Report         `json:"death,omitempty"`     // Bericht, der gerade gezeigt wird
 	HallPending []Report        `json:"hall_pending,omitempty"`
 	Finds       map[string]Find `json:"finds,omitempty"` // Fundbuch, bleibt über alle Helden
-	Hard        int             `json:"hard,omitempty"`  // Schwierigkeit (HardTale … HardHard)
+	Hard        int             `json:"hard,omitempty"`  // Schwierigkeit (HardTale … HardMax)
 	Snap        bool            `json:"snap,omitempty"`  // Rückblick-Stand fällig
 	Battle      *Battle         `json:"battle,omitempty"`
 	After       *Aftermath      `json:"after,omitempty"` // letzter Kampf: Beute und Zahlen
@@ -247,6 +250,7 @@ type Game struct {
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 	leaping          bool              // Kraft „sprung“ wirkt gerade (kein Sprung vom Sprung)
+	mateNext         string            // Begleiter mit anderer Rolle im nächsten Kampf
 	stormNext        int               // nächster Kampf ist ein Sturm auf eine Siedlung (Stufe)
 	warList          []int             // umkämpfte Siedlungen (WarPlaces, nie gespeichert)
 	echoNext         int               // nächster Kampf ist ein Zweikampf mit dem Wiedergänger
@@ -374,7 +378,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -391,8 +395,12 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		s.Stock = stock
 	}
 	g.sanitizeQuests()
+	g.sanitizeAbyss()
 	g.sanitizeCrypt()
 	g.sanitizeShrine()
+	g.sanitizeMutations()
+	g.sanitizeFood()
+	g.sanitizeSecrets()
 	g.S.Hero.sanitizeVial()
 	g.sanitizeStory()
 	g.sanitizeTown()
@@ -452,6 +460,7 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	// Neue Herren hüten die Siegel: jeder Held erlebt die Geschichte von
 	// vorn. Gefundene Chronikseiten bleiben der Welt erhalten.
 	g.S.World.Bosses, g.S.World.BossSeen, g.S.World.Guards, g.S.World.Chests, g.S.StoryDone = nil, nil, nil, nil, nil
+	g.S.World.Abyss = nil
 	g.lords = nil
 	g.beginTale()
 	g.storyCheck()
@@ -462,7 +471,12 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 }
 
 func (g *Game) log(kind, arg, arg2 string) {
-	g.S.Log = append(g.S.Log, Entry{Turn: g.S.Turn, Minute: g.S.Minute, Kind: kind, Arg: arg, Arg2: arg2})
+	e := Entry{Turn: g.S.Turn, Minute: g.S.Minute, Kind: kind, Arg: arg, Arg2: arg2}
+	g.remember(e)
+	if kind == EvFirst {
+		return // steht schon als Ankunft im Protokoll
+	}
+	g.S.Log = append(g.S.Log, e)
 	if len(g.S.Log) > maxLog {
 		g.S.Log = g.S.Log[len(g.S.Log)-maxLog:]
 	}
@@ -617,6 +631,7 @@ func (g *Game) Key(k string) (changed bool) {
 		}
 		g.log(EvWait, "", "")
 		g.gather()
+		g.forage()
 		h := &g.S.Hero
 		h.HP, h.MP, h.SP = min(h.HP+1, h.MaxHP()), min(h.MP+1, h.MaxMP()), min(h.SP+2, h.MaxSP())
 		return true
@@ -660,6 +675,26 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "F":
 		g.S.UI.Screen, g.S.UI.Sel = ScrVault, 0
+		return true
+	case "M":
+		if len(g.S.Hero.MutOffer) == 0 {
+			return confirm != ""
+		}
+		g.S.UI.Screen, g.S.UI.Sel = ScrMut, 0
+		return true
+	case "G":
+		g.S.UI.Screen, g.S.UI.Sel = ScrSecrets, 0
+		return true
+	case "a":
+		return g.speak()
+	case "K":
+		g.S.UI.Screen, g.S.UI.Sel = ScrCook, 0
+		return true
+	case "B":
+		g.S.UI.Screen, g.S.UI.Sel = ScrBeasts, 0
+		return true
+	case "L":
+		g.S.UI.Screen, g.S.UI.Sel = ScrLife, max(0, len(g.S.Hero.Life)-1)
 		return true
 	case "T":
 		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Side = ScrChest, 0, 0
@@ -785,6 +820,7 @@ func (g *Game) step(d Point, confirmed bool) bool {
 	g.pass(cost)
 	g.look()
 	g.takeGrave()
+	g.dig()
 	if h := &g.S.Hero; h.Overloaded() && h.Stats.Steps%20 == 1 {
 		g.log(EvOverload, "", "")
 	}
@@ -798,6 +834,7 @@ func (g *Game) step(d Point, confirmed bool) bool {
 		if !contains(g.S.World.Visited, i) {
 			g.S.World.Visited = append(g.S.World.Visited, i)
 			g.S.Hero.Stats.Visited++
+			g.log(EvFirst, pl.Name, string(pl.Kind))
 			xp := int64(15)
 			if pl.Kind == world.Town {
 				xp = 30
@@ -940,6 +977,17 @@ func (g *Game) screenKey(k string) bool {
 		return g.vaultKey(k)
 	case ScrChest:
 		return g.chestKey(k)
+	case ScrBeasts:
+		return g.beastKey(k)
+	case ScrMut:
+		ui.Confirm = confirm
+		return g.mutKey(k)
+	case ScrSecrets:
+		return g.secretKey(k)
+	case ScrCook:
+		return g.cookKey(k)
+	case ScrLife:
+		return g.listKey(k, "L", len(g.S.Hero.Life))
 	case ScrRise:
 		return g.riseKey(k)
 	case ScrGamble:

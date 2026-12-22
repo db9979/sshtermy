@@ -1,0 +1,52 @@
+package i18n
+
+// Deimelis: Abgrund nach dem Sieg, Salzgrade.
+func init() {
+	for de, e := range map[string]string{
+		"%s versperrt keine Treppe mehr. Ab Ebene %s hängt ein Seil.":                                                                                 "%s no longer bars the stairs. A rope hangs from floor %s.",
+		"%s zieht weiter. Unter %s ist der Boden weggebrochen: ein Abgrund ohne Boden. Wer genug hat, geht in einer Siedlung mit R in den Ruhestand.": "%s travels on. Beneath %s the ground has given way: an abyss without a bottom. If you have had enough, retire with R in a settlement.",
+		"> Hinab in den Abgrund, ab Ebene %d":                              "> Down into the abyss, from floor %d",
+		"Abgrund unter %s · Ebene %d":                                      "Abyss beneath %s · Floor %d",
+		"Anführer sammeln sich hier. Sie sind zäh und lassen mehr zurück.": "Leaders gather here. They are tough and leave more behind.",
+		"Abgrund":                    "Abyss",
+		"Bestmarke: Ebene %d.":       "Record: floor %d.",
+		"Beute +%d %%, Salz +%d %%.": "Loot +%d %%, salt +%d %%.",
+		"Der Abgrund":                "The abyss",
+		"Die Fackel reicht hier nur halb so weit.":                            "The torch reaches only half as far here.",
+		"Die Truhe birgt viermal so viel Salz, aber mehr Gegner graben hier.": "The chest holds four times the salt, but more enemies dig here.",
+		"Du lässt dich am Seil hinab. Ebene %s.":                              "You lower yourself down the rope. Floor %s.",
+		"Ebene %d · Gegner Stufe %d":                                          "Floor %d · enemies level %d",
+		"Ebene %d: %s, Stufe %d":                                              "Floor %d: %s, level %d",
+		"Ebene %s des Abgrunds.":                                              "Floor %s of the abyss.",
+		"Ebene %s. So tief war in dieser Welt noch niemand.":                  "Floor %s. Nobody in this world has ever been this deep.",
+		"Endgegner viel zäher":                                                "final foe much tougher",
+		"Enter weiterziehen · H Hallen":                                       "Enter travel on · H halls",
+		"Finsternis":                                                          "Darkness",
+		"Gegner schlagen härter":                                              "enemies hit harder",
+		"Gegner treffen öfter":                                                "enemies hit more often",
+		"Gegner zäher":                                                        "tougher enemies",
+		"Heerlager":                                                           "War camp",
+		"Heiltränke schwächer":                                                "weaker healing potions",
+		"Herren stärker":                                                      "stronger lords",
+		"Kaum ein Laut. Eine Gelegenheit zum Durchatmen.":                     "Barely a sound. A chance to catch your breath.",
+		"Preise höher":                                                        "higher prices",
+		"Salzader":                                                            "Salt vein",
+		"Salzgrad %d":                                                         "Salt grade %d",
+		"Salzgrad 1 bis %d":                                                   "Salt grade 1 to %d",
+		"Salzgrad ‹%d› von %d":                                                "Salt grade ‹%d› of %d",
+		"Salzgrade nach einem Sieg":                                           "Salt grades after a victory",
+		"Seil auf Ebene %d":                                                   "Rope at floor %d",
+		"Sieg! Er steht in den Hallen. Hybridklassen und Salzgrade sind jetzt frei.": "Victory! It stands in the halls. Hybrid classes and salt grades are now unlocked.",
+		"Stille": "Silence",
+		"Unter %s ist der Boden weggebrochen. Ein Abgrund steht offen.": "Beneath %s the ground has given way. An abyss lies open.",
+		"Unter %s steht der Abgrund offen.":                             "Beneath %s the abyss lies open.",
+		"Wie Schwer, dazu: ":                                            "Like Hard, plus: ",
+		"Wie tief kommst du?":                                           "How deep will you get?",
+		"mehr Anführer":                                                 "more leaders",
+		"mehr Begegnungen":                                              "more encounters",
+		"stieg %d Ebenen in den Abgrund":                                "descended %d floors into the abyss",
+		"vollere Grüfte":                                                "fuller crypts",
+	} {
+		en[de] = e
+	}
+}

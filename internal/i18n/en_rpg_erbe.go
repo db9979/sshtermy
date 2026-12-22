@@ -27,8 +27,6 @@ func init() {
 		"Wirklich wegwerfen? x noch einmal.":                  "Really throw it away? x once more.",
 		"↑↓ wählen · Enter nehmen · Esc zurück":               "↑↓ select · Enter take · Esc back",
 		"↑↓ wählen · Enter nehmen · x wegwerfen · Esc zurück": "↑↓ select · Enter take · x throw away · Esc back",
-		"c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe": "c Hero · t Talents · i Inventory · z Spellbook · q Tasks · r Standing · g Story · w Workbench · F Finds · T Heirlooms · H Halls · W Worlds · m Overview · . Rest · p Pin · + Closer · - Wider · o Legend · F1 Help",
-		"c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · F1 Hilfe":                                               "c Hero · t Talents · i Inventory · z Spellbook · q Tasks · r Standing · g Story · w Workbench · F Finds · T Heirlooms · H Halls · W Worlds · m Overview · . Rest · F1 Help",
 	} {
 		en[de] = e
 	}

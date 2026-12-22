@@ -209,7 +209,7 @@ func (g *Game) winterPass(before int64) {
 	if before/coldEvery == g.S.Minute/coldEvery || g.InCrypt() || g.S.Town != nil || g.S.Battle != nil || g.S.Light > 0 {
 		return
 	}
-	if h.HP > max(1, h.MaxHP()/4) && h.Effect("cold_res") == 0 && g.Frozen(g.S.Pos.X, g.S.Pos.Y) {
+	if h.HP > max(1, h.MaxHP()/4) && h.Effect("cold_res") <= 0 && g.Frozen(g.S.Pos.X, g.S.Pos.Y) {
 		h.HP--
 		if last := len(g.S.Log) - 1; last < 0 || g.S.Log[last].Kind != EvCold {
 			g.log(EvCold, "", "")

@@ -67,7 +67,7 @@ func (g *Game) wildLeader(foe int) []string {
 		return nil
 	}
 	r := g.leadRng(0x51)
-	if pick(r, 100) >= leadWild {
+	if pick(r, 100) >= g.leadChance(leadWild) {
 		return nil
 	}
 	return rollTraits(r, g.S.Hero.Level, foe)
