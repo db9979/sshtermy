@@ -3,6 +3,7 @@ package relay
 import (
 	"context"
 	"errors"
+	"github.com/db9979/sshtermy/internal/sharewire"
 	"io"
 	"net/http/httptest"
 	"strings"
@@ -35,18 +36,87 @@ func TestPakeWrongCode(t *testing.T) {
 	wrong := right
 	wrong.Words[2] = "eis"
 	gp, a, _ := StartGuest(wrong)
-	b, hk, err := HostPake(right.Words, right.Platz, a)
+	b, ct, hk, err := HostPake(right.Words, right.Platz, a)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := gp.Finish(b, hk.Host); err == nil {
+	if _, err := gp.Finish(b, ct, hk.Host); err == nil {
 		t.Fatal("falscher Code darf nicht passen")
 	}
 	gp, a, _ = StartGuest(right)
-	b, hk, _ = HostPake(right.Words, right.Platz, a)
-	gk, err := gp.Finish(b, hk.Host)
-	if err != nil || gk.Check != hk.Check || string(gk.Key) != string(hk.Key) {
+	b, ct, hk, _ = HostPake(right.Words, right.Platz, a)
+	gk, err := gp.Finish(b, ct, hk.Host)
+	if err != nil || gk.Check != hk.Check || string(gk.H2G) != string(hk.H2G) || string(gk.G2H) != string(hk.G2H) {
 		t.Fatal("gleicher Code: gleiche Schlüssel und Prüfwörter", err)
+	}
+	if string(gk.H2G) == string(gk.G2H) {
+		t.Fatal("beide Richtungen mit demselben Schlüssel")
+	}
+	// Steuerkanal: Zähler und Richtung
+	host, guest := hk.HostChan(), gk.GuestChan()
+	m1, _ := guest.Seal([]byte("eins"))
+	m2, _ := guest.Seal([]byte("zwei"))
+	if _, err := host.Open(m2); err == nil {
+		t.Fatal("vertauschte Reihenfolge angenommen")
+	}
+	if p, err := host.Open(m1); err != nil || string(p) != "eins" {
+		t.Fatal(p, err)
+	}
+	if _, err := host.Open(m1); err == nil {
+		t.Fatal("Wiederholung angenommen")
+	}
+	if p, err := host.Open(m2); err != nil || string(p) != "zwei" {
+		t.Fatal(p, err)
+	}
+	back, _ := host.Seal([]byte("zurück"))
+	if _, err := host.Open(back); err == nil {
+		t.Fatal("eigene Nachricht zurückgespiegelt angenommen")
+	}
+	if p, err := guest.Open(back); err != nil || string(p) != "zurück" {
+		t.Fatal(p, err)
+	}
+}
+
+// Rahmen: nummeriert und signiert; Wiederholung, Umsortieren und Rahmen
+// mit dem Freigabe-Schlüssel, aber ohne Signaturschlüssel, fallen auf.
+func TestFramesNumberedAndSigned(t *testing.T) {
+	key := make([]byte, 32)
+	fs, err := sharewire.NewFrameSealer(key, "abc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sent [][]byte
+	send := func(b []byte) error { sent = append(sent, b); return nil }
+	for _, s := range []string{"a", "b", "c"} {
+		if err := fs.SealAndSend(FrameData, []byte(s), send); err != nil {
+			t.Fatal(err)
+		}
+	}
+	op, err := sharewire.NewFrameOpener(key, "abc", fs.Pub())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, p, err := op.Open(sent[1]); err != nil || string(p) != "b" { // Lücke erlaubt
+		t.Fatal(p, err)
+	}
+	if _, _, err := op.Open(sent[0]); err == nil {
+		t.Fatal("älteren Rahmen angenommen")
+	}
+	if _, _, err := op.Open(sent[1]); err == nil {
+		t.Fatal("Wiederholung angenommen")
+	}
+	// Ein Zuschauer kennt den Freigabe-Schlüssel, aber nicht den
+	// Signaturschlüssel: sein Rahmen wird abgelehnt.
+	forger, _ := sharewire.NewFrameSealer(key, "abc")
+	var fake [][]byte
+	for i := 0; i < 5; i++ {
+		_ = forger.SealAndSend(FrameData, []byte("rm -rf"), func(b []byte) error { fake = append(fake, b); return nil })
+	}
+	if _, _, err := op.Open(fake[4]); err == nil {
+		t.Fatal("fremd signierter Rahmen angenommen")
+	}
+	if _, p, err := op.Open(sent[2]); err != nil || string(p) != "c" {
+		t.Fatal(p, err)
 	}
 }
 

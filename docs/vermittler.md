@@ -179,10 +179,21 @@ dem PAKE-Ergebnis); der Gastgeber lässt erst nach dem Vergleich herein („Ankl
 | `GET /v1/teilen/ansehen?platz=N` (WebSocket, ohne Schlüssel) | Gast; höchstens 3 wartend, wartet höchstens 3 Minuten auf Zulassung |
 | `POST /v1/codes` `{"art":…}` (nur Geräte mit Verwaltungsrecht) | → `{zeile}`: neue Kopplungszeile, aus sshTermy heraus. Recht vergibt `sshtermy relay code --verwalten` |
 
-Nachrichten (erstes Byte): `A` PAKE-Start (Gast), `B` PAKE-Antwort + Bestätigung (Gastgeber), `C` Bestätigung + Hallo
-(Name des Gasts), `K` Steuernachricht (mit dem PAKE-Schlüssel versiegelt), `S` Rahmen mit dem Teilen-Schlüssel,
-`N` Ablehnung. Rahmen wie oben (`d`/`s`/`e`) plus `p` Pause, `q` weiter, `i` Info (Tab, Laufzeit). Der Vermittler
-sieht nur Platznummer und Chiffrat.
+Nachrichten (erstes Byte, Teilen v3 seit Dezember 2026): `a` PAKE-Start (Gast: CPace-Nachricht + ML-KEM-768-Schlüssel),
+`b` PAKE-Antwort (Gastgeber: CPace-Antwort + ML-KEM-Chiffrat + Bestätigung), `C` Bestätigung + Hallo (Name des Gasts),
+`K` Steuernachricht, `R` Bildschirmrahmen, `N` Ablehnung. Der Sitzungsschlüssel ist hybrid: HKDF über das
+CPace-Ergebnis **und** das ML-KEM-Geheimnis, gebunden an alle vier Handshake-Nachrichten. Wer eine Aufzeichnung
+später mit einem Quantenrechner angreift, muss beides brechen.
+
+Jede Richtung hat einen eigenen Schlüssel und einen Zähler in den zusätzlichen Daten: eine Nachricht lässt sich weder
+wiederholen, umsortieren noch an den Absender zurückspiegeln. Bildschirmrahmen (`R`) tragen eine laufende Nummer und
+eine Ed25519-Signatur mit einem Schlüssel je Freigabe, den der Zuschauer bei der Zulassung über den PAKE-Kanal
+bekommt. Zuschauer kennen zwar den gemeinsamen Rahmenschlüssel, können aber keine Rahmen fälschen, die ein anderer
+Zuschauer annimmt. Rahmeninhalt wie oben (`d`/`s`/`e`) plus `p` Pause, `q` weiter, `i` Info (Tab, Laufzeit). Der
+Vermittler sieht nur Platznummer und Chiffrat.
+
+Ältere Zuschauer (Teilen v2, `A`) bekommen „Version“ und den Hinweis, sshTermy zu aktualisieren. Ein Vermittler mit
+älterer Version liefert eine ältere Browser-Seite aus; Vermittler daher mit aktualisieren.
 
 Schutz beim Gastgeber: Zuschauer sehen erst ab jetzt (kein alter Bildschirm), bei Passwortabfragen pausiert die
 Übertragung, bis die Zeile fertig ist, das Teilen endet von selbst, und im Sitzungsprotokoll steht, wer zugelassen oder abgelehnt wurde (`# Zuschauer zugelassen: …`).
