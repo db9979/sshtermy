@@ -205,6 +205,9 @@ func (g *Game) shopKey(k string) bool {
 			return true
 		}
 		it := h.Inv[ui.Sel]
+		if h.Locked(it) {
+			return g.lockedNote(it)
+		}
 		p := g.SellPrice(it)
 		one := h.takeOne(ui.Sel)
 		h.Salt += p

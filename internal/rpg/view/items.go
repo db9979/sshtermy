@@ -228,6 +228,9 @@ func itemDetail(it game.Item, w int, st sty) []string {
 		head += fmt.Sprintf(i18n.T(" · Stufe %d"), it.Lvl)
 	}
 	out = append(out, st.muted.Render(t(head)))
+	if it.Need > 1 {
+		out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("Erbstück: tragbar ab Stufe %d"), it.Need))))
+	}
 	if b.Die > 0 {
 		a := strings.ToUpper(b.Attr)
 		switch b.Attr {
@@ -687,6 +690,14 @@ func lootEntry(e game.Entry) string {
 		return fmt.Sprintf(i18n.T("Erkannt: %s."), itemArg(e.Arg))
 	case game.EvBroken:
 		return fmt.Sprintf(i18n.T("%s ist zerbrochen. Ein Händler kann es reparieren."), itemArg(e.Arg))
+	case game.EvGift:
+		return fmt.Sprintf(i18n.T("Aus der Erbtruhe genommen: %s."), itemArg(e.Arg))
+	case game.EvInherit:
+		return fmt.Sprintf(i18n.T("Erbstück von %s: %s."), e.Arg2, itemArg(e.Arg))
+	case game.EvBequest:
+		return fmt.Sprintf(i18n.T("In die Erbtruhe gelegt: %s. Wer nach dir kommt, wird es brauchen."), itemArg(e.Arg))
+	case game.EvNeedLvl:
+		return fmt.Sprintf(i18n.T("%s ist ein Erbstück und erst ab Stufe %s zu gebrauchen."), itemArg(e.Arg), e.Arg2)
 	case game.EvDrop:
 		return fmt.Sprintf(i18n.T("Weggeworfen: %s."), itemArg(e.Arg))
 	case game.EvEquip:

@@ -93,6 +93,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(craftScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrVault && !g.NeedsHero():
 		lines = append(lines, place(vaultScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrChest && !g.NeedsHero():
+		lines = append(lines, place(chestScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrSpells && !g.NeedsHero():
 		lines = append(lines, place(book(g, w, dlgH(h-1), st, o), w, h-1)...)
 	default:
@@ -832,10 +834,10 @@ func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
 // Als ganze Liste übersetzt, damit kurze Wörter nicht mit anderen Stellen
 // kollidieren.
 func worldActions(g *game.Game) [][2]string {
-	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
+	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
 	if g.InCrypt() {
 		// Gruft: Zoom passt sich selbst an, keine Zeichenerklärung
-		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · m Übersicht · . Rasten · F1 Hilfe")
+		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · T Erbtruhe · m Übersicht · . Rasten · F1 Hilfe")
 	}
 	if g.S.After != nil {
 		list = strings.Replace(list, " · F1 ", " · "+i18n.T("v Letzter Kampf")+" · F1 ", 1)
@@ -1231,6 +1233,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
 		{"w", i18n.T("im Kampf: nächsten Zauber auf f legen")},
 		{"F", i18n.T("Fundbuch: Vitrine mit allen besonderen Stücken, über alle Helden hinweg")},
+		{"T", i18n.T("Erbtruhe: Startstück wählen, in Siedlungen Stücke für den nächsten Helden hinterlegen")},
 		{"v", i18n.T("letzter Kampf: Zahlen und Beute noch einmal ansehen")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},
 		{"[ ]", i18n.T("im Protokoll blättern")},

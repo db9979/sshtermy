@@ -35,6 +35,9 @@ func verdictTag(g *game.Game, it game.Item, st sty) string {
 	if !ok {
 		return ""
 	}
+	if g.S.Hero.Locked(it) {
+		return st.gold.Render(fmt.Sprintf(i18n.T("ab Stufe %d"), it.Need))
+	}
 	m, s := verdictMark(v, st)
 	txt := m
 	if m != "=" {

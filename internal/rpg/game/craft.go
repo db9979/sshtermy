@@ -264,6 +264,9 @@ func (g *Game) Salvage(i int) bool {
 		return false
 	}
 	it := h.Inv[i]
+	if h.Locked(it) {
+		return g.lockedNote(it)
+	}
 	if len(content.Get().Craft.Salvage[it.Base]) == 0 {
 		g.log(EvCraftNo, "kind", it.Key())
 		return true

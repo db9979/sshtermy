@@ -195,6 +195,7 @@ type WorldState struct {
 	Chests   []string       `json:"chests,omitempty"`    // geöffnete Gruft-Truhen (Ort:Ebene)
 	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
 	Pins     []Pin          `json:"pins,omitempty"`      // Wegmarken (n)
+	Heirs    []Heir         `json:"heirs,omitempty"`     // Erbtruhe, bleibt über alle Helden
 }
 
 // State: alles, was gespeichert wird.
@@ -330,6 +331,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	if !g.W.In(g.S.Home.X, g.S.Home.Y) || !world.Passable(g.W.At(g.S.Home.X, g.S.Home.Y).Biome) || (g.S.Home == Point{}) {
 		g.S.Home = g.W.Start
 	}
+	g.sanitizeChest()
 	graves := g.S.World.Graves[:0:0]
 	for _, gr := range g.S.World.Graves {
 		if g.W.In(gr.X, gr.Y) && len(graves) < 1000 {
@@ -365,7 +367,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -648,6 +650,9 @@ func (g *Game) Key(k string) (changed bool) {
 	case "F":
 		g.S.UI.Screen, g.S.UI.Sel = ScrVault, 0
 		return true
+	case "T":
+		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Side = ScrChest, 0, 0
+		return true
 	case "s":
 		return g.shareSalt()
 	case "p":
@@ -912,6 +917,8 @@ func (g *Game) screenKey(k string) bool {
 		}
 	case ScrVault:
 		return g.vaultKey(k)
+	case ScrChest:
+		return g.chestKey(k)
 	case ScrRep:
 		switch k {
 		case "esc", "q", "r":

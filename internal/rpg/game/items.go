@@ -59,6 +59,7 @@ type Item struct {
 	Spell   string   `json:"s,omitempty"`  // Zauberrolle, Zauberbuch
 	Sock    int      `json:"k,omitempty"`  // Sockel (Handwerk)
 	Gems    []string `json:"gm,omitempty"` // eingesetzte Steine ("rubin_2")
+	Need    int      `json:"nd,omitempty"` // Erbstück: tragbar ab dieser Stufe
 }
 
 // BaseOf: Grundgegenstand.
@@ -106,6 +107,7 @@ func (it *Item) valid() bool {
 	}
 	it.Gems = gems
 	it.Lvl = min(max(it.Lvl, 1), MaxLevel)
+	it.Need = min(max(it.Need, 0), MaxLevel)
 	it.MaxDur = max(it.MaxDur, 0)
 	it.Dur = min(max(it.Dur, 0), it.MaxDur)
 	if b.IsUse() {
@@ -834,6 +836,9 @@ func (g *Game) Equip(i int) bool {
 	s := h.slotFor(it)
 	if s < 0 {
 		return false
+	}
+	if h.Locked(it) {
+		return g.lockedNote(it)
 	}
 	both := s == EqWeapon && it.BaseOf().Two && h.Equip[EqWeapon] != nil && h.Equip[EqOffhand] != nil
 	if both && len(h.Inv) >= MaxInv {

@@ -298,7 +298,7 @@ func TestSprites(t *testing.T) {
 			t.Errorf("Gegner %s ohne Bild", e.ID)
 		}
 	}
-	need := []string{"x/grab", "x/titel"}
+	need := []string{"x/grab", "x/titel", "x/erbtruhe"}
 	for _, k := range c.Classes {
 		need = append(need, "k/"+k.ID)
 	}

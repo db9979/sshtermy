@@ -31,12 +31,15 @@ type Hero struct {
 	Stats      Stats           `json:"stats"`
 	Equip      [NumEquip]*Item `json:"equip"`
 	Inv        []Item          `json:"inv,omitempty"`
-	Luck       int             `json:"luck,omitempty"`    // aufgelaufenes Glück für mythische Funde
-	Kit        bool            `json:"kit,omitempty"`     // Startausrüstung bekommen
-	Spells     []string        `json:"spells,omitempty"`  // bekannte Zauber bzw. Kniffe
-	Active     string          `json:"active,omitempty"`  // Zauber auf f
-	Mats       map[string]int  `json:"mats,omitempty"`    // Beutel: Werkstoffe und Steine
-	Recipes    []string        `json:"recipes,omitempty"` // gelernte Rezepte (ohne Grundrezepte)
+	Luck       int             `json:"luck,omitempty"`      // aufgelaufenes Glück für mythische Funde
+	Kit        bool            `json:"kit,omitempty"`       // Startausrüstung bekommen
+	Chest      bool            `json:"chest,omitempty"`     // Erbtruhe schon geöffnet
+	Gifts      []Item          `json:"gifts,omitempty"`     // Startstücke, eins davon darf er nehmen
+	Inherited  bool            `json:"inherited,omitempty"` // Erbstück eines früheren Helden genommen
+	Spells     []string        `json:"spells,omitempty"`    // bekannte Zauber bzw. Kniffe
+	Active     string          `json:"active,omitempty"`    // Zauber auf f
+	Mats       map[string]int  `json:"mats,omitempty"`      // Beutel: Werkstoffe und Steine
+	Recipes    []string        `json:"recipes,omitempty"`   // gelernte Rezepte (ohne Grundrezepte)
 }
 
 // Stats: Taten des Helden, für Todesbericht und Hallen.

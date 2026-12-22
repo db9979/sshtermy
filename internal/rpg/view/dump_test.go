@@ -122,6 +122,12 @@ func shots(t *testing.T) []shot {
 			mg.S.Finds[u.ID] = game.Find{Hero: "Ilsa Sturmfels", Day: 12, Lvl: 7}
 		}
 	}
+	mg.GiveChest()
+	put("erbtruhe", Render(mg, 132, 40, pal, Options{}))
+	put("erbtruhe80", Render(mg, 80, 24, pal, Options{}))
+	mg.S.World.Heirs = []game.Heir{{Item: game.Item{Base: "langschwert", Uniq: "morgenrot", Rar: content.RarMythic, Lvl: 14, Dur: 60, MaxDur: 60}, From: "Brun der Alte", Run: "x"}}
+	mg.S.UI.Sel = 3
+	put("erbtruhe-erbe", Render(mg, 132, 40, pal, Options{}))
 	mg.S.UI.Screen, mg.S.UI.Sel = game.ScrVault, 0
 	put("fundbuch", Render(mg, 132, 40, pal, Options{}))
 	put("fundbuch80", Render(mg, 80, 24, pal, Options{}))

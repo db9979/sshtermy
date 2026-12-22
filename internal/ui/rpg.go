@@ -866,6 +866,7 @@ func (a *App) rpgFinish() {
 		r.pending.KeepFinds(r.g.S.Finds)
 	}
 	r.g, r.pending, r.create, r.setup = r.pending, nil, nil, nil
+	r.g.GiveChest()
 	r.lastAct = time.Now()
 	a.rpgSubmit()
 }
