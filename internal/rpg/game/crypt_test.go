@@ -218,6 +218,11 @@ func TestBossFight(t *testing.T) {
 	if e.Summon != "" && !called {
 		t.Fatal("Herr rief keine Hilfe")
 	}
+	if g.S.UI.Screen != ScrAfter || len(g.S.After.Loot) < 2 {
+		t.Fatal("Herr ohne Beute zum Aufnehmen")
+	}
+	g.Key("a")
+	g.Key("enter")
 	if len(h.Inv) <= inv {
 		t.Fatal("keine Beute")
 	}

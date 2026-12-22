@@ -87,6 +87,7 @@ type Battle struct {
 	ShieldT int            `json:"shield_t,omitempty"` // Restrunden des Schilds
 	Cool    map[string]int `json:"cool,omitempty"`     // Abklingzeit je Zauber in Runden
 	Ambush  bool           `json:"ambush,omitempty"`   // Hinterhalt: Gegner stehen schon nah
+	Tally   Tally          `json:"tally"`              // Zahlen für den Abschluss
 	// Fx: Treffer und Fehlschläge seit der letzten Eingabe (Schadenszahlen,
 	// Aufblitzen); wird nicht gespeichert
 	Fx []Fx `json:"-"`
@@ -108,7 +109,12 @@ const (
 
 // fx: Effekt für die Anzeige merken.
 func (g *Game) fx(unit, dmg int, kind string) {
-	if b := g.S.Battle; b != nil && len(b.Fx) < 32 {
+	b := g.S.Battle
+	if b == nil {
+		return
+	}
+	b.Tally.count(unit, dmg, kind)
+	if len(b.Fx) < 32 {
 		b.Fx = append(b.Fx, Fx{Unit: unit, Dmg: dmg, Kind: kind})
 	}
 }
@@ -383,6 +389,9 @@ func (g *Game) summon(i int, e content.Enemy) {
 // battleWith: Kampf gegen n Gegner der Art e auf Gelände bk.
 func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	n = min(max(n, 1), 3)
+	if a := g.S.After; a != nil && a.Open {
+		g.closeAfter()
+	}
 	bt := g.arena(bk)
 	bt.Weather = g.Weather()
 	bt.Units = []Unit{{X: 1, Y: ArenaH / 2}}
@@ -429,6 +438,7 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	slices.SortStableFunc(bt.Order, func(a, c int) int { return bt.Units[c].Init - bt.Units[a].Init })
 	bt.Target = 1
 	bt.Round = 1
+	bt.Tally = Tally{StartHP: h.HP, StartMP: h.MP, StartSP: h.SP}
 	g.S.Battle = bt
 	g.log(EvEncounter, e.ID, strconv.Itoa(n))
 	if bt.Ambush {
@@ -724,7 +734,15 @@ func (g *Game) heroMelee(i int) {
 const maxCrit = 4
 
 // crit: natürliche 20 (Talente und Ausrüstung senken die Schwelle).
-func (g *Game) crit(r dice.Result) bool { return r.Die >= 20-min(g.S.Hero.Effect("crit"), maxCrit) }
+func (g *Game) crit(r dice.Result) bool {
+	if r.Die < 20-min(g.S.Hero.Effect("crit"), maxCrit) {
+		return false
+	}
+	if b := g.S.Battle; b != nil {
+		b.Tally.Crits++
+	}
+	return true
+}
 
 // heroRanged: Fernangriff bzw. Zauber auf das Ziel.
 func (g *Game) heroRanged() bool {
@@ -976,6 +994,7 @@ func (g *Game) hurtHero(dmg int, by, el string) {
 		// kein Tod aus mehr als halbem Leben mit einem einzigen Treffer
 		// (Testspieler: ein Glückstreffer soll nicht aus heiterem Himmel
 		// töten); mehrere Treffer in einer Runde können es weiter
+		g.S.Battle.Tally.Taken -= 1 - h.HP // zählt nur, was wirklich traf
 		h.HP = 1
 		g.log(EvGrit, by, "")
 	}
@@ -984,6 +1003,7 @@ func (g *Game) hurtHero(dmg int, by, el string) {
 		for _, u := range g.S.Battle.Units[1:] {
 			nem = nem || u.Nem > 0 && u.Enemy == by
 		}
+		g.S.After = g.aftermath(g.S.Battle, false) // v zeigt ihn nach dem Erwachen
 		g.S.Battle = nil
 		cause := by
 		if cause == "" {
@@ -1298,13 +1318,17 @@ func shapeArea(shape string, n int, from, to Point) []Point {
 // endBattle: Sieg (Erfahrung, Salz) oder Flucht.
 func (g *Game) endBattle(won bool) {
 	b := g.S.Battle
+	a := g.aftermath(b, won)
 	g.S.Battle = nil
 	g.S.Calm = calmAfter
-	defer g.cryptBattleOver(won)
+	known := len(g.S.Hero.Spells)
+	g.looting = a
 	if won {
+		a.XP, a.Salt, a.Mats = b.XP, b.Salt, b.Mats
 		g.S.Hero.Salt += b.Salt
 		g.log(EvVictory, strconv.FormatInt(b.XP, 10), strconv.Itoa(b.Salt))
 		if ups := g.S.Hero.GainXP(b.XP); ups > 0 {
+			a.Level = g.S.Hero.Level
 			g.log(EvLevel, strconv.Itoa(g.S.Hero.Level), "")
 			for range ups {
 				g.learnOnLevel()
@@ -1316,6 +1340,15 @@ func (g *Game) endBattle(won bool) {
 		g.takeBattleMats(b.Mats)
 		g.identifyWorn()
 	}
+	g.cryptBattleOver(won)
+	g.looting = nil
+	if g.NeedsHero() || g.S.Death != nil {
+		return // der König ist gefallen: dort steht der Bericht
+	}
+	if n := len(g.S.Hero.Spells); n > known {
+		a.Learnt = slices.Clone(g.S.Hero.Spells[known:])
+	}
+	g.showAfter(a)
 }
 
 // Fight: Kampf von Hand auslösen (Tests, später Ruinen/Grüfte).

@@ -86,6 +86,7 @@ func newGold(t *testing.T, lang string, w, h int, seed bool) *gold {
 	prev := i18n.Lang()
 	i18n.Set(lang)
 	t.Cleanup(func() { i18n.Set(prev) })
+	setFrames("") // der Rahmenstil gilt programmweit, ein früherer Test kann ihn geändert haben
 
 	st, err := store.Open()
 	if err != nil {
