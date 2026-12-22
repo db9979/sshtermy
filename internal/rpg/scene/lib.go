@@ -28,6 +28,14 @@ type pic struct {
 	ready bool
 	born  time.Time
 	used  time.Time
+	lamps sync.Once
+	hot   []ember // leuchtende Stellen (mood.go)
+}
+
+// glowing: leuchtende Stellen, beim ersten Mal gesucht.
+func (p *pic) glowing() []ember {
+	p.lamps.Do(func() { p.hot = embers(p.img) })
+	return p.hot
 }
 
 type job struct {

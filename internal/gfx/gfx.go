@@ -147,13 +147,15 @@ type Layout struct {
 	// PopID wechselt, sobald ein anderes Popup aufgeht (Bewegung im Fenster).
 	Pop   Rect
 	PopID uint64
+	// Tome: Rahmen und Knöpfe im Buchkleid (gui/tome.go)
+	Tome bool
 }
 
 var layout atomic.Pointer[Layout]
 
 // SetLayout meldet die Flächen des aktuellen Bildes.
 func SetLayout(l Layout) {
-	if old := layout.Load(); old != nil && sameRects(old.Raw, l.Raw) && sameRects(old.Over, l.Over) && old.Pop == l.Pop && old.PopID == l.PopID {
+	if old := layout.Load(); old != nil && sameRects(old.Raw, l.Raw) && sameRects(old.Over, l.Over) && old.Pop == l.Pop && old.PopID == l.PopID && old.Tome == l.Tome {
 		return
 	}
 	layout.Store(&l)

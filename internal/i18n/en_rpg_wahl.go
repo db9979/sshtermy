@@ -43,7 +43,7 @@ func init() {
 		"Ganz unten wartet: %s.":                                        "Waiting at the very bottom: %s.",
 		"Geschichte: Akt, Hauptziel und alles, was du dafür tun kannst": "Story: act, main goal and everything you can do for it",
 		"Geschichte wählen · Deimelis":                                  "Choose a story · Deimelis",
-		"Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Wer den Endgegner der Geschichte besiegt, gewinnt den Lauf.": "Vaults: ruins and towers have levels with chests and a lord at the very bottom who calls for help when things get tight. Enemies are only visible in torchlight. Whoever defeats the final foe of the story wins the run.",
+		"Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Solange keiner im Licht steht, kommen beim Rasten (.) Leben und Kraft zurück, aber manchmal hört dich jemand. Wer den Endgegner der Geschichte besiegt, gewinnt den Lauf.": "Vaults: ruins and towers have levels with chests and a lord at the very bottom who calls for help when things get tight. Enemies are only visible in torchlight. While none stands in the light, resting (.) brings back health and power, but sometimes someone hears you. Whoever defeats the final foe of the story wins the run.",
 		"Glutkerne in der Hand: %d": "Ember cores in hand: %d",
 		"Endgegner besiegt: %s.":    "Final foe defeated: %s.",
 		"Ich habe gerechnet und noch einmal gerechnet. Der Frost ist hier in %s.":                                "I have calculated and calculated again. The frost will be here in %s.",

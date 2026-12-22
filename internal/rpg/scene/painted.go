@@ -3,6 +3,7 @@ package scene
 import (
 	"image"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -88,13 +89,11 @@ func (s *Still) painted(f *frame, name string, now time.Time) {
 		}
 		f.glow(f.st.halo, f.W/2, f.H/2, m*1.2, m*1.2, 0, col{r, gr, b}, 0.16*q, true)
 	}
-	if f.motion > 1 { // Staub und Funken in der Luft
-		for i := range 8 {
-			q := math.Mod(f.t*0.06+hash(i, 1, 141), 1)
-			x := (hash(i, 2, 141) + 0.05*math.Sin(f.t*0.5+float64(i))) * f.W
-			r := min(f.W, f.H) * (0.005 + 0.006*hash(i, 3, 141))
-			f.glow(f.st.disc, x, f.H*(1-q), r, r, 0, col{1, 0.86, 0.62}, float32(0.35*math.Sin(q*math.Pi)), true)
+	if f.motion > 1 {
+		if !s.Face {
+			f.flicker(p.glowing(), dx, g)
 		}
+		f.air(moodFor(name))
 	}
 }
 
@@ -146,6 +145,56 @@ func paintedFigure(name, fig string, look *content.Look, px float64) (*image.NRG
 		return image.NewNRGBA(image.Rect(0, 0, 1, 1)), 0, 0
 	}
 	return img, float64(img.Bounds().Dx()) / 2, float64(img.Bounds().Dy()) * 0.97
+}
+
+// landPic: gemaltes Ding der Landschaft, v wählt die Spielart (leer = keins).
+func landPic(fig string, v int) string {
+	n := 0
+	for paint.Has("frei/land/" + fig + "_" + strconv.Itoa(n)) {
+		n++
+	}
+	if n == 0 {
+		if name := "frei/land/" + fig; paint.Has(name) {
+			return name
+		}
+		return ""
+	}
+	return "frei/land/" + fig + "_" + strconv.Itoa(((v%n)+n)%n)
+}
+
+// paintedThing passt das gemalte Ding in den Kasten des berechneten ein; px
+// sind Bildpunkte je Feld. Unten steht es auf derselben Stelle.
+func paintedThing(name, fig string, v int, px float64) (*image.NRGBA, float64, float64) {
+	const probe = 32
+	p, ok := figure.Thing(fig, v, probe)
+	if !ok {
+		p, _ = figure.Thing("fels", v, probe)
+	}
+	b := solid2D(p.Img)
+	k := px / probe
+	w, h := float64(b.Dx())*k, float64(b.Dy())*k
+	img := paint.Area(name, w*h, max(w, h)*1.2)
+	if img == nil {
+		return image.NewNRGBA(image.Rect(0, 0, 1, 1)), 0, 0
+	}
+	foot := (p.Y - float64(b.Min.Y)) / float64(max(b.Dy(), 1))
+	return img, float64(img.Bounds().Dx()) / 2, float64(img.Bounds().Dy()) * min(foot, 0.97)
+}
+
+// paintedHouse: gemaltes Haus, so breit wie sein Grundriss. Die Höhe folgt
+// dem Bild, in Grenzen, damit breite Häuser nicht zu Türmen werden.
+func paintedHouse(name string, h House, px float64) (*image.NRGBA, float64, float64) {
+	const probe = 24
+	p := figure.Building(h.Kind, h.W, h.Door, h.Front, 0, probe)
+	b := solid2D(p.Img)
+	k := px / probe
+	w, ph := int(float64(b.Dx())*k), float64(b.Dy())*k
+	img := paint.Stretch(name, w, int(ph*0.9), int(ph*1.25))
+	if img == nil {
+		return image.NewNRGBA(image.Rect(0, 0, 1, 1)), 0, 0
+	}
+	x := (p.X - float64(b.Min.X)) * k
+	return img, x, float64(img.Bounds().Dy()) - (float64(b.Max.Y)-p.Y)*k
 }
 
 // solid2D: Kasten um alles, was nicht durchsichtig ist.

@@ -27,6 +27,8 @@ type frame struct {
 	motion int
 	lights []gfx.Op
 	fading bool // Sicht blendet noch um
+	magic  []spark
+	dim    col // Tageslicht
 }
 
 func (f *frame) pos(x, y float64) (float64, float64) { return x*f.fw - f.x, y*f.fh - f.y }
@@ -74,10 +76,17 @@ func (s *Stage) Compose(v gfx.View, now time.Time) *gfx.Frame {
 	}
 	live := s.step(now, v.Motion)
 	f := &frame{Frame: &gfx.Frame{}, st: stamps(), W: v.W, H: v.H, motion: v.Motion, t: now.Sub(s.t0).Seconds()}
+	f.dim = m.Ambient
 	f.fw, f.fh = float64(m.CW)*v.CellW, float64(m.CH)*v.CellH
 	f.x, f.y = math.Round(s.x*f.fw), math.Round(s.y*f.fh)
 	if v.Motion == 0 {
 		f.t = 0
+	} else {
+		f.magic = s.sparksNow(now)
+	}
+	if v.Motion > 1 { // feste Kacheln wandern mit, nichts verzerrt
+		dx, dy := s.shake(now)
+		f.x, f.y = f.x+math.Round(dx*f.fw), f.y+math.Round(dy*f.fh)
 	}
 	T := min(int(f.fh+0.5), maxTile)
 	s.ground(f, T, now)
@@ -252,7 +261,11 @@ func (s *Stage) bodies(f *frame, T int, now time.Time) {
 		if h := p.House; h != nil {
 			hh, v := *h, p.V
 			get := func(px, rank int) *pic {
-				return s.lib.get(figKey{fig: "haus:" + h.Kind, look: string(rune('a' + h.W)), v: v, px: px, pos: int(h.Door*4) + int(b2f(h.Front))*1000}, rank, now, func() (*image.NRGBA, float64, float64) {
+				name := landPic("bau_"+h.Kind, 0)
+				return s.lib.get(figKey{fig: "haus:" + name + h.Kind, look: string(rune('a' + h.W)), v: v, px: px, pos: int(h.Door*4) + int(b2f(h.Front))*1000}, rank, now, func() (*image.NRGBA, float64, float64) {
+					if name != "" && hh.Front {
+						return paintedHouse(name, hh, float64(px))
+					}
 					return paintPic(figure.Building(hh.Kind, hh.W, hh.Door, hh.Front, v, float64(px)))
 				})
 			}
@@ -262,7 +275,11 @@ func (s *Stage) bodies(f *frame, T int, now time.Time) {
 		} else {
 			q := max(8, int(float64(T)*p.Size/6+0.5)*6)
 			fig, v := p.Fig, p.V
-			pc = s.lib.get(figKey{fig: "ding:" + fig, v: v, px: q}, 3, now, func() (*image.NRGBA, float64, float64) {
+			name := landPic(fig, v)
+			pc = s.lib.get(figKey{fig: "ding:" + name + fig, v: v, px: q}, 3, now, func() (*image.NRGBA, float64, float64) {
+				if name != "" {
+					return paintedThing(name, fig, v, float64(q))
+				}
 				t, ok := figure.Thing(fig, v, float64(q))
 				if !ok {
 					t, _ = figure.Thing("fels", v, float64(q))
@@ -363,7 +380,7 @@ func (s *Stage) actor(f *frame, p *player, T int, a float32, now time.Time) []dr
 		pose = 1 + int(p.walk*walkPoses)%walkPoses
 	}
 	// Ausfallschritt zum Ziel und Zurückzucken beim Treffer
-	var ox, oy float64
+	move := rest
 	for i := range s.acts {
 		c := &s.acts[i]
 		if c.By != p.ID || p.ID == "" || now.Before(c.at) {
@@ -372,12 +389,10 @@ func (s *Stage) actor(f *frame, p *player, T int, a float32, now time.Time) []dr
 		q := now.Sub(c.at).Seconds() / max(c.end.Sub(c.at).Seconds(), 0.01)
 		dx, dy := c.To[0]-p.x, c.To[1]-p.y
 		if d := math.Hypot(dx, dy); d > 0.01 {
-			reach := 0.10
-			if c.Kind == "melee" {
-				reach = 0.42
+			hit := c.hit.Sub(c.at).Seconds() / max(c.end.Sub(c.at).Seconds(), 0.01)
+			if f.motion > 0 {
+				move = move.add(strike(c.Kind, q, min(max(hit, 0.1), 0.8), dx/d, dy/d))
 			}
-			g := math.Sin(min(q*1.4, 1)*math.Pi) * reach
-			ox, oy = dx/d*g*f.fw, dy/d*g*f.fh
 			if math.Abs(dx) > 0.3 {
 				p.flip = dx < 0
 			}
@@ -390,17 +405,22 @@ func (s *Stage) actor(f *frame, p *player, T int, a float32, now time.Time) []dr
 	flash := float32(0)
 	if hurt >= 0 && hurt < 0.28 && f.motion > 0 {
 		flash = float32(1 - hurt/0.28)
-		ox += math.Sin(hurt*70) * f.fw * 0.07 * float64(flash)
 	}
-	x, y = x+ox, y+oy
+	if f.motion > 0 && !p.struck.IsZero() {
+		r := reel(now.Sub(p.struck), p.kx, p.ky)
+		if p.kx != 0 && (p.kx < 0) == p.flip { // von hinten getroffen: nach vorn
+			r.rot = -r.rot
+		}
+		move = move.add(r)
+	}
+	x, y = x+move.dx*f.fw, y+move.dy*f.fh
 	cut := cutout(&p.Actor) // gemalte Figur: eine Haltung, Bewegung durch Neigen und Hüpfen
-	lean, hop := 0.0, 0.0
+	lean, hop := move.rot, 0.0
 	if cut != "" {
-		if pose == strikePose {
-			lean = 0.16
-		} else if pose != 0 && f.motion > 0 {
+		if pose != strikePose && pose != 0 && f.motion > 0 {
 			q := p.walk * 2 * math.Pi
-			lean, hop = 0.045*math.Sin(q)+0.03, math.Abs(math.Sin(q))*f.fh*p.Size*0.05
+			lean += 0.045*math.Sin(q) + 0.03
+			hop = math.Abs(math.Sin(q)) * f.fh * p.Size * 0.05
 		}
 		pose = 0
 	}
@@ -420,10 +440,10 @@ func (s *Stage) actor(f *frame, p *player, T int, a float32, now time.Time) []dr
 	}
 	r := f.fh * 0.5 * max(p.Size/1.5, 0.6)
 	f.base(f.st.soft, x, y-r*0.05, r*2.2, r*0.9, 0, col{0.02, 0.02, 0.05}, 0.85*a)
-	if p.Target {
+	if p.Target && !p.Dead {
 		f.base(f.st.target, x, y-r*0.05, r*2.5, r*1.25, 0, hx("#ffcf5a"), 0.95*a)
 	}
-	if p.Boss {
+	if p.Boss && !p.Dead {
 		f.base(f.st.ring, x, y-r*0.05, r*3, r*1.4, 0, hx("#d8483c"), 0.75*a)
 	}
 	if p.Hero && s.m.HeroGlow {
@@ -446,12 +466,24 @@ func (s *Stage) actor(f *frame, p *player, T int, a float32, now time.Time) []dr
 			rot = -rot
 		}
 		if p.Dead {
-			rot = float64(1-a) * 0.9
+			d := now.Sub(p.fallAt())
+			c = c.mul(1 - 0.35*float32(min(fall(d), 1)))    // Fell und Stahl verlieren ihr Licht
+			if b := pc.img.Bounds(); b.Dx()*10 > b.Dy()*9 { // Vierbeiner brechen zusammen
+				q := fall(d) / (math.Pi / 2)
+				move.sx, move.sy, rot = 1+0.10*q, 1-0.52*q, 0.14*q
+			} else { // nach hinten, weg vom Schlag; der Körper bleibt auf seinem Feld
+				rot = -fall(d)
+				x += h * 0.30 * math.Sin(-rot) * map[bool]float64{true: -1, false: 1}[p.flip]
+			}
 			if p.flip {
 				rot = -rot
 			}
 		}
 		op := f.foot(pc, x, y-hop, k, p.flip, rot, a, c)
+		if move.sx != 1 || move.sy != 1 { // strecken und stauchen, der Fuß bleibt stehen
+			op.X, op.Y = x+(op.X-x)*move.sx, y-hop+(op.Y-y+hop)*move.sy
+			op.W, op.H = op.W*move.sx, op.H*move.sy
+		}
 		if f.motion > 1 && pose == 0 && hop == 0 && lean == 0 { // Atem
 			g := 1 + 0.010*math.Sin(f.t*2.2+float64(len(p.Fig))+p.X)
 			op.Y -= op.H * (g - 1) / 2
@@ -472,6 +504,14 @@ func (s *Stage) actor(f *frame, p *player, T int, a float32, now time.Time) []dr
 			}
 		}
 		h = float64(pc.img.Bounds().Dy()) * k * min(1, pc.y/float64(pc.img.Bounds().Dy()))
+		if c, k := lit(f.magic, p.x, p.y); k > 0.02 && !p.Dead {
+			o := op
+			o.Add, o.A, o.Tint = true, 0.75*k*a, tint(c)
+			out = append(out, drawn{y + 0.55, o})
+		}
+		if p.Dead && f.motion > 0 {
+			f.dust(x, y, h, now.Sub(p.fallAt())-fallTime, p.flip, int(p.X*7+p.Y*13))
+		}
 		if flash > 0 {
 			o := op
 			o.Add, o.A = true, flash*0.8*a
@@ -500,6 +540,23 @@ func (s *Stage) actor(f *frame, p *player, T int, a float32, now time.Time) []dr
 		f.glow(f.st.halo, x, y-h*0.5, h*1.5, h*1.5, 0, hx("#ff5030"), g*0.6, true)
 	}
 	return out
+}
+
+// dust: Staub, wenn eine Figur aufschlägt, t danach.
+func (f *frame) dust(x, y, h float64, t time.Duration, right bool, seed int) {
+	q := t.Seconds() / 0.55
+	if q <= 0 || q >= 1 {
+		return
+	}
+	side := -1.0
+	if right {
+		side = 1
+	}
+	for i := range 9 {
+		d := (hash(seed, i, 151) - 0.2) * h * 1.1
+		w := h * (0.16 + 0.30*q) * (0.6 + 0.7*hash(seed, i, 152))
+		f.glow(f.st.smoke, x+side*d*(0.8+0.4*q), y-h*0.05-q*h*0.16*hash(seed, i, 153), w, w*0.7, float64(i)+q, hx("#a08a6c").mul(max(lum(f.dim), 0.55)), float32((1-q)*0.75), false)
+	}
 }
 
 // flame: lodernde Flamme der Höhe h mit Schein.

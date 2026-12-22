@@ -118,6 +118,8 @@ func (a *App) rpgWorldsKey(key string) tea.Cmd {
 		c.Sel = min(max(0, n-1), c.Sel+1)
 	case "esc", "q", "W":
 		r.worlds = nil
+	case "e":
+		a.rpgOpenForge("")
 	case "n":
 		r.worlds = nil
 		r.setup, r.tales, r.create = newSetup(true), nil, nil

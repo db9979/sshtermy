@@ -8,6 +8,7 @@ package ui
 // Rechner in den Einstellungen (NoRPG); SSHTERMY_NO_RPG schaltet es immer ab.
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -25,8 +26,10 @@ import (
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/rpg/adventure"
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/paint"
 	"github.com/db9979/sshtermy/internal/rpg/round"
 	"github.com/db9979/sshtermy/internal/rpg/save"
 	"github.com/db9979/sshtermy/internal/rpg/scene"
@@ -83,11 +86,16 @@ type rpgState struct {
 	conflict              bool                 // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
 	finds                 map[string]game.Find // Fundbuch der vorigen Welt, kommt in die neue mit
 	worlds                *view.Worlds         // Welten nebeneinander (rpgworlds.go)
-	daily                 *view.Daily          // Tageslauf offen (rpgdaily.go)
-	round                 *round.Round         // Mitspieler (rpgrunde.go), nil: keine Runde
-	rounds                *view.Round          // Bildschirm „Runde“ offen
-	traced                *game.Game           // hier stehen die Spuren schon
-	roundTry              time.Time            // letzter Abgleich
+	forge                 *view.Forge          // eigene Abenteuer (rpgforge.go)
+	edit                  *adventure.Editor    // Welt-Editor offen
+	forged                string               // Abenteuer, aus dem pending stammt
+	forgeKey              string               // gemerkte kleine Karte
+	forgeMap              []string
+	daily                 *view.Daily  // Tageslauf offen (rpgdaily.go)
+	round                 *round.Round // Mitspieler (rpgrunde.go), nil: keine Runde
+	rounds                *view.Round  // Bildschirm „Runde“ offen
+	traced                *game.Game   // hier stehen die Spuren schon
+	roundTry              time.Time    // letzter Abgleich
 	roundBusy, roundDirty bool
 	tell                  rpgTell      // KI-Texte (rpgtell.go)
 	tells                 *view.Tell   // Bildschirm „KI-Texte“ offen
@@ -200,7 +208,7 @@ func (a *App) openRPG(force bool) tea.Cmd {
 	}
 	a.rpgFromHalls(g)
 	r.halls, r.rewind, r.worlds, r.daily, r.rounds = nil, nil, nil, nil, nil
-	r.tells, r.saga = nil, nil
+	r.tells, r.saga, r.forge = nil, nil, nil
 	a.rpgLoadRound()
 	a.rpgLoadTell()
 	a.rpgLoadPics()
@@ -255,6 +263,7 @@ func (a *App) rpgSubmit() {
 // parkRPG: Spielzeit gutschreiben, speichern, Sperre freigeben. Die Ansicht
 // wechselt der Aufrufer (oder sie hat schon gewechselt).
 func (a *App) parkRPG() {
+	a.rpgEditSave()
 	r := a.rpg
 	if r == nil || r.w == nil {
 		return
@@ -375,6 +384,10 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		a.rpgAskType(pm.Content)
 		return nil
 	}
+	if pm, ok := msg.(tea.PasteMsg); ok && r.edit != nil {
+		r.edit.Type(pm.Content)
+		return nil
+	}
 	if pm, ok := msg.(tea.PasteMsg); ok && r.rounds != nil {
 		return a.rpgRoundPaste(pm.Content)
 	}
@@ -398,6 +411,12 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 	}
 	if r.daily != nil && !a.keys.is(actManager, key) {
 		return a.rpgDailyKey(key)
+	}
+	if r.edit != nil && !a.keys.is(actManager, key) {
+		return a.rpgEditKey(k)
+	}
+	if r.forge != nil && !a.keys.is(actManager, key) {
+		return a.rpgForgeKey(key)
 	}
 	if r.worlds != nil && !a.keys.is(actManager, key) {
 		return a.rpgWorldsKey(key)
@@ -626,15 +645,35 @@ func (a *App) viewRPG() string {
 	view.SetArt(rpgArt)
 	stills.begin()
 	a.rpg.staged = false
-	img := view.MarkChips(a.viewRPG0(p, o), p, func(s, label string) string { return a.keyZone(label, s) })
+	img := view.MarkChips(view.Readable(a.viewRPG0(p, o), p.Bg), p, func(s, label string) string { return a.keyZone(label, s) })
 	if !a.rpg.staged {
 		gfx.SetScene(rpgSlot, nil, 0, 0)
 	}
 	stills.end()
 	if gfx.On() {
+		a.rpgBackdrop()
 		img = view.MarkPixels(img, func(s string) string { return a.z.Mark(s, clickzone.Action{Raw: true}) })
 	}
 	return img
+}
+
+// rpgBackdrop: gemalte Landschaft hinter den Fenstern, passend zum Ort.
+func (a *App) rpgBackdrop() {
+	id := "ruine"
+	if g := a.rpg.g; g != nil {
+		id = g.Scenery()
+	}
+	name := "grund/" + id
+	if _, old := gfx.Backdrop(); old == name {
+		return
+	}
+	if !paint.Has(name) {
+		gfx.SetBackdrop("", nil)
+		return
+	}
+	if img := paint.Cover(name, 960, 540, 0.5); img != nil {
+		gfx.SetBackdrop(name, img)
+	}
 }
 
 func (a *App) viewRPG0(p view.Palette, o view.Options) string {
@@ -658,6 +697,12 @@ func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 	}
 	if rw := a.rpg.rewind; rw != nil {
 		return view.RenderRewind(*rw, a.w, max(1, a.h-2), p, o)
+	}
+	if e := a.rpg.edit; e != nil {
+		return view.RenderEdit(e, a.w, max(1, a.h-2), p, o)
+	}
+	if f := a.rpg.forge; f != nil {
+		return view.RenderForge(*f, a.rpgForgeMap(p), a.w, max(1, a.h-2), p, o)
 	}
 	if c := a.rpg.worlds; c != nil {
 		return view.RenderWorlds(*c, a.w, max(1, a.h-2), p, o)
@@ -695,6 +740,14 @@ func (a *App) rpgKeys() [][2]string {
 				keys = append([][2]string{{"⏎", i18n.T("aufbrechen")}}, keys...)
 			}
 			return keys
+		case r.edit != nil && r.edit.Field != adventure.NoField:
+			return [][2]string{{"⏎", i18n.T("übernehmen")}, {"Esc", i18n.T("abbrechen")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.edit != nil && r.edit.Plot != nil:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("ändern")}, {"n", i18n.T("neuer Schritt")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.edit != nil:
+			return [][2]string{{"Tab", i18n.T("Werkzeug")}, {"⏎", i18n.T("spielen")}, {"Esc", i18n.T("fertig")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.forge != nil:
+			return [][2]string{{"⏎", i18n.T("spielen")}, {"e", i18n.T("bearbeiten")}, {"n", i18n.T("neues Abenteuer")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.worlds != nil:
 			return [][2]string{{"⏎", i18n.T("spielen")}, {"n", i18n.T("neue Welt")}, {"d", i18n.T("löschen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.halls != nil:
@@ -814,6 +867,8 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 	switch key := k.String(); key {
 	case "esc":
 		switch {
+		case s.Forge:
+			a.rpgOpenForge("")
 		case s.CanCancel && r.g != nil:
 			r.setup = nil
 		case s.CanCancel: // Welt ohne Held: wieder von der Platte
@@ -838,6 +893,9 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 		if err != nil {
 			s.Err = i18n.T("Seed in der Form wort-wort-zahl-wort, z. B. ") + randomSeedText()
 			return nil
+		}
+		if s.Forge {
+			return a.rpgForgeStart(sd)
 		}
 		ctx, stop := context.WithCancel(context.Background())
 		r.genStop = stop
@@ -880,6 +938,10 @@ func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 	if m, ok := msg.(rpgPicModelsMsg); ok {
 		a.rpgPicModelsReady(m)
+		return nil, true
+	}
+	if m, ok := msg.(rpgForgeMsg); ok {
+		a.rpgForgeReady(m)
 		return nil, true
 	}
 	if m, ok := msg.(rpgRoundMsg); ok {
@@ -952,6 +1014,11 @@ func (a *App) rpgNewHero(back bool) {
 		}
 	}
 	r.tales, r.create = view.NewTales(seen, hard, back || a.rpgHasWorlds()), newCreate(r.st)
+	if r.pending != nil && r.pending.Story() != nil {
+		m := r.pending.S.Module
+		r.tales.Own = &content.Tale{ID: game.TaleOwn, Title: content.Text{De: m.Title}, Lead: content.Text{De: m.Note}, Hard: cmp.Or(m.Hard, 2)}
+		r.tales.Sel = 0
+	}
 	r.tales.Blood = rpgBlood(r.st)
 	r.tales.Grades = game.OpenGrade(halls)
 	r.tales.Hard = min(r.tales.Hard, game.HardHard+r.tales.Grades)
@@ -1003,6 +1070,10 @@ func (a *App) rpgTalesKey(key string) tea.Cmd {
 		}
 		r.tale, r.hard, r.tales = t.Choice(rand.IntN), t.Hard, nil
 	case "esc":
+		if r.forged != "" {
+			a.rpgOpenForge(r.forged)
+			return nil
+		}
 		if r.setup == nil && a.rpgHasWorlds() {
 			a.rpgOpenWorlds() // Welt ohne Held: zu einer anderen wechseln
 			return nil
@@ -1132,7 +1203,7 @@ func (a *App) rpgFinish() {
 		r.pending.KeepFinds(r.g.S.Finds)
 	}
 	a.rpgShelveOther(r.pending.S.ID) // die vorige Welt bleibt erhalten
-	r.g, r.pending, r.create, r.setup = r.pending, nil, nil, nil
+	r.g, r.pending, r.create, r.setup, r.forged = r.pending, nil, nil, nil, ""
 	r.g.GiveChest()
 	r.lastAct = time.Now()
 	a.rpgSubmit()

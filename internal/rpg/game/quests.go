@@ -440,6 +440,7 @@ func (g *Game) QuestByID(id string) (Quest, bool) {
 
 // questKill: Fortschritt bei Kopfgeld und Jagd.
 func (g *Game) questKill(e content.Enemy) {
+	g.ownKill(e)
 	f := content.Get().EnemyFaction(e.ID)
 	for i := range g.S.Quests {
 		q := &g.S.Quests[i]

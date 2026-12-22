@@ -161,7 +161,9 @@ func reportLines(r game.Report, iw int, st sty, withLog bool) []string {
 	}
 	lines = append(lines, st.muted.Render(t(where+" · "+modeName(r.Mode))))
 	tale := taleTitle(r.Tale) + " · " + HardName(r.Hard)
-	if r.End == game.EndVictory {
+	if r.Own != nil {
+		tale = r.Own.Story + " · " + HardName(r.Hard) + " · " + r.Own.Title
+	} else if r.End == game.EndVictory {
 		if e, _, ok := content.Get().EndingOf(r.CauseArg); ok {
 			tale += " · " + e.Title.S()
 		}
@@ -200,6 +202,9 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	if r.End == game.EndVictory && h >= 38 { // Bildtafel der Geschichte zum Abschied
 		tl, _ := content.Get().Tale(r.Tale)
 		pic := panelLines(tl.ID, st.base)
+		if r.Own != nil {
+			pic = panelLines("w_ende", st.base)
+		}
 		if n := len(tl.Acts); n > 0 { // der Nachklang
 			pic = panelLines(tl.Acts[n-1].ID, st.base)
 		}
@@ -227,7 +232,15 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			}
 			lines = append(lines, "")
 		}
-		for _, l := range wrap(i18n.T("Sieg! Er steht in den Hallen. Hybridklassen und Salzgrade sind jetzt frei."), iw) {
+		note := i18n.T("Sieg! Er steht in den Hallen. Hybridklassen und Salzgrade sind jetzt frei.")
+		if r.Own != nil {
+			lines = append(lines, st.accent.Render(t(r.Own.Title)))
+			lines = append(append(lines, wrapStyled(st.text, r.Own.Text, iw)...), "")
+		}
+		if g.S.Module != nil {
+			note = i18n.T("Sieg! Helden aus eigenen Abenteuern kommen nicht in die Hallen.")
+		}
+		for _, l := range wrap(note, iw) {
 			lines = append(lines, st.gold.Render(l))
 		}
 		if g.Won() {

@@ -248,7 +248,7 @@ func (st sty) keyList(base lipgloss.Style, s string) string {
 }
 
 // listKeyRe: Taste am Anfang eines Abschnitts einer Tastenzeile.
-var listKeyRe = regexp.MustCompile(`^(d d|F10 F10|hjkl yubn|hjkl|Tab|Enter|Esc|Leertaste|Strg\+\S+|Alt\+\S+|F\d{1,2}|↑↓|←→|[A-Za-z.\[\]])( |$)`)
+var listKeyRe = regexp.MustCompile(`^(d d|F10 F10|hjkl yubn|hjkl|Tab|Enter|Esc|Leertaste|Space|Strg\+\S+|Alt\+\S+|F\d{1,2}|↑↓|←→|[A-Za-z.+\-\[\]])( |$)`)
 
 // wrapKeys: Text umbrechen und Tasten als Knöpfe zeigen; gemessen wird
 // mit Knöpfen (die sind breiter als ihr Buchstabe).
@@ -1628,7 +1628,7 @@ func helpBox(g *game.Game, w, h int, st sty, o Options) []string {
 		i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set ◎ mythisch, in Regenbogenschrift). Ab episch ist ein Fund unbekannt, bis du ihn erkennst; Mythisches erkennt man sofort. Stärkere Gegner lassen Besseres fallen. ▲ und ▼ mit Prozent zeigen, ob sich das Anlegen lohnt."),
 		i18n.T("Fraktionen: jede Siedlung gehört einer. Aufträge und geteiltes Salz bringen Ruf, erschlagene Mitglieder kosten ihn. Guter Ruf senkt die Preise, ab feindselig bleiben Laden und Herberge zu."),
 		taleHelp(g),
-		i18n.T("Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Wer den Endgegner der Geschichte besiegt, gewinnt den Lauf."),
+		i18n.T("Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Solange keiner im Licht steht, kommen beim Rasten (.) Leben und Kraft zurück, aber manchmal hört dich jemand. Wer den Endgegner der Geschichte besiegt, gewinnt den Lauf."),
 		i18n.T("Siedlungen: Enter führt hinein. Wer Leute anspricht, hört Gerüchte über unbekannte Orte und Gewölbe (Probe auf Charisma, einmal am Tag je Person), erfährt etwas über die Geschichte und bekommt ihre Dienste: Zimmer und Würfeln beim Wirt, Amboss beim Schmied, Fibeln bei der Zauberlehrerin, Rat beim Gelehrten. Nachts sind nur Wache, Wirt, Barde und Hehler draußen."),
 		i18n.T("Lebendige Welt: wer einen Helden erschlägt, bekommt einen Namen, wird stärker und taucht wieder auf; besiegt lässt er reiche Beute. Das Wetter wechselt alle sechs Stunden: Nebel kürzt die Sicht, Sturm und Nebel stören Fernangriffe, im Regen brennt kein Gras. Jede Woche ringen verfeindete Fraktionen miteinander; die Stärkeren haben bessere Preise. Nachts, im Nebel und in Wald und Moor gibt es öfter Hinterhalte: dann stehen die Gegner schon nah."),
 		i18n.T("Handwerk: x im Inventar zerlegt in Werkstoffe und lehrt manchmal ein Rezept. Beim Rasten im Grünen findest du Heilkraut, Gegner lassen Werkstoffe, Herren Seelensplitter und Steine. Drei gleiche Steine ergeben die nächste Güte. Verbände, Wurfwaffen und Wetzsteine machst du überall."),

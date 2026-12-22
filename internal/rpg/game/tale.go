@@ -21,6 +21,7 @@ const (
 	TaleDeep   = "hinab"
 	TaleBlood  = "blut"
 	TaleWar    = "banner"
+	TaleOwn    = content.TaleOwn
 )
 
 // Schwierigkeit, unabhängig vom Todesmodus.
@@ -36,7 +37,7 @@ func (g *Game) Tale() string { return cmp.Or(g.S.World.Story.ID, TaleSalt) }
 // ChooseTale: Geschichte und Schwierigkeit für den nächsten Helden, vor
 // SetHero.
 func (g *Game) ChooseTale(id string, hard int) bool {
-	if _, ok := content.Get().Tale(id); !ok || !g.NeedsHero() {
+	if _, ok := content.Get().Tale(id); !ok || !g.NeedsHero() || (id == TaleOwn) != (g.Story() != nil) {
 		return false
 	}
 	if id != g.Tale() {
@@ -123,6 +124,8 @@ func (g *Game) storyPass(before int64) {
 		g.crimePass()
 	case TaleBlood:
 		g.bloodPass()
+	case TaleOwn:
+		g.ownPass()
 	case TaleWar:
 		g.warPass()
 	}
@@ -141,6 +144,8 @@ func (g *Game) ending() string {
 		return g.bloodEnding()
 	case TaleWar:
 		return g.warEnding()
+	case TaleOwn:
+		return g.ownEnding()
 	}
 	return g.S.World.Story.Side
 }
@@ -148,9 +153,10 @@ func (g *Game) ending() string {
 // sanitizeTale: nach dem Laden.
 func (g *Game) sanitizeTale() {
 	st := &g.S.World.Story
-	if _, ok := content.Get().Tale(st.ID); !ok {
+	if _, ok := content.Get().Tale(st.ID); !ok || st.ID == TaleOwn && (g.S.Module == nil || g.S.Module.Story == nil) {
 		st.ID = ""
 	}
+	g.sanitizeOwn()
 	g.S.Hard = min(max(g.S.Hard, HardTale), HardMax)
 	st.Saved = slices.DeleteFunc(st.Saved, func(i int) bool { return i < 0 || i >= len(g.W.Places) })
 	bad := func(i int) bool { return i < 0 || i >= Suspects }

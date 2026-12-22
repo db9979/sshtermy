@@ -93,6 +93,11 @@ func (g *Game) FinalTower() int {
 	if g.Deep() {
 		return g.Camp() // der Grund des Schachts
 	}
+	if s := g.Story(); s != nil && g.Tale() == TaleOwn {
+		if i := g.W.PlaceAt(s.Final.At.X, s.Final.At.Y); i >= 0 && g.W.Places[i].Kind == world.Tower {
+			return i
+		}
+	}
 	best, bd := -1, -1
 	for i, pl := range g.W.Places {
 		if pl.Kind != world.Tower {
@@ -121,6 +126,12 @@ func (g *Game) lordOf(i int) (content.Enemy, bool) {
 	for _, e := range content.Get().Enemies {
 		if e.Boss && e.Home == kind && !e.Final {
 			pool = append(pool, e)
+		}
+		if g.Tale() == TaleOwn {
+			if i == final && e.ID == g.Story().Final.Boss {
+				return e, true
+			}
+			continue
 		}
 		if e.Final && i == final && cmp.Or(e.Tale, TaleSalt) == g.Tale() && (g.Echo() == nil || e.ID == echoKind(g.Echo().Class)) {
 			return e, true
@@ -515,10 +526,7 @@ func (g *Game) cryptKey(k string) (bool, bool) {
 	}
 	switch k {
 	case ".", "5", "space":
-		g.S.Turn++
-		g.S.Light = max(0, g.S.Light-1)
-		g.pass(1)
-		g.cryptMobs()
+		g.cryptRest()
 		return true, true
 	case "enter":
 		return true, g.openShrine() || g.openRiddle() || g.openForge()
@@ -531,6 +539,51 @@ func (g *Game) cryptKey(k string) (bool, bool) {
 		return true, true
 	}
 	return false, false
+}
+
+// Nach einem Sieg im Gewölbe: ein Teil von 1/cryptBreath der Kraft und so viele
+// Schritte Ruhe.
+const (
+	cryptBreath = 4
+	cryptCalm   = 2
+)
+
+// restWake: Rasten im Gewölbe weckt mit 1 zu n einen Gegner der Ebene.
+const restWake = 30
+
+// cryptRest: Atem holen im Gewölbe. Ohne Gegner im Licht kommen Leben und
+// Kraft zurück wie im Freien, aber es kostet Fackel und Zeit, und manchmal
+// hört einer den Helden. Ohne das hatten Zauberklassen ab der zweiten Ebene
+// kein Mana mehr und keinen Weg, welches zu bekommen.
+func (g *Game) cryptRest() {
+	c, h := g.S.Crypt, &g.S.Hero
+	g.S.Turn++
+	g.S.Light = max(0, g.S.Light-1)
+	calm := true
+	var asleep []int
+	for i, m := range c.Mobs {
+		if m.Awake || !m.Boss && g.CryptVisible(m.X, m.Y) {
+			calm = false
+		} else if !m.Boss {
+			asleep = append(asleep, i)
+		}
+	}
+	if !calm {
+		g.pass(1)
+		g.cryptMobs()
+		return
+	}
+	g.pass(10)
+	if last := len(g.S.Log) - 1; last >= 0 && g.S.Log[last].Kind == EvWait {
+		g.S.Log = g.S.Log[:last]
+	}
+	g.log(EvWait, "", "")
+	h.HP, h.MP, h.SP = min(h.HP+1, h.MaxHP()), min(h.MP+1, h.MaxMP()), min(h.SP+2, h.MaxSP())
+	if len(asleep) > 0 && pick(g.rng, restWake) == 0 {
+		c.Mobs[asleep[pick(g.rng, len(asleep))]].Awake = true
+		g.log(EvCryptWoke, "", "")
+	}
+	g.cryptMobs()
 }
 
 // cryptStep: ein Schritt in der Gruft.
@@ -711,6 +764,12 @@ func (g *Game) cryptBattleOver(won bool) {
 		return
 	}
 	c.Mobs = slices.DeleteFunc(c.Mobs, func(x Mob) bool { return x == m })
+	// durchatmen: ein Teil der Kraft kommt nach jedem Sieg zurück, sonst
+	// steht eine Zauberklasse vor der nächsten Gruppe mit leeren Händen
+	h := &g.S.Hero
+	h.MP = min(h.MaxMP(), h.MP+(h.MaxMP()+cryptBreath-1)/cryptBreath)
+	h.SP = min(h.MaxSP(), h.SP+(h.MaxSP()+cryptBreath-1)/cryptBreath)
+	c.Calm = max(c.Calm, cryptCalm)
 	if !m.Boss {
 		return
 	}
@@ -768,7 +827,8 @@ func (g *Game) victory(e content.Enemy) {
 	h := &g.S.Hero
 	g.log(EvVictoryRun, h.Name, e.ID)
 	r := g.report(EndVictory, e.ID, g.ending(), 0, 0)
-	g.S.HallPending = append(g.S.HallPending, r)
+	r.Own = g.ownReport()
+	g.toHalls(r)
 	g.chronicle(EvVictoryRun, h.Name, e.ID)
 	place := g.S.Crypt.Place
 	g.S.Crypt = nil

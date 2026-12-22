@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/figure"
 	"github.com/db9979/sshtermy/internal/rpg/paint"
 )
 
@@ -63,5 +64,33 @@ func TestPaintedFigure(t *testing.T) {
 	}
 	if r, f := h("ratte"), h("frostriese"); f < 2*r {
 		t.Errorf("Riese %d, Ratte %d", f, r)
+	}
+}
+
+// TestPaintedLand: gemalte Dinge behalten Größe und Fuß der berechneten, jede
+// Spielart findet ein Bild, Häuser füllen ihren Grundriss.
+func TestPaintedLand(t *testing.T) {
+	c := color.NRGBA{120, 160, 90, 255}
+	for _, n := range []string{"tanne_0", "tanne_1", "truhe_0", "bau_taverne"} {
+		paint.Put("frei/land/"+n, plain(300, 400, c))
+		t.Cleanup(func() { paint.Put("frei/land/"+n, nil) })
+	}
+	if landPic("tanne", 5) != "frei/land/tanne_1" || landPic("tanne", 2) != "frei/land/tanne_0" || landPic("fels", 1) != "" || landPic("bau_taverne", 0) != "frei/land/bau_taverne" {
+		t.Fatal("falsche Spielart")
+	}
+	for _, id := range []string{"tanne", "truhe"} {
+		img, x, y := paintedThing(landPic(id, 0), id, 0, 64)
+		p, _ := figure.Thing(id, 0, 64)
+		b := solid2D(p.Img)
+		h, w := img.Bounds().Dy(), img.Bounds().Dx()
+		if a, q := h*w, b.Dx()*b.Dy(); a > q*5/4 || a < q/2 || x != float64(w)/2 || y < float64(h)/2 {
+			t.Errorf("%s: %d × %d statt %v, Fuß %v/%v", id, w, h, b, x, y)
+		}
+	}
+	for _, w := range []int{3, 7} {
+		img, _, y := paintedHouse("frei/land/bau_taverne", House{Kind: "taverne", W: w, Front: true}, 40)
+		if got := img.Bounds().Dx(); got < w*36 || got > w*48 || y <= 0 {
+			t.Errorf("Breite %d Felder: %d Punkte, Fuß %v", w, got, y)
+		}
 	}
 }

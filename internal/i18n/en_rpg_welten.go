@@ -16,8 +16,6 @@ func init() {
 		"neue Welt (die jetzige bleibt unter W erhalten)": "new world (the current one stays available under W)",
 		"noch ohne Held":                                  "no hero yet",
 		"spielen":                                         "play",
-		"↑↓ wählen · Enter spielen · n neue Welt · Esc zurück":             "↑↓ choose · Enter play · n new world · Esc back",
-		"↑↓ wählen · Enter spielen · n neue Welt · d löschen · Esc zurück": "↑↓ choose · Enter play · n new world · d delete · Esc back",
 	} {
 		en[de] = e
 	}

@@ -92,6 +92,7 @@ type Report struct {
 	LostXP     int64     `json:"lost_xp,omitempty"`
 	LostItems  int       `json:"lost_items,omitempty"` // Gegenstände im Grab
 	Tale       string    `json:"tale,omitempty"`       // Geschichte ("" = Salz)
+	Own        *OwnEnd   `json:"own,omitempty"`        // Ende einer eigenen Geschichte
 	Hard       int       `json:"hard,omitempty"`
 	Daily      string    `json:"daily,omitempty"` // Tageslauf dieses Datums
 	Score      int       `json:"score,omitempty"`
@@ -253,7 +254,7 @@ func (g *Game) respawn(r *Report) {
 // endRun: Lauf zu Ende (Eisen-Tod, Ruhestand). Die Welt bleibt, Erkundetes
 // gehört dem Helden und geht mit ihm.
 func (g *Game) endRun(r Report) {
-	g.S.HallPending = append(g.S.HallPending, r)
+	g.toHalls(r)
 	g.leaveWorld(r)
 }
 

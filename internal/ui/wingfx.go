@@ -92,6 +92,7 @@ func (a *App) publishGfx() {
 	if a.gfxPop.W > 0 {
 		l.Pop, l.PopID = a.gfxPop, a.popSeq
 	}
+	l.Tome = a.lock == nil && a.intro == nil && a.scr == scrRPG
 	gfx.SetLayout(l)
 }
 

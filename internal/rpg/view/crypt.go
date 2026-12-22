@@ -238,6 +238,8 @@ func lordHint(g *game.Game) string {
 		return i18n.T("Ganz unten wartet ein Herr, und bei ihm liegt eine Spur.")
 	case game.TaleWar:
 		return i18n.T("Ganz unten wartet ein Herr, der seine Leute an den Kriegstreiber vermietet.")
+	case game.TaleOwn:
+		return i18n.T("Ganz unten wartet der Herr dieser Gruft.")
 	case game.TaleBlood:
 		return i18n.T("Ganz unten wartet ein Herr, und er hütet eine Erinnerung.")
 	}
@@ -323,6 +325,8 @@ func cryptEntry(e game.Entry) string {
 		return i18n.T("Hier gibt es keinen Weg hinab. Gewölbe haben nur Ruinen und Türme.")
 	case game.EvCryptFloor:
 		return fmt.Sprintf(i18n.T("Ebene %s von %s."), e.Arg, e.Arg2)
+	case game.EvCryptWoke:
+		return i18n.T("Irgendwo in der Tiefe scharrt etwas. Es kommt näher.")
 	case game.EvCryptStairs:
 		return i18n.T("Hier ist keine Treppe.")
 	case game.EvCryptChest:

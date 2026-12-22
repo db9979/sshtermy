@@ -142,3 +142,14 @@ func Area(name string, area, edge float64) *image.NRGBA {
 	k := min(math.Sqrt(area/(w*h)), edge/max(w, h))
 	return scale(img, img.Bounds(), max(int(w*k+0.5), 1), max(int(h*k+0.5), 1))
 }
+
+// Stretch: das ganze Bild auf Breite w; die Höhe folgt dem Seitenverhältnis,
+// bleibt aber zwischen lo und hi.
+func Stretch(name string, w, lo, hi int) *image.NRGBA {
+	img := load(name)
+	if img == nil || w < 1 {
+		return nil
+	}
+	h := img.Bounds().Dy() * w / max(img.Bounds().Dx(), 1)
+	return scale(img, img.Bounds(), w, max(min(max(h, lo), hi), 1))
+}

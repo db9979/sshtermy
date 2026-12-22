@@ -115,6 +115,7 @@ const (
 	EvCryptOut    = "crypt_out"    // Arg: Ort
 	EvCryptNo     = "crypt_no"     // hier gibt es keine Gruft
 	EvCryptFloor  = "crypt_floor"  // Arg: Ebene, Arg2: Ebenen
+	EvCryptWoke   = "crypt_woke"   // beim Rasten geweckt
 	EvCryptStairs = "crypt_stairs" // hier ist keine Treppe
 	EvCryptChest  = "crypt_chest"  // Arg: Salz
 	EvBossSeen    = "boss_seen"    // Arg: Gegner
@@ -180,6 +181,7 @@ type WorldState struct {
 	Size     world.Size     `json:"size"`
 	Start    Point          `json:"start"`
 	Places   []world.Place  `json:"places,omitempty"`
+	Patch    []byte         `json:"patch,omitempty"`   // übermaltes Gelände (eigenes Abenteuer)
 	Seen     []byte         `json:"seen,omitempty"`    // erkundete Felder, ein Bit je Feld
 	Found    []int          `json:"found,omitempty"`   // entdeckte Orte (Index in Places)
 	Visited  []int          `json:"visited,omitempty"` // betretene Orte
@@ -223,10 +225,11 @@ type State struct {
 	Chronicle   []Entry         `json:"chronicle,omitempty"` // bleibt über Läufe
 	Death       *Report         `json:"death,omitempty"`     // Bericht, der gerade gezeigt wird
 	HallPending []Report        `json:"hall_pending,omitempty"`
-	Finds       map[string]Find `json:"finds,omitempty"` // Fundbuch, bleibt über alle Helden
-	Daily       string          `json:"daily,omitempty"` // Tageslauf (Datum), sonst leer
-	Hard        int             `json:"hard,omitempty"`  // Schwierigkeit (HardTale … HardMax)
-	Snap        bool            `json:"snap,omitempty"`  // Rückblick-Stand fällig
+	Finds       map[string]Find `json:"finds,omitempty"`  // Fundbuch, bleibt über alle Helden
+	Daily       string          `json:"daily,omitempty"`  // Tageslauf (Datum), sonst leer
+	Module      *Module         `json:"module,omitempty"` // eigenes Abenteuer (adventure.go)
+	Hard        int             `json:"hard,omitempty"`   // Schwierigkeit (HardTale … HardMax)
+	Snap        bool            `json:"snap,omitempty"`   // Rückblick-Stand fällig
 	Battle      *Battle         `json:"battle,omitempty"`
 	After       *Aftermath      `json:"after,omitempty"` // letzter Kampf: Beute und Zahlen
 	Rise        *Rise           `json:"rise,omitempty"`  // Aufstieg, noch nicht angesehen
@@ -285,8 +288,13 @@ func New(ctx context.Context, s seed.Seed, mode Mode, size world.Size, now time.
 	if err != nil {
 		return nil, err
 	}
+	return begin(w, s, mode, now), nil
+}
+
+// begin: erster Zug in einer Welt.
+func begin(w *world.World, s seed.Seed, mode Mode, now time.Time) *Game {
 	g := &Game{W: w, S: State{Generator: w.Gen, Seed: s, Mode: mode, Created: now.UTC(), Minute: startMinute}}
-	g.S.World = WorldState{Size: w.Size, Start: w.Start, Places: w.Places}
+	g.S.World = WorldState{Size: w.Size, Start: w.Start, Places: w.Places, Patch: w.Patch()}
 	g.S.Pos, g.S.Home = w.Start, w.Start
 	g.S.ID = worldID(s, g.S.Created)
 	g.S.World.Seen = make([]byte, (w.W*w.H+7)/8)
@@ -297,7 +305,7 @@ func New(ctx context.Context, s seed.Seed, mode Mode, size world.Size, now time.
 		name = w.Places[i].Name
 	}
 	g.log(EvStart, name, "")
-	return g, nil
+	return g
 }
 
 // Load: Spiel aus gespeichertem Zustand. tampered aus save.Decode: die Welt
@@ -328,6 +336,9 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	} else {
 		w, err := world.Restore(s.Seed.Value(), s.Generator, s.World.Size, s.World.Places, s.World.Start)
 		if err != nil {
+			return nil, ErrState
+		}
+		if w.SetPatch(s.World.Patch) != nil {
 			return nil, ErrState
 		}
 		g.W = w
@@ -1153,6 +1164,29 @@ func (g *Game) screenKey(k string) bool {
 // biomeKey: Gelände als festes Wort fürs Protokoll.
 func biomeKey(b world.Biome) string {
 	return [...]string{"tief", "wasser", "sand", "wiese", "heide", "wald", "moor", "huegel", "fels", "schnee"}[b]
+}
+
+// Scenery: Landschaft, in der der Held steht (Bilder grund/<name>).
+func (g *Game) Scenery() string {
+	if g.InCrypt() {
+		return "gruft"
+	}
+	if g.InTown() {
+		return "dorf"
+	}
+	switch g.W.At(g.S.Pos.X, g.S.Pos.Y).Biome {
+	case world.Snow:
+		return "schnee"
+	case world.Forest:
+		return "wald"
+	case world.Swamp:
+		return "moor"
+	case world.Sand, world.Water, world.Deep:
+		return "kueste"
+	case world.Hill, world.Mount:
+		return "berge"
+	}
+	return "heide"
 }
 
 // BiomeOfKey: Gegenstück zu biomeKey (fürs Protokoll).

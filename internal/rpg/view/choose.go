@@ -22,14 +22,27 @@ type Tales struct {
 	Blood *game.Blood
 	// Grades: höchster freier Salzgrad (0: noch keiner)
 	Grades int
-	Back   bool // Esc führt zurück zu „Neue Welt“
+	Own    *content.Tale // Geschichte des eigenen Abenteuers, dann die einzige
+	Back   bool          // Esc führt zurück zu „Neue Welt“
 }
 
 // HardTab: Reiter-Kennung der Schwierigkeit für die Maus.
 const HardTab = 1
 
 // Count: Zeilen der Auswahl samt „Überrasch mich“.
-func (t *Tales) Count() int { return len(content.Get().Tales.List) + 1 }
+func (t *Tales) Count() int {
+	if t.Own != nil {
+		return 1
+	}
+	return len(t.list()) + 1
+}
+
+func (t *Tales) list() []content.Tale {
+	if t.Own != nil {
+		return []content.Tale{*t.Own}
+	}
+	return content.Get().Tales.List
+}
 
 // NewTales: Auswahl mit der ersten Geschichte, die noch kein Ende hat.
 func NewTales(seen []string, hard int, back bool) *Tales {
@@ -66,7 +79,7 @@ func (t *Tales) Select(id string) {
 // Choice: gewählte Geschichte. Bei „Überrasch mich“ entscheidet das Los,
 // zuerst unter denen ohne erlebtes Ende.
 func (t *Tales) Choice(pick func(n int) int) string {
-	list := content.Get().Tales.List
+	list := t.list()
 	if t.Sel >= 0 && t.Sel < len(list) {
 		return list[t.Sel].ID
 	}
@@ -91,7 +104,7 @@ func (t *Tales) Locked(tl content.Tale) bool { return tl.Locked && t.Blood == ni
 
 // SelLocked: die gewählte Geschichte ist noch verschlossen.
 func (t *Tales) SelLocked() bool {
-	list := content.Get().Tales.List
+	list := t.list()
 	return t.Sel >= 0 && t.Sel < len(list) && t.Locked(list[t.Sel])
 }
 
@@ -113,7 +126,7 @@ func RenderTales(c Tales, w, h int, p Palette, o Options) string {
 	}
 	full := h
 	h = dlgH(h)
-	list := content.Get().Tales.List
+	list := c.list()
 	sel := min(max(c.Sel, 0), len(list))
 	iw := min(w-4, 104)
 	lw := min(34, iw)
@@ -123,7 +136,7 @@ func RenderTales(c Tales, w, h int, p Palette, o Options) string {
 	}
 
 	left := []string{}
-	for i := range len(list) + 1 {
+	for i := range c.Count() {
 		mark, style := "  ", st.text
 		if i == sel {
 			mark, style = "▶ ", st.gold
@@ -140,7 +153,10 @@ func RenderTales(c Tales, w, h int, p Palette, o Options) string {
 		left = append(left, st.pick(i == sel, row, lw, NoTab, i))
 		if wide || h >= 26 {
 			ends := len(content.Get().TaleEnds(tl.ID))
-			line := st.muted.Render(padCell("  "+fmt.Sprintf(i18n.T("Enden %d von %d"), c.ends(tl.ID), ends), lw))
+			line := st.muted.Render(padCell("  "+i18n.T("eigenes Abenteuer"), lw))
+			if c.Own == nil {
+				line = st.muted.Render(padCell("  "+fmt.Sprintf(i18n.T("Enden %d von %d"), c.ends(tl.ID), ends), lw))
+			}
 			if c.Locked(tl) {
 				line = st.muted.Render(padCell("  "+i18n.T("noch verschlossen"), lw))
 			}
@@ -198,7 +214,11 @@ func RenderTales(c Tales, w, h int, p Palette, o Options) string {
 	} else {
 		tl := list[sel]
 		if wide && room >= content.PanelH/2+8 {
-			right = append(right, panelLines(tl.ID, st.base)...)
+			pic := tl.ID
+			if c.Own != nil {
+				pic = "n_ruf"
+			}
+			right = append(right, panelLines(pic, st.base)...)
 			right = append(right, "")
 		}
 		right = append(right, st.gold.Render(ansi.Truncate(tl.Title.S(), rw, "…")))
@@ -218,8 +238,10 @@ func RenderTales(c Tales, w, h int, p Palette, o Options) string {
 		for _, l := range wrap(tl.Feel.S(), rw) {
 			right = append(right, st.muted.Render(l))
 		}
-		for _, l := range wrap(fmt.Sprintf(i18n.T("Länge: %s"), tl.Length.S()), rw) {
-			right = append(right, st.muted.Render(l))
+		if c.Own == nil {
+			for _, l := range wrap(fmt.Sprintf(i18n.T("Länge: %s"), tl.Length.S()), rw) {
+				right = append(right, st.muted.Render(l))
+			}
 		}
 		if n := c.ends(tl.ID); n > 0 {
 			var names []string

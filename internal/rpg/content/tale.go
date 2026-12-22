@@ -15,6 +15,10 @@ const (
 // TaleSalt: die erste Geschichte, Voreinstellung und Stand alter Spielstände.
 const TaleSalt = "salz"
 
+// TaleOwn: Geschichte aus einem eigenen Abenteuer. Ihre Texte stehen im
+// Spielstand (game.Module), nicht in den Inhalten.
+const TaleOwn = "eigen"
+
 // Tale: eine Hauptgeschichte.
 type Tale struct {
 	ID      string   `json:"id"`
@@ -62,6 +66,9 @@ type Tales struct {
 func (s *Set) Tale(id string) (Tale, bool) {
 	if id == "" {
 		id = TaleSalt
+	}
+	if id == TaleOwn {
+		return Tale{ID: id, Title: Text{De: "Eigene Geschichte", En: "A story of its own"}, Hard: 2, Ask: Text{De: "Fragen, was los ist", En: "Ask what is going on"}}, true
 	}
 	for _, t := range s.Tales.List {
 		if t.ID == id {

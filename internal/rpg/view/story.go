@@ -26,6 +26,9 @@ func actTitle(id string) string {
 }
 
 func actText(g *game.Game, id string) string {
+	if g.Tale() == game.TaleOwn {
+		return ownText(g)
+	}
 	a, ok := content.Get().Act(id)
 	if !ok {
 		return ""
@@ -59,6 +62,9 @@ func upFirst(s string) string {
 func StoryGoalText(g *game.Game) string {
 	if g.Won() {
 		return abyssGoal(g) + goalWay(g, g.StoryGoal())
+	}
+	if g.Tale() == game.TaleOwn {
+		return ownGoalText(g) + goalWay(g, g.StoryGoal())
 	}
 	id := g.Act()
 	a, ok := content.Get().Act(id)
@@ -135,6 +141,8 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		return warScreen(g, w, h, st, o)
 	case game.TaleDeep:
 		return deepScreen(g, w, h, st, o)
+	case game.TaleOwn:
+		return ownScreen(g, w, h, st, o)
 	}
 	iw := min(w-4, 116)
 	leftW := min(58, max(24, iw/2))
