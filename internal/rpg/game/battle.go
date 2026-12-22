@@ -62,6 +62,7 @@ type Unit struct {
 	Weak   int     `json:"weak,omitempty"`   // Rüstung weniger (Zauber)
 	WeakT  int     `json:"weak_t,omitempty"` // Restrunden davon
 	Nem    int     `json:"nem,omitempty"`    // Erzfeind (Rang)
+	Guard  bool    `json:"guard,omitempty"`  // Wächter einer Gruft
 }
 
 // Alive: Figur lebt noch (der Held: Lebenspunkte im Helden).
@@ -531,6 +532,9 @@ func (g *Game) InBattle() bool { return g.S.Battle != nil }
 // enemy: Daten des Gegners einer Figur.
 func enemyOf(u Unit) content.Enemy {
 	e, _ := content.Get().Enemy(u.Enemy)
+	if u.Guard {
+		return boosted(e, guardRank)
+	}
 	return boosted(e, u.Nem)
 }
 
@@ -716,8 +720,11 @@ func (g *Game) heroMelee(i int) {
 	g.damageUnit(i, max(1, dmg), "", r, ac)
 }
 
-// crit: natürliche 20 (Talente senken die Schwelle).
-func (g *Game) crit(r dice.Result) bool { return r.Die >= 20-min(g.S.Hero.Effect("crit"), 3) }
+// maxCrit: um so viel sinkt die Schwelle höchstens (je Schritt 5 %).
+const maxCrit = 4
+
+// crit: natürliche 20 (Talente und Ausrüstung senken die Schwelle).
+func (g *Game) crit(r dice.Result) bool { return r.Die >= 20-min(g.S.Hero.Effect("crit"), maxCrit) }
 
 // heroRanged: Fernangriff bzw. Zauber auf das Ziel.
 func (g *Game) heroRanged() bool {

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -29,10 +30,26 @@ func actText(g *game.Game, id string) string {
 	if !ok {
 		return ""
 	}
-	if id == "finale" {
-		return fmt.Sprintf(a.Text.S(), g.KingName())
+	need, total := countWord(g.NeedSeals()), countWord(g.SealsTotal())
+	return strings.NewReplacer("{name}", g.KingName(), "{total}", total, "{need}", need,
+		"{Need}", upFirst(need)).Replace(a.Text.S())
+}
+
+// countWord: kleine Zahl als Wort (Siegel gibt es höchstens sieben).
+func countWord(n int) string {
+	words := []string{"null", "ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben"}
+	if n < 0 || n >= len(words) {
+		return strconv.Itoa(n)
 	}
-	return a.Text.S()
+	return i18n.T(words[n])
+}
+
+func upFirst(s string) string {
+	r := []rune(s)
+	if len(r) == 0 {
+		return s
+	}
+	return string(unicode.ToUpper(r[0])) + string(r[1:])
 }
 
 // StoryGoalText: das Hauptziel als Satz (mit Weg, wenn der Ort bekannt ist).
@@ -52,7 +69,7 @@ func StoryGoalText(g *game.Game) string {
 	case "auftakt", "finale":
 		s = fmt.Sprintf(a.Goal.S(), name)
 	case "spur", "siegel":
-		s = fmt.Sprintf(a.Goal.S(), g.Seals(), min(game.SealsNeeded, g.SealsTotal()), name)
+		s = fmt.Sprintf(a.Goal.S(), g.Seals(), g.NeedSeals(), name)
 	default:
 		s = a.Goal.S()
 	}
@@ -81,7 +98,7 @@ func pageText(g *game.Game, i int) string {
 
 // sealBar: ◆◆◇◇ für die Siegel.
 func sealBar(g *game.Game, o Options) string {
-	need := min(game.SealsNeeded, g.SealsTotal())
+	need := g.NeedSeals()
 	full, empty := "◆", "◇"
 	if o.Plain {
 		full, empty = "#", "-"
@@ -116,7 +133,7 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 		left = append(left, pre+st.keys(st.text, l))
 	}
-	left = append(left, st.muted.Render(t(fmt.Sprintf(i18n.T("Siegel %s %d von %d · %d Herren in dieser Welt"), sealBar(g, o), g.Seals(), min(game.SealsNeeded, g.SealsTotal()), g.SealsTotal()))))
+	left = append(left, st.muted.Render(t(fmt.Sprintf(i18n.T("Siegel %s %d von %d · %d Herren in dieser Welt"), sealBar(g, o), g.Seals(), g.NeedSeals(), g.SealsTotal()))))
 	if sd, ok := content.Get().Side(g.S.World.Story.Side); ok {
 		left = append(left, st.ok.Render(t(fmt.Sprintf(i18n.T("Die Siegel gehören: %s · %s"), FactionName(sd.Faction), sd.Ending.S()))))
 	}
@@ -182,6 +199,8 @@ func storyEntry(e game.Entry) string {
 		return fmt.Sprintf(i18n.T("Die Siegel gehören jetzt %s."), FactionName(e.Arg))
 	case game.EvGateShut:
 		return fmt.Sprintf(i18n.T("Das Tor des Turms bleibt zu. Es braucht %s Siegel, du hast %s."), e.Arg2, e.Arg)
+	case game.EvGateSide:
+		return i18n.T("Die Siegel summen, doch das Tor wartet. Entscheide zuerst, wem sie gehören (g).")
 	case game.EvSeal:
 		return fmt.Sprintf(i18n.T("Ein Salzsiegel: %s von %s."), e.Arg, e.Arg2)
 	}

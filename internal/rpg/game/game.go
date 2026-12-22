@@ -118,6 +118,7 @@ const (
 	EvCryptStairs = "crypt_stairs" // hier ist keine Treppe
 	EvCryptChest  = "crypt_chest"  // Arg: Salz
 	EvBossSeen    = "boss_seen"    // Arg: Gegner
+	EvGuardDown   = "guard_down"   // Arg: Gegner, Arg2: Ort
 	EvBossFight   = "boss_fight"   // Arg: Gegner
 	EvBossDown    = "boss_down"    // Arg: Gegner, Arg2: Ort bzw. Held (Chronik)
 	EvSummon      = "summon"       // Arg: Boss, Arg2: Zahl
@@ -185,6 +186,7 @@ type WorldState struct {
 	Rituals  map[string]int `json:"rituals,omitempty"`   // Siedlung → Woche des letzten Salzteilens
 	Bosses   []int          `json:"bosses,omitempty"`    // Orte, deren Herr besiegt ist
 	BossSeen []int          `json:"boss_seen,omitempty"` // Orte, deren Herr man gesehen hat
+	Guards   []int          `json:"guards,omitempty"`    // Orte, deren Wächter besiegt ist
 	Talked   map[string]int `json:"talked,omitempty"`    // Gespräche: Person bzw. Chronik → Tag bzw. Woche
 	Nemesis  *Nemesis       `json:"nemesis,omitempty"`   // Erzfeind mit Gedächtnis
 	Power    map[string]int `json:"power,omitempty"`     // Macht der Fraktionen (Kriege)
@@ -238,6 +240,7 @@ type Game struct {
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 	ambushNext       bool              // nächster Kampf beginnt als Hinterhalt
+	lords            []int             // Orte der Herren (lordPlaces, nie gespeichert)
 }
 
 // ErrState: gespeicherter Zustand ist unbrauchbar.
@@ -430,7 +433,8 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	g.look() // Sicht des Volkes
 	// Neue Herren hüten die Siegel: jeder Held erlebt die Geschichte von
 	// vorn. Gefundene Chronikseiten bleiben der Welt erhalten.
-	g.S.World.Bosses, g.S.World.BossSeen, g.S.World.Chests, g.S.StoryDone = nil, nil, nil, nil
+	g.S.World.Bosses, g.S.World.BossSeen, g.S.World.Guards, g.S.World.Chests, g.S.StoryDone = nil, nil, nil, nil, nil
+	g.lords = nil
 	g.S.World.Story.Side, g.S.World.Story.Told = "", ""
 	g.storyCheck()
 	if g.S.Turn == 0 {

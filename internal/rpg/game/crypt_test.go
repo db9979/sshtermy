@@ -117,7 +117,10 @@ func TestBosses(t *testing.T) {
 		if (pl.Kind == world.Ruin || pl.Kind == world.Tower) != ok {
 			t.Fatalf("Ort %d (%v): Herr %v", i, pl.Kind, ok)
 		}
-		if ok && (!b.Boss || b.Lore.De == "" || b.Lore.En == "") {
+		if ok && b.Boss != (i == ft || g.SealPlace(i)) {
+			t.Fatalf("Ort %d: Herr %v, Siegel %v", i, b.Boss, g.SealPlace(i))
+		}
+		if ok && b.Boss && (b.Lore.De == "" || b.Lore.En == "") {
 			t.Fatalf("Herr %s unvollständig", b.ID)
 		}
 	}
@@ -177,7 +180,8 @@ func TestCryptWalk(t *testing.T) {
 // TestBossFight: der Herr ruft Hilfe, fällt und lässt Beute; danach bleibt er tot.
 func TestBossFight(t *testing.T) {
 	g := newGame(t, s1, world.Medium)
-	i := atPlace(t, g, world.Ruin, false)
+	i := g.StoryGoal() // ein Herr mit Siegel in einer Ruine
+	g.S.Pos = Point{X: g.W.Places[i].X, Y: g.W.Places[i].Y}
 	g.S.Mode = Lenient
 	h := &g.S.Hero
 	for h.Level < 12 {
@@ -233,9 +237,14 @@ func TestVictory(t *testing.T) {
 		t.Fatal("Tor des Königs ohne Siegel offen")
 	}
 	for j := range g.W.Places {
-		if j != i && g.CryptDepth(j) > 0 && g.Seals() < SealsNeeded {
+		if g.SealPlace(j) && g.Seals() < SealsNeeded {
 			g.S.World.Bosses = append(g.S.World.Bosses, j)
 		}
+	}
+	// Siegel allein reichen nicht: das Ende hängt an der Wahl
+	g.Key(">")
+	if g.S.Crypt != nil || g.S.Log[len(g.S.Log)-1].Kind != EvGateSide {
+		t.Fatal("Tor des Königs ohne Wahl offen")
 	}
 	g.ChooseSide("grauer_orden")
 	g.Key(">")
