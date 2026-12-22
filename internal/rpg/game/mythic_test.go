@@ -227,6 +227,9 @@ func TestMythicPowers(t *testing.T) {
 			g.rng.Seed(n, 5)
 			wearMythic(g, u.ID)
 			e, _ := content.Get().Enemy("wolf")
+			if u.Power == "phoenix" { // muss treffen, bevor der Held sich heilt
+				e, _ = content.Get().Enemy("waldtroll")
+			}
 			g.battleWith("grass", e, 3)
 			if u.Power == "phoenix" {
 				g.S.Hero.HP = 3
