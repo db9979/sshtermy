@@ -170,7 +170,7 @@ func (g *Game) hurtUnit(i, dmg int, el string) bool {
 }
 
 // resist: Schaden nach Schutz gegen ein Element. Ausrüstung zählt 1 (halber
-// Schaden), Volk und Talente in Prozent.
+// Schaden), Volk, Talente und Mutationen in Prozent.
 func (h *Hero) resist(dmg int, el string) int {
 	if el == "" {
 		return dmg
@@ -184,8 +184,9 @@ func (h *Hero) resist(dmg int, el string) int {
 	default:
 		r = h.Effect(el + "_res")
 	}
-	pct := r - r%5
-	if r%5 > 0 {
+	rest := (r%5 + 5) % 5 // Mutationen können den Schutz unter null drücken
+	pct := r - rest
+	if rest > 0 {
 		pct += 50
 	}
 	if pct == 0 {

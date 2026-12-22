@@ -96,6 +96,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(craftScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrVault && !g.NeedsHero():
 		lines = append(lines, place(vaultScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrMut && len(g.S.Hero.MutOffer) > 0:
+		lines = append(lines, place(mutScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrBeasts && !g.NeedsHero():
 		lines = append(lines, place(beastScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrLife && !g.NeedsHero():
@@ -928,6 +930,9 @@ func worldActions(g *game.Game) [][2]string {
 		// Gruft: Zoom passt sich selbst an, keine Zeichenerklärung
 		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · F1 Hilfe")
 	}
+	if len(g.S.Hero.MutOffer) > 0 {
+		list = i18n.T("M Mutation") + " · " + list
+	}
 	if g.S.After != nil {
 		list = strings.Replace(list, " · F1 ", " · "+i18n.T("v Letzter Kampf")+" · F1 ", 1)
 	}
@@ -1267,6 +1272,9 @@ func entryText(e game.Entry) string {
 	}
 	if e.Kind == game.EvGamble {
 		return fmt.Sprintf(i18n.T("Der Händler deckt auf: %s (%s Salz)."), itemArg(e.Arg), e.Arg2)
+	}
+	if s := mutEntry(e); s != "" {
+		return s
 	}
 	if s := shrineEntry(e); s != "" {
 		return s

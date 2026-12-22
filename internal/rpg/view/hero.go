@@ -93,6 +93,9 @@ func heroLines(g *game.Game, w int, st sty) []string {
 	if h.Boon != nil {
 		out = append(out, boonLine(h, w, st))
 	}
+	if len(h.MutOffer) > 0 {
+		out = append(out, st.pointsLine(i18n.T("Mutation wartet"), "M", w)...)
+	}
 	if h.Scars > 0 {
 		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Narben: %d"), h.Scars))))
 	}
@@ -299,6 +302,9 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 	lines = append(lines, "")
 	// Volk, Klasse, Hintergrund: eine Spalte für die Namen
 	nw := max(lipgloss.Width(r.Name.S()), lipgloss.Width(cl.Name.S()), lipgloss.Width(bg.Name.S()), lipgloss.Width(i18n.T("Talente"))) + 2
+	for _, id := range hero.Muts {
+		nw = max(nw, lipgloss.Width(mutName(id))+2)
+	}
 	about := func(k, v string) {
 		for i, l := range wrap(v, iw-nw) {
 			if i > 0 {
@@ -310,6 +316,11 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 	about(r.Name.S(), r.Trait.S())
 	about(cl.Name.S(), cl.Desc.S())
 	about(bg.Name.S(), bg.Consequence.S())
+	for _, id := range hero.Muts {
+		m, _ := c.Mutation(id)
+		good, bad := mutEffects(m, hero.Level)
+		about(m.Name.S(), strings.Join(append(good, bad...), " · "))
+	}
 	if len(hero.Talents) > 0 {
 		names := make([]string, 0, len(hero.Talents))
 		for _, id := range hero.Talents {

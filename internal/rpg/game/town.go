@@ -436,6 +436,9 @@ func (g *Game) TalkOptions() []string {
 	if ro.ID == "wirt" {
 		opts = append(opts, "dice")
 	}
+	if ro.ID == "priester" && len(g.S.Hero.Muts) > 0 {
+		opts = append(opts, "cure")
+	}
 	return append(opts, "news", "king", "bye")
 }
 
@@ -587,6 +590,8 @@ func (g *Game) Talk(opt string) bool {
 		g.teach(pay)
 	case "fence":
 		g.fence()
+	case "cure":
+		g.cureMutation(pay)
 	default:
 		return false
 	}

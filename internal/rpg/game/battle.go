@@ -41,7 +41,10 @@ const (
 	TFire  // brennt: 1W6 Feuer am Zuganfang
 	TIce   // −2 Rüstung, taut wieder
 	TSand
-	TAsh // abgebrannt
+	TAsh   // abgebrannt
+	TOil   // Öl: −2 Rüstung, brennt auf einen Schlag
+	TKeg   // Ölfass: rollt, wenn man dagegen geht, Feuer sprengt es
+	TSpore // Giftpilze
 	NumTerrain
 )
 
@@ -162,7 +165,7 @@ func (b *Battle) UnitAt(x, y int) int {
 }
 
 // Passable: Feld begehbar? Wasser nur für Schwimmer (Eis trägt alle).
-func Passable(t Terrain) bool { return t != TRock && t != TWater }
+func Passable(t Terrain) bool { return t != TRock && t != TWater && t != TKeg }
 
 // passFor: begehbar für eine Figur, die schwimmen kann oder nicht.
 func passFor(t Terrain, swim bool) bool { return Passable(t) || swim && t == TWater }
@@ -456,6 +459,9 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 			}
 		}
 	}
+	if !e.Boss { // Kämpfe gegen Herren bleiben frei von Zufällen
+		g.furnish(bt, bk)
+	}
 	// Wasser trägt nur Schwimmer: der Held braucht zu jedem Gegner eine
 	// Furt (Schlamm auf der geraden Linie), sonst stünde man getrennt
 	for _, u := range bt.Units[1:] {
@@ -464,7 +470,7 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 				switch bt.At(p.X, p.Y) {
 				case TWater:
 					bt.set(p.X, p.Y, TMud, 0)
-				case TRock: // Fels neben Wasser: auch hier durch
+				case TRock, TKeg: // Fels neben Wasser: auch hier durch
 					bt.set(p.X, p.Y, TFloor, 0)
 				}
 			}
@@ -618,7 +624,7 @@ func (g *Game) HeroAC(ranged bool) int {
 
 func terrainAC(t Terrain, ranged bool) int {
 	switch {
-	case t == TMud || t == TIce:
+	case t == TMud || t == TIce || t == TOil:
 		return -2
 	case t == TTree && ranged:
 		return 2
@@ -754,6 +760,13 @@ func (g *Game) heroMove(d Point) bool {
 				g.heroMelee(i)
 			}
 		}
+		if g.S.Battle != nil {
+			g.endHeroTurn()
+		}
+		return true
+	}
+	if b.At(n.X, n.Y) == TKeg {
+		g.rollKeg(n, d)
 		if g.S.Battle != nil {
 			g.endHeroTurn()
 		}
@@ -977,12 +990,15 @@ func (g *Game) element(el string, at Point, hit bool) {
 			}
 			b.set(at.X, at.Y, TFire, 3)
 			g.log(EvIgnite, "", "")
+		case TSpore:
+			b.set(at.X, at.Y, TFire, 3)
 		case TTree:
 			b.set(at.X, at.Y, TFire, 5)
 			g.log(EvIgnite, "", "")
 		case TIce:
 			b.set(at.X, at.Y, TWater, 0)
 		}
+		g.heat(at)
 	case "cold":
 		n := 0
 		for _, d := range append([]Point{{}}, dirs8...) {
@@ -1168,6 +1184,7 @@ func (g *Game) advance() {
 			b.Cur++
 			continue
 		}
+		g.spores(i)
 		// Feuer unter den Füßen
 		if b.At(u.X, u.Y) == TFire {
 			dmg := dice.D(g.rng, 6)
@@ -1221,13 +1238,22 @@ func (g *Game) advance() {
 func (g *Game) tickTerrain() {
 	b := g.S.Battle
 	var spread []Point
+	for y := range ArenaH { // Öl und Fässer neben Flammen
+		for x := range ArenaW {
+			if b.At(x, y) == TFire {
+				if g.heat(Point{X: x, Y: y}); g.S.Battle != b {
+					return
+				}
+			}
+		}
+	}
 	for y := range ArenaH {
 		for x := range ArenaW {
 			k := y*ArenaW + x
 			switch b.Cells[k] {
 			case TFire:
 				for _, d := range dirs4 {
-					if t := b.At(x+d.X, y+d.Y); (t == TGrass || t == TTree) && pick(g.rng, 3) == 0 {
+					if t := b.At(x+d.X, y+d.Y); (t == TGrass || t == TTree || t == TSpore) && pick(g.rng, 3) == 0 {
 						spread = append(spread, Point{X: x + d.X, Y: y + d.Y})
 					}
 				}

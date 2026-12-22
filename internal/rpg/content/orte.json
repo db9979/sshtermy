@@ -749,6 +749,10 @@
   "bye": {
    "de": "Leb wohl.",
    "en": "Farewell."
+  },
+  "cure": {
+   "de": "Letzte Mutation austreiben ({cost} Salz)",
+   "en": "Cast out the latest mutation ({cost} salt)"
   }
  }
 }

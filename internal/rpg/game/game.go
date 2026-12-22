@@ -374,7 +374,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -393,6 +393,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeQuests()
 	g.sanitizeCrypt()
 	g.sanitizeShrine()
+	g.sanitizeMutations()
 	g.S.Hero.sanitizeVial()
 	g.sanitizeStory()
 	g.sanitizeTown()
@@ -665,6 +666,12 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "F":
 		g.S.UI.Screen, g.S.UI.Sel = ScrVault, 0
+		return true
+	case "M":
+		if len(g.S.Hero.MutOffer) == 0 {
+			return confirm != ""
+		}
+		g.S.UI.Screen, g.S.UI.Sel = ScrMut, 0
 		return true
 	case "B":
 		g.S.UI.Screen, g.S.UI.Sel = ScrBeasts, 0
@@ -954,6 +961,9 @@ func (g *Game) screenKey(k string) bool {
 		return g.chestKey(k)
 	case ScrBeasts:
 		return g.beastKey(k)
+	case ScrMut:
+		ui.Confirm = confirm
+		return g.mutKey(k)
 	case ScrLife:
 		return g.listKey(k, "L", len(g.S.Hero.Life))
 	case ScrRise:

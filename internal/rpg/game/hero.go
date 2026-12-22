@@ -44,6 +44,8 @@ type Hero struct {
 	Active     string           `json:"active,omitempty"`    // Zauber auf f
 	Mats       map[string]int   `json:"mats,omitempty"`      // Beutel: Werkstoffe und Steine
 	Vial       *Vial            `json:"vial,omitempty"`      // herausgezogene Kraft
+	Muts       []string         `json:"muts,omitempty"`      // Mutationen
+	MutOffer   []string         `json:"mut_offer,omitempty"` // drei stehen zur Wahl
 	Life       []Entry          `json:"life,omitempty"`      // Lebenslauf (L)
 	Boon       *Boon            `json:"boon,omitempty"`      // Segen eines Schreins
 	Recipes    []string         `json:"recipes,omitempty"`   // gelernte Rezepte (ohne Grundrezepte)
@@ -136,7 +138,7 @@ func (h *Hero) Effect(k string) int {
 			t += x.Effects[k]
 		}
 	}
-	return t + h.gearEffect(k) + h.boonEffect(k)
+	return t + h.gearEffect(k) + h.boonEffect(k) + h.mutEffect(k)
 }
 
 // Attr: Endwert eines Attributs (0 = STÄ … 5 = CHA).

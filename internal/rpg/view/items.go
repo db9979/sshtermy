@@ -189,6 +189,22 @@ func EffectName(k string) string {
 		return i18n.T("Schaden weniger")
 	case "forest_walk":
 		return i18n.T("Waldläufer")
+	case "poison_res":
+		return i18n.T("Giftschutz")
+	case "swamp_walk":
+		return i18n.T("Moorgänger")
+	case "thorns":
+		return i18n.T("Dornen")
+	case "block":
+		return i18n.T("Blocken %")
+	case "dodge":
+		return i18n.T("Ausweichen %")
+	case "save":
+		return i18n.T("Rettung")
+	case "heal":
+		return i18n.T("Heilzauber")
+	case "spell_crit":
+		return i18n.T("Kritische Zauber")
 	case "melee":
 		return i18n.T("Nahkampf Ø")
 	case "ranged":

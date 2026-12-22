@@ -692,6 +692,9 @@ func (g *Game) lordLoot(e content.Enemy) {
 	} else {
 		g.gainMythic(mythLord)
 	}
+	if !e.Final {
+		g.offerMutation()
+	}
 	g.gain(scrollItem(g.rng, lvl+2, true, g.S.Hero.Class)) // jeder Herr hütet ein Zauberbuch
 }
 

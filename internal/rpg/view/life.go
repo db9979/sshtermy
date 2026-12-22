@@ -40,7 +40,7 @@ func lifeMark(kind string) (string, rgb) {
 	switch kind {
 	case game.EvHero, game.EvFirst:
 		return "○", hexc("#7dcfff")
-	case game.EvLevel, game.EvMaster:
+	case game.EvLevel, game.EvMaster, game.EvMutate, game.EvMutCure:
 		return "▲", hexc("#9ece6a")
 	case game.EvBossDown, game.EvGuardDown, game.EvNemesisDown, game.EvLeadDown, game.EvDuel, game.EvDuelWon, game.EvDeepLord:
 		return "♠", hexc("#ff7a93")

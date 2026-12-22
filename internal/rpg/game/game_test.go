@@ -197,7 +197,7 @@ func TestScaffoldSaveMigrates(t *testing.T) {
 
 // TestSingleHeroModel: Weder Zustand noch Welt kennen eine Gruppe.
 func TestSingleHeroModel(t *testing.T) {
-	allowed := map[string]bool{"Log": true, "Places": true, "Seen": true, "Found": true, "Visited": true, "RNG": true, "Talents": true, "Chronicle": true, "HallPending": true, "Graves": true, "Inv": true, "Quests": true, "QuestsDone": true, "StoryDone": true, "Bosses": true, "BossSeen": true, "Guards": true, "Chests": true, "Spells": true, "Pages": true, "Pins": true, "Heirs": true, "Gifts": true, "Recipes": true, "Saved": true, "Asked": true, "Dead": true, "Wrong": true, "Shrines": true, "Life": true}
+	allowed := map[string]bool{"Log": true, "Places": true, "Seen": true, "Found": true, "Visited": true, "RNG": true, "Talents": true, "Chronicle": true, "HallPending": true, "Graves": true, "Inv": true, "Quests": true, "QuestsDone": true, "StoryDone": true, "Bosses": true, "BossSeen": true, "Guards": true, "Chests": true, "Spells": true, "Pages": true, "Pins": true, "Heirs": true, "Gifts": true, "Recipes": true, "Saved": true, "Asked": true, "Dead": true, "Wrong": true, "Shrines": true, "Life": true, "Muts": true, "MutOffer": true}
 	if reflect.TypeOf(State{}.Hero).Kind() != reflect.Struct {
 		t.Fatal("State.Hero ist kein einzelner Held")
 	}

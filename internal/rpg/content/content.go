@@ -175,6 +175,7 @@ type Set struct {
 	Tales       Tales             // wählbare Geschichten (geschichten.json)
 	Marvels     Marvels           // Schreine und Anführer (schreine.json)
 	Panels      map[string]Sprite // Bildtafeln der Geschichten (tafeln.json)
+	Mutations   []Mutation        // Mutationen (mutationen.json)
 	Craft       Craft             // Handwerk (handwerk.json)
 	Towns       Towns             // Siedlungen, Leute, Gerüchte (orte.json)
 }
@@ -214,7 +215,7 @@ func load() (*Set, error) {
 	for _, f := range []struct {
 		name string
 		v    any
-	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}, {"gegenstaende.json", &s.Items}, {"fraktionen.json", &s.Quests}, {"bilder.json", &s.Sprites}, {"figuren.json", &s.Figures}, {"zauber.json", &s.Spells}, {"geschichte.json", &s.Saga}, {"geschichten.json", &s.Tales}, {"tafeln.json", &s.Panels}, {"handwerk.json", &s.Craft}, {"orte.json", &s.Towns}, {"schreine.json", &s.Marvels}} {
+	}{{"voelker.json", &s.Races}, {"klassen.json", &s.Classes}, {"hintergruende.json", &s.Backgrounds}, {"talente.json", &tal}, {"gegner.json", &s.Enemies}, {"gegenstaende.json", &s.Items}, {"fraktionen.json", &s.Quests}, {"bilder.json", &s.Sprites}, {"figuren.json", &s.Figures}, {"zauber.json", &s.Spells}, {"geschichte.json", &s.Saga}, {"geschichten.json", &s.Tales}, {"tafeln.json", &s.Panels}, {"handwerk.json", &s.Craft}, {"orte.json", &s.Towns}, {"schreine.json", &s.Marvels}, {"mutationen.json", &s.Mutations}} {
 		if err := read(f.name, f.v); err != nil {
 			return nil, err
 		}

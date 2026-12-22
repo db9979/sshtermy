@@ -193,7 +193,7 @@ func OptionText(g *game.Game, opt string) string {
 	if t, ok := content.Get().Tale(g.Tale()); ok && opt == "king" {
 		a = t.Ask.S()
 	}
-	cost := map[string]int{"room": g.RoomPrice(), "dice": game.DiceStake, "song": game.SongCost, "chronicle": game.ChronicleCost, "teach": g.TeachCost()}
+	cost := map[string]int{"room": g.RoomPrice(), "dice": game.DiceStake, "song": game.SongCost, "chronicle": game.ChronicleCost, "teach": g.TeachCost(), "cure": g.CureCost()}
 	if c, ok := cost[opt]; ok {
 		a = fill(a, "cost", strconv.Itoa(c))
 	}
@@ -267,6 +267,8 @@ func SayText(g *game.Game) string {
 		return fmt.Sprintf(i18n.T("Nimm diese Fibel: %s. Lies sie, dann sitzt der Zauber."), SpellName(arg(0)))
 	case "teachnone":
 		return i18n.T("Ich kann dir gerade nichts beibringen, was du nicht schon kannst.")
+	case "cure":
+		return fmt.Sprintf(i18n.T("Halt still. So. %s ist fort, und du bist wieder ein Stück mehr du."), mutName(arg(0)))
 	case "full":
 		return i18n.T("Du trägst schon zu viel.")
 	case "fence":

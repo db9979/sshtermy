@@ -110,12 +110,12 @@ func dayStrip(g *game.Game, w int) string {
 	return cw.String()
 }
 
-// dayLeft: „noch 5 Std. bis zur Nacht“.
+// dayLeft: „Nacht in 5 Std.“.
 func dayLeft(g *game.Game) string {
 	m := int(g.S.Minute % (24 * 60))
-	to, text := 21*60-m, i18n.T("noch %s bis zur Nacht")
+	to, text := 21*60-m, i18n.T("Nacht in %s")
 	if g.Night() {
-		to, text = (29*60-m)%(24*60), i18n.T("noch %s bis zum Morgen")
+		to, text = (29*60-m)%(24*60), i18n.T("Morgen in %s")
 	}
 	span := fmt.Sprintf(i18n.T("%d Std."), (to+30)/60)
 	if to < 60 {
