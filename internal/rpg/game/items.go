@@ -59,6 +59,7 @@ type Item struct {
 	Spell   string   `json:"s,omitempty"`  // Zauberrolle, Zauberbuch
 	Sock    int      `json:"k,omitempty"`  // Sockel (Handwerk)
 	Gems    []string `json:"gm,omitempty"` // eingesetzte Steine ("rubin_2")
+	Imp     bool     `json:"im,omitempty"` // eine Kraft wurde eingeprägt
 	Need    int      `json:"nd,omitempty"` // Erbstück: tragbar ab dieser Stufe
 }
 
@@ -128,7 +129,7 @@ func (it Item) Effect(k string) int {
 	b := it.BaseOf()
 	v := b.Effects[k]
 	if it.Unknown {
-		return v + it.gemEffect(k)
+		return v + it.gemEffect(k) + it.wordEffect(k)
 	}
 	for _, a := range it.Aff {
 		if x, ok := c.Affix(a.ID); ok && x.Key == k {
@@ -142,7 +143,7 @@ func (it Item) Effect(k string) int {
 			v += u.Effects[k]
 		}
 	}
-	return v + it.gemEffect(k)
+	return v + it.gemEffect(k) + it.wordEffect(k)
 }
 
 // EffectKeys: alle Wirkungen (für Anzeige und Vergleich), unbekannte Affixe
@@ -174,6 +175,11 @@ func (it Item) EffectKeys(known bool) []string {
 	}
 	for _, gm := range it.Gems {
 		if k, _ := GemEffect(gm, b.Slot); k != "" {
+			add(k)
+		}
+	}
+	if w, _, ok := it.Word(); ok {
+		for _, k := range wordKeys(w) {
 			add(k)
 		}
 	}

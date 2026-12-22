@@ -580,6 +580,7 @@ func (g *Game) openChest() {
 	if pick(g.rng, 2) == 0 {
 		g.findPage()
 	}
+	g.findWord()
 }
 
 // cryptMobs: Gegner im Licht kommen näher; wer den Helden erreicht, kämpft.

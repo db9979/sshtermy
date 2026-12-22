@@ -302,6 +302,13 @@ func shots(t *testing.T) []shot {
 	}
 	wa.Storm()
 	put("banner-sturm", Render(wa, 132, 40, pal, Options{}))
+	put("runenworte", Render(wordGame(), 132, 40, pal, Options{}))
+	gb := shopGame()
+	put("haendler", Render(gb, 132, 40, pal, Options{}))
+	gb.Key("G")
+	put("gluecksspiel-vorher", Render(gb, 132, 40, pal, Options{}))
+	gb.Key("enter")
+	put("gluecksspiel", Render(gb, 132, 40, pal, Options{}))
 	sch := shrineGame("blut", 6)
 	sch.S.UI.Tour = 0
 	put("schrein-gruft", Render(sch, 160, 46, pal, Options{}))

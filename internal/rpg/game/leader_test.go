@@ -8,12 +8,15 @@ import (
 )
 
 // leadFights: Siegquote aller Klassen gegen einen Anführer auf ihrer Stufe.
-func leadFights(t *testing.T, lvl int, traits func(r *rand.PCG) []string) int {
+func leadFights(t *testing.T, lvl int, traits func(r *rand.PCG) []string, prep ...func(g *Game)) int {
 	won, n := 0, 0
 	for ci, cl := range content.Get().Classes {
 		for r := range 5 {
 			g := classGame(t, cl.ID, lvl)
 			gearHero(g, uint64(r))
+			for _, f := range prep {
+				f(g)
+			}
 			g.rng = rand.NewPCG(uint64(r), uint64(lvl*100+ci))
 			g.S.Hero.Restore()
 			pot := newItem("heiltrank", 0, 3)

@@ -1145,6 +1145,373 @@
     "sternmetall": 1
    },
    "salt": 120
+  },
+  "ziehen": {
+   "name": {
+    "de": "Kraft herausziehen",
+    "en": "Draw out a power"
+   },
+   "in": {
+    "runenstaub": 2
+   },
+   "salt": 40
+  },
+  "praegen": {
+   "name": {
+    "de": "Kraft einprägen",
+    "en": "Imprint the power"
+   },
+   "in": {
+    "seelensplitter": 1
+   },
+   "salt": 80
   }
- }
+ },
+ "words": [
+  {
+   "id": "glutzahn",
+   "name": {
+    "de": "Glutzahn",
+    "en": "Embertooth"
+   },
+   "gems": [
+    "rubin",
+    "topas"
+   ],
+   "group": "w",
+   "effects": {
+    "dmg": [
+     1,
+     2,
+     3
+    ],
+    "crit": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lore": {
+    "de": "Beißt zu, bevor du es ihm erlaubst.",
+    "en": "Bites before you allow it to."
+   }
+  },
+  {
+   "id": "sturmauge",
+   "name": {
+    "de": "Sturmauge",
+    "en": "Eye of the Storm"
+   },
+   "gems": [
+    "topas",
+    "diamant"
+   ],
+   "group": "w",
+   "effects": {
+    "hit": [
+     1,
+     2,
+     3
+    ],
+    "initiative": [
+     1,
+     2,
+     3
+    ]
+   },
+   "lore": {
+    "de": "In der Mitte ist es still. Das ist die Seite, auf der du stehst.",
+    "en": "It is quiet in the middle. That is the side you are on."
+   }
+  },
+  {
+   "id": "mondquell",
+   "name": {
+    "de": "Mondquell",
+    "en": "Moonspring"
+   },
+   "gems": [
+    "saphir",
+    "smaragd"
+   ],
+   "group": "w",
+   "effects": {
+    "spell_dmg": [
+     1,
+     2,
+     3
+    ],
+    "mp": [
+     4,
+     8,
+     14
+    ]
+   },
+   "lore": {
+    "de": "Füllt sich nachts von selbst. Tagsüber tut es nur so.",
+    "en": "Fills by itself at night. By day it only pretends to."
+   }
+  },
+  {
+   "id": "blutpakt",
+   "name": {
+    "de": "Blutpakt",
+    "en": "Blood Pact"
+   },
+   "gems": [
+    "smaragd",
+    "rubin"
+   ],
+   "group": "w",
+   "effects": {
+    "leech": [
+     4,
+     7,
+     10
+    ],
+    "dmg": [
+     1,
+     1,
+     2
+    ]
+   },
+   "lore": {
+    "de": "Das Kleingedruckte ist auch rot.",
+    "en": "The small print is red as well."
+   }
+  },
+  {
+   "id": "nachtschneide",
+   "name": {
+    "de": "Nachtschneide",
+    "en": "Night's Edge"
+   },
+   "gems": [
+    "amethyst",
+    "topas"
+   ],
+   "group": "w",
+   "effects": {
+    "crit": [
+     1,
+     1,
+     2
+    ],
+    "hit": [
+     1,
+     1,
+     2
+    ]
+   },
+   "lore": {
+    "de": "Man sieht sie nicht kommen. Man sieht sie auch nicht gehen.",
+    "en": "No one sees it coming. No one sees it leave, either."
+   }
+  },
+  {
+   "id": "riesentod",
+   "name": {
+    "de": "Riesentod",
+    "en": "Giantsbane"
+   },
+   "gems": [
+    "rubin",
+    "amethyst",
+    "rubin"
+   ],
+   "group": "w",
+   "effects": {
+    "dmg": [
+     2,
+     4,
+     6
+    ],
+    "crit": [
+     1,
+     1,
+     2
+    ]
+   },
+   "lore": {
+    "de": "Für Leute, die gern nach oben schlagen.",
+    "en": "For people who like to strike upwards."
+   }
+  },
+  {
+   "id": "sternenfall",
+   "name": {
+    "de": "Sternenfall",
+    "en": "Starfall"
+   },
+   "gems": [
+    "saphir",
+    "topas",
+    "saphir"
+   ],
+   "group": "w",
+   "effects": {
+    "spell_dmg": [
+     2,
+     4,
+     6
+    ],
+    "mp": [
+     4,
+     8,
+     14
+    ]
+   },
+   "lore": {
+    "de": "Wünschen kann man sich etwas. Man sollte dabei nur nicht darunter stehen.",
+    "en": "You may make a wish. Just do not stand underneath."
+   }
+  },
+  {
+   "id": "bollwerk",
+   "name": {
+    "de": "Bollwerk",
+    "en": "Bulwark"
+   },
+   "gems": [
+    "diamant",
+    "diamant"
+   ],
+   "group": "a",
+   "effects": {
+    "ac": [
+     1,
+     1,
+     2
+    ],
+    "block": [
+     4,
+     7,
+     10
+    ]
+   },
+   "lore": {
+    "de": "Steht. Mehr muss es nicht können.",
+    "en": "It stands. That is all it needs to do."
+   }
+  },
+  {
+   "id": "dornenhaut",
+   "name": {
+    "de": "Dornenhaut",
+    "en": "Thornhide"
+   },
+   "gems": [
+    "smaragd",
+    "amethyst"
+   ],
+   "group": "a",
+   "effects": {
+    "thorns": [
+     2,
+     3,
+     5
+    ],
+    "hp": [
+     4,
+     8,
+     14
+    ]
+   },
+   "lore": {
+    "de": "Umarmungen nur nach Absprache.",
+    "en": "Hugs by appointment only."
+   }
+  },
+  {
+   "id": "wandelstern",
+   "name": {
+    "de": "Wandelstern",
+    "en": "Wandering Star"
+   },
+   "gems": [
+    "topas",
+    "saphir"
+   ],
+   "group": "a",
+   "effects": {
+    "dodge": [
+     4,
+     7,
+     10
+    ],
+    "initiative": [
+     1,
+     2,
+     3
+    ]
+   },
+   "lore": {
+    "de": "Wo du eben warst, ist jetzt nur noch ein Schwerthieb.",
+    "en": "Where you just were there is now only a sword stroke."
+   }
+  },
+  {
+   "id": "drachenherz",
+   "name": {
+    "de": "Drachenherz",
+    "en": "Dragonheart"
+   },
+   "gems": [
+    "rubin",
+    "diamant",
+    "rubin"
+   ],
+   "group": "a",
+   "effects": {
+    "hp": [
+     8,
+     16,
+     28
+    ],
+    "dmg_reduce": [
+     1,
+     1,
+     2
+    ]
+   },
+   "lore": {
+    "de": "Schlägt langsam, laut und nur für dich.",
+    "en": "Beats slowly, loudly and only for you."
+   }
+  },
+  {
+   "id": "salzkrone",
+   "name": {
+    "de": "Salzkrone",
+    "en": "Crown of Salt"
+   },
+   "gems": [
+    "amethyst",
+    "saphir",
+    "diamant"
+   ],
+   "group": "a",
+   "effects": {
+    "mp": [
+     6,
+     12,
+     20
+    ],
+    "spell_dmg": [
+     1,
+     2,
+     3
+    ],
+    "save": [
+     1,
+     1,
+     2
+    ]
+   },
+   "lore": {
+    "de": "Der König hätte sie gern zurück.",
+    "en": "The king would like it back."
+   }
+  }
+ ]
 }

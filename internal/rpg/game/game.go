@@ -374,7 +374,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -393,6 +393,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeQuests()
 	g.sanitizeCrypt()
 	g.sanitizeShrine()
+	g.S.Hero.sanitizeVial()
 	g.sanitizeStory()
 	g.sanitizeTown()
 	g.sanitizeLively()
@@ -941,6 +942,8 @@ func (g *Game) screenKey(k string) bool {
 		return g.chestKey(k)
 	case ScrRise:
 		return g.riseKey(k)
+	case ScrGamble:
+		return g.gambleKey(k)
 	case ScrShrine:
 		return g.shrineKey(k)
 	case ScrRep:

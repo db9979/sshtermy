@@ -32,7 +32,7 @@ const (
 	gatherOdds   = 6          // Rasten im Grünen: 1 zu 6 ein Heilkraut
 	learnOdds    = 2          // Zerlegen: 1 zu 2, ein passendes Rezept zu lernen
 	ScrCraft     = "craft"    // Werkbank
-	craftTabs    = 3          // Rezepte, Sockel, Beutel
+	craftTabs    = 4          // Rezepte, Sockel, Beutel, Runenworte
 	stationSmith = "schmiede" // Rezepte und Dienste nur in Siedlungen
 )
 
@@ -578,6 +578,20 @@ func (g *Game) ServiceBlock(id string, it *Item) string {
 		if len(it.Aff) == 0 || it.Uniq != "" || it.Unknown {
 			return "kind"
 		}
+	case "ziehen":
+		if _, ok := it.bestAff(); !ok || h.wears(it) {
+			return "kind"
+		}
+		if h.Vial != nil {
+			return "vial"
+		}
+	case "praegen":
+		if h.Vial == nil {
+			return "novial"
+		}
+		if !h.canImprint(it) {
+			return "kind"
+		}
 	case "aufwerten":
 		if it.Uniq != "" || it.Unknown || it.Rar >= content.RarEpic {
 			return "kind"
@@ -692,6 +706,7 @@ func (g *Game) SetGem(it *Item, gem string) bool {
 		h.takeMats(map[string]int{gem: 1})
 		it.Gems = append(it.Gems, gem)
 		g.log(EvGemSet, gem, it.Key())
+		g.formWord(it)
 	}
 	return true
 }
@@ -713,8 +728,10 @@ func (g *Game) craftKey(k, confirm string) bool {
 		n = len(g.KnownRecipes())
 	case 1:
 		n = len(g.GearRows())
-	default:
+	case 2:
 		n = len(g.PouchRows())
+	default:
+		n = len(content.Get().Craft.Words)
 	}
 	switch k {
 	case "esc", "w", "q":
@@ -765,7 +782,7 @@ func (g *Game) craftKey(k, confirm string) bool {
 			return g.SetGem(it, gems[min(ui.Pick, len(gems)-1)])
 		case "b":
 			return g.Drill(it)
-		case "x", "u", "a":
+		case "x", "u", "a", "K", "P":
 			if confirm != k {
 				ui.Confirm = k
 				return true
@@ -775,6 +792,10 @@ func (g *Game) craftKey(k, confirm string) bool {
 				return g.Unsocket(it)
 			case "u":
 				return g.Reforge(it)
+			case "K":
+				return g.Extract(it)
+			case "P":
+				return g.Imprint(it)
 			}
 			return g.Upgrade(it)
 		}

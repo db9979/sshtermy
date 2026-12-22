@@ -92,7 +92,11 @@ func socketDetail(it game.Item, w int, st sty) []string {
 	for range it.Sock - len(it.Gems) {
 		parts = append(parts, "□ "+i18n.T("frei"))
 	}
-	return []string{st.gold.Render(ansi.Truncate(i18n.T("Sockel: ")+strings.Join(parts, " · "), w, "…"))}
+	out := []string{st.gold.Render(ansi.Truncate(i18n.T("Sockel: ")+strings.Join(parts, " · "), w, "…"))}
+	if word, _, ok := it.Word(); ok {
+		out = append(out, st.accent.Render(ansi.Truncate(fmt.Sprintf(i18n.T("Runenwort: %s"), word.Name.S()), w, "…")))
+	}
+	return out
 }
 
 // needLine: Zutat mit Bestand, grün wenn genug.
@@ -146,6 +150,10 @@ func craftWhy(why string) string {
 		return i18n.T("Geht bei diesem Gegenstand nicht.")
 	case "full":
 		return i18n.T("Kein Platz im Gepäck.")
+	case "vial":
+		return i18n.T("Das Fläschchen ist noch voll. Erst einprägen.")
+	case "novial":
+		return i18n.T("Das Fläschchen ist leer. Erst eine Kraft herausziehen.")
 	case "known":
 		return i18n.T("Rezept unbekannt.")
 	}
@@ -158,7 +166,7 @@ func craftScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	rightW := max(20, iw-leftW-3)
 	ui := g.S.UI
 	var tabs []string
-	for i, name := range []string{i18n.T("Rezepte"), i18n.T("Sockel und Amboss"), i18n.T("Beutel")} {
+	for i, name := range []string{i18n.T("Rezepte"), i18n.T("Sockel und Amboss"), i18n.T("Beutel"), i18n.T("Runenworte")} {
 		if i == ui.Side {
 			tabs = append(tabs, o.tab(st.accent.Render("["+name+"]"), i))
 		} else {
@@ -180,7 +188,7 @@ func craftScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		keys = i18n.T("↑↓ wählen · Enter herstellen · Tab Seite · Esc zurück")
 	case 1:
 		left, right = socketPage(g, leftW, rightW, listH, pic, st)
-		keys = i18n.T("←→ Stein · Enter einsetzen · b bohren · x lösen · u umschmieden · a aufwerten · Esc")
+		keys = i18n.T("←→ Stein · Enter einsetzen · b bohren · x lösen · u umschmieden · a aufwerten · K Kraft ziehen · P prägen · Esc")
 		switch ui.Confirm {
 		case "x":
 			keys = i18n.T("Noch einmal x: Steine herauslösen? Andere Taste bricht ab.")
@@ -188,7 +196,14 @@ func craftScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			keys = i18n.T("Noch einmal u: Werte neu schmieden? Andere Taste bricht ab.")
 		case "a":
 			keys = i18n.T("Noch einmal a: aufwerten? Andere Taste bricht ab.")
+		case "K":
+			keys = i18n.T("Noch einmal K: Das Stück zerfällt, die Kraft bleibt. Andere Taste bricht ab.")
+		case "P":
+			keys = i18n.T("Noch einmal P: Kraft einprägen, je Stück nur einmal. Andere Taste bricht ab.")
 		}
+	case 3:
+		left, right = wordPage(g, leftW, rightW, listH, pic, st)
+		keys = i18n.T("↑↓ wählen · Tab Seite · Esc zurück")
 	default:
 		left, right = pouchPage(g, leftW, rightW, listH, pic, st)
 		keys = i18n.T("↑↓ wählen · Tab Seite · Esc zurück · Zerlegen: x im Inventar")
@@ -311,8 +326,14 @@ func socketPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 	} else {
 		right = append(right, "", st.muted.Render(t(i18n.T("Keine Steine im Beutel."))))
 	}
+	if a, ok := it.BestAff(); ok {
+		right = append(right, st.muted.Render(t(i18n.T("Ziehbare Kraft: ")+affText(a))))
+	}
+	if v := hero.Vial; v != nil {
+		right = append(right, st.accent.Render(t(i18n.T("Im Fläschchen: ")+affText(v.Aff))))
+	}
 	right = append(right, "")
-	for _, sv := range []struct{ key, id string }{{"b", "bohren"}, {"x", "loesen"}, {"u", "umschmieden"}, {"a", "aufwerten"}} {
+	for _, sv := range []struct{ key, id string }{{"b", "bohren"}, {"x", "loesen"}, {"u", "umschmieden"}, {"a", "aufwerten"}, {"K", "ziehen"}, {"P", "praegen"}} {
 		s := content.Get().Craft.Services[sv.id]
 		why := g.ServiceBlock(sv.id, it)
 		sty := st.text
@@ -394,6 +415,14 @@ func craftEntry(e game.Entry) string {
 		return fmt.Sprintf(i18n.T("%s sitzt jetzt in %s."), MatName(e.Arg), item(e.Arg2))
 	case game.EvGemOut:
 		return fmt.Sprintf(i18n.T("Der Schmied löst %s Steine aus %s."), e.Arg2, item(e.Arg))
+	case game.EvWord:
+		return fmt.Sprintf(i18n.T("Die Steine sprechen ein Wort: %s!"), wordName(e.Arg))
+	case game.EvWordHint:
+		return fmt.Sprintf(i18n.T("Eine Steintafel nennt ein Runenwort: %s (w)."), wordName(e.Arg))
+	case game.EvExtract:
+		return fmt.Sprintf(i18n.T("%s zerfällt. Die Kraft schimmert im Fläschchen."), item(e.Arg))
+	case game.EvImprint:
+		return fmt.Sprintf(i18n.T("Die Kraft wohnt jetzt in: %s."), item(e.Arg))
 	case game.EvReforge:
 		return fmt.Sprintf(i18n.T("Umgeschmiedet: %s."), item(e.Arg))
 	case game.EvUpgrade:

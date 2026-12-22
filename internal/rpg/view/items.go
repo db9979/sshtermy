@@ -629,11 +629,11 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	if n := g.Unknowns(); n > 0 {
 		extra = append(extra, fmt.Sprintf(i18n.T("E erkennen (%d Salz)"), n*game.IdentifyCost))
 	}
-	keys := i18n.T("Tab Seite · ↑↓ wählen · Enter kaufen bzw. verkaufen")
+	keys := i18n.T("Tab Seite · ↑↓ wählen · Enter kaufen bzw. verkaufen · G Glücksspiel")
 	if len(extra) > 0 {
 		keys += " · " + strings.Join(extra, " · ")
 	}
-	foot := []string{"", st.keys(st.muted, t(keys+i18n.T(" · Esc zurück"), iw))}
+	foot := append([]string{""}, st.keyRows(st.muted, keys+i18n.T(" · Esc zurück"), iw)...)
 	return frame(steady(lines, foot, h-2), iw, fmt.Sprintf(i18n.T("Händler · %s"), KindName(pl.Kind)), st, o)
 }
 
