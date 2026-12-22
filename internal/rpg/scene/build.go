@@ -68,14 +68,8 @@ func (m *Model) each(fn func(x, y int)) {
 }
 
 func heroLook(h *game.Hero) *content.Look {
-	l := content.Look{Race: h.Race, Class: h.Class, Muts: slices.Clone(h.Muts)}
-	base := func(s int) string {
-		if it := h.Equip[s]; it != nil {
-			return it.Base
-		}
-		return ""
-	}
-	l.Head, l.Weapon, l.Offhand = base(game.EqHead), base(game.EqWeapon), base(game.EqOffhand)
+	l := h.Look()
+	l.Muts = slices.Clone(l.Muts)
 	return &l
 }
 

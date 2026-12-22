@@ -23,19 +23,6 @@ const (
 // heroPic: Kennung für das Gesicht des eigenen Helden (kein Bild in bilder.json).
 const heroPic = "held"
 
-// heroLook: die Figur trägt, was der Held trägt.
-func heroLook(h *game.Hero) content.Look {
-	l := content.Look{Race: h.Race, Class: h.Class, Muts: h.Muts}
-	base := func(s int) string {
-		if it := h.Equip[s]; it != nil {
-			return it.Base
-		}
-		return ""
-	}
-	l.Head, l.Weapon, l.Offhand = base(game.EqHead), base(game.EqWeapon), base(game.EqOffhand)
-	return l
-}
-
 // kitLook: Figur mit der Startausrüstung der Klasse.
 func kitLook(race string, cl content.Class) content.Look {
 	l := content.Look{Race: race, Class: cl.ID}
@@ -48,8 +35,15 @@ func kitLook(race string, cl content.Class) content.Look {
 			l.Offhand = id
 		case content.SlotHead:
 			l.Head = id
+		case content.SlotBody:
+			l.Body = id
+		case content.SlotHands:
+			l.Hands = id
+		case content.SlotFeet:
+			l.Feet = id
 		}
 	}
+	l.Worn = true
 	return l
 }
 
@@ -159,5 +153,5 @@ func dollLines(g *game.Game, slot int, st sty, o Options) []string {
 			}
 		}
 	}
-	return joinH(joinH(cols[0], figureLines(heroLook(&g.S.Hero), st.base), 0), cols[1], 0)
+	return joinH(joinH(cols[0], figureLines(g.S.Hero.Look(), st.base), 0), cols[1], 0)
 }

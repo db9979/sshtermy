@@ -23,7 +23,7 @@ func riseScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	iw := min(w-4, 104)
 	var pic []string
 	if iw >= content.FigureW+44 && h >= content.FigureH/2+6 {
-		pic = figureLines(heroLook(hero), st.base)
+		pic = figureLines(hero.Look(), st.base)
 	}
 	rw := iw
 	if pic != nil {

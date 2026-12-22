@@ -77,6 +77,7 @@ const (
 	warty // grobe Haut von Trollen, Ghulen, Riesen
 	wraps // Leinenbinden
 	mail  // Kettengeflecht
+	edge  // blanke Klinge: dünn, liegt nie im eigenen Schatten
 )
 
 // mat: Farbe und Art der Oberfläche.
@@ -538,6 +539,11 @@ func shade(mt mat, q, n, light, half V, sh, ao float64) rgb {
 		p := q.mul(f)
 		n = n.add(V{noise3(p), noise3(p.add(V{31, 7, 3})), noise3(p.add(V{5, 51, 9}))}.mul(a)).unit()
 	}
+	polish := 0.02
+	if mt.k == edge {
+		sh, ao, mt.k = max(sh, 0.85), max(ao, 0.8), metal
+		polish = 0.8
+	}
 	switch mt.k {
 	case glow:
 		return c.mul(0.75 + 0.35*max(n.Z, 0))
@@ -564,12 +570,16 @@ func shade(mt mat, q, n, light, half V, sh, ao float64) rgb {
 		c = c.mul(1 + 0.16*noise3(q.mul(22)))
 		bump(30, 0.10)
 	case metal:
-		spec, pow, wrap, rim = 0.85, 30, 0.02, 0.4
+		spec, pow, wrap, rim = 0.85, 30, polish, 0.4
 		scr := noise3(V{q.X * 26, q.Y * 90, q.Z * 26}) // Kratzer
 		c = c.mul(1+0.16*scr).mix(rgb{0.13, 0.070, 0.035}, 0.30*max(noise3(q.mul(9)), 0))
 		// gespiegelter Himmel: hell oben, dunkler Streifen am Horizont
 		r := n.Y*2*n.Z + 0.2
-		c = c.mul(0.45 + 0.9*min(max(r*1.2+0.35, 0), 1.2))
+		if polish > 0.1 { // Klinge: heller Streif, der schräg über sie läuft
+			c = c.mul(1.25 + 0.55*math.Sin(q.Y*9+q.X*14))
+		} else {
+			c = c.mul(0.45 + 0.9*min(max(r*1.2+0.35, 0), 1.2))
+		}
 		bump(40, 0.04)
 	case bone:
 		spec, pow, wrap = 0.12, 16, 0.3

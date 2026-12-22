@@ -117,7 +117,7 @@ func mutScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	out = steady(out, nil, room)
 	if pic {
-		l := heroLook(hero)
+		l := hero.Look()
 		if sel < len(offer) {
 			l.Muts = append(slices.Clone(l.Muts), offer[sel])
 		}

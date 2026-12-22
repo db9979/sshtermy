@@ -42,6 +42,12 @@ type build struct {
 	claws  bool
 	wings  *mat
 	tail   *mat
+
+	gem        *mat // leuchtender Stein auf der Brust
+	gemBig     bool
+	low        bool   // Halbschuhe statt Stiefel
+	bootTrim   *mat   // Saum der Stiefel
+	mw, mo, mh finish // Waffe, Nebenhand, Kopf
 }
 
 var (
@@ -202,6 +208,9 @@ func (r *rig) legsArms() {
 	r.next()
 	for _, j := range [2][2]V{{r.kneeL, r.footL}, {r.kneeR, r.footR}} {
 		up := j[1].lerp(j[0], 0.62)
+		if b.low {
+			up = j[1].lerp(j[0], 0.20)
+		}
 		if b.torso == "robe" {
 			r.cone(j[1].add(V{0, -0.005, -0.02}), j[1].add(V{j[1].X * 0.2, -0.015, 0.17}), 0.052*l, 0.045*l, b.boots, 0.04)
 			continue
@@ -214,7 +223,7 @@ func (r *rig) legsArms() {
 			}
 		} else {
 			r.next()
-			r.ring(up, j[0].sub(j[1]), 0.068*l, 0.014, b.trimOr(b.boots), 0)
+			r.ring(up, j[0].sub(j[1]), 0.068*l, b.seamW(), b.bootSeam(), 0)
 			r.next()
 		}
 	}
@@ -223,7 +232,7 @@ func (r *rig) legsArms() {
 	switch b.torso {
 	case "nackt", "lumpen":
 		sl = b.skin
-	case "leder", "platte", "kette":
+	case "leder", "platte", "kette", "schuppen", "beschlagen":
 		sl = b.c2
 	}
 	r.next()
@@ -260,6 +269,23 @@ func (r *rig) legsArms() {
 			}
 		}
 	}
+}
+
+func (b build) seamW() float64 {
+	if b.bootTrim != nil {
+		return 0.007
+	}
+	return 0.014
+}
+
+func (b build) bootSeam() mat {
+	if b.bootTrim != nil {
+		return *b.bootTrim
+	}
+	if b.low || b.trim.k == glow {
+		return b.boots
+	}
+	return b.trimOr(b.boots)
 }
 
 func (b build) trimOr(o mat) mat {
@@ -352,6 +378,37 @@ func (r *rig) torso() {
 		skirt(b.c1, 0.26, 0.21, 0.016)
 		r.next()
 		r.ring(r.neck.add(V{0, -0.05, 0.01}), V{0, 1, 0.2}, 0.088*w, 0.020, b.trim, 0)
+	case "gambeson": // gesteppt: Wülste rundum
+		r.next()
+		trunk(b.c1, 0.010)
+		skirt(b.c1, 0.24, 0.20, 0.012)
+		for i := range 6 {
+			t := float64(i) / 5
+			p := r.ring(r.waist.add(V{0, -0.04, 0}).lerp(r.chest.add(V{0, 0.06, 0}), t), V{0, 1, 0}, (0.112+0.040*t)*w, 0.020, b.c1, 0.012)
+			p.flat, p.front = 0.80, fr
+		}
+		r.next()
+		r.ring(r.neck.add(V{0, -0.05, 0.01}), V{0, 1, 0.2}, 0.088*w, 0.022, b.trim, 0)
+	case "schuppen":
+		r.next()
+		trunk(b.c1, 0.018)
+		skirt(b.c1, 0.27, 0.205, 0.008)
+		r.next()
+		r.ring(r.neck.add(V{0, -0.05, 0.01}), V{0, 1, 0.2}, 0.090*w, 0.022, b.trim, 0)
+	case "beschlagen":
+		r.next()
+		trunk(b.c1, 0.014)
+		r.next()
+		skirt(b.c2, 0.24, 0.20, 0.014)
+		r.next() // Nieten in Reihen
+		for i := range 4 {
+			for j := range 5 {
+				t, a := float64(i)/3, (float64(j)-2)*0.42
+				q := r.waist.add(V{0, 0.02, 0}).lerp(r.chest.add(V{0, 0.05, 0}), t)
+				rr := (0.135 + 0.047*t) * w
+				r.ball(q.add(V{rr * math.Sin(a), 0, rr*0.76*math.Cos(a) + 0.004}), V{0.012, 0.012, 0.010}, b.trimOr(iron), 0)
+			}
+		}
 	case "leder":
 		r.next()
 		trunk(b.c1, 0.012)
@@ -410,6 +467,21 @@ func (r *rig) torso() {
 			t := float64(i) / 6
 			p := r.pelvis.lerp(r.chest.add(V{0, 0.08, 0}), t)
 			r.ring(p, V{0.25 * math.Sin(float64(i)*2.1), 1, 0.2}, 0.118*w+0.030*t, 0.020, b.c2, 0)
+		}
+	}
+	if b.gem != nil { // Stein, bei großen Stücken mit leuchtender Fassung
+		c := r.chest.add(V{0, 0.035, 0.135*w + 0.012})
+		if b.torso == "platte" {
+			c.Z += 0.016
+		}
+		r.next()
+		r.ring(c, V{0, 0, 1}, 0.030, 0.009, b.trimOr(gold), 0)
+		r.next()
+		r.ball(c, V{0.022, 0.026, 0.018}, *b.gem, 0)
+		if b.gemBig {
+			for _, s := range []float64{1, -1} {
+				r.cone(c.add(V{0.045 * s, 0.018, -0.004}), r.shL.lerp(r.shR, 0.5-0.42*s).add(V{0, 0.030, 0.062}), 0.0065, 0.004, *b.gem, 0)
+			}
 		}
 	}
 	if b.belt != nil {
