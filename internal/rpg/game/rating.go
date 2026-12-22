@@ -68,6 +68,18 @@ func (h *Hero) Power() Power {
 		}
 	}
 	guard *= 1 + 0.01*float64(h.Effect("initiative"))
+	// mythische Kräfte, geschätzt aus den Testkämpfen (TestMythicBalance)
+	for _, x := range []struct {
+		k    string
+		a, g float64
+	}{{"sprung", 1.2, 1}, {"ernte", 1, 1.12}, {"phoenix", 1, 1.25}, {"spiegel", 1.06, 1}, {"erstschlag", 1.08, 1}, {"wind", 1.08, 1.05}} {
+		if h.Blessed(x.k) {
+			atk, guard = atk*x.a, guard*x.g
+		}
+	}
+	if h.IsCaster() && h.Blessed("quell") {
+		atk *= 1.15
+	}
 	return Power{atk, guard}
 }
 

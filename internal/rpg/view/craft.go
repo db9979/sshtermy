@@ -292,8 +292,8 @@ func socketPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 	}
 	it := g.GearAt(rows[sel])
 	t := func(s string) string { return ansi.Truncate(s, rightW, "…") }
-	right = append(right, rarityStyle(it.Rar, st).Render(t(ItemName(*it))))
-	if p := spriteLines("i/"+it.Base, st.base); p != nil && pic && rightW >= SpriteCols {
+	right = append(right, itemStyled(*it, t(ItemName(*it)), st))
+	if p := itemPic(*it, st.base); p != nil && pic && rightW >= SpriteCols {
 		right = append(right, p...)
 	}
 	mx := game.MaxSockets(it.BaseOf())

@@ -68,16 +68,17 @@ type rpgState struct {
 	genStop  context.CancelFunc
 	genSeq   int
 	st       *save.Store
-	w        *save.Writer // nil, solange geparkt
-	back     screen       // Ansicht vor dem Öffnen
-	active   bool         // gerade zu sehen
-	parkedAt time.Time    // für F10 zweimal schnell
-	lastAct  time.Time    // letzte Eingabe (Spielzeit)
-	touched  time.Time    // letztes Lebenszeichen der Sperre
-	conflict bool         // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
-	halls    *view.Halls  // Hallen der Gefallenen offen
-	rewind   *view.Rewind // Rückblick-Auswahl offen
-	walk     []string     // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
+	w        *save.Writer         // nil, solange geparkt
+	back     screen               // Ansicht vor dem Öffnen
+	active   bool                 // gerade zu sehen
+	parkedAt time.Time            // für F10 zweimal schnell
+	lastAct  time.Time            // letzte Eingabe (Spielzeit)
+	touched  time.Time            // letztes Lebenszeichen der Sperre
+	conflict bool                 // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
+	finds    map[string]game.Find // Fundbuch der vorigen Welt, kommt in die neue mit
+	halls    *view.Halls          // Hallen der Gefallenen offen
+	rewind   *view.Rewind         // Rückblick-Auswahl offen
+	walk     []string             // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
 	walkSeq  int
 	pulse    bool // Phase des Pulsierens (freie Punkte)
 	pulsing  bool // Takt läuft
@@ -671,6 +672,9 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 		r.genSeq++
 		seq, size, mode := r.genSeq, s.Size, game.Normal
 		s.Busy, s.Err = true, ""
+		if r.pending != nil {
+			r.finds = r.pending.S.Finds // Fundbuch einer Welt, deren Held gefallen ist
+		}
 		r.pending = nil
 		if r.create == nil {
 			r.create = newCreate(r.st) // Held erschaffen, während die Welt entsteht
@@ -855,6 +859,11 @@ func (a *App) rpgFinish() {
 	if err != nil || r.pending == nil || !r.pending.SetHero(hero, view.Modes[c.Mode]) {
 		c.Waiting, c.Err = false, i18n.T("Der Held passt nicht zu dieser Welt.")
 		return
+	}
+	r.pending.KeepFinds(r.finds)
+	r.finds = nil
+	if r.g != nil { // Fundbuch gehört dem Spieler, nicht der Welt
+		r.pending.KeepFinds(r.g.S.Finds)
 	}
 	r.g, r.pending, r.create, r.setup = r.pending, nil, nil, nil
 	r.lastAct = time.Now()

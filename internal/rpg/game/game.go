@@ -129,6 +129,7 @@ const (
 const (
 	ScrMap     = "map"
 	ScrSheet   = "sheet"
+	ScrVault   = "vault"
 	ScrTalents = "talents"
 	ScrDeath   = "death"  // Todesbericht bzw. Ruhestand
 	ScrInv     = "inv"    // Inventar (i)
@@ -198,36 +199,37 @@ type WorldState struct {
 
 // State: alles, was gespeichert wird.
 type State struct {
-	Generator   int        `json:"generator_version"`
-	ID          string     `json:"id"` // Welt-Kennung (Sync)
-	Seed        seed.Seed  `json:"seed"`
-	Mode        Mode       `json:"mode"`
-	Turn        uint64     `json:"turn"`
-	Minute      int64      `json:"minute"` // Weltzeit seit Tag 1, 0 Uhr
-	PlaySeconds int64      `json:"play_seconds"`
-	Created     time.Time  `json:"created"`
-	Pos         Point      `json:"pos"`
-	Home        Point      `json:"home"` // letzte Siedlung (Erwachen nach dem Tod)
-	World       WorldState `json:"world"`
-	Hero        Hero       `json:"hero"`
-	RNG         []byte     `json:"rng,omitempty"` // Zustand des Würfels (PCG)
-	Log         []Entry    `json:"log,omitempty"`
-	Chronicle   []Entry    `json:"chronicle,omitempty"` // bleibt über Läufe
-	Death       *Report    `json:"death,omitempty"`     // Bericht, der gerade gezeigt wird
-	HallPending []Report   `json:"hall_pending,omitempty"`
-	Snap        bool       `json:"snap,omitempty"` // Rückblick-Stand fällig
-	Battle      *Battle    `json:"battle,omitempty"`
-	After       *Aftermath `json:"after,omitempty"` // letzter Kampf: Beute und Zahlen
-	Calm        int        `json:"calm,omitempty"`  // Schritte ohne Begegnung
-	Shop        *Shop      `json:"shop,omitempty"`
-	Crypt       *Crypt     `json:"crypt,omitempty"` // Held in einer Gruft
-	Light       int        `json:"light,omitempty"` // Züge mit Fackellicht
-	Quests      []Quest    `json:"quests,omitempty"`
-	QuestsDone  []Quest    `json:"quests_done,omitempty"` // zuletzt erledigt oder aufgegeben
-	Board       *Board     `json:"board,omitempty"`
-	StoryDone   []string   `json:"story_done,omitempty"` // erzählte Aufträge dieser Welt
-	UI          UIState    `json:"ui"`
-	Town        *TownVisit `json:"town,omitempty"` // im Ortsplan einer Siedlung
+	Generator   int             `json:"generator_version"`
+	ID          string          `json:"id"` // Welt-Kennung (Sync)
+	Seed        seed.Seed       `json:"seed"`
+	Mode        Mode            `json:"mode"`
+	Turn        uint64          `json:"turn"`
+	Minute      int64           `json:"minute"` // Weltzeit seit Tag 1, 0 Uhr
+	PlaySeconds int64           `json:"play_seconds"`
+	Created     time.Time       `json:"created"`
+	Pos         Point           `json:"pos"`
+	Home        Point           `json:"home"` // letzte Siedlung (Erwachen nach dem Tod)
+	World       WorldState      `json:"world"`
+	Hero        Hero            `json:"hero"`
+	RNG         []byte          `json:"rng,omitempty"` // Zustand des Würfels (PCG)
+	Log         []Entry         `json:"log,omitempty"`
+	Chronicle   []Entry         `json:"chronicle,omitempty"` // bleibt über Läufe
+	Death       *Report         `json:"death,omitempty"`     // Bericht, der gerade gezeigt wird
+	HallPending []Report        `json:"hall_pending,omitempty"`
+	Finds       map[string]Find `json:"finds,omitempty"` // Fundbuch, bleibt über alle Helden
+	Snap        bool            `json:"snap,omitempty"`  // Rückblick-Stand fällig
+	Battle      *Battle         `json:"battle,omitempty"`
+	After       *Aftermath      `json:"after,omitempty"` // letzter Kampf: Beute und Zahlen
+	Calm        int             `json:"calm,omitempty"`  // Schritte ohne Begegnung
+	Shop        *Shop           `json:"shop,omitempty"`
+	Crypt       *Crypt          `json:"crypt,omitempty"` // Held in einer Gruft
+	Light       int             `json:"light,omitempty"` // Züge mit Fackellicht
+	Quests      []Quest         `json:"quests,omitempty"`
+	QuestsDone  []Quest         `json:"quests_done,omitempty"` // zuletzt erledigt oder aufgegeben
+	Board       *Board          `json:"board,omitempty"`
+	StoryDone   []string        `json:"story_done,omitempty"` // erzählte Aufträge dieser Welt
+	UI          UIState         `json:"ui"`
+	Town        *TownVisit      `json:"town,omitempty"` // im Ortsplan einer Siedlung
 	// Desecrated: Datei wurde einmal von außen verändert. Bleibt für immer.
 	Desecrated bool `json:"desecrated,omitempty"`
 }
@@ -240,6 +242,7 @@ type Game struct {
 
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
+	leaping          bool              // Kraft „sprung“ wirkt gerade (kein Sprung vom Sprung)
 	ambushNext       bool              // nächster Kampf beginnt als Hinterhalt
 	looting          *Aftermath        // Kampfende: Beute wird gesammelt statt eingesteckt
 	lords            []int             // Orte der Herren (lordPlaces, nie gespeichert)
@@ -362,7 +365,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -542,6 +545,7 @@ var dirs = map[string]Point{
 // Key verarbeitet eine Taste (bubbletea-Tastenname). changed: Zustand
 // geändert, also speichern.
 func (g *Game) Key(k string) (changed bool) {
+	defer g.keepsakes()
 	defer g.resumeAfter()
 	defer func() {
 		if before := g.S.UI.Tour; before > 0 {
@@ -640,6 +644,9 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "w":
 		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Side, g.S.UI.Pick = ScrCraft, 0, 0, 0
+		return true
+	case "F":
+		g.S.UI.Screen, g.S.UI.Sel = ScrVault, 0
 		return true
 	case "s":
 		return g.shareSalt()
@@ -903,6 +910,8 @@ func (g *Game) screenKey(k string) bool {
 			}
 			return false
 		}
+	case ScrVault:
+		return g.vaultKey(k)
 	case ScrRep:
 		switch k {
 		case "esc", "q", "r":

@@ -189,14 +189,22 @@ func (g *Game) Cast(id string) bool {
 		return false
 	}
 	p := h.pool(sp)
-	if *p < sp.Cost {
+	free := g.free()
+	if *p < sp.Cost && !free {
 		g.log(EvCastNo, id, "cost")
 		return true
 	}
 	if !g.castable(sp) {
 		return true
 	}
-	*p -= sp.Cost
+	if free {
+		g.log(EvPower, "quell", "")
+	} else {
+		*p -= sp.Cost
+	}
+	if g.S.Battle != nil {
+		g.S.Battle.Casts++
+	}
 	g.cast(sp)
 	return true
 }

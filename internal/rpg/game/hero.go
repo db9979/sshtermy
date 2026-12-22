@@ -31,6 +31,7 @@ type Hero struct {
 	Stats      Stats           `json:"stats"`
 	Equip      [NumEquip]*Item `json:"equip"`
 	Inv        []Item          `json:"inv,omitempty"`
+	Luck       int             `json:"luck,omitempty"`    // aufgelaufenes Glück für mythische Funde
 	Kit        bool            `json:"kit,omitempty"`     // Startausrüstung bekommen
 	Spells     []string        `json:"spells,omitempty"`  // bekannte Zauber bzw. Kniffe
 	Active     string          `json:"active,omitempty"`  // Zauber auf f
@@ -303,6 +304,7 @@ func (h *Hero) sanitize() {
 	h.AttrPts = max(h.AttrPts, 0)
 	h.Salt = max(h.Salt, 0)
 	h.Scars = max(h.Scars, 0)
+	h.Luck = max(h.Luck, 0)
 	for i := range h.Spent {
 		h.Spent[i] = min(max(h.Spent[i], 0), 30)
 	}

@@ -76,6 +76,17 @@
    "affixes": 0,
    "weight": 7,
    "minlvl": 4
+  },
+  {
+   "id": "mythisch",
+   "name": {
+    "de": "mythisch",
+    "en": "mythic"
+   },
+   "glyph": "◎",
+   "affixes": 0,
+   "weight": 0,
+   "minlvl": 5
   }
  ],
  "items": [
@@ -2591,6 +2602,301 @@
     "de": "",
     "en": ""
    }
+  },
+  {
+   "id": "morgenrot",
+   "name": {
+    "de": "Morgenrot",
+    "en": "Daybreak"
+   },
+   "base": "langschwert",
+   "level": 5,
+   "mythic": true,
+   "power": "ernte",
+   "effects": {
+    "dmg": 3,
+    "hit": 2,
+    "str": 1
+   },
+   "desc": {
+    "de": "Die Klinge ist warm, auch im Winter. Wer durch sie fällt, geht ohne Angst.",
+    "en": "The blade is warm, even in winter. Those who fall to it leave without fear."
+   }
+  },
+  {
+   "id": "weltenspalter",
+   "name": {
+    "de": "Weltenspalter",
+    "en": "Worldsplitter"
+   },
+   "base": "grossaxt",
+   "level": 7,
+   "mythic": true,
+   "power": "sprung",
+   "effects": {
+    "dmg": 4,
+    "str": 2,
+    "crit": 1
+   },
+   "desc": {
+    "de": "Ein Hieb, und der Berg hatte ein Tal.",
+    "en": "One blow, and the mountain had a valley."
+   }
+  },
+  {
+   "id": "letztes_fluestern",
+   "name": {
+    "de": "Letztes Flüstern",
+    "en": "Last Whisper"
+   },
+   "base": "dolch",
+   "level": 5,
+   "mythic": true,
+   "power": "erstschlag",
+   "effects": {
+    "dex": 2,
+    "dmg": 2,
+    "crit": 1,
+    "leech": 5
+   },
+   "desc": {
+    "de": "Niemand hat je gehört, was sie sagt. Niemand, der es erzählen konnte.",
+    "en": "No one has ever heard what it says. No one who could tell."
+   }
+  },
+  {
+   "id": "sternenregen",
+   "name": {
+    "de": "Sternenregen",
+    "en": "Starfall"
+   },
+   "base": "langbogen",
+   "level": 6,
+   "mythic": true,
+   "power": "sprung",
+   "effects": {
+    "hit_ranged": 2,
+    "dex": 2,
+    "dmg": 2,
+    "range": 1
+   },
+   "desc": {
+    "de": "Die Sehne ist aus Mondlicht geflochten. Pfeile finden mehr als ein Ziel.",
+    "en": "The string is braided from moonlight. Arrows find more than one mark."
+   }
+  },
+  {
+   "id": "erster_zweig",
+   "name": {
+    "de": "Der erste Zweig",
+    "en": "The First Branch"
+   },
+   "base": "kampfstab",
+   "level": 5,
+   "mythic": true,
+   "power": "quell",
+   "effects": {
+    "spell_dmg": 3,
+    "mp": 6,
+    "wis": 1,
+    "int": 1
+   },
+   "desc": {
+    "de": "Vom Baum, unter dem die Welt sich das Sprechen beibrachte. Er treibt noch.",
+    "en": "From the tree beneath which the world taught itself to speak. It still sprouts."
+   }
+  },
+  {
+   "id": "salzkrone",
+   "name": {
+    "de": "Die Salzkrone",
+    "en": "The Crown of Salt"
+   },
+   "base": "stirnreif",
+   "level": 8,
+   "mythic": true,
+   "power": "quell",
+   "effects": {
+    "cha": 2,
+    "int": 2,
+    "wis": 2,
+    "mp": 6
+   },
+   "desc": {
+    "de": "Der König trug sie, bevor er seinen Namen vergaß.",
+    "en": "The king wore it before he forgot his name."
+   }
+  },
+  {
+   "id": "spiegelwall",
+   "name": {
+    "de": "Spiegelwall",
+    "en": "Mirrorwall"
+   },
+   "base": "turmschild",
+   "level": 7,
+   "mythic": true,
+   "power": "spiegel",
+   "effects": {
+    "ac": 3,
+    "con": 2,
+    "dmg_reduce": 1,
+    "hp": 6
+   },
+   "desc": {
+    "de": "Wer dagegen schlägt, sieht zuerst sich selbst.",
+    "en": "Those who strike it see themselves first."
+   }
+  },
+  {
+   "id": "aschemantel",
+   "name": {
+    "de": "Aschemantel",
+    "en": "Mantle of Ash"
+   },
+   "base": "magierrobe",
+   "level": 6,
+   "mythic": true,
+   "power": "phoenix",
+   "effects": {
+    "ac": 3,
+    "mp": 6,
+    "spell_dmg": 1,
+    "fire_res": 1
+   },
+   "desc": {
+    "de": "Er ist dreimal verbrannt. Jedes Mal wurde er schöner.",
+    "en": "It has burned three times. Each time it grew more beautiful."
+   }
+  },
+  {
+   "id": "drachenherz",
+   "name": {
+    "de": "Drachenherz",
+    "en": "Dragonheart"
+   },
+   "base": "schuppenpanzer",
+   "level": 8,
+   "mythic": true,
+   "power": "phoenix",
+   "effects": {
+    "ac": 2,
+    "con": 2,
+    "hp": 10,
+    "fire_res": 1
+   },
+   "desc": {
+    "de": "Unter den Schuppen schlägt etwas, langsam und sehr alt.",
+    "en": "Something beats beneath the scales, slow and very old."
+   }
+  },
+  {
+   "id": "windlaeufer",
+   "name": {
+    "de": "Windläufer",
+    "en": "Windwalkers"
+   },
+   "base": "reisestiefel",
+   "level": 5,
+   "mythic": true,
+   "power": "wind",
+   "effects": {
+    "dex": 2,
+    "initiative": 2,
+    "travel": 15
+   },
+   "desc": {
+    "de": "Sie berühren den Boden nur aus Höflichkeit.",
+    "en": "They touch the ground only out of courtesy."
+   }
+  },
+  {
+   "id": "auge_der_tiefe",
+   "name": {
+    "de": "Auge der Tiefe",
+    "en": "Eye of the Deep"
+   },
+   "base": "amulett",
+   "level": 6,
+   "mythic": true,
+   "power": "gluecksfund",
+   "effects": {
+    "wis": 1,
+    "cha": 2,
+    "sight": 2,
+    "night_sight": 2
+   },
+   "desc": {
+    "de": "Es blinzelt, wenn etwas Wertvolles in der Nähe liegt.",
+    "en": "It blinks when something precious lies near."
+   }
+  },
+  {
+   "id": "siebter_ring",
+   "name": {
+    "de": "Der siebte Ring",
+    "en": "The Seventh Ring"
+   },
+   "base": "ring",
+   "level": 7,
+   "mythic": true,
+   "power": "erstschlag",
+   "effects": {
+    "str": 1,
+    "dex": 1,
+    "int": 1,
+    "wis": 1,
+    "cha": 1,
+    "crit": 1,
+    "hit": 1
+   },
+   "desc": {
+    "de": "Sechs Herren tragen ihre Siegel offen. Dieser hier wurde verschwiegen.",
+    "en": "Six lords wear their seals openly. This one was kept silent."
+   }
+  },
+  {
+   "id": "koenigsfaust",
+   "name": {
+    "de": "Königsfaust",
+    "en": "King's Fist"
+   },
+   "base": "panzerhandschuhe",
+   "level": 6,
+   "mythic": true,
+   "power": "spiegel",
+   "effects": {
+    "str": 2,
+    "dmg": 2,
+    "ac": 1,
+    "hit": 1
+   },
+   "desc": {
+    "de": "Die Finger schließen sich von selbst, wenn Unrecht geschieht.",
+    "en": "The fingers close on their own when wrong is done."
+   }
+  },
+  {
+   "id": "seelenlaterne",
+   "name": {
+    "de": "Seelenlaterne",
+    "en": "Soul Lantern"
+   },
+   "base": "laterne",
+   "level": 6,
+   "mythic": true,
+   "power": "ernte",
+   "effects": {
+    "spell_dmg": 2,
+    "sight": 2,
+    "night_sight": 2,
+    "mp": 4,
+    "hp": 4
+   },
+   "desc": {
+    "de": "Das Licht darin hat Namen. Es sagt sie leise auf.",
+    "en": "The light within has names. It recites them softly."
+   }
   }
  ],
  "sets": [
@@ -2661,5 +2967,39 @@
     }
    }
   }
- ]
+ ],
+ "powers": {
+  "sprung": {
+   "de": "Jeder Treffer springt mit halbem Schaden auf einen zweiten Gegner in der Nähe über.",
+   "en": "Every hit leaps to a second enemy nearby for half damage."
+  },
+  "ernte": {
+   "de": "Jeder besiegte Gegner gibt dir 15 % deiner Lebenspunkte zurück.",
+   "en": "Every defeated enemy gives back 15% of your hit points."
+  },
+  "phoenix": {
+   "de": "Einmal je Kampf stehst du bei 0 Lebenspunkten mit einem Viertel wieder auf.",
+   "en": "Once per fight you rise again at a quarter of your hit points instead of falling."
+  },
+  "spiegel": {
+   "de": "Ein Viertel des Schadens, den du einsteckst, trifft auch den Angreifer.",
+   "en": "A quarter of the damage you take strikes the attacker too."
+  },
+  "erstschlag": {
+   "de": "Dein erster Treffer in jedem Kampf ist immer kritisch.",
+   "en": "Your first hit in every fight is always critical."
+  },
+  "quell": {
+   "de": "Jeder dritte Zauber und Kniff im Kampf kostet nichts.",
+   "en": "Every third spell or trick in a fight costs nothing."
+  },
+  "wind": {
+   "de": "In jedem Kampf hast du nach deinem ersten Zug gleich noch einen.",
+   "en": "In every fight your first turn is followed by another one."
+  },
+  "gluecksfund": {
+   "de": "Gegner lassen öfter und nie nur Gewöhnliches fallen.",
+   "en": "Enemies drop gear more often, and never merely common pieces."
+  }
+ }
 }

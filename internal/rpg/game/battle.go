@@ -88,6 +88,11 @@ type Battle struct {
 	Cool    map[string]int `json:"cool,omitempty"`     // Abklingzeit je Zauber in Runden
 	Ambush  bool           `json:"ambush,omitempty"`   // Hinterhalt: Gegner stehen schon nah
 	Tally   Tally          `json:"tally"`              // Zahlen für den Abschluss
+	// mythische Kräfte (mythic.go)
+	Casts  int  `json:"casts,omitempty"`  // gewirkte Zauber und Kniffe
+	Struck bool `json:"struck,omitempty"` // erster Treffer schon gelandet
+	Rose   bool `json:"rose,omitempty"`   // schon einmal wieder aufgestanden
+	Gust   bool `json:"gust,omitempty"`   // zusätzlicher Zug schon gehabt
 	// Fx: Treffer und Fehlschläge seit der letzten Eingabe (Schadenszahlen,
 	// Aufblitzen); wird nicht gespeichert
 	Fx []Fx `json:"-"`
@@ -735,10 +740,19 @@ const maxCrit = 4
 
 // crit: natürliche 20 (Talente und Ausrüstung senken die Schwelle).
 func (g *Game) crit(r dice.Result) bool {
-	if r.Die < 20-min(g.S.Hero.Effect("crit"), maxCrit) {
+	b := g.S.Battle
+	first := b != nil && !b.Struck
+	if first {
+		b.Struck = true
+	}
+	first = first && g.S.Hero.Blessed("erstschlag")
+	if first {
+		g.log(EvPower, "erstschlag", "")
+	}
+	if !first && r.Die < 20-min(g.S.Hero.Effect("crit"), maxCrit) {
 		return false
 	}
-	if b := g.S.Battle; b != nil {
+	if b != nil {
 		b.Tally.Crits++
 	}
 	return true
@@ -814,6 +828,7 @@ func (g *Game) damageUnit(i, dmg int, el string, r dice.Result, ac int) {
 	if u.HP <= 0 {
 		g.kill(i)
 	}
+	g.leap(i, dmg, el, r, ac)
 }
 
 func scaled(dmg int, el string, e content.Enemy) int {
@@ -843,6 +858,11 @@ func (g *Game) kill(i int) {
 	g.questKill(e)
 	g.S.Hero.Stats.Kills++
 	g.log(EvKill, u.Enemy, "")
+	if h := &g.S.Hero; h.Blessed("ernte") && h.HP < h.MaxHP() {
+		v := max(1, h.MaxHP()*15/100)
+		h.HP = min(h.MaxHP(), h.HP+v)
+		g.log(EvPower, "ernte", strconv.Itoa(v))
+	}
 	for _, o := range b.Units[1:] {
 		if o.Alive() {
 			if !b.Units[b.Target].Alive() {
@@ -998,6 +1018,11 @@ func (g *Game) hurtHero(dmg int, by, el string) {
 		h.HP = 1
 		g.log(EvGrit, by, "")
 	}
+	if b := g.S.Battle; h.HP <= 0 && b != nil && !b.Rose && h.Blessed("phoenix") {
+		b.Rose = true
+		h.HP = max(1, h.MaxHP()/4)
+		g.log(EvPower, "phoenix", strconv.Itoa(h.HP))
+	}
 	if h.HP <= 0 && g.S.Battle != nil {
 		nem := false
 		for _, u := range g.S.Battle.Units[1:] {
@@ -1022,6 +1047,11 @@ func (g *Game) endHeroTurn() {
 	g.S.Turn++
 	if g.S.Battle == nil {
 		return
+	}
+	if b := g.S.Battle; !b.Gust && g.S.Hero.Blessed("wind") {
+		b.Gust = true
+		g.log(EvPower, "wind", "")
+		return // gleich noch ein Zug
 	}
 	g.S.Battle.Cur++
 	g.advance()
@@ -1218,6 +1248,16 @@ func (g *Game) enemyAttack(i int) {
 	}
 	g.lastRoll, g.lastAC = r.Total(), ac
 	g.hurtHero(max(1, dmg), u.Enemy, e.Element)
+	if g.S.Battle != nil && g.S.Hero.Blessed("spiegel") {
+		back := max(1, dmg/4)
+		g.log(EvPower, "spiegel", strconv.Itoa(back))
+		b.Units[i].HP -= back
+		g.fx(i, back, FxHit)
+		if b.Units[i].HP <= 0 {
+			g.kill(i)
+			return
+		}
+	}
 	if g.S.Battle != nil && e.Element != "" {
 		hp := b.Units[0].pos()
 		switch {

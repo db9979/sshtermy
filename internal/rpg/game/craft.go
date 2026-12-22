@@ -239,6 +239,9 @@ func salvageYield(it Item, r *rand.PCG) map[string]int {
 	if rar >= content.RarUnique {
 		rar = content.RarLegendary
 	}
+	if it.Mythic() {
+		out["seelensplitter"] += 2
+	}
 	for i, m := range []string{"runenstaub", "essenz", "sternmetall", "seelensplitter"} {
 		if rar >= i+1 {
 			out[m]++

@@ -178,7 +178,7 @@ func afterScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		if it.Spell != "" {
 			detail = append(detail, scrollStatus(g, it, rightW, st))
 		}
-		if p := spriteLines("i/"+it.Base, st.base); p != nil && rightW >= SpriteCols+36 {
+		if p := itemPic(it, st.base); p != nil && rightW >= SpriteCols+36 {
 			// Bild links, Angaben rechts daneben
 			detail = joinH(p, itemDetail(it, rightW-SpriteCols-2, st), 2)
 		}
