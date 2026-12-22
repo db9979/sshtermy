@@ -74,6 +74,10 @@ var (
 
 var errStalled = errors.New("update: download stalled")
 
+// progressMin: nur Downloads mit größerer Grenze (Programmdatei, App) melden
+// Fortschritt; Prüfsummen und Signaturen sind winzig.
+const progressMin = 1 << 20
+
 func client() *http.Client {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.ResponseHeaderTimeout = 30 * time.Second
@@ -136,7 +140,12 @@ func getOnce(parent context.Context, u, accept string, limit int64) ([]byte, boo
 		}
 		return nil, false, fmt.Errorf(i18n.T("update: HTTP %d"), resp.StatusCode)
 	}
-	b, err := io.ReadAll(io.LimitReader(stallReader{resp.Body, idle}, limit))
+	var body io.Reader = stallReader{resp.Body, idle}
+	if p := progressFrom(parent); p != nil && accept == acceptBin && limit > progressMin {
+		p.begin(resp.ContentLength)
+		body = countReader{body, p}
+	}
+	b, err := io.ReadAll(io.LimitReader(body, limit))
 	// Auch ohne Lesefehler: wurde wegen Stillstand abgebrochen, kann das Ende
 	// des Körpers abgeschnitten sein (Verbindung zu = scheinbar fertig).
 	if errors.Is(context.Cause(ctx), errStalled) && parent.Err() == nil {
@@ -390,6 +399,7 @@ func FetchAsset(ctx context.Context, rel *Release, name string) ([]byte, error) 
 	if hex.EncodeToString(got[:]) != want {
 		return nil, errors.New(i18n.T("update: Prüfsumme stimmt nicht, Download verworfen"))
 	}
+	progressFrom(ctx).setPhase(PhaseInstall)
 	return bin, nil
 }
 
