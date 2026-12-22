@@ -373,6 +373,9 @@ func RenderConflict(c Conflict, w, h int, p Palette, o Options) string {
 
 // graveLine: Grab auf dem Feld oder daneben (Kasten „Hier“).
 func graveLine(g *game.Game) string {
+	if s := traceLine(g); s != "" {
+		return s
+	}
 	for _, d := range [9][2]int{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
 		if i := g.GraveAt(g.S.Pos.X+d[0], g.S.Pos.Y+d[1]); i >= 0 && g.Seen(g.S.Pos.X+d[0], g.S.Pos.Y+d[1]) {
 			gr := g.S.World.Graves[i]

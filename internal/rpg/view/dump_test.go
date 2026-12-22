@@ -455,5 +455,19 @@ func shots(t *testing.T) []shot {
 	put("erfolge80", Render(tro, 80, 24, pal, Options{}))
 	put("tageslauf", RenderDaily(testDaily(), 132, 44, pal, Options{}))
 	put("tageslauf80", RenderDaily(testDaily(), 80, 24, pal, Options{}))
+	roundG := roundGame()
+	roundV := testRound()
+	roundV.Sel = 2
+	put("runde_mitspieler", RenderRound(roundV, roundG, 132, 44, pal, Options{}))
+	roundV.Tab, roundV.Sel = RoundTraces, 3
+	put("runde_spuren", RenderRound(roundV, roundG, 132, 44, pal, Options{}))
+	roundV.Tab, roundV.Sel = RoundParcels, 0
+	put("runde_pakete", RenderRound(roundV, roundG, 132, 44, pal, Options{}))
+	roundV.Tab, roundV.Sel = RoundSetup, 3
+	put("runde_einrichten", RenderRound(roundV, roundG, 132, 44, pal, Options{}))
+	put("runde80", RenderRound(roundV, roundG, 80, 24, pal, Options{}))
+	put("runde_neu", RenderRound(Round{Name: "Dominik", Loc: "~/OneDrive", Sel: 1, Now: roundNow}, roundG, 132, 44, pal, Options{}))
+	put("runde_grab", Render(atTrace(0), 132, 44, pal, Options{}))
+	put("runde_stein", Render(atTrace(2), 132, 44, pal, Options{}))
 	return out
 }

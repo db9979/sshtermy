@@ -86,6 +86,7 @@ func (u Unit) Alive() bool { return u.Enemy == "" || u.HP > 0 }
 // Battle: laufender Kampf (wird mitgespeichert, Parken mitten im Kampf geht).
 type Battle struct {
 	Talked  bool           `json:"talked,omitempty"` // schon geredet
+	Shade   *Shade         `json:"shade,omitempty"`  // Geist eines Mitspielers
 	Pal     *PalUnit       `json:"pal,omitempty"`    // Platz des Gefährten
 	Biome   string         `json:"biome"`
 	Cells   []Terrain      `json:"cells"`
@@ -1614,7 +1615,11 @@ func (g *Game) endBattle(won bool) {
 	g.boonFight()
 	g.mealFight()
 	g.cryptBattleOver(won)
-	if won && b.Units[1].Echo > 0 {
+	switch {
+	case !won:
+	case b.Shade != nil:
+		g.shadeWon(b.Shade)
+	case b.Units[1].Echo > 0:
 		g.duelWon()
 	}
 	if won && b.Units[1].Lvl > 0 {

@@ -458,6 +458,9 @@ func (a *App) update0(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if t := a.rpgFlashTick(); t != nil { // Treffer blitzen auf (rpgmouse.go)
 		cmd = tea.Batch(cmd, t)
 	}
+	if t := a.rpgRoundTick(); t != nil { // Mitspieler (rpgrunde.go)
+		cmd = tea.Batch(cmd, t)
+	}
 	if t := a.rpgPulseTick(); t != nil { // freie Punkte pulsieren (rpgmouse.go)
 		cmd = tea.Batch(cmd, t)
 	}

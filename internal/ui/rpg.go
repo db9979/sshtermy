@@ -27,6 +27,7 @@ import (
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/round"
 	"github.com/db9979/sshtermy/internal/rpg/save"
 	"github.com/db9979/sshtermy/internal/rpg/seed"
 	"github.com/db9979/sshtermy/internal/rpg/view"
@@ -62,34 +63,39 @@ func rpgAvailable() bool {
 // Sperre; beim Fortsetzen wird der Stand neu von der Platte gelesen, damit
 // ein anderes Fenster dazwischen weiterspielen konnte.
 type rpgState struct {
-	g        *game.Game  // nil, solange noch keine Welt existiert
-	setup    *view.Setup // Bildschirm „Neue Welt“ offen
-	tales    *view.Tales // Geschichte wählen (Vorrang vor create)
-	tale     string      // gewählte Geschichte und Schwierigkeit
-	hard     int
-	create   *view.Create // Held erschaffen (Vorrang vor setup)
-	pending  *game.Game   // fertige Welt, wartet auf den Helden
-	genStop  context.CancelFunc
-	genSeq   int
-	st       *save.Store
-	w        *save.Writer         // nil, solange geparkt
-	back     screen               // Ansicht vor dem Öffnen
-	active   bool                 // gerade zu sehen
-	parkedAt time.Time            // für F10 zweimal schnell
-	lastAct  time.Time            // letzte Eingabe (Spielzeit)
-	touched  time.Time            // letztes Lebenszeichen der Sperre
-	conflict bool                 // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
-	finds    map[string]game.Find // Fundbuch der vorigen Welt, kommt in die neue mit
-	worlds   *view.Worlds         // Welten nebeneinander (rpgworlds.go)
-	daily    *view.Daily          // Tageslauf offen (rpgdaily.go)
-	halls    *view.Halls          // Hallen der Gefallenen offen
-	rewind   *view.Rewind         // Rückblick-Auswahl offen
-	walk     []string             // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
-	walkSeq  int
-	pulse    bool // Phase des Pulsierens (freie Punkte)
-	pulsing  bool // Takt läuft
-	flash    bool // Getroffene blitzen gerade auf
-	flashing bool // Takt zum Ausblenden läuft
+	g                     *game.Game  // nil, solange noch keine Welt existiert
+	setup                 *view.Setup // Bildschirm „Neue Welt“ offen
+	tales                 *view.Tales // Geschichte wählen (Vorrang vor create)
+	tale                  string      // gewählte Geschichte und Schwierigkeit
+	hard                  int
+	create                *view.Create // Held erschaffen (Vorrang vor setup)
+	pending               *game.Game   // fertige Welt, wartet auf den Helden
+	genStop               context.CancelFunc
+	genSeq                int
+	st                    *save.Store
+	w                     *save.Writer         // nil, solange geparkt
+	back                  screen               // Ansicht vor dem Öffnen
+	active                bool                 // gerade zu sehen
+	parkedAt              time.Time            // für F10 zweimal schnell
+	lastAct               time.Time            // letzte Eingabe (Spielzeit)
+	touched               time.Time            // letztes Lebenszeichen der Sperre
+	conflict              bool                 // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
+	finds                 map[string]game.Find // Fundbuch der vorigen Welt, kommt in die neue mit
+	worlds                *view.Worlds         // Welten nebeneinander (rpgworlds.go)
+	daily                 *view.Daily          // Tageslauf offen (rpgdaily.go)
+	round                 *round.Round         // Mitspieler (rpgrunde.go), nil: keine Runde
+	rounds                *view.Round          // Bildschirm „Runde“ offen
+	traced                *game.Game           // hier stehen die Spuren schon
+	roundTry              time.Time            // letzter Abgleich
+	roundBusy, roundDirty bool
+	halls                 *view.Halls  // Hallen der Gefallenen offen
+	rewind                *view.Rewind // Rückblick-Auswahl offen
+	walk                  []string     // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
+	walkSeq               int
+	pulse                 bool // Phase des Pulsierens (freie Punkte)
+	pulsing               bool // Takt läuft
+	flash                 bool // Getroffene blitzen gerade auf
+	flashing              bool // Takt zum Ausblenden läuft
 }
 
 // StartRPG: nach dem Entsperren gleich Deimelis öffnen (`sshtermy -rpg`).
@@ -186,7 +192,8 @@ func (a *App) openRPG(force bool) tea.Cmd {
 		return nil
 	}
 	a.rpgFromHalls(g)
-	r.halls, r.rewind, r.worlds, r.daily = nil, nil, nil, nil
+	r.halls, r.rewind, r.worlds, r.daily, r.rounds = nil, nil, nil, nil, nil
+	a.rpgLoadRound()
 	a.rpgUse(g)
 	r.w = save.NewWriter(r.st, time.Now)
 	r.back = a.scr
@@ -348,6 +355,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		a.scr = scrManager
 		return nil
 	}
+	if pm, ok := msg.(tea.PasteMsg); ok && r.rounds != nil {
+		return a.rpgRoundPaste(pm.Content)
+	}
 	k, ok := msg.(tea.KeyPressMsg)
 	if !ok {
 		return nil
@@ -356,6 +366,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 	r.walk = nil // jede Taste hält einen Weg an
 	if r.conflict && a.rpgIn != nil && !a.keys.is(actManager, key) {
 		return a.rpgConflictKey(key)
+	}
+	if r.rounds != nil && !a.keys.is(actManager, key) {
+		return a.rpgRoundKey(k)
 	}
 	if r.daily != nil && !a.keys.is(actManager, key) {
 		return a.rpgDailyKey(key)
@@ -418,6 +431,8 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		case key == "D" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
 			a.rpgOpenDaily()
 			return nil
+		case key == "N" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
+			return a.rpgOpenRound()
 		case key == "r" && r.g.S.UI.Screen == game.ScrDeath && r.g.S.Mode != game.Iron && !r.g.NeedsHero() && !rpgWonNow(r.g):
 			a.rpgOpenRewind()
 			return nil
@@ -458,7 +473,12 @@ func (a *App) rpgGameKey(key string) bool {
 func (a *App) rpgAfterTurn() {
 	r := a.rpg
 	now := time.Now().UTC()
+	if r.round != nil && len(r.g.S.Met) > 0 && r.round.MarkRead(r.g.S.Met, now) {
+		r.roundDirty = true
+		a.rpgSaveRound()
+	}
 	if done := r.g.TakeHalls(); len(done) > 0 {
+		defer a.rpgShareRound()
 		if d := r.g.S.Death; d != nil {
 			d.At, d.Device = now, deviceName()
 		}
@@ -555,6 +575,9 @@ func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 	if a.rpg.conflict && a.rpgIn != nil {
 		return view.RenderConflict(a.rpgConflictView(), a.w, max(1, a.h-2), p, o)
 	}
+	if a.rpg.rounds != nil {
+		return view.RenderRound(a.rpgRoundView(), a.rpg.g, a.w, max(1, a.h-2), p, o)
+	}
 	if d := a.rpg.daily; d != nil {
 		return view.RenderDaily(*d, a.w, max(1, a.h-2), p, o)
 	}
@@ -584,6 +607,10 @@ func (a *App) rpgKeys() [][2]string {
 		switch {
 		case r.conflict && a.rpgIn != nil:
 			return [][2]string{{"1", i18n.T("diesen behalten")}, {"2", i18n.T("anderen nehmen")}, {"Esc", i18n.T("später")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.rounds != nil:
+			return [][2]string{{"⏎", i18n.T("wählen")}, {"Tab", i18n.T("Seite")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrTrace && !r.g.S.UI.Help:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("weiter")}, {"Esc", i18n.T("weitergehen")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.daily != nil:
 			keys := [][2]string{{"←/→", i18n.T("Tag")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 			if r.daily.CanStart() {
@@ -765,6 +792,10 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 
 // rpgMsg: Nachrichten des Spiels, egal welche Ansicht gerade offen ist.
 func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
+	if m, ok := msg.(rpgRoundMsg); ok {
+		a.rpgRoundReady(m)
+		return nil, true
+	}
 	if m, ok := msg.(rpgDailyMsg); ok {
 		a.rpgDailyReady(m)
 		return nil, true

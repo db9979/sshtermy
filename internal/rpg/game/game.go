@@ -239,6 +239,7 @@ type State struct {
 	QuestsDone  []Quest         `json:"quests_done,omitempty"` // zuletzt erledigt oder aufgegeben
 	Board       *Board          `json:"board,omitempty"`
 	StoryDone   []string        `json:"story_done,omitempty"` // erzählte Aufträge dieser Welt
+	Met         []string        `json:"met,omitempty"`        // besuchte Spuren der Mitspieler
 	Picks       []string        `json:"picks,omitempty"`      // offene Entscheidungen (Auftrag)
 	Fates       []Fate          `json:"fates,omitempty"`      // getroffene Entscheidungen
 	UI          UIState         `json:"ui"`
@@ -256,6 +257,7 @@ type Game struct {
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 	leaping          bool              // Kraft „sprung“ wirkt gerade (kein Sprung vom Sprung)
+	traces           []Trace           // Spuren der Mitspieler (traces.go)
 	fresh            []string          // gerade geschaffte Erfolge (Meldung)
 	palNext          bool              // der Gefährte kämpft mit (Herren werden zäher)
 	mateNext         string            // Begleiter mit anderer Rolle im nächsten Kampf
@@ -877,7 +879,7 @@ func (g *Game) step(d Point, confirmed bool) bool {
 	}
 	g.zoneStep(from)
 	if g.W.PlaceAt(n.X, n.Y) < 0 {
-		if g.echo() {
+		if g.echo() || g.traceStep() {
 			return true
 		}
 		if i := g.RoamAt(n.X, n.Y); i >= 0 {
@@ -1043,6 +1045,8 @@ func (g *Game) screenKey(k string) bool {
 		return g.chestKey(k)
 	case ScrBeasts:
 		return g.beastKey(k)
+	case ScrTrace:
+		return g.traceKey(k)
 	case ScrTrophy:
 		return g.trophyKey(k)
 	case ScrMut:

@@ -50,6 +50,7 @@ type Hero struct {
 	Pal        *Pal             `json:"pal,omitempty"`       // Gefährte
 	Mount      string           `json:"mount,omitempty"`     // Reittier
 	Fed        int              `json:"fed,omitempty"`       // Tag, an dem es wieder frisst
+	Shaded     int              `json:"shaded,omitempty"`    // Tag des letzten Geistes eines Mitspielers
 	Boat       bool             `json:"boat,omitempty"`      // Faltboot
 	Camp       *HeroCamp        `json:"camp,omitempty"`      // eigenes Lager
 	Muts       []string         `json:"muts,omitempty"`      // Mutationen

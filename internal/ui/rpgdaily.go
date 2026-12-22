@@ -37,6 +37,9 @@ func (a *App) rpgOpenDaily() {
 	r := a.rpg
 	a.rpgFlush()
 	d := &view.Daily{Today: game.DailyDate(time.Now()), Halls: rpgHalls(r.st)}
+	if r.round != nil {
+		d.Halls = append(d.Halls, r.round.Reports()...)
+	}
 	id, _ := a.rpgDailyWorld(d.Today)
 	d.Running = id != ""
 	r.daily = d

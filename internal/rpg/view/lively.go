@@ -34,6 +34,9 @@ func UnitName(g *game.Game, u game.Unit) string {
 	if u.Nem > 0 && g.S.World.Nemesis != nil {
 		return fmt.Sprintf(i18n.T("%s (%s, Rang %d)"), NemesisName(g), EnemyName(u.Enemy), u.Nem)
 	}
+	if b := g.S.Battle; b != nil && b.Shade != nil && u.Echo > 0 {
+		return shadeName(*b.Shade)
+	}
 	if u.Echo > 0 || g.Echo() != nil && strings.HasPrefix(u.Enemy, "blut_") {
 		return echoName(g)
 	}
