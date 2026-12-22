@@ -29,6 +29,7 @@ const (
 	FieldAuthor
 	FieldNote
 	FieldPlot // Feld der Geschichte (plot.go)
+	FieldShop // Feld der Werkstatt (cast.go)
 )
 
 // Brushes: Radien des Pinsels in Feldern.
@@ -39,6 +40,7 @@ type snap struct {
 	places []world.Place
 	start  world.Point
 	story  *Story
+	cast   Cast
 }
 
 // Editor: Welt-Editor ohne Oberfläche. X, Y ist die Stelle auf der Karte.
@@ -55,6 +57,7 @@ type Editor struct {
 	Found []Finding
 	Dirty bool
 	Plot  *Plot // Geschichte offen
+	Shop  *Shop // Werkstatt offen
 	Words Words // Vorgaben für neue Zeilen der Geschichte
 
 	undo, redo []snap
@@ -67,8 +70,8 @@ func NewEditor(a *Adventure) (*Editor, error) {
 	if err != nil {
 		return nil, err
 	}
-	e := &Editor{A: *a, Words: Words{"Neuer Schritt", "Finale", "Ende", "Neue Antwort"}, W: w, X: w.Start.X, Y: w.Start.Y, Zoom: 1, Tool: Tool(world.Plain), Brush: 1}
-	e.A.Story = a.Story.Clone()
+	e := &Editor{A: *a, Words: Words{"Neuer Schritt", "Finale", "Ende", "Neue Antwort", "Neue Figur", "Neuer Gegenstand"}, W: w, X: w.Start.X, Y: w.Start.Y, Zoom: 1, Tool: Tool(world.Plain), Brush: 1}
+	e.A.Story, e.A.Cast = a.Story.Clone(), a.Cast.Clone()
 	e.check()
 	return e, nil
 }
@@ -76,7 +79,7 @@ func NewEditor(a *Adventure) (*Editor, error) {
 // Result: Abenteuer im jetzigen Stand.
 func (e *Editor) Result() *Adventure {
 	a := e.A
-	a.Story = a.Story.Clone()
+	a.Story, a.Cast = a.Story.Clone(), a.Cast.Clone()
 	a.Land = FromWorld(a.Land.Seed, e.W)
 	return &a
 }
@@ -88,18 +91,20 @@ func (e *Editor) Playable() bool {
 
 func (e *Editor) check() {
 	e.Found, _ = CheckWorld(context.Background(), e.W, e.A.Story)
+	e.Found = append(e.Found, checkCast(e.W, e.A.Cast)...)
 	e.jump = 0
 }
 
 func (e *Editor) snap() snap {
-	return snap{e.W.Patch(), slices.Clone(e.W.Places), e.W.Start, e.A.Story.Clone()}
+	return snap{e.W.Patch(), slices.Clone(e.W.Places), e.W.Start, e.A.Story.Clone(), e.A.Cast.Clone()}
 }
 
 func (e *Editor) load(s snap) {
 	_ = e.W.SetPatch(s.patch) // eigene Daten
 	e.W.Places, e.W.Start = slices.Clone(s.places), s.start
-	e.A.Story = s.story.Clone()
+	e.A.Story, e.A.Cast = s.story.Clone(), s.cast.Clone()
 	e.clampPlot()
+	e.clampShop()
 	e.Dirty = true
 	e.check()
 }
@@ -229,6 +234,8 @@ func (e *Editor) Limit() int {
 		return MaxNote
 	case FieldPlot:
 		return e.plotLimit()
+	case FieldShop:
+		return e.shopLimit()
 	}
 	return MaxName
 }
@@ -274,6 +281,8 @@ func (e *Editor) fieldKey(key string) {
 			e.A.Note, e.Dirty = text, true
 		case FieldPlot:
 			e.setPlot(text)
+		case FieldShop:
+			e.setShop(text)
 		}
 		e.open(NoField, "")
 	}
@@ -287,6 +296,9 @@ func (e *Editor) Key(key string) bool {
 	}
 	if e.Plot != nil {
 		return e.plotKey(key)
+	}
+	if e.Shop != nil {
+		return e.shopKey(key)
 	}
 	move := func(dx, dy int) bool {
 		x, y := e.X, e.Y
@@ -378,6 +390,8 @@ func (e *Editor) Key(key string) bool {
 		}
 	case "s":
 		e.openPlot()
+	case "w":
+		e.Shop = &Shop{}
 	case "d": // Schwierigkeit: keine Angabe, dann 1 bis 3
 		e.A.Hard, e.Dirty = (e.A.Hard+1)%4, true
 	case "t":

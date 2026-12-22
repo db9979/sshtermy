@@ -186,7 +186,7 @@ func (g *Game) cryptPool() []content.Enemy {
 		lvl = abyssStart // die Tiefe hebt sie an
 	}
 	var pool []content.Enemy
-	for _, e := range content.Get().Enemies {
+	for _, e := range g.wildlife() {
 		if !e.Boss && slices.Contains(e.Biomes, "gruft") && e.Level <= lvl {
 			pool = append(pool, e)
 		}

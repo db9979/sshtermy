@@ -107,3 +107,37 @@ func TestRPGForgeStory(t *testing.T) {
 		t.Fatalf("Geschichte:\n%s", v)
 	}
 }
+
+// TestRPGForgeShop: eigene Figur und eigenen Gegenstand bauen, mit der Maus
+// wählen, speichern und damit spielen.
+func TestRPGForgeShop(t *testing.T) {
+	a := rpgTestApp(t)
+	press := func(ks ...string) { t.Helper(); a.rpgPress(t, ks...) }
+	press("alt+r", ".", "W", "e", "n")
+	a.rpg.setup.Size = world.Small
+	_, cmd := a.update(keyMsg("enter"))
+	a.update(cmd())
+	press("w", "n", "g")
+	e := a.rpg.edit
+	if e.Shop == nil || len(e.A.Beasts) != 1 || len(e.A.Relics) != 1 {
+		t.Fatal("Werkstatt erwartet")
+	}
+	a.View()
+	e.ShopPick(false, 0)
+	press("enter", "enter", "ctrl+u")
+	for _, c := range "Blutwolf" {
+		press(string(c))
+	}
+	press("enter")
+	if v := ansi.Strip(a.View().Content); !strings.Contains(v, "Blutwolf") || !strings.Contains(v, "Rudeltier") || !strings.Contains(v, "Leben ") {
+		t.Fatalf("Werkstatt:\n%s", v)
+	}
+	press("esc", "esc", "enter")
+	if a.rpg.tales == nil {
+		t.Fatal("Spiel startet nicht")
+	}
+	press("enter", "enter")
+	if g := a.rpg.g; g == nil || g.S.Module == nil || len(g.S.Module.Beasts) != 1 || g.S.Module.Beasts[0].Name != "Blutwolf" {
+		t.Fatal("eigene Figur fehlt in der Welt")
+	}
+}

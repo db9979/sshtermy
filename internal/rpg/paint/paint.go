@@ -18,6 +18,8 @@ import (
 
 	xdraw "golang.org/x/image/draw"
 	"golang.org/x/image/webp"
+
+	"github.com/db9979/sshtermy/internal/rpg/content"
 )
 
 //go:embed all:bilder
@@ -44,6 +46,7 @@ func init() {
 func Has(name string) bool {
 	mu.RLock()
 	defer mu.RUnlock()
+	name = content.Kind(name)
 	return names[name] || extra[name] != nil || disk[name] != ""
 }
 
@@ -66,7 +69,37 @@ func PutFile(name, file string) {
 	disk[name] = file
 }
 
+// load: Bild name, mit Farbe dahinter (gegner/wolf~rot) umgefärbt.
 func load(name string) image.Image {
+	kind, tint := content.Form(name)
+	img := read(kind)
+	if img == nil || tint == "" {
+		return img
+	}
+	return dyed(img, tint, !strings.HasPrefix(kind, "frei/"))
+}
+
+// dyed färbt ein Bild um. soft: nur zur Mitte hin, wo die Figur steht, damit
+// der Hintergrund seine Farben behält.
+func dyed(img image.Image, tint string, soft bool) image.Image {
+	b := img.Bounds()
+	out := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+	draw.Draw(out, out.Bounds(), img, b.Min, draw.Src)
+	for y := range b.Dy() {
+		for x := range b.Dx() {
+			i, k := out.PixOffset(x, y), 1.0
+			if soft {
+				dx, dy := float64(2*x)/float64(b.Dx())-1, float64(2*y)/float64(b.Dy())-1
+				k = min(1, max(0.12, 1.55-1.35*math.Hypot(dx*1.15, dy*0.9)))
+			}
+			p := out.Pix[i : i+4 : i+4]
+			p[0], p[1], p[2] = content.Dye(tint, p[0], p[1], p[2], k)
+		}
+	}
+	return out
+}
+
+func read(name string) image.Image {
 	mu.RLock()
 	img, file := extra[name], disk[name]
 	mu.RUnlock()

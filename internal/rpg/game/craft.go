@@ -366,7 +366,7 @@ func (g *Game) matDrop(e content.Enemy) {
 		add(gems[pick(r, len(gems))].ID+"_2", 1)
 		return
 	}
-	d := content.Get().Craft.Drops[e.ID]
+	d := content.Get().Craft.Drops[content.Kind(e.ID)]
 	if len(d) == 0 || pick(r, 2) != 0 {
 		return
 	}

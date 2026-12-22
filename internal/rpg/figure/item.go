@@ -20,7 +20,7 @@ func Item(id string, k content.Mark, w, h float64) (Pic, bool) {
 	if o == nil {
 		return Pic{}, false
 	}
-	return fit(o, vw, w, h), true
+	return dyed(fit(o, vw, w, h), id), true
 }
 
 // fit: so groß wie möglich in w × h Bildpunkte.
@@ -389,7 +389,7 @@ func bread(o *model, c V, l float64, k mat) {
 func itemModel(id string, k content.Mark) (*model, view) {
 	std := view{yaw: 0.35, pitch: 0.38}
 	flat := view{yaw: 0.12, pitch: 0.10}
-	pre, name, _ := strings.Cut(id, "/")
+	pre, name, _ := strings.Cut(content.Kind(id), "/")
 	if pre == "u" { // mythisches oder einzigartiges Stück über seiner Grundform
 		for _, u := range content.Get().Items.Uniques {
 			if u.ID == name {

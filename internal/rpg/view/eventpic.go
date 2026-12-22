@@ -47,7 +47,7 @@ func heroEn(race, class string) string {
 }
 
 func foeEn(id string) string {
-	if e, ok := content.Get().Enemy(id); ok {
+	if e, ok := content.Get().Enemy(content.Kind(id)); ok {
 		return strings.ToLower(e.Name.En)
 	}
 	return "monster"

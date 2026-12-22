@@ -505,7 +505,7 @@ func (g *Game) completeQuest(k int) {
 	}
 	h.Stats.Quests++
 	if q.Item {
-		g.gain(rollItem(g.rng, h.Level+1, content.RarUncommon, content.RarSet))
+		g.gain(g.ownLoot(rollItem(g.rng, h.Level+1, content.RarUncommon, content.RarSet)))
 	}
 	g.xp(q.XP, "quest")
 	if q.Story != "" {

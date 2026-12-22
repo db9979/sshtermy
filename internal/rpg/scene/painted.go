@@ -38,7 +38,7 @@ func (s StillSpec) painted2D() string {
 	case s.Look != nil:
 		name = "held/" + s.Look.Race + "_" + s.Look.Class
 	case !ok:
-		name = "gegner/" + s.ID
+		name = "gegner/" + content.Tinted(content.Form(s.ID))
 	case kind == "i" && s.Mark.Uniq != "" && paint.Has("einzig/"+s.Mark.Uniq):
 		name = "einzig/" + s.Mark.Uniq
 	case paintDirs[kind] != "":

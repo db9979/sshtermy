@@ -164,7 +164,7 @@ func (g *Game) fateFoes(faction string) []content.Enemy {
 	lvl := g.S.Hero.Level
 	var out, night []content.Enemy
 	low := 0
-	for _, e := range content.Get().Enemies {
+	for _, e := range g.wildlife() {
 		if e.Boss || len(e.Biomes) == 0 || e.Level > lvl || content.Get().EnemyFaction(e.ID) != faction {
 			continue
 		}

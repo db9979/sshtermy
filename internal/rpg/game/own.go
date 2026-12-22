@@ -116,6 +116,7 @@ func (g *Game) ownNext(skip int) {
 	g.log(EvOwnDone, p.Title, "")
 	o.Step, o.Have = min(o.Step+1+skip, len(g.Story().Steps)), 0
 	g.xp(int64(40+20*g.S.Hero.Level), "story")
+	g.thank(p.Gift)
 	g.storyCheck()
 }
 
@@ -203,7 +204,7 @@ func (g *Game) sanitizeOwn() {
 		st.Own = nil
 		return
 	}
-	if err := s.Check(); err != nil {
+	if err := s.Clean(g.S.Module.Cast); err != nil {
 		g.S.Module.Story, st.Own = nil, nil
 		if st.ID == TaleOwn {
 			st.ID = ""

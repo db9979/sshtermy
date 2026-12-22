@@ -115,7 +115,7 @@ func (g *Game) candidatesIn(bk string, zone int) []content.Enemy {
 	lvl := g.S.Hero.Level
 	_, top := g.zoneLevels(zone)
 	var out, all []content.Enemy
-	for _, e := range content.Get().Enemies {
+	for _, e := range g.wildlife() {
 		if !slices.Contains(e.Biomes, bk) || e.Night && !g.Night() || e.Level > top {
 			continue
 		}
@@ -133,7 +133,7 @@ func (g *Game) candidatesIn(bk string, zone int) []content.Enemy {
 			}
 		}
 	}
-	return out
+	return ownTwice(out)
 }
 
 // zoneStep: Zonenwechsel ins Protokoll (nur wenn es gefährlicher wird oder

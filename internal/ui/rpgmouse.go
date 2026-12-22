@@ -100,6 +100,17 @@ func (a *App) rpgPickZone(s string, tab, i int) string {
 				e.PlotPick(right, i)
 				return nil
 			}
+			if e := r.edit; e.Shop != nil {
+				right := tab == view.ShopFieldTab
+				if e.Field != adventure.NoField || !right && tab != view.ShopTab {
+					return nil
+				}
+				if right && e.Shop.Right && e.Shop.Field == i {
+					return a.pressKey("Enter")
+				}
+				e.ShopPick(right, i)
+				return nil
+			}
 			if tab == view.ToolTab && r.edit.Field == adventure.NoField && i >= 0 && i < adventure.ToolCount {
 				r.edit.Tool = adventure.Tool(i)
 			}

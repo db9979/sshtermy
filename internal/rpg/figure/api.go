@@ -34,6 +34,7 @@ const (
 func Known(id string) bool { return look(id) != nil }
 
 func look(id string) maker {
+	id = content.Kind(id)
 	if mk := enemies[id]; mk != nil {
 		return mk
 	}
@@ -47,7 +48,7 @@ func Enemy(id string, px float64, left bool, po Pose) (Pic, bool) {
 	if mk == nil {
 		return Pic{}, false
 	}
-	return paint(mk(po), px, left), true
+	return dyed(paint(mk(po), px, left), id), true
 }
 
 // Hero malt den Helden mit dem, was er trägt.
@@ -74,7 +75,7 @@ func Portrait(id string, w, h float64, po Pose) (Pic, bool) {
 	if po == (Pose{}) && !strings.HasPrefix(id, "p/") {
 		po.Hero = poseAuto
 	}
-	return fit(mk(po), view{yaw: yawR, pitch: pitch * 0.55}, w, h), true
+	return dyed(fit(mk(po), view{yaw: yawR, pitch: pitch * 0.55}, w, h), id), true
 }
 
 // HeroPortrait: der Held ganz im Bild, mit face nur Kopf und Schultern
@@ -107,3 +108,18 @@ func stance(l content.Look) Pose {
 }
 
 var castGlow = map[string]string{"magier": "#c868ff", "priester": "#ffe08a", "druide": "#8ae060", "paktierer": "#b050ff", "wildmagier": "#50e0ff"}
+
+// dyed färbt das Bild einer eigenen Figur um (content.Tints).
+func dyed(p Pic, id string) Pic {
+	_, tint := content.Form(id)
+	if tint == "" || p.Img == nil {
+		return p
+	}
+	px := p.Img.Pix
+	for i := 0; i+3 < len(px); i += 4 {
+		if px[i+3] > 0 {
+			px[i], px[i+1], px[i+2] = content.Dye(tint, px[i], px[i+1], px[i+2], 1)
+		}
+	}
+	return p
+}

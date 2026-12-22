@@ -84,6 +84,10 @@ func (a Art) large(w, room int, base rgb, small func() []string) []string {
 
 func itemArt(it game.Item) Art {
 	a := Art{ID: "i/" + it.Base}
+	if content.IsOwn(it.Uniq) {
+		_, tint := content.Form(it.Uniq)
+		a.ID = content.Tinted(a.ID, tint)
+	}
 	if !it.Unknown {
 		a.Mark = content.Mark{Uniq: it.Uniq, Rar: it.Rar}
 	}

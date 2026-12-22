@@ -27,6 +27,7 @@ const (
 	PlotOption // Text einer Antwort
 	PlotSkip   // so viele Schritte überspringt sie
 	PlotEnd    // dieses Ende legt sie fest
+	PlotGift   // eigener Gegenstand als Dank
 )
 
 // PlotField: eine Angabe, Opt ist die Antwort (0 …).
@@ -51,8 +52,9 @@ type Plot struct {
 	Right bool // Auswahl rechts
 }
 
-// Words: Vorgaben für neue Schritte, das Finale, Enden und Antworten.
-type Words struct{ Step, Final, Ending, Option string }
+// Words: Vorgaben für neue Schritte, das Finale, Enden, Antworten und alles,
+// was neu in die Werkstatt kommt.
+type Words struct{ Step, Final, Ending, Option, Beast, Relic string }
 
 // Clone: unabhängige Kopie.
 func (s *Story) Clone() *Story {
@@ -112,6 +114,9 @@ func (e *Editor) PlotFields() []PlotField {
 		}
 	default:
 		out = append(out, PlotField{ID: PlotPlace})
+	}
+	if len(e.A.Relics) > 0 {
+		out = append(out, PlotField{ID: PlotGift})
 	}
 	return out
 }
@@ -224,7 +229,7 @@ func (e *Editor) plotTurn(d int) {
 			case PlotPlace:
 				f.At = turn(e.places(func(k world.PlaceKind) bool { return k == world.Tower }), f.At, d)
 			case PlotBoss:
-				f.Boss = turn(ids(Bosses()), f.Boss, d)
+				f.Boss = turn(e.A.Bosses(), f.Boss, d)
 			}
 			return
 		}
@@ -236,7 +241,13 @@ func (e *Editor) plotTurn(d int) {
 		case PlotPlace:
 			p.At = turn(e.places(p.Goal.Suits), p.At, d)
 		case PlotEnemy:
-			p.Enemy = turn(ids(Prey()), p.Enemy, d)
+			p.Enemy = turn(e.A.Prey(), p.Enemy, d)
+		case PlotGift:
+			gifts := []string{""}
+			for _, r := range e.A.Relics {
+				gifts = append(gifts, r.Ref)
+			}
+			p.Gift = turn(gifts, p.Gift, d)
 		case PlotCount:
 			if p.Goal == GoalDeliver {
 				p.N = min(max(p.N+5*d, 5), MaxSalt)
@@ -259,8 +270,8 @@ func (e *Editor) setGoal(p *Step, g Goal) {
 	p.Goal = g
 	switch g {
 	case GoalHunt:
-		if !has(Prey(), p.Enemy) {
-			p.Enemy = Prey()[0].ID
+		if list := e.A.Prey(); !slices.Contains(list, p.Enemy) {
+			p.Enemy = list[0]
 		}
 		p.N = min(max(p.N, 3), MaxHunt)
 	case GoalDeliver:

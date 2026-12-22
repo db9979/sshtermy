@@ -140,6 +140,9 @@ func (s *Set) Affix(id string) (Affix, bool) {
 
 // Unique: nach Kennung.
 func (s *Set) Unique(id string) (Unique, bool) {
+	if IsOwn(id) {
+		return ownUnique(id)
+	}
 	for _, u := range s.Items.Uniques {
 		if u.ID == id {
 			return u, true

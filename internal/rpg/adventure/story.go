@@ -53,6 +53,7 @@ type Step struct {
 	Enemy   string      `json:"enemy,omitempty"`
 	N       int         `json:"n,omitempty"`
 	Options []Option    `json:"options,omitempty"`
+	Gift    string      `json:"gift,omitempty"` // eigener Gegenstand als Dank
 }
 
 // Option: eine Antwort bei einer Entscheidung.
@@ -100,10 +101,6 @@ func Prey() []content.Enemy {
 	return out
 }
 
-func has(list []content.Enemy, id string) bool {
-	return slices.ContainsFunc(list, func(e content.Enemy) bool { return e.ID == id })
-}
-
 // Pics: Bildtafeln zur Auswahl.
 func Pics() []string {
 	var out []string
@@ -123,10 +120,18 @@ func cleanPic(id string) string {
 	return ""
 }
 
-// clean prüft eine Geschichte. Falsche Zahlen werden zurechtgerückt,
-// Unbekanntes führt zu ErrFile.
-func (s *Story) clean() error {
-	if len(s.Steps) > MaxSteps || len(s.Endings) == 0 || len(s.Endings) > MaxEndings || !has(Bosses(), s.Final.Boss) {
+// Clean prüft eine Geschichte, c ist alles Eigene des Abenteuers. Falsche
+// Zahlen werden zurechtgerückt, Unbekanntes führt zu ErrFile.
+func (s *Story) Clean(c Cast) error {
+	prey, bosses := c.Prey(), c.Bosses()
+	for _, b := range c.Beasts { // im Spielstand stehen sie unter ihrer Kennung
+		if b.Final {
+			bosses = append(bosses, b.Enemy().ID)
+		} else {
+			prey = append(prey, b.Enemy().ID)
+		}
+	}
+	if len(s.Steps) > MaxSteps || len(s.Endings) == 0 || len(s.Endings) > MaxEndings || !slices.Contains(bosses, s.Final.Boss) {
 		return ErrFile
 	}
 	s.Steps, s.Endings = slices.Clone(s.Steps), slices.Clone(s.Endings)
@@ -142,10 +147,13 @@ func (s *Story) clean() error {
 		if !slices.Contains(Goals, p.Goal) || len(p.Options) > MaxOptions {
 			return ErrFile
 		}
+		if c.relic(p.Gift) < 0 {
+			p.Gift = ""
+		}
 		p.Options = slices.Clone(p.Options)
 		switch p.Goal {
 		case GoalHunt:
-			if !has(Prey(), p.Enemy) {
+			if !slices.Contains(prey, p.Enemy) {
 				return ErrFile
 			}
 			p.N = min(max(p.N, 1), MaxHunt)
@@ -240,6 +248,3 @@ func checkStory(w *world.World, s *Story, bad map[int]bool) []Finding {
 	}
 	return out
 }
-
-// Check prüft und säubert eine Geschichte aus einem Spielstand.
-func (s *Story) Check() error { return s.clean() }

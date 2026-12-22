@@ -49,6 +49,7 @@ type Adventure struct {
 	Hard    int      `json:"hard,omitempty"` // 1 leicht … 3 schwer, 0 = keine Angabe
 	Land    Land     `json:"land"`
 	Story   *Story   `json:"story,omitempty"` // eigene Geschichte, nil: eine der sechs
+	Cast             // eigene Figuren und Gegenstände
 }
 
 // Land: die Welt eines Abenteuers, erzeugt aus einem Seed und übermalt.
@@ -161,10 +162,13 @@ func (a *Adventure) clean() error {
 	if _, err := l.World(); err != nil {
 		return ErrFile
 	}
+	if err := a.Cast.Clean(); err != nil {
+		return err
+	}
 	if a.Story != nil {
 		st := *a.Story
 		a.Story = &st
-		return a.Story.clean()
+		return a.Story.Clean(a.Cast)
 	}
 	return nil
 }

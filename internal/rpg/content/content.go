@@ -293,6 +293,9 @@ func (s *Set) TreeTalents(tree string) []Talent {
 
 // Enemy: Gegner nach Kennung.
 func (s *Set) Enemy(id string) (Enemy, bool) {
+	if IsOwn(id) {
+		return ownEnemy(id)
+	}
 	for _, e := range s.Enemies {
 		if e.ID == id {
 			return e, true

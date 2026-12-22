@@ -2,6 +2,8 @@ package game
 
 import (
 	"math/rand/v2"
+	"slices"
+	"strings"
 
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/dice"
@@ -179,6 +181,9 @@ type Find struct {
 // KeepFinds: das Fundbuch einer früheren Welt kommt mit in die neue.
 func (g *Game) KeepFinds(old map[string]Find) {
 	for id, f := range old {
+		if content.IsOwn(id) || content.IsOwn(strings.TrimPrefix(id, beastPrefix)) {
+			continue // gehört nur in seine Welt
+		}
 		if _, ok := content.Get().Unique(id); !ok && !isWord(id) && !isBeast(id) && !isDish(id) && !isTrophy(id) && !isDay(id) {
 			continue
 		}
@@ -201,7 +206,14 @@ type VaultRow struct {
 // Vault: alle besonderen Stücke, Mythisches zuerst, dann Einzigartige, dann Sets.
 func (g *Game) Vault() []VaultRow {
 	var myth, uniq, set []VaultRow
-	for _, u := range content.Get().Items.Uniques {
+	all := content.Get().Items.Uniques
+	if m := g.S.Module; m != nil {
+		all = slices.Clone(all)
+		for _, r := range m.Relics {
+			all = append(all, r.Unique())
+		}
+	}
+	for _, u := range all {
 		f, ok := g.S.Finds[u.ID]
 		row := VaultRow{u, f, ok}
 		switch {

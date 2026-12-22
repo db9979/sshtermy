@@ -123,7 +123,7 @@ func (g *Game) lordOf(i int) (content.Enemy, bool) {
 	}
 	final := g.FinalTower()
 	var pool []content.Enemy
-	for _, e := range content.Get().Enemies {
+	for _, e := range g.wildlife() {
 		if e.Boss && e.Home == kind && !e.Final {
 			pool = append(pool, e)
 		}
@@ -205,7 +205,7 @@ func (g *Game) BossOf(i int) (content.Enemy, bool) {
 		return lord, ok
 	}
 	var pool []content.Enemy
-	for _, e := range content.Get().Enemies {
+	for _, e := range g.wildlife() {
 		if !e.Boss && slices.Contains(e.Biomes, "gruft") && e.Level < lord.Level {
 			pool = append(pool, e)
 		}
@@ -389,19 +389,20 @@ func (g *Game) newFloor(floor int, fromBelow bool) {
 		lvl, low = abyssStart, 3
 	}
 	var pool []content.Enemy
-	for _, e := range content.Get().Enemies {
+	for _, e := range g.wildlife() {
 		if slices.Contains(e.Biomes, "gruft") && e.Level <= lvl+1 && e.Level >= low {
 			pool = append(pool, e)
 		}
 	}
 	if len(pool) == 0 {
-		for _, e := range content.Get().Enemies {
+		for _, e := range g.wildlife() {
 			if slices.Contains(e.Biomes, "gruft") {
 				pool = append(pool, e)
 				break
 			}
 		}
 	}
+	pool = ownTwice(pool)
 	for k := 0; k < count+pick(r, 2) && len(rooms) > 2; k++ {
 		rm := rooms[1+pick(r, len(rooms)-2)]
 		p := Point{X: rm.x + pick(r, rm.w), Y: rm.y + pick(r, rm.h)}
@@ -663,7 +664,7 @@ func (g *Game) openChest() {
 	}
 	g.S.Hero.Salt += salt
 	g.log(EvCryptChest, strconv.Itoa(salt), "")
-	g.gain(rollItem(g.rng, lvl, content.RarUncommon, content.RarSet))
+	g.gain(g.ownLoot(rollItem(g.rng, lvl, content.RarUncommon, content.RarSet)))
 	g.gainMythic(mythCrypt)
 	if pick(g.rng, 2) == 0 || locks {
 		g.gain(rollUse(g.rng, lvl))
@@ -731,7 +732,7 @@ func (g *Game) cryptFight(i int) bool {
 	g.leadNext = goodTraits(m.Traits())
 	if m.N > 1 {
 		var pool []content.Enemy
-		for _, x := range content.Get().Enemies {
+		for _, x := range g.wildlife() {
 			if slices.Contains(x.Biomes, "gruft") {
 				pool = append(pool, x)
 			}
@@ -786,7 +787,7 @@ func (g *Game) cryptBattleOver(won bool) {
 		// Wächter: Beute, aber kein Siegel
 		g.S.World.Guards = append(g.S.World.Guards, c.Place)
 		g.log(EvGuardDown, e.ID, g.W.Places[c.Place].Name)
-		g.gain(rollItem(g.rng, g.S.Hero.Level+1, content.RarRare, content.RarEpic))
+		g.gain(g.hoard(rollItem(g.rng, g.S.Hero.Level+1, content.RarRare, content.RarEpic)))
 		g.gainMythic(mythGuard)
 		g.gain(scrollItem(g.rng, g.S.Hero.Level+1, false, g.S.Hero.Class))
 		return
@@ -809,7 +810,7 @@ func (g *Game) cryptBattleOver(won bool) {
 // lordLoot: was ein Herr hinterlässt.
 func (g *Game) lordLoot(e content.Enemy) {
 	lvl := g.S.Hero.Level + 2
-	g.gain(rollItem(g.rng, lvl, content.RarLegendary, content.RarSet))
+	g.gain(g.hoard(rollItem(g.rng, lvl, content.RarLegendary, content.RarSet)))
 	if e.Final {
 		g.gainMythic(mythKing)
 	} else {

@@ -34,7 +34,7 @@ func init() {
 		"Gegner erlegen":                           "Slay foes",
 		"Geschafft: %s.":                           "Done: %s.",
 		"Ich singe von dir, aber mir fehlt noch der Schluss. Beeil dich, das Publikum wird unruhig.": "I sing of you, but I am still missing the ending. Hurry up, the audience is getting restless.",
-		"Leertaste anwenden · Tab Werkzeug · b Pinsel · p Stift · f Fläche füllen · g alles füllen · e aufnehmen · r umbenennen · x Ort entfernen · z zurück · y wieder vor · c nächster Mangel · + näher · - weiter weg · s Geschichte · t Titel · v Verfasser · n Klappentext · d Schwierigkeit · Enter spielen · Esc fertig": "Space apply · Tab tool · b brush · p pen · f fill area · g fill all · e pick up · r rename · x remove place · z undo · y redo · c next problem · + closer · - farther · s story · t title · v author · n blurb · d difficulty · Enter play · Esc done",
+		"Leertaste anwenden · Tab Werkzeug · b Pinsel · p Stift · f Fläche füllen · g alles füllen · e aufnehmen · r umbenennen · x Ort entfernen · z zurück · y wieder vor · c nächster Mangel · + näher · - weiter weg · s Geschichte · w Werkstatt · t Titel · v Verfasser · n Klappentext · d Schwierigkeit · Enter spielen · Esc fertig": "Space apply · Tab tool · b brush · p pen · f fill area · g fill all · e pick up · r rename · x remove place · z undo · y redo · c next problem · + closer · - farther · s story · w workshop · t title · v author · n blurb · d difficulty · Enter play · Esc done",
 		"Leute sagen": "People say",
 		"Man redet viel und weiß wenig. Halt dich an das, was du schon gehört hast.": "People talk a lot and know little. Stick to what you have already heard.",
 		"Neue Antwort":                         "New answer",

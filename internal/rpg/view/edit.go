@@ -73,6 +73,12 @@ func troubleText(e *adventure.Editor, f adventure.Finding) string {
 		return fmt.Sprintf(i18n.T("Schritt %d hat keinen Titel."), f.Step)
 	case adventure.OneOption:
 		return fmt.Sprintf(i18n.T("Schritt %d: Eine Entscheidung braucht zwei Antworten."), f.Step)
+	case adventure.Homeless:
+		return fmt.Sprintf(i18n.T("%s hat keine Heimat und begegnet niemandem."), ownName(e, f.Own))
+	case adventure.Plain:
+		return fmt.Sprintf(i18n.T("%s hat keine Wirkung."), ownName(e, f.Own))
+	case adventure.NoHoard:
+		return fmt.Sprintf(i18n.T("%s: Die Gruft gibt es nicht mehr."), ownName(e, f.Own))
 	case adventure.NoLair:
 		return i18n.T("Das Finale braucht einen erreichbaren Turm.")
 	}
@@ -89,7 +95,10 @@ func RenderEdit(e *adventure.Editor, w, h int, p Palette, o Options) string {
 	if e.Plot != nil {
 		return renderPlot(e, w, h, st, o)
 	}
-	keys := i18n.T("Leertaste anwenden · Tab Werkzeug · b Pinsel · p Stift · f Fläche füllen · g alles füllen · e aufnehmen · r umbenennen · x Ort entfernen · z zurück · y wieder vor · c nächster Mangel · + näher · - weiter weg · s Geschichte · t Titel · v Verfasser · n Klappentext · d Schwierigkeit · Enter spielen · Esc fertig")
+	if e.Shop != nil {
+		return renderShop(e, w, h, st, o)
+	}
+	keys := i18n.T("Leertaste anwenden · Tab Werkzeug · b Pinsel · p Stift · f Fläche füllen · g alles füllen · e aufnehmen · r umbenennen · x Ort entfernen · z zurück · y wieder vor · c nächster Mangel · + näher · - weiter weg · s Geschichte · w Werkstatt · t Titel · v Verfasser · n Klappentext · d Schwierigkeit · Enter spielen · Esc fertig")
 	// Der Fuß behält seine Höhe, auch wenn gerade ein Textfeld offen ist.
 	full := st.keyRows(st.muted, keys, w-2)
 	if e.Field != adventure.NoField {
@@ -210,6 +219,8 @@ func editField(e *adventure.Editor, w int, st sty) []string {
 		name = i18n.T("Klappentext: worum geht es?")
 	case adventure.FieldPlot:
 		name = plotLabel(e, e.PlotFields()[e.Plot.Field])
+	case adventure.FieldShop:
+		name = shopLabel(e, e.ShopFields()[e.Shop.Field])
 	}
 	out := append(wrapStyled(st.accent, name, w), "")
 	out = append(out, wrapStyled(st.gold, e.Text+"▏", w)...)
@@ -296,6 +307,7 @@ func editSide(e *adventure.Editor, w, h int, st sty, o Options) []string {
 		tale = fmt.Sprintf(i18n.T("eigene, %d Schritte"), len(e.A.Story.Steps))
 	}
 	row(i18n.T("Geschichte"), tale)
+	row(i18n.T("Werkstatt"), fmt.Sprintf(i18n.T("%d Figuren, %d Gegenstände"), len(e.A.Beasts), len(e.A.Relics)))
 	row(i18n.T("Schwere"), []string{"–", "◆◇◇", "◆◆◇", "◆◆◆"}[e.A.Hard&3])
 	row(i18n.T("Schritte"), fmt.Sprintf(i18n.T("%d zurück, %d vor"), e.Undos(), e.Redos()))
 	out = append(out, info[:min(len(info), max(0, h-len(out)-4))]...)

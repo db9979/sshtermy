@@ -21,6 +21,9 @@ const (
 	NoTitle   Trouble = "titel"      // Schritt ohne Titel
 	OneOption Trouble = "antworten"  // Entscheidung mit nur einer Antwort
 	NoTower   Trouble = "turm"       // kein Turm für den Endgegner
+	Homeless  Trouble = "heimat"     // Figur ohne Heimat begegnet niemandem
+	Plain     Trouble = "wirkung"    // Gegenstand ohne Wirkung
+	NoHoard   Trouble = "hort"       // Gruft eines Gegenstands fehlt
 )
 
 // MinCrypts: so viele Grüfte braucht „Das verlorene Salz“.
@@ -32,6 +35,7 @@ type Finding struct {
 	Kind  Trouble
 	Place int
 	Step  int // Schritt der Geschichte (1 …), 0 = keiner
+	Own   int // Zeile der Werkstatt (1 …), 0 = keine
 	Stops bool
 }
 
