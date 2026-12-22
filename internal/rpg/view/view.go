@@ -495,7 +495,7 @@ func mapRowsRaw(g *game.Game, iw, ih int, base rgb) ([]string, Grid) {
 			wg[r][c] = mcell{gl, fg, bg, false}
 			// frische Gegnerspuren in Sichtweite
 			if g.Visible(x, y) && g.Track(x, y) {
-				wg[r][c] = mcell{'×', trackFg, bg, true}
+				wg[r][c] = mcell{'×', dangerColor(trackDanger(g, x, y)), bg, true}
 			}
 		}
 	}
@@ -511,6 +511,11 @@ func mapRowsRaw(g *game.Game, iw, ih int, base rgb) ([]string, Grid) {
 	for _, gr := range g.S.World.Graves {
 		if c, r, ok := in(gr.X, gr.Y); ok && g.Seen(gr.X, gr.Y) {
 			wg[r][c] = mcell{'†', graveFg, wg[r][c].bg, true}
+		}
+	}
+	for _, pn := range g.S.World.Pins {
+		if c, r, ok := in(pn.X, pn.Y); ok && g.W.PlaceAt(pn.X, pn.Y) < 0 {
+			wg[r][c] = mcell{'◆', pinFg, wg[r][c].bg, true}
 		}
 	}
 	if c, r, ok := in(g.S.Pos.X, g.S.Pos.Y); ok {
@@ -620,8 +625,8 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 			}
 		}
 	}
-	if l := trackLine(g); l != "" {
-		out = append(out, wr(st.danger, l)...)
+	if l, d := trackLine(g); l != "" {
+		out = append(out, wr(dangerStyle(d), l)...)
 	}
 	if l := graveLine(g); l != "" {
 		out = append(out, wr(st.muted, l)...)
@@ -631,7 +636,8 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 		if b, ok := g.BossOf(i); ok && g.BossDown(i) {
 			out = append(out, wr(st.ok, fmt.Sprintf(i18n.T("%s ist besiegt"), b.Name.S()))...)
 		} else if ok && containsInt(g.S.World.BossSeen, i) {
-			out = append(out, wr(st.danger, fmt.Sprintf(i18n.T("Herr: %s, Stufe %d"), b.Name.S(), b.Level))...)
+			d := g.Danger(b.Level, true)
+			out = append(out, wr(dangerStyle(d), fmt.Sprintf(i18n.T("Herr: %s, Stufe %d"), b.Name.S(), b.Level)+" · "+dangerName(d))...)
 		}
 	}
 	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); !g.NeedsHero() && g.PlaceFaction(i) != "" {
@@ -685,6 +691,9 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 			row(placeColor(k).fg().Render(string(placeGlyph(k))), KindName(k))
 		}
 		row(trackFg.fg().Bold(true).Render("×"), i18n.T("Spuren: hier lauert etwas"))
+		if len(g.S.World.Pins) > 0 {
+			row(pinFg.fg().Bold(true).Render("◆"), i18n.T("Wegmarke"))
+		}
 		if len(g.S.World.Graves) > 0 {
 			row(graveFg.fg().Render("†"), i18n.T("Grab"))
 		}
@@ -746,7 +755,7 @@ func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
 // Als ganze Liste übersetzt, damit kurze Wörter nicht mit anderen Stellen
 // kollidieren.
 func worldActions(g *game.Game) [][2]string {
-	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · m Übersicht · . Rasten · + Näher · - Weiter · o Legende · F1 Hilfe")
+	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
 	if g.InCrypt() {
 		// Gruft: Zoom passt sich selbst an, keine Zeichenerklärung
 		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · m Übersicht · . Rasten · F1 Hilfe")
@@ -836,7 +845,16 @@ func actionLines(g *game.Game, w int, st sty) []string {
 // ---------------------------------------------------------------- Übersicht
 
 func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
+	side := 0
+	if w >= 96 {
+		side = min(36, w/4)
+		w -= side + 1
+	}
+	ts := g.TravelTargets()
 	iw, ih := max(1, w-2), max(1, h-3) // letzte Innenzeile: Legende
+	if side == 0 {
+		ih = max(1, ih-1) // schmal: das gewählte Ziel in einer Zeile
+	}
 	base := toRGB(p.Bg)
 	// Maßstab: ganze Welt passt hinein, Halbblöcke = zwei Pixel je Zeichen
 	sx := float64(g.W.W) / float64(iw)
@@ -890,16 +908,35 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 			}
 		}
 	}
+	for _, pn := range g.S.World.Pins {
+		if c, r := at(pn.X, pn.Y); c >= 0 && r >= 0 && c < iw && r < ih && g.W.PlaceAt(pn.X, pn.Y) < 0 {
+			grid[r][c] = mcell{'◆', pinFg, labelBg, true}
+		}
+	}
+	if len(ts) > 0 { // gewähltes Ziel hervorheben
+		t := ts[min(g.S.UI.Sel, len(ts)-1)]
+		if c, r := at(t.P.X, t.P.Y); c >= 0 && r >= 0 && c < iw && r < ih {
+			ch := '◆'
+			if t.Place >= 0 {
+				ch = placeGlyph(g.W.Places[t.Place].Kind)
+			}
+			grid[r][c] = mcell{ch, heroFg, targetBg, true}
+			if c > 0 {
+				grid[r][c-1] = mcell{'▸', heroFg, targetBg, true}
+			}
+		}
+	}
 	if c, r := at(g.S.Pos.X, g.S.Pos.Y); c >= 0 && r >= 0 && c < iw && r < ih {
 		grid[r][c] = mcell{'@', heroFg, heroBg, true}
 	}
+	gr := Grid{Plane: "uebersicht", CW: 1, CH: 1, Scale: s, OX: ox, OY: oy}
 	rows := make([]string, 0, ih+1)
 	for _, row := range grid {
 		var cw cellWriter
 		for _, m := range row {
 			cw.put(m.ch, m.fg, m.bg, m.bold)
 		}
-		rows = append(rows, cw.String())
+		rows = append(rows, o.cell(cw.String(), gr, len(rows)))
 	}
 	// Legende: Farbfeld + Name, Farbe nie allein
 	var lg cellWriter
@@ -913,7 +950,17 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	}
 	rows = append(rows, lg.String())
 	title := fmt.Sprintf(i18n.T("Übersicht · %s · m oder Esc zurück"), sizeName(g.W.Size))
-	return tightFrame(rows, iw, title, st, o)
+	if side == 0 {
+		line := i18n.T("Noch kein Ziel entdeckt.")
+		if len(ts) > 0 {
+			t := ts[min(g.S.UI.Sel, len(ts)-1)]
+			info, _ := travelInfo(g, t)
+			line = targetName(g, t) + ": " + info + " · " + i18n.T("↑↓ Ziel · Enter reisen")
+		}
+		rows = append(rows, ansi.Truncate(st.keys(st.text, line), iw, "…"))
+		return tightFrame(rows, iw, title, st, o)
+	}
+	return joinH(tightFrame(rows, iw, title, st, o), frame(travelLines(g, side-4, h-2, st, o), side-4, i18n.T("Reiseziele"), st, o), 1)
 }
 
 // ---------------------------------------------------------------- Protokoll
@@ -931,6 +978,16 @@ func entryText(e game.Entry) string {
 		return fmt.Sprintf(i18n.T("Du erreichst %s (%s)."), e.Arg, kindArg(e))
 	case game.EvDiscover:
 		return fmt.Sprintf(i18n.T("In der Ferne: %s (%s)."), e.Arg, kindArg(e))
+	case game.EvTravel:
+		return fmt.Sprintf(i18n.T("Du reist los: %s (%s)."), travelArg(e.Arg), fieldsS(e.Arg2))
+	case game.EvTravelNo:
+		return fmt.Sprintf(i18n.T("Kein bekannter Weg: %s."), travelArg(e.Arg))
+	case game.EvPin:
+		return fmt.Sprintf(i18n.T("Wegmarke %s gesetzt."), e.Arg)
+	case game.EvUnpin:
+		return fmt.Sprintf(i18n.T("Wegmarke %s entfernt."), e.Arg)
+	case game.EvPinFull:
+		return fmt.Sprintf(i18n.T("Mehr als %s Wegmarken merkst du dir nicht."), e.Arg)
 	case game.EvBlocked:
 		if b, ok := game.BiomeOfKey(e.Arg); ok {
 			return fmt.Sprintf(i18n.T("%s: hier geht es nicht weiter."), BiomeName(b))
@@ -1033,7 +1090,8 @@ func helpBox(w, h int, st sty, o Options) []string {
 	rows := [][2]string{
 		{"hjkl yubn", i18n.T("gehen (auch Pfeile, Ziffernblock)")},
 		{". / 5", i18n.T("rasten (10 Minuten)")},
-		{"m", i18n.T("Übersicht der ganzen Welt")},
+		{"m", i18n.T("Übersicht der ganzen Welt, dort ein Ziel wählen und mit Enter hinreisen")},
+		{"p", i18n.T("Wegmarke auf dieses Feld setzen oder entfernen (auch ein Reiseziel)")},
 		{"c", i18n.T("Heldenbogen, Attributpunkte ausgeben")},
 		{"t", i18n.T("Talente lernen")},
 		{"i", i18n.T("Inventar: anlegen, vergleichen, Tränke (auch im Kampf)")},
@@ -1063,6 +1121,8 @@ func helpBox(w, h int, st sty, o Options) []string {
 	notes := []string{
 		i18n.T("Maus: ein Klick auf die Karte läuft dorthin (jede Taste hält an), Knöpfe im Bild drücken ihre Taste. Im Kampf zielt ein Klick auf einen Gegner, ein zweiter schießt oder zaubert, daneben schlägt er zu."),
 		i18n.T("Spuren (×): hier lauert etwas, im Kasten „Hier“ steht, wer. Auf Spuren kommt es dreimal so oft zum Kampf, und zwar mit ihm; wer sie meidet, kommt ruhiger durch. Sie sind jeden Tag frisch."),
+		i18n.T("Gefahr: Farbe und Wort zeigen, wie stark ein Gegner für deine Stufe ist: grün leicht, gelb ebenbürtig, orange gefährlich, rot tödlich. Das gilt für Spuren, Gegner in Gewölben und das Ziel im Kampf."),
+		i18n.T("Reisen: in der Übersicht ein entdecktes Ziel wählen (Tasten oder Klick, ein zweiter Klick reist). Die Reise dauert so lange wie das Gehen und hält an, sobald etwas passiert."),
 		i18n.T("Wasser, tiefes Wasser und Schnee sind nicht begehbar. Wald und Moor kosten Zeit, Hügel und Gebirge zeigen weit."),
 		i18n.T("Proben: W20 plus Bonus gegen eine Schwierigkeit. Die Chance steht vorher da, eine 20 gelingt immer, eine 1 nie."),
 		i18n.T("Dörfer und Städte: ausruhen, Lebenspunkte voll. Neue Orte bringen Erfahrung."),
@@ -1229,15 +1289,16 @@ func fit(lines []string, w, h int) string {
 }
 
 // trackLine: Spuren auf dem Feld oder daneben (Kasten „Hier“).
-func trackLine(g *game.Game) string {
+func trackLine(g *game.Game) (string, int) {
 	if g.NeedsHero() {
-		return ""
+		return "", 0
 	}
 	for _, d := range [9][2]int{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
 		if id := g.TrackEnemy(g.S.Pos.X+d[0], g.S.Pos.Y+d[1]); id != "" {
 			e, _ := content.Get().Enemy(id)
-			return fmt.Sprintf(i18n.T("× Spuren: %s"), e.Name.S())
+			dg := g.Danger(e.Level, false)
+			return fmt.Sprintf(i18n.T("× Spuren: %s"), e.Name.S()) + " · " + dangerName(dg), dg
 		}
 	}
-	return ""
+	return "", 0
 }

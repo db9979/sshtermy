@@ -312,11 +312,12 @@ func battleSide(g *game.Game, w int, st sty) (body, foot []string) {
 		}
 		u := b.Units[i]
 		e := game.EnemyOf(u)
-		for k, l := range wrap(fmt.Sprintf(i18n.T("Ziel %s · %s · Stufe %d"), unitLabel(u), UnitName(g, u), e.Level), max(4, tw-2)) {
+		dg := g.Danger(e.Level, e.Boss)
+		for k, l := range wrap(fmt.Sprintf(i18n.T("Ziel %s · %s · Stufe %d"), unitLabel(u), UnitName(g, u), e.Level)+" · "+dangerName(dg), max(4, tw-2)) {
 			if k > 0 {
 				l = "  " + l
 			}
-			out = append(out, st.danger.Render(t(l)))
+			out = append(out, dangerStyle(dg).Render(t(l)))
 		}
 		out = append(out, bar(i18n.T("LP "), u.HP, e.HP, tw, st.danger, st))
 		pct, ranged := g.Chance(i)

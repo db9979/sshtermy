@@ -34,10 +34,43 @@ func (a *App) rpgCellZone(row string, gr view.Grid, r int) string {
 			return nil
 		},
 		Cell: func(dx int, double bool) tea.Cmd {
+			if gr.Plane == "uebersicht" || gr.Plane == "ziele" {
+				return a.rpgClickTarget(gr, dx, r, double)
+			}
 			cw, ch := max(1, gr.CW), max(1, gr.CH)
 			return a.rpgClickCell(gr.Plane, game.Point{X: gr.X0 + dx/cw, Y: gr.Y0 + r/ch}, double)
 		},
 	})
+}
+
+// rpgClickTarget: Klick in der Übersicht. Der erste wählt das Ziel (Zeile
+// der Liste bzw. nächster Ort auf der Karte), der zweite reist hin.
+func (a *App) rpgClickTarget(gr view.Grid, dx, row int, double bool) tea.Cmd {
+	r := a.rpg
+	if r == nil || r.g == nil || r.g.S.UI.Screen != game.ScrMap || r.g.S.UI.Help {
+		return nil
+	}
+	ts := r.g.TravelTargets()
+	pick := gr.Y0 + row
+	if gr.Plane == "uebersicht" {
+		x, y := gr.WorldAt(dx, row)
+		best := int(3*gr.Scale) + 2 // so nah am Ort muss der Klick liegen
+		pick = -1
+		for i, t := range ts {
+			if d := game.Dist(t.P, game.Point{X: x, Y: y}); d < best {
+				pick, best = i, d
+			}
+		}
+	}
+	if pick < 0 || pick >= len(ts) {
+		return nil
+	}
+	again := r.g.S.UI.Sel == pick
+	r.g.S.UI.Sel = pick
+	if again || double {
+		a.rpgGameKey("enter")
+	}
+	return nil
 }
 
 // rpgClickCell: Klick auf das Feld p der Ebene plane.

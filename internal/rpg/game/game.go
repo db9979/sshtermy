@@ -191,6 +191,7 @@ type WorldState struct {
 	WarWeek  int            `json:"war_week,omitempty"`  // zuletzt nachgerechnete Woche
 	Chests   []string       `json:"chests,omitempty"`    // geöffnete Gruft-Truhen (Ort:Ebene)
 	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
+	Pins     []Pin          `json:"pins,omitempty"`      // Wegmarken (n)
 }
 
 // State: alles, was gespeichert wird.
@@ -592,7 +593,7 @@ func (g *Game) Key(k string) (changed bool) {
 		h.HP, h.MP, h.SP = min(h.HP+1, h.MaxHP()), min(h.MP+1, h.MaxMP()), min(h.SP+2, h.MaxSP())
 		return true
 	case "m":
-		g.S.UI.Screen = ScrMap
+		g.S.UI.Screen, g.S.UI.Sel = ScrMap, 0
 		return true
 	case "c":
 		g.S.UI.Screen, g.S.UI.Sel = ScrSheet, 0
@@ -625,6 +626,8 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "s":
 		return g.shareSalt()
+	case "p":
+		return g.TogglePin()
 	case "+", "=":
 		if g.S.UI.Zoom < ZoomMax {
 			g.S.UI.Zoom++
@@ -862,6 +865,25 @@ func (g *Game) screenKey(k string) bool {
 		return g.storyKey(k)
 	case ScrCraft:
 		return g.craftKey(k, confirm)
+	case ScrMap:
+		ts := g.TravelTargets()
+		switch k {
+		case "tab", "down", "j":
+			if len(ts) > 0 {
+				ui.Sel = (ui.Sel + 1) % len(ts)
+			}
+			return true
+		case "shift+tab", "up", "k":
+			if len(ts) > 0 {
+				ui.Sel = (ui.Sel + len(ts) - 1) % len(ts)
+			}
+			return true
+		case "enter":
+			if ui.Sel < len(ts) {
+				return g.Travel(ts[ui.Sel])
+			}
+			return false
+		}
 	case ScrRep:
 		switch k {
 		case "esc", "q", "r":

@@ -13,9 +13,17 @@ import (
 
 // Grid: Kartenausschnitt für Mausklicks.
 type Grid struct {
-	Plane  string // welt, gruft, ort, kampf (wie game.Plane)
+	Plane  string // welt, gruft, ort, kampf (wie game.Plane), uebersicht, ziele
 	X0, Y0 int    // Feld oben links
 	CW, CH int    // Zeichen je Feld (Breite, Höhe)
+	// Übersicht: Felder je halbem Zeichen und Rand (ein Zeichen = 1×2)
+	Scale  float64
+	OX, OY int
+}
+
+// WorldAt: Feld der Welt unter Spalte dx, Zeile r der Übersicht.
+func (gr Grid) WorldAt(dx, r int) (int, int) {
+	return int(float64(dx-gr.OX) * gr.Scale), int(float64(r*2+1-gr.OY) * gr.Scale)
 }
 
 // cell: Kartenzeile r anklickbar machen (ohne Maus unverändert).
