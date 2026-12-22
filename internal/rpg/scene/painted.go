@@ -89,13 +89,11 @@ func (s *Still) painted(f *frame, name string, now time.Time) {
 		}
 		f.glow(f.st.halo, f.W/2, f.H/2, m*1.2, m*1.2, 0, col{r, gr, b}, 0.16*q, true)
 	}
-	if f.motion > 1 { // Staub und Funken in der Luft
-		for i := range 8 {
-			q := math.Mod(f.t*0.06+hash(i, 1, 141), 1)
-			x := (hash(i, 2, 141) + 0.05*math.Sin(f.t*0.5+float64(i))) * f.W
-			r := min(f.W, f.H) * (0.005 + 0.006*hash(i, 3, 141))
-			f.glow(f.st.disc, x, f.H*(1-q), r, r, 0, col{1, 0.86, 0.62}, float32(0.35*math.Sin(q*math.Pi)), true)
+	if f.motion > 1 {
+		if !s.Face {
+			f.flicker(p.glowing(), dx, g)
 		}
+		f.air(moodFor(name))
 	}
 }
 
