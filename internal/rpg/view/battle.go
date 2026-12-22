@@ -540,7 +540,7 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 		foot = append(foot, st.keyRows(st.muted, i18n.T("hjkl gehen · auf Gegner: angreifen"), w)...)
 	}
 	foot = append(foot, kr...)
-	foot = append(foot, st.muted.Render(t(i18n.T("über den Rand: fliehen"))))
+	foot = append(foot, st.press(st.muted.Render(t(i18n.T("über den Rand: fliehen"))), game.KeyFlee))
 	if len(out)+len(warn)+len(foot) <= n {
 		out = append(out, warn...)
 	} else { // eng: die Warnung geht vor

@@ -638,6 +638,9 @@ func (g *Game) Chance(i int) (pct int, ranged bool) {
 
 // battleKey: Taste im Kampf.
 func (g *Game) battleKey(k string) bool {
+	if k == KeyFlee {
+		return g.flee()
+	}
 	b := g.S.Battle
 	b.Fx = b.Fx[:0] // Effekte gelten bis zur nächsten Eingabe
 	if d, ok := dirs[k]; ok {

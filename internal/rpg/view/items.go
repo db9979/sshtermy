@@ -430,9 +430,9 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	var tabs []string
 	for f := range game.NumFilters {
 		if f == g.S.UI.Filter {
-			tabs = append(tabs, st.accent.Render("["+filterName(f)+"]"))
+			tabs = append(tabs, o.tab(st.accent.Render("["+filterName(f)+"]"), f))
 		} else {
-			tabs = append(tabs, st.muted.Render(filterName(f)))
+			tabs = append(tabs, o.tab(st.muted.Render(filterName(f)), f))
 		}
 	}
 	head := strings.Join(tabs, "  ")
@@ -469,7 +469,7 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 		if r.Idx >= 0 && !g.InBattle() {
 			tag = verdictTag(g, hero.Inv[r.Idx], st)
 		}
-		left = append(left, st.pick(i == sel, tagged(mark+line, tag, leftW), leftW))
+		left = append(left, st.pick(i == sel, tagged(mark+line, tag, leftW), leftW, NoTab, i))
 	}
 	if len(rows) == 0 {
 		left = append(left, st.muted.Render(i18n.T("Nichts dabei.")))
@@ -552,9 +552,9 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	colW := max(24, (iw-3)/2)
 	t := func(x string, n int) string { return ansi.Truncate(x, n, "…") }
 	list := func(items []game.Item, side int, price func(game.Item) int, title string) []string {
-		out := []string{st.accent.Render(t(title, colW))}
+		out := []string{o.tab(st.accent.Render(t(title, colW)), side)}
 		if g.S.UI.Side != side {
-			out[0] = st.muted.Render(t(title, colW))
+			out[0] = o.tab(st.muted.Render(t(title, colW)), side)
 		}
 		listH := max(3, h-shopDetail-6)
 		sel := g.S.UI.Sel
@@ -572,7 +572,7 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 			if v := verdictTag(g, items[i], st); v != "" {
 				tag = v + "  " + tag
 			}
-			out = append(out, st.pick(g.S.UI.Side == side && i == sel, tagged(mark+itemLabel(items[i], st), tag, colW), colW))
+			out = append(out, st.pick(g.S.UI.Side == side && i == sel, tagged(mark+itemLabel(items[i], st), tag, colW), colW, side, i))
 		}
 		if len(items) == 0 {
 			out = append(out, st.muted.Render(i18n.T("  leer")))

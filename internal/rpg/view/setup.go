@@ -36,11 +36,11 @@ func RenderSetup(s Setup, w, h int, p Palette, o Options) string {
 	st := styles(p)
 	ww, wh := world.Dims(s.Size)
 	sizes := make([]string, 0, len(world.Sizes))
-	for _, z := range world.Sizes {
+	for i, z := range world.Sizes {
 		if z == s.Size {
 			sizes = append(sizes, st.gold.Render("‹ "+sizeName(z)+" ›"))
 		} else {
-			sizes = append(sizes, st.muted.Render(sizeName(z)))
+			sizes = append(sizes, o.pick(st.muted.Render(sizeName(z)), NoTab, i))
 		}
 	}
 	lines := []string{

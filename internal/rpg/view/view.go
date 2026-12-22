@@ -38,6 +38,9 @@ type Options struct {
 	Cell func(row string, gr Grid, r int) string
 	// Press: Text anklickbar machen, ein Klick drückt key; nil = keine Maus
 	Press func(s, key string) string
+	// Pick: Zeile i einer Liste (auf Reiter tab) anklickbar machen; nil =
+	// keine Maus
+	Pick func(s string, tab, i int) string
 	// Pulse: zweite Phase des Pulsierens (freie Punkte), wechselt im Takt
 	Pulse bool
 	// Flash: Getroffene blitzen auf (kurz nach einem Zug)
@@ -116,12 +119,19 @@ type sty struct {
 
 // pick: Zeile einer Liste. Die gewählte liegt über die ganze Breite w auf
 // einem Balken, damit man rechts (Preis, Urteil) nicht in der Zeile verrutscht.
-func (st sty) pick(on bool, line string, w int) string {
+// Ein Klick wählt sie (tab: Seite bzw. Reiter, NoTab = bleibt; i: Zeile), ein
+// Klick auf die gewählte wirkt wie Enter.
+func (st sty) pick(on bool, line string, w, tab, i int) string {
 	line = ansi.Truncate(line, w, "…")
-	if !on {
-		return line
-	}
 	line += strings.Repeat(" ", max(0, w-lipgloss.Width(line)))
+	if on {
+		line = st.lit(line)
+	}
+	return st.o.pick(line, tab, i)
+}
+
+// lit: Balken unter der gewählten Zeile.
+func (st sty) lit(line string) string {
 	bg, reset, ok := strings.Cut(st.row.Render("x"), "x")
 	if !ok || bg == "" {
 		return line
@@ -135,10 +145,7 @@ func (st sty) pick(on bool, line string, w int) string {
 
 // press: Text anklickbar, ein Klick drückt key (ohne Maus unverändert).
 func (st sty) press(s, key string) string {
-	if st.o.Press == nil {
-		return s
-	}
-	return st.o.Press(s, key)
+	return st.o.press(s, key)
 }
 
 // pointsLine: freie Punkte als pulsierender Knopf, ein Klick öffnet den
@@ -882,7 +889,7 @@ func (st sty) actionRows(g *game.Game, w int) []string {
 	cur := ""
 	sep := st.muted.Render(" · ")
 	for _, a := range worldActions(g) {
-		c := st.key.Render(a[0]) + " " + st.muted.Render(a[1])
+		c := st.press(st.key.Render(a[0])+" "+st.muted.Render(a[1]), a[0])
 		if cur != "" && lipgloss.Width(cur+sep+c) > w {
 			rows = append(rows, cur)
 			cur = ""
@@ -925,7 +932,7 @@ func actionLines(g *game.Game, w int, st sty) []string {
 	cell := func(a [2]string, cw int) string {
 		k := st.key.Render(a[0])
 		rest := max(1, cw-lipgloss.Width(k)-1)
-		return k + " " + st.text.Render(ansi.Truncate(a[1], rest, "…"))
+		return st.press(k+" "+st.text.Render(ansi.Truncate(a[1], rest, "…")), a[0])
 	}
 	for i := 0; i < len(acts); i += cols {
 		row := ""
@@ -1271,6 +1278,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 	}
 	notes := []string{
 		i18n.T("Maus: ein Klick auf die Karte läuft dorthin (jede Taste hält an), Knöpfe im Bild drücken ihre Taste. Im Kampf zielt ein Klick auf einen Gegner, ein zweiter schießt oder zaubert, daneben schlägt er zu."),
+		i18n.T("In Fenstern wählt ein Klick eine Zeile, ein Klick auf die gewählte wirkt wie Enter. Das Mausrad blättert, ein Rechtsklick geht zurück. Klick auf dich selbst: eintreten, Treppe nehmen oder warten."),
 		i18n.T("Spuren (×): hier lauert etwas, im Kasten „Hier“ steht, wer. Auf Spuren kommt es dreimal so oft zum Kampf, und zwar mit ihm; wer sie meidet, kommt ruhiger durch. Sie sind jeden Tag frisch."),
 		i18n.T("Gefahr: Farbe und Wort zeigen, wie stark ein Gegner für deine Stufe ist: grün leicht, gelb ebenbürtig, orange gefährlich, rot tödlich. Das gilt für Spuren, Gegner in Gewölben und das Ziel im Kampf."),
 		i18n.T("Reisen: in der Übersicht ein entdecktes Ziel wählen (Tasten oder Klick, ein zweiter Klick reist). Die Reise dauert so lange wie das Gehen und hält an, sobald etwas passiert."),

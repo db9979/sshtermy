@@ -81,7 +81,11 @@ func riseScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			use = riseGain(g, i)
 		}
 		line := s.Render(fmt.Sprintf("%s%s %-13s%2d (%s)", mark, star, AttrName(i), hero.Attr(i), signed(dice.Mod(hero.Attr(i)))))
-		out = append(out, st.pick(mark != "  ", line+st.muted.Render("  "+use), rw))
+		line += st.muted.Render("  " + use)
+		if hero.AttrPts > 0 {
+			line = st.pick(g.S.UI.Sel == i, line, rw, NoTab, i)
+		}
+		out = append(out, ansi.Truncate(line, rw, "…"))
 	}
 	out = append(out, "")
 	if hero.TalentPts > 0 {

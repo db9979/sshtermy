@@ -210,7 +210,7 @@ func book(g *game.Game, w, h int, st sty, o Options) []string {
 				}
 			}
 		}
-		all = append(all, line{st.pick(i == sel, tagged(mark+txt, tag, leftW), leftW), i})
+		all = append(all, line{st.pick(i == sel, tagged(mark+txt, tag, leftW), leftW, NoTab, i), i})
 	}
 	at := 0
 	for k, l := range all {

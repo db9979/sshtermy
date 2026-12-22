@@ -16,7 +16,7 @@ import (
 // auf einem Balken, genau eine Zeile, und keine Farbe reißt ein Loch hinein.
 func TestPickedRow(t *testing.T) {
 	st := styles(pal)
-	line := st.pick(true, st.accent.Render("▶ ")+st.text.Render("Säbel")+"   "+st.gold.Render("46"), 30)
+	line := st.pick(true, st.accent.Render("▶ ")+st.text.Render("Säbel")+"   "+st.gold.Render("46"), 30, NoTab, 0)
 	if lipgloss.Width(line) != 30 {
 		t.Fatalf("Breite %d", lipgloss.Width(line))
 	}

@@ -223,6 +223,7 @@ func orDash(s string) string {
 // RenderHalls: Hallen der Gefallenen.
 func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 	st := styles(p)
+	st.o = o
 	if w < 20 || h < 6 {
 		return fit([]string{i18n.T("Fenster zu klein für Deimelis")}, w, h)
 	}
@@ -250,7 +251,7 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 		if r.Device != "" {
 			row += " · " + r.Device
 		}
-		lines = append(lines, style.Render(t(row)))
+		lines = append(lines, st.pick(i == hs.Sel, style.Render(t(row)), iw, NoTab, i))
 	}
 	if hs.Sel >= 0 && hs.Sel < len(hs.List) && h >= 24 {
 		_, _, _, _, hz, _ := corners(o)
@@ -265,6 +266,7 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 // RenderRewind: frühere Stände zur Auswahl.
 func RenderRewind(rw Rewind, w, h int, p Palette, o Options) string {
 	st := styles(p)
+	st.o = o
 	iw := max(10, min(w-4, 72))
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	lines := []string{st.text.Render(t(i18n.T("Zurück zu einem früheren Stand dieses Helden. Was danach geschah, ist dann nie passiert."))), ""}
@@ -279,7 +281,7 @@ func RenderRewind(rw Rewind, w, h int, p Palette, o Options) string {
 		if i == rw.Sel {
 			mark, style = "» ", st.gold
 		}
-		lines = append(lines, style.Render(t(fmt.Sprintf(i18n.T("%sTag %d, %02d:%02d · %s · Stufe %d"), mark, m.Day(), m.Minute/60%24, m.Minute%60, orDash(m.Place), m.Level))))
+		lines = append(lines, st.pick(i == rw.Sel, style.Render(t(fmt.Sprintf(i18n.T("%sTag %d, %02d:%02d · %s · Stufe %d"), mark, m.Day(), m.Minute/60%24, m.Minute%60, orDash(m.Place), m.Level))), iw, NoTab, i))
 	}
 	lines = append(lines, "", t(st.keys(st.muted, i18n.T("Enter zurückspulen · Esc zurück"))))
 	box := frame(lines, iw, i18n.T("Zurückspulen"), st, o)

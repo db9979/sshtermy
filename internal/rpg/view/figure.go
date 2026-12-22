@@ -151,7 +151,9 @@ func dollLines(g *game.Game, slot int, st sty, o Options) []string {
 	var cols [2][]string
 	for i, slots := range dollSlots {
 		for _, s := range slots {
-			cols[i] = append(cols[i], slotBox(g, s, s == slot, st, o)...)
+			for _, l := range slotBox(g, s, s == slot, st, o) {
+				cols[i] = append(cols[i], o.pick(l, game.PickSlot, s))
+			}
 		}
 	}
 	return joinH(joinH(cols[0], figureLines(heroLook(&g.S.Hero), st.base), 0), cols[1], 0)

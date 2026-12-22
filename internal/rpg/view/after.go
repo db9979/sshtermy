@@ -167,7 +167,7 @@ func afterScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			if i >= len(a.Loot) {
 				l, tag = l+st.ok.Render(" ✓"), ""
 			}
-			right = append(right, st.pick(i == sel, tagged(l, tag, rightW), rightW))
+			right = append(right, st.pick(i == sel, tagged(l, tag, rightW), rightW, NoTab, i))
 		}
 		if more := len(rows) - listH; more > 0 {
 			right = append(right, st.muted.Render(fmt.Sprintf(i18n.T("  ↑↓ %d weitere"), more)))

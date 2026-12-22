@@ -228,9 +228,9 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 			style = st.accent
 		}
 		if doll || iw < 70 {
-			attrs = append(attrs, st.pick(g.S.UI.Sel == i, style.Render(row)+st.muted.Render("  "+attrUse(i)), leftW))
+			attrs = append(attrs, st.pick(g.S.UI.Sel == i, style.Render(row)+st.muted.Render("  "+attrUse(i)), leftW, NoTab, i))
 		} else {
-			attrs = append(attrs, st.pick(g.S.UI.Sel == i, style.Render(row), leftW))
+			attrs = append(attrs, st.pick(g.S.UI.Sel == i, style.Render(row), leftW, NoTab, i))
 		}
 	}
 	pts := st.wrapKeys(st.muted, i18n.T("Alle vier Stufen gibt es einen Attributpunkt."), leftW)
@@ -361,9 +361,9 @@ func talents(g *game.Game, w, h int, st sty, o Options) []string {
 		tr, _ := c.Tree(tree)
 		head := tr.Name.S()
 		if g.S.UI.Tree == ti {
-			cols[ti] = append(cols[ti], st.gold.Render(ansi.Truncate("▶ "+head, colW, "…")))
+			cols[ti] = append(cols[ti], o.tab(st.gold.Render(ansi.Truncate("▶ "+head, colW, "…")), ti))
 		} else {
-			cols[ti] = append(cols[ti], st.muted.Render(ansi.Truncate("  "+head, colW, "…")))
+			cols[ti] = append(cols[ti], o.tab(st.muted.Render(ansi.Truncate("  "+head, colW, "…")), ti))
 		}
 		cols[ti] = append(cols[ti], "")
 		for i, x := range c.TreeTalents(tree) {
@@ -381,8 +381,8 @@ func talents(g *game.Game, w, h int, st sty, o Options) []string {
 			if sel {
 				prefix, name = "▶ ", st.accent
 			}
-			cols[ti] = append(cols[ti], name.Render(ansi.Truncate(prefix+mark+" "+x.Name.S(), colW, "…")),
-				st.muted.Render(ansi.Truncate("    "+talentStateText(s, x.Tier), colW, "…")))
+			cols[ti] = append(cols[ti], st.pick(sel, name.Render(prefix+mark+" "+x.Name.S()), colW, ti, i),
+				st.pick(sel, st.muted.Render("    "+talentStateText(s, x.Tier)), colW, ti, i))
 			if i < 5 {
 				_, _, _, _, _, vt := corners(o)
 				cols[ti] = append(cols[ti], st.border.Render("    "+vt))
