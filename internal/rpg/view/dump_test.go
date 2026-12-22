@@ -30,6 +30,7 @@ func shots(t *testing.T) []shot {
 	var out []shot
 	put := func(name, s string) { out = append(out, shot{name, s}) }
 	g := testGame()
+	g.S.UI.Tour = 0 // sein Gegner stünde im Weg
 	for range 40 {
 		g.Key("l")
 		g.Key("u")

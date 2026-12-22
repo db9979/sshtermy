@@ -123,7 +123,13 @@ type Battle struct {
 	// die Eingaben, damit jede nur einmal gezeigt wird.
 	Acts []Act  `json:"-"`
 	Seq  uint64 `json:"-"`
+	// Before: Leben zu Beginn dieses Zugs (siehe hurtHero)
+	Before int `json:"-"`
 }
+
+// gritLevel: bis zu dieser Stufe stirbt niemand in einem Zug aus fast vollem
+// Leben.
+const gritLevel = 4
 
 // Fx: ein sichtbarer Treffer im Kampf.
 type Fx struct {
@@ -784,6 +790,7 @@ func (g *Game) battleKey(k string) bool {
 	b.Fx = b.Fx[:0] // Effekte gelten bis zur nächsten Eingabe
 	b.Acts = b.Acts[:0]
 	b.Seq++
+	b.Before = g.S.Hero.HP
 	if d, ok := dirs[k]; ok {
 		return g.heroMove(d)
 	}
@@ -1190,6 +1197,9 @@ func (g *Game) hurtHero(dmg int, by, el string) {
 		g.wearArmor()
 	}
 	healthy := h.HP*2 > h.MaxHP()
+	if b := g.S.Battle; b != nil && h.Level <= gritLevel && b.Before*10 >= h.MaxHP()*6 {
+		healthy = true // Anfänger sterben auch an mehreren Treffern nicht aus fast vollem Leben
+	}
 	h.HP -= dmg
 	g.fx(0, dmg, FxHurt)
 	switch {

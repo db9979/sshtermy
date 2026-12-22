@@ -125,6 +125,7 @@ func (g *Game) TourPlace(n int) int {
 func (g *Game) tourFight() {
 	h := &g.S.Hero
 	if h.Stats.Steps < g.S.UI.TourAt+tourAmbush || g.Plane() != "welt" || g.S.UI.Screen != "" || g.S.Battle != nil ||
+		g.S.Calm > 2*calmAfter || // ein Zauber hält alles fern
 		g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y) >= 0 {
 		return
 	}

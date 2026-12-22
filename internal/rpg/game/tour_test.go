@@ -37,6 +37,7 @@ func TestTour(t *testing.T) {
 func TestTourFight(t *testing.T) {
 	g := newGame(t, s1, world.Small)
 	g.S.UI.Tour, g.S.UI.TourAt = TourFight, g.S.Hero.Stats.Steps
+	g.S.Calm = 0
 	for i := 0; i < 60 && g.S.Battle == nil; i++ {
 		for _, k := range []string{"h", "l", "k", "j"} {
 			if g.Key(k); g.S.Battle != nil {
