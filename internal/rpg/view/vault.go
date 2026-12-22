@@ -17,6 +17,11 @@ import (
 
 // itemPic: Bild eines Gegenstands, mythische haben ihr eigenes.
 func itemPic(it game.Item, base rgb) []string {
+	a := itemArt(it)
+	a.Cols, a.Rows = SpriteCols, SpriteRows
+	if l := a.lines(base); l != nil {
+		return l
+	}
 	if it.Mythic() && !it.Unknown {
 		if p := spriteLines("u/"+it.Uniq, base); p != nil {
 			return p
@@ -27,6 +32,11 @@ func itemPic(it game.Item, base rgb) []string {
 
 // shadowLines: Umriss eines Bilds in einer Farbe.
 func shadowLines(id string, base, c rgb) []string {
+	a := spriteArt(id)
+	a.Shadow = true
+	if l := a.lines(base); l != nil {
+		return l
+	}
 	sp, ok := content.Get().Sprite(id)
 	if !ok {
 		return nil

@@ -293,8 +293,13 @@ func (r *rig) arm() {
 		r.next()
 		p := c.add(V{0, -0.13, 0})
 		r.ring(p.add(V{0, 0.10, 0}), V{0, 0, 1}, 0.040, 0.009, iron, 0)
-		r.cone(p.add(V{0, 0.05, 0}), p.add(V{0, 0.09, 0}), 0.060, 0.020, iron, 0)
-		r.cone(p.add(V{0, -0.075, 0}), p.add(V{0, -0.07, 0}), 0.055, 0.055, iron, 0)
+		r.cut(p.add(V{0, 0.05, 0}), p.add(V{0, 0.10, 0}), 0.064, 0.020, 6, iron, 0)
+		r.cut(p.add(V{0, -0.085, 0}), p.add(V{0, -0.055, 0}), 0.064, 0.064, 6, iron, 0)
+		for i := range 6 {
+			a := float64(i) * math.Pi / 3
+			d := V{0.056 * math.Cos(a), 0, 0.056 * math.Sin(a)}
+			r.cone(p.add(d).add(V{0, -0.06, 0}), p.add(d).add(V{0, 0.05, 0}), 0.006, 0.006, iron, 0)
+		}
 		r.next()
 		r.ball(p, V{0.046, 0.058, 0.046}, lamp, 0)
 	}

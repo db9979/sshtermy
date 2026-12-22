@@ -77,12 +77,26 @@ func pixelRows(px [][]string, x0, y0, w, h int, base rgb) []string {
 
 // figureLines: ganze Figur.
 func figureLines(l content.Look, base rgb) []string {
+	if p := (Art{Look: &l, Cols: FigureCols, Rows: FigureRows}).lines(base); p != nil {
+		return p
+	}
 	return pixelRows(content.Get().Figure(l), 0, 0, content.FigureW, content.FigureH, base)
 }
 
 // faceLines: Kopf und Schultern in der Größe der übrigen Pixelbilder.
 func faceLines(l content.Look, base rgb) []string {
+	if p := (Art{Look: &l, Face: true, Cols: SpriteCols, Rows: SpriteRows}).lines(base); p != nil {
+		return p
+	}
 	return faceRows(content.Get().Figure(l), base)
+}
+
+// ghostLines: Gesicht eines Wiedergängers.
+func ghostLines(l content.Look, base rgb) []string {
+	if p := (Art{Look: &l, Face: true, Ghost: true, Cols: SpriteCols, Rows: SpriteRows}).lines(base); p != nil {
+		return p
+	}
+	return faceRows(ghostly(l), base)
 }
 
 func faceRows(px [][]string, base rgb) []string {

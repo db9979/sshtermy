@@ -3,6 +3,8 @@ package view
 import (
 	"strings"
 
+	"charm.land/lipgloss/v2"
+
 	"github.com/db9979/sshtermy/internal/rpg/content"
 )
 
@@ -16,6 +18,9 @@ const (
 // Pixel übereinander teilen sich ein Zeichen: ▀ in der oberen Farbe auf der
 // unteren. Durchsichtiges zeigt den Grund base.
 func spriteLines(id string, base rgb) []string {
+	if l := spriteArt(id).lines(base); l != nil {
+		return l
+	}
 	sp, ok := content.Get().Sprite(id)
 	if !ok || len(sp.Px) < content.SpriteH {
 		return nil
@@ -79,4 +84,20 @@ func dimLines(id string, base rgb, part float64) []string {
 		}
 	}
 	return pixelRows(px, 0, 0, content.SpriteW, content.SpriteH, base)
+}
+
+// spriteArt: das räumliche Gegenstück in derselben Größe.
+func spriteArt(id string) Art { return Art{ID: id, Cols: SpriteCols, Rows: SpriteRows} }
+
+// centeredIn: Bild beliebiger Breite mittig in iw Zeichen.
+func centeredIn(lines []string, iw int) []string {
+	if len(lines) == 0 {
+		return nil
+	}
+	pad := strings.Repeat(" ", max(0, (iw-lipgloss.Width(lines[0]))/2))
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		out[i] = pad + l
+	}
+	return out
 }

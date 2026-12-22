@@ -2,6 +2,7 @@ package figure
 
 import (
 	"image"
+	"image/draw"
 
 	"github.com/db9979/sshtermy/internal/rpg/content"
 )
@@ -49,4 +50,29 @@ func paint(o *model, px float64, left bool) Pic {
 	}
 	img, x, f := o.render(view{yaw: y, pitch: pitch, px: px / 1.75})
 	return Pic{img, x, f}
+}
+
+// Portrait: Figur id ganz im Bild, auf w × h Bildpunkte eingepasst.
+func Portrait(id string, w, h float64, po Pose) (Pic, bool) {
+	mk := look(id)
+	if mk == nil {
+		return Pic{}, false
+	}
+	return fit(mk(po), view{yaw: yawR, pitch: pitch * 0.7}, w, h), true
+}
+
+// HeroPortrait: der Held ganz im Bild, mit face nur Kopf und Schultern
+// (dann ist das Bild h hoch und unten abgeschnitten).
+func HeroPortrait(l content.Look, w, h float64, face bool) Pic {
+	o, vw := human(heroBuild(l), Pose{}), view{yaw: yawR * 0.8, pitch: pitch * 0.6}
+	if !face {
+		return fit(o, vw, w, h)
+	}
+	const part = 0.44 // so viel der Figur ist zu sehen
+	p := fit(o, vw, w*3, h/part)
+	b := p.Img.Bounds()
+	hh := min(int(h), b.Dy())
+	out := image.NewNRGBA(image.Rect(0, 0, b.Dx(), hh))
+	draw.Draw(out, out.Bounds(), p.Img, image.Point{}, draw.Src)
+	return Pic{out, p.X, float64(hh)}
 }

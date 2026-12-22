@@ -195,7 +195,7 @@ func talkPanel(g *game.Game, p *game.TownPlan, w, h int, st sty) []string {
 	n := p.NPCs[t.NPC]
 	var out []string
 	head := []string{st.gold.Render(ansi.Truncate(n.Name, w, "…")), st.muted.Render(ansi.Truncate(RoleName(n.Role), w, "…"))}
-	if sp := spriteLines("p/"+n.Role, st.base); sp != nil && h >= 20 && w >= SpriteCols+14 {
+	if sp := bigSprite("p/"+n.Role, st.base, w-16, h-len(g.TalkOptions())-14); sp != nil && h >= 20 && w >= SpriteCols+14 {
 		out = joinH(sp, head, 2)
 	} else {
 		out = head

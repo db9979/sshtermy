@@ -187,10 +187,6 @@ func TestFinishes(t *testing.T) {
 	known := map[string]bool{}
 	for _, u := range content.Get().Items.Uniques {
 		known[u.ID] = true
-		b, _ := content.Get().Base(u.Base)
-		if b.Slot == content.SlotNeck || b.Slot == content.SlotRing {
-			continue
-		}
 		if _, ok := uniqFinish[u.ID]; !ok {
 			t.Errorf("%s hat kein eigenes Aussehen", u.ID)
 		}
@@ -199,5 +195,49 @@ func TestFinishes(t *testing.T) {
 		if !known[id] {
 			t.Errorf("%s gibt es nicht", id)
 		}
+	}
+}
+
+// itemIDs: alle Bilder aus bilder.json, zu denen es ein Modell geben muss.
+func itemIDs() (ids []string) {
+	for id := range content.Get().Sprites {
+		switch pre, _, _ := strings.Cut(id, "/"); pre {
+		case "i", "u", "m", "rw", "kd", "kf", "w":
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+func TestItems(t *testing.T) {
+	for _, id := range itemIDs() {
+		if o, _ := itemModel(id, content.Mark{}); o == nil || len(o.ps) == 0 {
+			t.Errorf("%s: kein Modell", id)
+		}
+	}
+	dir := os.Getenv("SCENE_OUT")
+	if dir == "" {
+		return
+	}
+	ids := itemIDs()
+	const n, W, H = 16, 120, 116
+	im := image.NewRGBA(image.Rect(0, 0, n*W, (len(ids)+n-1)/n*H))
+	draw.Draw(im, im.Bounds(), image.NewUniform(color.RGBA{44, 42, 50, 255}), image.Point{}, draw.Src)
+	for i, id := range ids {
+		p, ok := Item(id, content.Mark{}, W-14, H-14)
+		if !ok {
+			continue
+		}
+		b := p.Img.Bounds()
+		draw.Draw(im, b.Add(image.Pt(i%n*W+(W-b.Dx())/2, i/n*H+(H-b.Dy())/2)), p.Img, image.Point{}, draw.Over)
+	}
+	f, err := os.Create(dir + "/sachen.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, im); err != nil {
+		t.Fatal(err)
 	}
 }

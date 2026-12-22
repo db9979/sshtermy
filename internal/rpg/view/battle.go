@@ -494,7 +494,11 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 		from := len(out)
 		tw := w
 		sprite := enemySprite(g, b.Units[i].Enemy, st.base)
-		if roomy := w >= SpriteCols+2+32; sprite != nil && w >= SpriteCols+2+22 && (roomy || n < game.ArenaH*3) {
+		// viel Platz: großes Bild über den Werten
+		if big := bigEnemy(g, b.Units[i].Enemy, st.base, w, n-len(out)-22); len(big) > SpriteRows {
+			out = append(out, centeredIn(big, w)...)
+			from, sprite = len(out), nil
+		} else if roomy := w >= SpriteCols+2+32; sprite != nil && w >= SpriteCols+2+22 && (roomy || n < game.ArenaH*3) {
 			tw = w - SpriteCols - 2 // Bild links, Werte rechts daneben
 			t = func(s string) string { return ansi.Truncate(s, tw, "…") }
 		} else if n >= game.ArenaH*3 && sprite != nil {

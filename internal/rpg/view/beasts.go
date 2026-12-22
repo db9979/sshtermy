@@ -44,7 +44,7 @@ func habitat(e content.Enemy) string {
 	return s
 }
 
-func beastDetail(g *game.Game, r game.BeastRow, w int, pic bool, st sty) []string {
+func beastDetail(g *game.Game, r game.BeastRow, w, h int, pic bool, st sty) []string {
 	e := r.Enemy
 	var out []string
 	add := func(s lipgloss.Style, text string) {
@@ -59,7 +59,9 @@ func beastDetail(g *game.Game, r game.BeastRow, w int, pic bool, st sty) []strin
 	if !r.Known {
 		out = append(out, st.muted.Render("? ? ?"))
 		if pic {
-			out = append(out, shadowLines(e.ID, st.base, st.base.mix(toRGB(st.border.GetForeground()), 0.55))...)
+			out = append(out, Art{ID: e.ID, Shadow: true}.large(w, h-8, st.base, func() []string {
+				return shadowLines(e.ID, st.base, st.base.mix(toRGB(st.border.GetForeground()), 0.55))
+			})...)
 		}
 		add(st.muted, kind)
 		out = append(out, "")
@@ -73,7 +75,7 @@ func beastDetail(g *game.Game, r game.BeastRow, w int, pic bool, st sty) []strin
 	}
 	add(style, e.Glyph+" "+e.Name.S())
 	if pic {
-		out = append(out, enemySprite(g, e.ID, st.base)...)
+		out = append(out, bigEnemy(g, e.ID, st.base, w, h-19)...)
 	}
 	d := g.Danger(e.Level, e.Boss)
 	add(st.muted, kind)
@@ -157,7 +159,7 @@ func beastScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 		left = append(left, st.pick(i == sel, tagged(mark+name, tag, leftW), leftW, NoTab, i))
 	}
-	right := beastDetail(g, rows[sel], rightW, bodyH >= 26 && rightW >= SpriteCols, st)
+	right := beastDetail(g, rows[sel], rightW, bodyH, bodyH >= 26 && rightW >= SpriteCols, st)
 	lines := append([]string{head, ""}, joinH(steady(left, []string{strings.Repeat(" ", leftW)}, bodyH), right[:min(len(right), bodyH)], 3)...)
 	return frame(steady(lines, foot, h-2), iw, i18n.T("Bestiarium · B"), st, o)
 }

@@ -1,0 +1,122 @@
+package view
+
+import (
+	"image"
+	"strings"
+	"sync/atomic"
+
+	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/game"
+)
+
+// Große Bilder: im eigenen Fenster stehen statt der Pixelbilder die
+// räumlichen Figuren, Gegenstände und Zauber (rpg/scene). Im Terminal gibt es
+// sie als feineres Bild aus Halbblöcken, wo dafür Platz ist.
+
+// Art: ein gewünschtes Bild von Cols × Rows Zeichen.
+type Art struct {
+	ID         string
+	Look       *content.Look // statt ID: der Held
+	Face       bool
+	Ghost      bool
+	Mark       content.Mark
+	Shadow     bool
+	Base       [3]uint8 // Farbe des Fensters
+	Cols, Rows int
+}
+
+// ArtFunc malt ein Bild: entweder als fertige Zeilen (Platzhalter für das
+// Fenster) oder als Bild mit einem Bildpunkt je Spalte und zwei je Zeile.
+// Beides leer: es gibt dazu nur das Pixelbild.
+type ArtFunc func(Art) ([]string, *image.NRGBA)
+
+var artFunc atomic.Pointer[ArtFunc]
+
+// SetArt meldet den Maler an (nil: nur Pixelbilder).
+func SetArt(f ArtFunc) {
+	if f == nil {
+		artFunc.Store(nil)
+		return
+	}
+	artFunc.Store(&f)
+}
+
+// lines: das Bild als Zeilen, nil ohne Maler oder Modell.
+func (a Art) lines(base rgb) []string {
+	f := artFunc.Load()
+	if f == nil {
+		return nil
+	}
+	a.Base = [3]uint8{base.r, base.g, base.b}
+	out, img := (*f)(a)
+	if out != nil || img == nil {
+		return out
+	}
+	at := func(x, y int) rgb {
+		c := img.NRGBAAt(x, y)
+		return rgb{c.R, c.G, c.B}
+	}
+	for y := 0; y+1 < img.Bounds().Dy(); y += 2 {
+		var cw cellWriter
+		for x := range img.Bounds().Dx() {
+			cw.put('▀', at(x, y), at(x, y+1), false)
+		}
+		out = append(out, cw.String())
+	}
+	return out
+}
+
+// artSizes: Stufen, in denen ein Bild wächst, wenn Platz ist.
+var artSizes = [][2]int{{44, 22}, {36, 18}, {28, 14}, {22, 11}}
+
+// large: das größte Bild, das in w Spalten und room Zeilen passt, sonst small.
+func (a Art) large(w, room int, base rgb, small func() []string) []string {
+	for _, s := range artSizes {
+		if s[0] <= w && s[1] <= room {
+			a.Cols, a.Rows = s[0], s[1]
+			if l := a.lines(base); l != nil {
+				return l
+			}
+		}
+	}
+	return small()
+}
+
+func itemArt(it game.Item) Art {
+	a := Art{ID: "i/" + it.Base}
+	if !it.Unknown {
+		a.Mark = content.Mark{Uniq: it.Uniq, Rar: it.Rar}
+	}
+	return a
+}
+
+// bigItem, bigSprite, bigEnemy: Bild so groß, wie w × room erlaubt.
+func bigItem(it game.Item, base rgb, w, room int) []string {
+	return itemArt(it).large(w, room, base, func() []string { return itemPic(it, base) })
+}
+
+func bigSprite(id string, base rgb, w, room int) []string {
+	return Art{ID: id}.large(w, room, base, func() []string { return spriteLines(id, base) })
+}
+
+func bigEnemy(g *game.Game, id string, base rgb, w, room int) []string {
+	a := Art{ID: id}
+	if l := shadeLook(g, id); l != nil {
+		a = Art{Look: l, Ghost: true}
+	}
+	return a.large(w, room, base, func() []string { return enemySprite(g, id, base) })
+}
+
+// shadeLook: der Wiedergänger trägt das Gesicht des Helden, der er war.
+func shadeLook(g *game.Game, id string) *content.Look {
+	if !strings.HasPrefix(id, "blut_") {
+		return nil
+	}
+	if b := g.S.Battle; b != nil && b.Shade != nil {
+		return &content.Look{Race: b.Shade.Race, Class: b.Shade.Class}
+	}
+	if b := g.Echo(); b != nil {
+		return &content.Look{Race: b.Race, Class: b.Class}
+	}
+	return nil
+}

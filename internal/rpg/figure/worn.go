@@ -76,6 +76,14 @@ var uniqFinish = map[string]finish{
 	"drachenherz":       fin("#8a2a24", "#d09040", "", 3, "#ff5a28", "#ffb040"),
 	"windlaeufer":       fin("#9ab8b0", "#e0e8d8", "", 3, "#a0ffe0", "#e0fff0"),
 	"koenigsfaust":      fin("#d8b050", "#8a2f3a", "", 3, "#ffd860", "#ff7060"),
+	"letzte_rast":       fin("#8a8f98", "", "", 2, "#a0b8d0"),
+	"rabenfeder":        fin("#4a4654", "", "", 2, "#8a70ff"),
+	"ss_amulett":        fin("#c8c0e8", "", "", 2, "#b0b8ff"),
+	"glutherz":          fin("#a86a3a", "", "", 2, "#ff6a28"),
+	"hirschgeweih":      fin("#b89a68", "", "", 2, "#a8e070"),
+	"seefahrerring":     fin("#6a98a8", "", "", 2, "#50c8e8"),
+	"auge_der_tiefe":    fin("#3a5a70", "", "", 3, "#30e0d0"),
+	"siebter_ring":      fin("#5a4a7a", "", "", 3, "#e070ff", "#70c0ff"),
 	"seelenlaterne":     fin("#4a4460", "#8a80b0", "", 3, "#80c8ff", "#c090ff"),
 }
 
