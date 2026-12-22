@@ -40,7 +40,10 @@ type StoryState struct {
 	Den   int    `json:"den,omitempty"`   // Mord: Versteck des Täters
 	Told  string `json:"told,omitempty"`  // zuletzt erzählter Akt
 	Side  string `json:"side,omitempty"`  // Fraktion, der die Siegel gehören
-	Pages []int  `json:"pages,omitempty"` // gefundene Chronikseiten
+	Pages []int  `json:"pages,omitempty"` // gefundene Chronikseiten, Erinnerungen, Zettel
+	Best  int    `json:"best,omitempty"`  // Hinab: tiefste Ebene (ab 0)
+	Downs []int  `json:"downs,omitempty"` // Hinab: Ebenen, deren Herr besiegt ist
+	Blood *Blood `json:"blood,omitempty"` // Das eigene Blut: der Wiedergänger
 }
 
 // Seals: Zahl der Siegel (besiegte Herren außer dem König und den Wächtern).
@@ -75,6 +78,10 @@ func (g *Game) Act() string {
 		return g.winterAct()
 	case TaleCrime:
 		return g.crimeAct()
+	case TaleDeep:
+		return g.deepAct()
+	case TaleBlood:
+		return g.bloodAct()
 	}
 	switch {
 	case g.BossDown(g.FinalTower()):
@@ -95,8 +102,13 @@ func (g *Game) Act() string {
 // unbesiegte Herr, bei gleicher Stufe der nähere zum Start, im Finale der Turm
 // des Königs. So führt die Geschichte nie zuerst zu einem übermächtigen Herrn.
 func (g *Game) StoryGoal() int {
-	if g.Tale() == TaleCrime {
+	switch g.Tale() {
+	case TaleCrime:
 		return g.crimeGoal()
+	case TaleBlood:
+		return g.bloodGoal()
+	case TaleDeep:
+		return -1 // es geht nur hinab
 	}
 	switch g.Act() {
 	case "finale", "w_finale":
@@ -165,14 +177,27 @@ func (g *Game) findPage() {
 	}
 	p := len(st.Pages)
 	st.Pages = append(st.Pages, p)
-	g.log(EvPage, strconv.Itoa(p), "")
+	kind := EvPage
+	switch g.Tale() {
+	case TaleBlood:
+		kind = EvMemory
+	case TaleDeep:
+		kind = EvNote
+	}
+	g.log(kind, strconv.Itoa(p), "")
 }
 
 // gateOpen: Turm des Königs zu betreten? Erst mit den Siegeln und der Wahl,
 // denn die gewählte Seite bestimmt das Ende.
 func (g *Game) gateOpen(i int) bool {
-	if i != g.FinalTower() || g.S.World.Story.Side != "" || g.Tale() == TaleCrime {
+	if i != g.FinalTower() || g.S.World.Story.Side != "" || g.Tale() == TaleCrime || g.Deep() {
 		return true
+	}
+	if b := g.Echo(); b != nil {
+		if b.Won < Duels {
+			g.log(EvGateBlood, b.Name, "")
+		}
+		return b.Won >= Duels
 	}
 	if g.Tale() == TaleWinter && g.Seals() >= g.NeedSeals() {
 		return true
@@ -222,6 +247,8 @@ func (g *Game) storyKey(k string) bool {
 		last = max(0, len(g.FrostList())-1)
 	case TaleCrime:
 		last = Suspects - 1
+	case TaleBlood, TaleDeep:
+		last = max(0, len(g.S.World.Story.Pages)-1)
 	}
 	switch k {
 	case "esc", "q", "g":
@@ -239,6 +266,10 @@ func (g *Game) storyKey(k string) bool {
 		return g.winterKey(k)
 	case TaleCrime:
 		return g.crimeKey(k, confirm)
+	case TaleBlood:
+		return (k == "enter" || k == "space") && g.Duel()
+	case TaleDeep:
+		return false
 	}
 	switch k {
 	case "enter", "space":

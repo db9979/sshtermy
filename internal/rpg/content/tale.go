@@ -23,8 +23,10 @@ type Tale struct {
 	Lead    Text     `json:"lead"`
 	Feel    Text     `json:"feel"`
 	Length  Text     `json:"length"`
-	Ask     Text     `json:"ask"` // Frage an die Leute im Ort
+	Ask     Text     `json:"ask"`              // Frage an die Leute im Ort
+	Locked  bool     `json:"locked,omitempty"` // erst nach dem ersten beendeten Lauf
 	Acts    []Act    `json:"acts,omitempty"`
+	Pages   []Text   `json:"pages,omitempty"` // Erinnerungen, Zettel (StoryPages Stück)
 	Endings []Ending `json:"endings,omitempty"`
 }
 

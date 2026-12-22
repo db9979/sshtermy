@@ -288,6 +288,10 @@ func SayText(g *game.Game) string {
 			return i18n.T("Ich singe von der Frostkönigin, die niemand mehr beim Namen nennt. Vielleicht ist ihr deshalb so kalt.")
 		case game.TaleCrime:
 			return i18n.T("Ich singe von sechs Leuten im Schnee, und einer davon trägt eine Maske. Das Ende fehlt mir noch.")
+		case game.TaleBlood:
+			return i18n.T("Ich singe von einem Grab, das von innen geöffnet wurde. Es ist ein höfliches Lied, denn der Tote hört zu.")
+		case game.TaleDeep:
+			return i18n.T("Ich singe von einem Schacht, der zurücksingt. Hör genau hin: Er kennt die zweite Stimme.")
 		}
 		return i18n.T("Ich singe vom Salzlosen König, der in seinem Turm wartet. Noch hat ihn niemand bezwungen.")
 	}

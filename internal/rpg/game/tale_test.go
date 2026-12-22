@@ -217,6 +217,8 @@ func TestTaleVictory(t *testing.T) {
 			for g.Seals() < g.NeedSeals() {
 				g.S.World.Bosses = append(g.S.World.Bosses, g.weakestLord())
 			}
+		case TaleBlood:
+			g.Echo().Won = Duels
 		}
 		g.goTo(at)
 		g.enterCrypt()

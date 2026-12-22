@@ -64,6 +64,12 @@ func (g *Game) CryptDepth(i int) int {
 	if i < 0 || i >= len(g.W.Places) {
 		return 0
 	}
+	if g.Deep() {
+		if i == g.Camp() {
+			return ShaftDepth
+		}
+		return 0
+	}
 	switch g.W.Places[i].Kind {
 	case world.Ruin:
 		return 2
@@ -78,6 +84,9 @@ func (g *Game) CryptDepth(i int) int {
 
 // FinalTower: der Turm des Salzlosen Königs (am weitesten vom Start).
 func (g *Game) FinalTower() int {
+	if g.Deep() {
+		return g.Camp() // der Grund des Schachts
+	}
 	best, bd := -1, -1
 	for i, pl := range g.W.Places {
 		if pl.Kind != world.Tower {
@@ -107,7 +116,7 @@ func (g *Game) lordOf(i int) (content.Enemy, bool) {
 		if e.Boss && e.Home == kind && !e.Final {
 			pool = append(pool, e)
 		}
-		if e.Final && i == final && cmp.Or(e.Tale, TaleSalt) == g.Tale() {
+		if e.Final && i == final && cmp.Or(e.Tale, TaleSalt) == g.Tale() && (g.Echo() == nil || e.ID == echoKind(g.Echo().Class)) {
 			return e, true
 		}
 		if e.Final && e.Tale == TaleCrime && i == g.DenPlace() {
@@ -313,7 +322,11 @@ func (g *Game) enterCrypt() bool {
 		return true
 	}
 	g.S.Crypt = &Crypt{Place: i, Fight: -1}
-	g.newFloor(0, false)
+	first := 0
+	if g.Deep() {
+		first = g.Anchor()
+	}
+	g.newFloor(first, false)
 	g.log(EvCryptIn, g.W.Places[i].Name, strconv.Itoa(g.CryptDepth(i)))
 	return true
 }
@@ -335,10 +348,16 @@ func (g *Game) newFloor(floor int, fromBelow bool) {
 	// Wächter: fest je Besuch (Zug und Ebene), nicht je Welt
 	r := rand.NewPCG(splitmix(g.S.Seed.Value()^uint64(c.Place)<<20^uint64(floor)<<36^uint64(g.S.Turn)), 0x6b07)
 	_, rooms := g.layout(c.Place, floor)
-	lvl := g.S.Hero.Level + floor/2
+	lvl, low := g.S.Hero.Level+floor/2, 0
+	if g.Deep() {
+		lvl = deepLevel(floor)
+		low = lvl - 4
+		g.S.World.Story.Best = max(g.S.World.Story.Best, floor)
+		defer g.storyCheck()
+	}
 	var pool []content.Enemy
 	for _, e := range content.Get().Enemies {
-		if slices.Contains(e.Biomes, "gruft") && e.Level <= lvl+1 {
+		if slices.Contains(e.Biomes, "gruft") && e.Level <= lvl+1 && e.Level >= low {
 			pool = append(pool, e)
 		}
 	}
@@ -369,7 +388,12 @@ func (g *Game) newFloor(floor int, fromBelow bool) {
 			c.Mobs = append(c.Mobs, Mob{Enemy: b.ID, X: last.X, Y: last.Y, N: 1, Boss: true})
 		}
 	}
+	if b, ok := g.DeepLord(floor); ok && g.Deep() && !g.DeepLordDown(floor) {
+		last := rooms[len(rooms)-1].center()
+		c.Mobs = append(c.Mobs, Mob{Enemy: b.ID, X: last.X, Y: last.Y, N: 1, Boss: true})
+	}
 	g.cryptLook()
+	g.deepGraves()
 }
 
 func (g *Game) mobAt(p Point) int {
@@ -500,7 +524,7 @@ func (g *Game) cryptStairs(t CTile) bool {
 	case t == CDown:
 		g.newFloor(c.Floor+1, false)
 		g.log(EvCryptFloor, strconv.Itoa(c.Floor+1), strconv.Itoa(g.CryptDepth(c.Place)))
-	case c.Floor == 0:
+	case c.Floor == 0 || g.Deep() && c.Floor%RopeEvery == 0: // hinaus, im Schacht am Seil
 		g.leaveCrypt()
 	default:
 		g.newFloor(c.Floor-1, true)
@@ -613,6 +637,10 @@ func (g *Game) cryptBattleOver(won bool) {
 		return
 	}
 	e, _ := content.Get().Enemy(m.Enemy)
+	if g.Deep() && !e.Final {
+		g.deepLordFalls(e)
+		return
+	}
 	if !e.Boss {
 		// Wächter: Beute, aber kein Siegel
 		g.S.World.Guards = append(g.S.World.Guards, c.Place)
@@ -626,14 +654,7 @@ func (g *Game) cryptBattleOver(won bool) {
 	g.S.Hero.Stats.Bosses++
 	g.log(EvBossDown, e.ID, g.W.Places[c.Place].Name)
 	g.chronicle(EvBossDown, e.ID, g.S.Hero.Name)
-	lvl := g.S.Hero.Level + 2
-	g.gain(rollItem(g.rng, lvl, content.RarLegendary, content.RarSet))
-	if e.Final {
-		g.gainMythic(mythKing)
-	} else {
-		g.gainMythic(mythLord)
-	}
-	g.gain(scrollItem(g.rng, lvl+2, true, g.S.Hero.Class)) // jeder Herr hütet ein Zauberbuch
+	g.lordLoot(e)
 	if !e.Final {
 		g.findPage()
 		g.gotSeal()
@@ -642,6 +663,18 @@ func (g *Game) cryptBattleOver(won bool) {
 	if e.Final {
 		g.victory(e)
 	}
+}
+
+// lordLoot: was ein Herr hinterlässt.
+func (g *Game) lordLoot(e content.Enemy) {
+	lvl := g.S.Hero.Level + 2
+	g.gain(rollItem(g.rng, lvl, content.RarLegendary, content.RarSet))
+	if e.Final {
+		g.gainMythic(mythKing)
+	} else {
+		g.gainMythic(mythLord)
+	}
+	g.gain(scrollItem(g.rng, lvl+2, true, g.S.Hero.Class)) // jeder Herr hütet ein Zauberbuch
 }
 
 // victory: der Salzlose König ist gefallen; der Lauf endet als Sieg.

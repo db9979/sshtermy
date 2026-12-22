@@ -66,6 +66,7 @@ type Unit struct {
 	Cond   map[string]int `json:"cond,omitempty"`   // Zustände: Kennung → Restrunden
 	Hard   int            `json:"hard,omitempty"`   // Schwierigkeit des Laufs
 	Pct    int            `json:"pct,omitempty"`    // Lebenspunkte in Prozent mehr (Geschichte)
+	Echo   int            `json:"echo,omitempty"`   // Wiedergänger im Zweikampf (der wievielte)
 	Moved  bool           `json:"moved,omitempty"`  // in diesem Zug gegangen (Blutung)
 }
 
@@ -304,6 +305,9 @@ func (g *Game) encounterChance(b world.Biome) int {
 
 // maybeEncounter: nach einem Schritt in der Wildnis.
 func (g *Game) maybeEncounter(b world.Biome) {
+	if g.Deep() {
+		return // am Lager ist es ruhig
+	}
 	if g.S.Calm > 0 {
 		g.S.Calm--
 		return
@@ -419,6 +423,10 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 			bt.set(p.X, p.Y, TFloor, 0)
 		}
 		bt.Units = append(bt.Units, Unit{Enemy: e.ID, N: i + 1, X: p.X, Y: p.Y, HP: e.HP})
+	}
+	if g.echoNext > 0 {
+		bt.Units[1].Echo, g.echoNext = g.echoNext, 0
+		e = enemyOf(bt.Units[1])
 	}
 	if g.ambushNext {
 		g.ambushNext = false
@@ -568,7 +576,7 @@ func enemyOf(u Unit) content.Enemy {
 	if u.Guard {
 		r = guardRank
 	}
-	return tuned(boosted(e, r), u.Hard, u.Pct)
+	return tuned(echoed(boosted(e, r), u.Echo), u.Hard, u.Pct)
 }
 
 // prof: Übungsbonus.
@@ -1472,6 +1480,9 @@ func (g *Game) endBattle(won bool) {
 	known := len(g.S.Hero.Spells)
 	g.looting = a
 	if won {
+		if g.Deep() {
+			b.XP = b.XP * deepXP / 100
+		}
 		b.XP = g.loreXP(b.XP)
 		a.XP, a.Salt, a.Mats = b.XP, b.Salt, b.Mats
 		g.S.Hero.Salt += b.Salt
@@ -1486,6 +1497,9 @@ func (g *Game) endBattle(won bool) {
 		g.identifyWorn()
 	}
 	g.cryptBattleOver(won)
+	if won && b.Units[1].Echo > 0 {
+		g.duelWon()
+	}
 	g.looting = nil
 	if g.NeedsHero() || g.S.Death != nil {
 		return // der König ist gefallen: dort steht der Bericht

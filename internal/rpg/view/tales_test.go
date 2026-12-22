@@ -54,6 +54,24 @@ func winterGame() *game.Game {
 	return g
 }
 
+// bloodGame: ein Zweikampf gewonnen, der Wiedergänger wartet hier.
+func bloodGame() *game.Game {
+	g := taleGame(game.TaleBlood)
+	b := g.Echo()
+	b.Name, b.Race, b.Class, b.Level, b.Place = "Runa Eibe", "elf", "magier", 9, "Salzfurt"
+	b.Won, b.Taken = 1, 1
+	g.S.World.Story.Pages = []int{0, 1, 2}
+	goTo(g, b.At)
+	return g
+}
+
+// deepGame: auf Ebene 7, das erste Seil hängt.
+func deepGame() *game.Game {
+	g := taleGame(game.TaleDeep)
+	g.S.World.Story.Best, g.S.World.Story.Downs, g.S.World.Story.Pages = 6, []int{3}, []int{0, 1, 2}
+	return g
+}
+
 // crimeGame: drei Verhöre, drei Spuren, ein Toter.
 func crimeGame() *game.Game {
 	g := taleGame(game.TaleCrime)
@@ -125,8 +143,24 @@ func TestTaleScreens(t *testing.T) {
 	want(g, 132, 40, "Die Maske fällt", "enttarnt und geflohen")
 	check("jagd", g)
 
+	g = bloodGame()
+	want(g, 160, 50, "Zweikampf fordern")
+	g.Key("g")
+	want(g, 132, 40, "Das eigene Blut", "Runa Eibe", "Zweikämpfe ◆◇◇", "Erinnerungen 3 von 5", "Enter Zweikampf", "Heimgesuchte Orte: 1")
+	want(g, 80, 24, "Runa Eibe", "Zweikampf 2")
+	check("blut", g)
+	g.S.UI.Screen = ""
+	g.Duel()
+	want(g, 132, 40, "Runa Eibe, wiedergekehrt")
+
+	g = deepGame()
+	want(g, 160, 50, "Hinab in den Schacht, ab")
+	g.Key("g")
+	want(g, 132, 40, "Hinab", "Seil ins Lager", "der Schlund", "Zettel 3 von 5", "besiegt")
+	check("hinab", g)
+
 	// jeder Akt füllt seine Platzhalter
-	for _, id := range []string{game.TaleWinter, game.TaleCrime} {
+	for _, id := range []string{game.TaleWinter, game.TaleCrime, game.TaleBlood, game.TaleDeep} {
 		tl, _ := content.Get().Tale(id)
 		for _, a := range tl.Acts {
 			if a.ID == "k_jagd" {
@@ -139,7 +173,9 @@ func TestTaleScreens(t *testing.T) {
 	}
 	for _, e := range []game.Entry{{Kind: game.EvFrozen, Arg: "A"}, {Kind: game.EvEmber, Arg: "1"}, {Kind: game.EvEmberLit, Arg: "A"}, {Kind: game.EvSilent, Arg: "A"}, {Kind: game.EvCold},
 		{Kind: game.EvGateIce, Arg: "1", Arg2: "4"}, {Kind: game.EvClue, Arg: "1", Arg2: "2"}, {Kind: game.EvAsked, Arg: "A"}, {Kind: game.EvAskedNo, Arg: "A"}, {Kind: game.EvMurder, Arg: "A"},
-		{Kind: game.EvHanged, Arg: "A"}, {Kind: game.EvUnmasked, Arg: "A", Arg2: "B"}, {Kind: game.EvAccuseNo}} {
+		{Kind: game.EvHanged, Arg: "A"}, {Kind: game.EvUnmasked, Arg: "A", Arg2: "B"}, {Kind: game.EvAccuseNo},
+		{Kind: game.EvHaunt, Arg: "A", Arg2: "B"}, {Kind: game.EvDuel, Arg: "A", Arg2: "1"}, {Kind: game.EvDuelWon, Arg: "A", Arg2: "1"}, {Kind: game.EvDuelWon, Arg: "A", Arg2: "3"}, {Kind: game.EvMemory, Arg: "0"},
+		{Kind: game.EvGateBlood, Arg: "A"}, {Kind: game.EvMist}, {Kind: game.EvDeepLord, Arg: "rattenkoenig", Arg2: "4"}, {Kind: game.EvNote, Arg: "0"}} {
 		if s := entryText(e); s == "…" || s == "" || strings.Contains(s, "—") {
 			t.Errorf("kein Text für %+v: %q", e, s)
 		}
@@ -170,6 +206,15 @@ func TestTalesChoice(t *testing.T) {
 		t.Errorf("Vorauswahl %d, erwartet die erste ohne Ende", c.Sel)
 	}
 	c.Seen = append(c.Seen, "w_still")
+	lock := NewTales(nil, 0, true)
+	lock.Select(game.TaleBlood)
+	if !lock.SelLocked() || !strings.Contains(ansi.Strip(RenderTales(*lock, 132, 40, pal, Options{})), "Noch verschlossen") {
+		t.Error("Das eigene Blut ist ohne Vorgänger offen")
+	}
+	lock.Blood = &game.Blood{Name: "Runa Eibe", Race: "elf", Class: "magier"}
+	if lock.SelLocked() || !strings.Contains(ansi.Strip(RenderTales(*lock, 132, 40, pal, Options{})), "Es ist Runa Eibe") {
+		t.Error("Das eigene Blut bleibt verschlossen")
+	}
 	for _, sz := range [][2]int{{132, 40}, {80, 24}} {
 		out := strings.Join(strings.Fields(ansi.Strip(RenderTales(*c, sz[0], sz[1], pal, Options{}))), " ")
 		for _, s := range []string{"Der lange Winter", "Überrasch mich", "● Schwer", "Esc zurück"} {
@@ -180,7 +225,7 @@ func TestTalesChoice(t *testing.T) {
 	}
 	c.Sel = c.Count() - 1
 	if id := c.Choice(func(int) int { return 0 }); id != "mord" {
-		t.Errorf("Überraschung %s, erwartet die einzige ohne Ende", id)
+		t.Errorf("Überraschung %s, erwartet die erste ohne Ende", id)
 	}
 }
 

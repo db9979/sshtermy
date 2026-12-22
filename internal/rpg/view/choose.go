@@ -18,7 +18,9 @@ type Tales struct {
 	Sel  int // Index der Geschichte, hinter der letzten: Überraschung
 	Hard int
 	Seen []string // schon erlebte Enden (Kennungen)
-	Back bool     // Esc führt zurück zu „Neue Welt“
+	// Blood: gefallener Held für „Das eigene Blut“ (nil: noch verschlossen)
+	Blood *game.Blood
+	Back  bool // Esc führt zurück zu „Neue Welt“
 }
 
 // Hards: wählbare Schwierigkeiten in Reihenfolge.
@@ -69,16 +71,29 @@ func (t *Tales) Choice(pick func(n int) int) string {
 	if t.Sel >= 0 && t.Sel < len(list) {
 		return list[t.Sel].ID
 	}
-	var fresh []content.Tale
+	var open, fresh []content.Tale
 	for _, tl := range list {
+		if t.Locked(tl) {
+			continue
+		}
+		open = append(open, tl)
 		if t.ends(tl.ID) == 0 {
 			fresh = append(fresh, tl)
 		}
 	}
 	if len(fresh) == 0 {
-		fresh = list
+		fresh = open
 	}
 	return fresh[pick(len(fresh))].ID
+}
+
+// Locked: Geschichte noch verschlossen?
+func (t *Tales) Locked(tl content.Tale) bool { return tl.Locked && t.Blood == nil }
+
+// SelLocked: die gewählte Geschichte ist noch verschlossen.
+func (t *Tales) SelLocked() bool {
+	list := content.Get().Tales.List
+	return t.Sel >= 0 && t.Sel < len(list) && t.Locked(list[t.Sel])
 }
 
 // diamonds: ◆◆◇ für die Grundschwierigkeit einer Geschichte.
@@ -119,11 +134,17 @@ func RenderTales(c Tales, w, h int, p Palette, o Options) string {
 			continue
 		}
 		tl := list[i]
+		if c.Locked(tl) && i != sel {
+			style = st.muted
+		}
 		row := mark + style.Render(padCell(tl.Title.S(), lw-6)) + st.accent.Render(diamonds(tl.Hard, o))
 		left = append(left, st.pick(i == sel, row, lw, NoTab, i))
 		if wide || h >= 26 {
 			ends := len(content.Get().TaleEnds(tl.ID))
 			line := st.muted.Render(padCell("  "+fmt.Sprintf(i18n.T("Enden %d von %d"), c.ends(tl.ID), ends), lw))
+			if c.Locked(tl) {
+				line = st.muted.Render(padCell("  "+i18n.T("noch verschlossen"), lw))
+			}
 			left = append(left, o.pick(line, NoTab, i))
 		}
 	}
@@ -173,6 +194,15 @@ func RenderTales(c Tales, w, h int, p Palette, o Options) string {
 		for _, l := range wrap(tl.Lead.S(), rw) {
 			right = append(right, st.text.Render(l))
 		}
+		if tl.Locked {
+			s, note := st.danger, i18n.T("Noch verschlossen. Bring erst einen Helden zu Ende, durch Sieg, Ruhestand oder Tod.")
+			if c.Blood != nil {
+				s, note = st.gold, fmt.Sprintf(i18n.T("Es ist %s: %s, %s."), c.Blood.Name, RaceName(c.Blood.Race), ClassName(c.Blood.Class))
+			}
+			for _, l := range wrap(note, rw) {
+				right = append(right, s.Render(l))
+			}
+		}
 		right = append(right, "")
 		for _, l := range wrap(tl.Feel.S(), rw) {
 			right = append(right, st.muted.Render(l))
@@ -204,6 +234,9 @@ func RenderTales(c Tales, w, h int, p Palette, o Options) string {
 
 func talesKeys(c Tales) string {
 	keys := i18n.T("↑↓ Geschichte · ←→ Schwierigkeit · Enter weiter zum Helden")
+	if c.SelLocked() {
+		keys = i18n.T("↑↓ Geschichte · ←→ Schwierigkeit")
+	}
 	if c.Back {
 		keys += i18n.T(" · Esc zurück")
 	}

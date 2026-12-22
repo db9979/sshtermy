@@ -814,6 +814,31 @@ func (a *App) rpgNewHero(back bool) {
 		}
 	}
 	r.tales, r.create = view.NewTales(seen, hard, back || a.rpgHasWorlds()), newCreate(r.st)
+	r.tales.Blood = rpgBlood(r.st)
+}
+
+// rpgBlood: wer in „Das eigene Blut“ umgeht: der letzte Held aus den Hallen,
+// sonst einer, der in einer anderen Welt schon gestorben ist (nil: keiner).
+func rpgBlood(st *save.Store) *game.Blood {
+	if st == nil {
+		return nil
+	}
+	if l := rpgHalls(st); len(l) > 0 {
+		return game.BloodOf(l[0])
+	}
+	for _, w := range rpgWorldList(st) {
+		if w.Meta.Scars > 0 {
+			return &game.Blood{Name: w.Meta.Name, Race: w.Meta.Race, Class: w.Meta.Class, Level: w.Meta.Level, Place: w.Meta.Place}
+		}
+	}
+	return nil
+}
+
+func rpgWithBlood(g *game.Game, st *save.Store) *game.Game {
+	if g.Tale() == game.TaleBlood {
+		g.SetBlood(rpgBlood(st))
+	}
+	return g
 }
 
 // rpgTalesKey: ↑↓ Geschichte, ←→ Schwierigkeit, Enter weiter, Esc zurück.
@@ -833,6 +858,9 @@ func (a *App) rpgTalesKey(key string) tea.Cmd {
 		i := slices.Index(view.Hards, t.Hard)
 		t.Hard = view.Hards[min(max(i+d, 0), len(view.Hards)-1)]
 	case "enter", "space":
+		if t.SelLocked() {
+			return nil
+		}
 		r.tale, r.hard, r.tales = t.Choice(rand.IntN), t.Hard, nil
 	case "esc":
 		if r.setup == nil && a.rpgHasWorlds() {
@@ -954,7 +982,7 @@ func (a *App) rpgFinish() {
 	r := a.rpg
 	c := r.create
 	hero, err := c.Hero()
-	if err != nil || r.pending == nil || !r.pending.ChooseTale(r.tale, r.hard) || !r.pending.SetHero(hero, view.Modes[c.Mode]) {
+	if err != nil || r.pending == nil || !r.pending.ChooseTale(r.tale, r.hard) || !rpgWithBlood(r.pending, r.st).SetHero(hero, view.Modes[c.Mode]) {
 		c.Waiting, c.Err = false, i18n.T("Der Held passt nicht zu dieser Welt.")
 		return
 	}

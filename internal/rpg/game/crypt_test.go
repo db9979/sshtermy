@@ -132,12 +132,12 @@ func TestBosses(t *testing.T) {
 			} else {
 				finals++
 			}
-			if _, ok := content.Get().Enemy(e.Summon); !ok {
+			if _, ok := content.Get().Enemy(e.Summon); !ok && e.Summon != "" {
 				t.Errorf("%s ruft Unbekannte", e.ID)
 			}
 		}
 	}
-	if bosses != 8 || finals != 2 {
+	if bosses != 8 || finals != 6 {
 		t.Fatalf("%d Bosse, %d weitere Endgegner", bosses, finals)
 	}
 }

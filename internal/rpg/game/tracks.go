@@ -16,6 +16,9 @@ const (
 
 // Track: frische Spuren auf Feld x/y (heute)?
 func (g *Game) Track(x, y int) bool {
+	if g.Deep() {
+		return false
+	}
 	return g.TrackEnemy(x, y) != ""
 }
 

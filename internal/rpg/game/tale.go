@@ -10,13 +10,16 @@ import (
 
 // Wählbare Hauptgeschichten (Dominik 2026-12-22). story.go trägt „Das
 // verlorene Salz“ und verteilt, was jede Geschichte braucht: Akt, Ziel, Tor,
-// Endgegner und Ende. winter.go und crime.go sind die anderen.
+// Endgegner und Ende. winter.go, crime.go, deep.go und blood.go sind die
+// anderen.
 
 // Kennungen der Geschichten.
 const (
 	TaleSalt   = content.TaleSalt
 	TaleWinter = "winter"
 	TaleCrime  = "mord"
+	TaleDeep   = "hinab"
+	TaleBlood  = "blut"
 )
 
 // Schwierigkeit, unabhängig vom Todesmodus.
@@ -35,6 +38,9 @@ func (g *Game) ChooseTale(id string, hard int) bool {
 	if _, ok := content.Get().Tale(id); !ok || !g.NeedsHero() {
 		return false
 	}
+	if id != g.Tale() {
+		g.S.World.Story.Pages, g.S.World.Story.Blood = nil, nil
+	}
 	if id == TaleSalt {
 		id = "" // wie in alten Spielständen
 	}
@@ -47,9 +53,23 @@ func (g *Game) ChooseTale(id string, hard int) bool {
 // Chronikseiten des Königs bleiben der Welt erhalten.
 func (g *Game) beginTale() {
 	st := &g.S.World.Story
+	if g.Tale() != TaleSalt {
+		st.Pages = nil // Erinnerungen und Zettel gehören zum Lauf
+	}
+	blood := st.Blood
 	*st = StoryState{ID: st.ID, Pages: st.Pages, Day: g.Day(), Roll: splitmix(g.S.Seed.Value() ^ hashText(g.S.Hero.Run))}
-	if g.Tale() == TaleCrime {
+	switch g.Tale() {
+	case TaleCrime:
 		g.beginCrime()
+	case TaleBlood:
+		g.beginBlood(blood)
+	case TaleDeep:
+		g.S.World.Found = []int{g.Camp()} // ringsum nur Nebel
+		for y := -campRange; y <= campRange; y++ {
+			for x := -campRange; x <= campRange; x++ {
+				g.see(g.W.Start.X+x, g.W.Start.Y+y)
+			}
+		}
 	}
 }
 
@@ -98,6 +118,8 @@ func (g *Game) storyPass(before int64) {
 		g.winterPass(before)
 	case TaleCrime:
 		g.crimePass()
+	case TaleBlood:
+		g.bloodPass()
 	}
 }
 
@@ -108,6 +130,10 @@ func (g *Game) ending() string {
 		return g.winterEnding()
 	case TaleCrime:
 		return g.crimeEnding()
+	case TaleDeep:
+		return g.deepEnding()
+	case TaleBlood:
+		return g.bloodEnding()
 	}
 	return g.S.World.Story.Side
 }
@@ -127,6 +153,8 @@ func (g *Game) sanitizeTale() {
 		st.Den = 0
 	}
 	st.Day = max(st.Day, 0)
+	g.sanitizeDeep()
+	g.sanitizeBlood()
 }
 
 // tuned: Werte eines Gegners für Schwierigkeit und Geschichte.
@@ -155,8 +183,15 @@ func (g *Game) tuneUnits(us []Unit) {
 			continue
 		}
 		u.Hard = g.S.Hard
-		if e, ok := content.Get().Enemy(u.Enemy); ok && e.Final && e.Tale == TaleWinter {
-			u.Pct = g.QueenPct()
+		if e, ok := content.Get().Enemy(u.Enemy); ok && e.Final {
+			switch e.Tale {
+			case TaleWinter:
+				u.Pct = g.QueenPct()
+			case TaleBlood:
+				if u.Echo == 0 {
+					u.Pct = g.EchoPct()
+				}
+			}
 		}
 		u.HP = enemyOf(*u).HP
 	}

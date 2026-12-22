@@ -187,7 +187,7 @@ func (g *Game) shareSalt() bool {
 	// Geheimnis: der nächste noch unbekannte Ort
 	best, bd := -1, 1<<30
 	for j, pl := range g.W.Places {
-		if g.Found(j) {
+		if g.Found(j) || g.Deep() {
 			continue
 		}
 		if d := Dist(g.S.Pos, Point{X: pl.X, Y: pl.Y}); d < bd {
@@ -574,7 +574,7 @@ func (g *Game) questKey(k string) bool {
 
 // CurrentBoard: Anschlag am Standort (nil: keiner oder man ist unerwünscht).
 func (g *Game) CurrentBoard() *Board {
-	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); g.PlaceFaction(i) != "" && !g.Shunned(i) && !g.FrozenPlace(i) {
+	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); g.PlaceFaction(i) != "" && !g.Shunned(i) && !g.FrozenPlace(i) && !g.Deep() {
 		return g.board(i)
 	}
 	return nil

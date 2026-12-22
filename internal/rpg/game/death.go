@@ -108,6 +108,7 @@ type Grave struct {
 	// Items: Ausrüstung und Gepäck des Toten (normal und Eisen). Jeder
 	// Held darf sie bergen; sie rosten mit jedem Tag im Grab.
 	Items []Item `json:"items,omitempty"`
+	Floor int    `json:"floor,omitempty"` // Hinab: Ebene im Schacht (ab 1)
 }
 
 // worldID: Kennung einer Welt (Seed und Anlegezeit), gleich auf allen Rechnern.
@@ -197,6 +198,10 @@ func (g *Game) die(cause, arg string, roll, dc int) {
 	h.HP = 0
 	g.log(EvDeath, cause, arg)
 	r := g.report(EndDeath, cause, arg, roll, dc)
+	floor := 0
+	if g.Deep() && g.InCrypt() {
+		floor = g.S.Crypt.Floor + 1 // das Grab bleibt unten
+	}
 	g.S.Crypt = nil // man erwacht draußen bzw. die Gruft bleibt ohne einen
 	g.chronicle(EvDeath, h.Name, cause)
 	switch g.S.Mode {
@@ -207,12 +212,12 @@ func (g *Game) die(cause, arg string, roll, dc int) {
 		g.respawn(&r)
 	case Normal:
 		items := h.stripGear()
-		g.S.World.Graves = append(g.S.World.Graves, Grave{X: g.S.Pos.X, Y: g.S.Pos.Y, Name: h.Name, Run: h.Run, Day: g.Day(), Salt: h.Salt, Items: items})
+		g.S.World.Graves = append(g.S.World.Graves, Grave{X: g.S.Pos.X, Y: g.S.Pos.Y, Name: h.Name, Run: h.Run, Day: g.Day(), Salt: h.Salt, Items: items, Floor: floor})
 		r.LostSalt, r.LostItems, h.Salt = h.Salt, len(items), 0
 		g.respawn(&r)
 	default: // Eisen
 		items := h.stripGear()
-		g.S.World.Graves = append(g.S.World.Graves, Grave{X: g.S.Pos.X, Y: g.S.Pos.Y, Name: h.Name, Run: h.Run, Day: g.Day(), Salt: h.Salt, Items: items})
+		g.S.World.Graves = append(g.S.World.Graves, Grave{X: g.S.Pos.X, Y: g.S.Pos.Y, Name: h.Name, Run: h.Run, Day: g.Day(), Salt: h.Salt, Items: items, Floor: floor})
 		r.LostItems = len(items)
 		g.endRun(r)
 	}
@@ -310,10 +315,24 @@ const confirmRetire = "retire"
 
 // takeGrave: Salz aus einem Grab auf dem Feld holen.
 func (g *Game) takeGrave() {
-	i := g.GraveAt(g.S.Pos.X, g.S.Pos.Y)
-	if i < 0 {
-		return
+	for i, gr := range g.S.World.Graves {
+		if gr.X == g.S.Pos.X && gr.Y == g.S.Pos.Y && (gr.Floor == 0 || !g.Deep()) {
+			g.emptyGrave(i)
+			return
+		}
 	}
+}
+
+// deepGraves: Gräber auf dieser Ebene des Schachts.
+func (g *Game) deepGraves() {
+	for i, gr := range g.S.World.Graves {
+		if g.Deep() && gr.Floor == g.S.Crypt.Floor+1 && (gr.Salt > 0 || len(gr.Items) > 0) {
+			g.emptyGrave(i)
+		}
+	}
+}
+
+func (g *Game) emptyGrave(i int) {
 	gr := &g.S.World.Graves[i]
 	if gr.Salt <= 0 && len(gr.Items) == 0 {
 		g.log(EvGrave, gr.Name, "")
@@ -380,6 +399,7 @@ type Meta struct {
 	Class   string    `json:"class,omitempty"`
 	Tale    string    `json:"tale,omitempty"` // Geschichte ("" = Salz)
 	Hard    int       `json:"hard,omitempty"`
+	Scars   int       `json:"scars,omitempty"`
 }
 
 // Day: Spieltag des Stands.
@@ -397,7 +417,7 @@ func Peek(data []byte) (Meta, error) {
 	m := Meta{ID: s.ID, Turn: s.Turn, Mode: s.Mode, Minute: s.Minute, Seed: s.Seed, Created: s.Created, Tale: s.World.Story.ID, Hard: s.Hard}
 	if s.Hero.Valid() {
 		m.Name, m.Level, m.Run = s.Hero.Name, s.Hero.Level, s.Hero.Run
-		m.Race, m.Class = s.Hero.Race, s.Hero.Class
+		m.Race, m.Class, m.Scars = s.Hero.Race, s.Hero.Class, s.Hero.Scars
 	}
 	best := 1 << 30
 	for _, pl := range s.World.Places {

@@ -1851,5 +1851,170 @@
    "de": "Hinter der Maske ist ein Gesicht, das du kennst. Das macht es nicht besser.",
    "en": "Behind the mask is a face you know. That does not make it better."
   }
+ },
+ {
+  "id": "schlund",
+  "name": {
+   "de": "Der Schlund",
+   "en": "The Maw"
+  },
+  "glyph": "O",
+  "level": 11,
+  "hp": 140,
+  "ac": 14,
+  "hit": 8,
+  "dmg": {
+   "die": 10,
+   "n": 2,
+   "bonus": 1
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "melee",
+  "boss": true,
+  "home": "tower",
+  "final": true,
+  "xp": 3000,
+  "salt": 220,
+  "tale": "hinab",
+  "summon": "gruftwurm",
+  "telegraph": {
+   "name": {
+    "de": "Tiefer Atemzug",
+    "en": "Deep Breath"
+   },
+   "die": 8,
+   "n": 3,
+   "shape": "ring",
+   "len": 2
+  },
+  "lore": {
+   "de": "Es hat Heimweh nach dem Meer. Du schmeckst danach.",
+   "en": "It is homesick for the sea. You taste of it."
+  }
+ },
+ {
+  "id": "blut_klinge",
+  "name": {
+   "de": "Der Wiedergänger",
+   "en": "The Revenant"
+  },
+  "glyph": "W",
+  "level": 11,
+  "hp": 172,
+  "ac": 16,
+  "hit": 9,
+  "dmg": {
+   "die": 10,
+   "n": 2,
+   "bonus": 3
+  },
+  "range": 1,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "melee",
+  "boss": true,
+  "home": "tower",
+  "final": true,
+  "xp": 2800,
+  "salt": 160,
+  "tale": "blut",
+  "telegraph": {
+   "name": {
+    "de": "Dein alter Kniff",
+    "en": "Your Old Trick"
+   },
+   "die": 8,
+   "n": 3,
+   "shape": "line",
+   "len": 3
+  },
+  "lore": {
+   "de": "Du hast diese Hand geführt. Jetzt führt sie sich selbst.",
+   "en": "You once guided this hand. Now it guides itself."
+  }
+ },
+ {
+  "id": "blut_bogen",
+  "name": {
+   "de": "Der Wiedergänger",
+   "en": "The Revenant"
+  },
+  "glyph": "W",
+  "level": 11,
+  "hp": 160,
+  "ac": 16,
+  "hit": 9,
+  "dmg": {
+   "die": 8,
+   "n": 2,
+   "bonus": 4
+  },
+  "range": 6,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "ranged",
+  "boss": true,
+  "home": "tower",
+  "final": true,
+  "xp": 2800,
+  "salt": 160,
+  "tale": "blut",
+  "telegraph": {
+   "name": {
+    "de": "Dein alter Kniff",
+    "en": "Your Old Trick"
+   },
+   "die": 8,
+   "n": 3,
+   "shape": "line",
+   "len": 7
+  },
+  "lore": {
+   "de": "Du hast diese Hand geführt. Jetzt führt sie sich selbst.",
+   "en": "You once guided this hand. Now it guides itself."
+  }
+ },
+ {
+  "id": "blut_zauber",
+  "name": {
+   "de": "Der Wiedergänger",
+   "en": "The Revenant"
+  },
+  "glyph": "W",
+  "level": 11,
+  "hp": 164,
+  "ac": 16,
+  "hit": 10,
+  "dmg": {
+   "die": 8,
+   "n": 2,
+   "bonus": 4
+  },
+  "range": 5,
+  "speed": 1,
+  "biomes": [],
+  "behavior": "ranged",
+  "boss": true,
+  "home": "tower",
+  "final": true,
+  "xp": 2800,
+  "salt": 160,
+  "tale": "blut",
+  "telegraph": {
+   "name": {
+    "de": "Dein alter Kniff",
+    "en": "Your Old Trick"
+   },
+   "die": 8,
+   "n": 3,
+   "shape": "cone",
+   "len": 5
+  },
+  "lore": {
+   "de": "Du hast diese Hand geführt. Jetzt führt sie sich selbst.",
+   "en": "You once guided this hand. Now it guides itself."
+  }
  }
 ]

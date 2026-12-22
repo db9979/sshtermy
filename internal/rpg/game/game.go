@@ -246,6 +246,7 @@ type Game struct {
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 	leaping          bool              // Kraft „sprung“ wirkt gerade (kein Sprung vom Sprung)
+	echoNext         int               // nächster Kampf ist ein Zweikampf mit dem Wiedergänger
 	ambushNext       bool              // nächster Kampf beginnt als Hinterhalt
 	looting          *Aftermath        // Kampfende: Beute wird gesammelt statt eingesteckt
 	lords            []int             // Orte der Herren (lordPlaces, nie gespeichert)
@@ -519,7 +520,7 @@ func (g *Game) look() {
 		}
 	}
 	for i, pl := range g.W.Places {
-		if !contains(g.S.World.Found, i) && g.Visible(pl.X, pl.Y) {
+		if !contains(g.S.World.Found, i) && g.Visible(pl.X, pl.Y) && (!g.Deep() || i == g.Camp()) {
 			g.S.World.Found = append(g.S.World.Found, i)
 			if !g.NeedsHero() {
 				g.S.Hero.Stats.Found++
@@ -684,7 +685,7 @@ func (g *Game) Key(k string) (changed bool) {
 		}
 		return true
 	case ">", "enter":
-		if k == "enter" && g.CryptDepth(g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y)) == 0 {
+		if k == "enter" && (g.Deep() || g.CryptDepth(g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y)) == 0) {
 			return g.enterTown() || confirm != ""
 		}
 		return g.enterCrypt()
@@ -728,6 +729,10 @@ func (g *Game) step(d Point, confirmed bool) bool {
 	n := Point{X: g.S.Pos.X + d.X, Y: g.S.Pos.Y + d.Y}
 	if !g.W.In(n.X, n.Y) {
 		g.log(EvEdge, "", "")
+		return true
+	}
+	if g.Deep() && !g.inCamp(n) {
+		g.log(EvMist, "", "")
 		return true
 	}
 	c := g.W.At(n.X, n.Y)

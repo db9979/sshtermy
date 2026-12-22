@@ -23,6 +23,12 @@ func TestTales(t *testing.T) {
 			both(t, e.ID, e.Title)
 			both(t, e.ID, e.Text)
 		}
+		if x.Pages != nil && len(x.Pages) != StoryPages {
+			t.Errorf("%s: %d Seiten", x.ID, len(x.Pages))
+		}
+		for _, p := range x.Pages {
+			both(t, x.ID, p)
+		}
 		for _, a := range x.Acts {
 			for _, s := range []Text{a.Title, a.Text, a.Goal, a.Talk} {
 				both(t, a.ID, s)
@@ -37,7 +43,7 @@ func TestTales(t *testing.T) {
 				finals++
 			}
 		}
-		if finals != 1 {
+		if want := map[string]int{"blut": 3}[x.ID]; finals != max(1, want) { // Klinge, Bogen, Zauber
 			t.Errorf("%s: %d Endgegner", x.ID, finals)
 		}
 	}

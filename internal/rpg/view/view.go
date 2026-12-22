@@ -521,6 +521,11 @@ func zoomed(wg [][]mcell, cw, ch, iw, ih int, base rgb) [][]mcell {
 // ersten free Zeilen liegt eine Karte des Rundgangs, Wegweiser bleiben darüber.
 func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 	cw, ch := mapZoom(g.S.UI.Zoom)
+	if g.Deep() { // das Lager füllt das Fenster
+		if fw, fh := fitZoom(26, 9, iw, ih); fw > cw {
+			cw, ch = fw, fh
+		}
+	}
 	vw, vh := max(1, iw/cw), max(1, ih/ch)
 	x0, y0 := view0(g.S.Pos.X, vw, g.W.W), view0(g.S.Pos.Y, vh, g.W.H)
 	wg := make([][]mcell, vh)
@@ -529,6 +534,11 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 		wg[r] = make([]mcell, vw)
 		for c := range vw {
 			x, y := x0+c, y0+r
+			if g.Mist(x, y) {
+				m := mistColor(g, x, y, base)
+				wg[r][c] = mcell{' ', m, m, false}
+				continue
+			}
 			if !g.W.In(x, y) || !g.Seen(x, y) {
 				wg[r][c] = mcell{' ', base, base, false}
 				continue
@@ -751,7 +761,11 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 		out = append(out, wr(st.muted, l)...)
 	}
 	if i := g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y); !g.NeedsHero() && g.CryptDepth(i) > 0 {
-		out = append(out, wr(st.gold, fmt.Sprintf(i18n.T("> Gewölbe betreten (%d Ebenen)"), g.CryptDepth(i)))...)
+		if g.Deep() {
+			out = append(out, wr(st.gold, fmt.Sprintf(i18n.T("> Hinab in den Schacht, ab Ebene %d"), g.Anchor()+1))...)
+		} else {
+			out = append(out, wr(st.gold, fmt.Sprintf(i18n.T("> Gewölbe betreten (%d Ebenen)"), g.CryptDepth(i)))...)
+		}
 		if b, ok := g.BossOf(i); ok && g.BossDown(i) {
 			out = append(out, wr(st.ok, fmt.Sprintf(i18n.T("%s ist besiegt"), b.Name.S()))...)
 		} else if ok && containsInt(g.S.World.BossSeen, i) {
@@ -774,7 +788,11 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 		} else if g.Shunned(i) {
 			out = append(out, wr(st.danger, i18n.T("Hier bist du nicht willkommen"))...)
 		} else {
-			out = append(out, st.keyRows(st.gold, i18n.T("e Händler · q Aufträge"), w)...)
+			if g.Deep() {
+				out = append(out, st.keyRows(st.gold, i18n.T("e Händler"), w)...)
+			} else {
+				out = append(out, st.keyRows(st.gold, i18n.T("e Händler · q Aufträge"), w)...)
+			}
 			if !g.RitualDone(i) {
 				out = append(out, st.keyRows(st.gold, fmt.Sprintf(i18n.T("s Salz teilen (%d)"), g.RitualCost()), w)...)
 			}
@@ -1023,6 +1041,9 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 			return base.mix(rgb{0, 0, 0}, 0.25)
 		}
 		bg, _, _ := cellColors(g.W.At(x, y))
+		if g.Mist(x, y) {
+			return mistColor(g, x, y, base)
+		}
 		if frost(x, y) {
 			return frostTint(bg)
 		}

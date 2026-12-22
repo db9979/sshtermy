@@ -281,7 +281,22 @@ func shots(t *testing.T) []shot {
 		put(fmt.Sprint("geschichtenwahl", sz[0]), RenderTales(Tales{Sel: 1, Back: true, Seen: []string{"haintreue"}}, sz[0], sz[1], pal, Options{}))
 	}
 	put("welten", RenderWorlds(testWorlds(4), 132, 40, pal, Options{}))
-	put("geschichtenwahl-los", RenderTales(Tales{Sel: 3}, 132, 40, pal, Options{}))
+	bl := bloodGame()
+	bl.Key("g")
+	dp := deepGame()
+	dp.S.UI.Tour = 0
+	put("hinab-lager", Render(dp, 160, 46, pal, Options{}))
+	dp.Key("g")
+	for _, sz := range [][2]int{{132, 40}, {80, 24}} {
+		put(fmt.Sprint("blut-geschichte", sz[0]), Render(bl, sz[0], sz[1], pal, Options{}))
+		put(fmt.Sprint("hinab-geschichte", sz[0]), Render(dp, sz[0], sz[1], pal, Options{}))
+	}
+	bl.S.UI.Screen = ""
+	bl.Duel()
+	put("blut-kampf", Render(bl, 132, 40, pal, Options{}))
+	put("geschichtenwahl-blut", RenderTales(Tales{Sel: 4, Blood: bl.Echo()}, 132, 40, pal, Options{}))
+	put("geschichtenwahl-zu", RenderTales(Tales{Sel: 4}, 132, 40, pal, Options{}))
+	put("geschichtenwahl-los", RenderTales(Tales{Sel: len(content.Get().Tales.List)}, 132, 40, pal, Options{}))
 	we := testReport(game.EndVictory, game.Normal)
 	we.Cause, we.CauseArg, we.Tale, we.Last = "frostkoenigin", "w_halb", "winter", nil
 	wi.S.Death, wi.S.UI.Screen = &we, game.ScrDeath
