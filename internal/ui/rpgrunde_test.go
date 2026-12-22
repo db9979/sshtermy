@@ -13,6 +13,7 @@ import (
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/view"
+	"github.com/db9979/sshtermy/internal/rpglink"
 )
 
 // roundType: Text eingeben und bestätigen.
@@ -115,7 +116,7 @@ func TestRPGRound(t *testing.T) {
 		t.Error("Klick auf die Zeile")
 	}
 	// Flaschenpost
-	s, err := b.rpg.round.Bottle()
+	s, err := rpglink.Bottle(b.rpg.round)
 	if err != nil {
 		t.Fatal(err)
 	}

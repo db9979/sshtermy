@@ -64,6 +64,7 @@ type Round struct {
 	Name    string // Beitritt
 	Code    string
 	Loc     string
+	Where   string   // Ordner zum Anzeigen, ohne Passwort
 	Folders []string // gefundene Cloud-Ordner
 	To      int      // Empfänger
 	Busy    bool     // Abgleich läuft
@@ -172,11 +173,7 @@ func roundRowText(d Round, g *game.Game, x RoundRow, st sty) (string, string) {
 	case RoundCode:
 		return field(i18n.T("Rundencode"), d.Code, i18n.T("leer lassen und eine neue Runde gründen"), x.Kind)
 	case RoundLoc:
-		loc := d.Loc
-		if d.R != nil {
-			loc = d.R.Loc
-		}
-		return field(i18n.T("Ordner"), round.HideLoc(loc), i18n.T("keiner, nur Flaschenpost"), x.Kind)
+		return field(i18n.T("Ordner"), d.Where, i18n.T("keiner, nur Flaschenpost"), x.Kind)
 	case RoundGo:
 		if d.Code == "" {
 			return i18n.T("Neue Runde gründen"), ""

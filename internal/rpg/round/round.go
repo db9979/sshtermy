@@ -1,4 +1,6 @@
-// Package round: Runde in Deimelis (Mehrspieler Stufe 1). Mitspieler
+// Package round: Runde in Deimelis (Mehrspieler Stufe 1), der Teil ohne
+// Netz und Schlüssel: Daten, Prüfen, Zusammenführen. Verschlüsselung und
+// Transport liegen in internal/rpglink. Mitspieler
 // teilen kleine verschlüsselte Dateien über einen gemeinsamen Ordner oder
 // WebDAV, oder schicken sie sich als Text („Flaschenpost“). Jeder schreibt
 // nur seine eigene Datei. Es gibt keinen Server, und hinein kommen nur
@@ -6,12 +8,10 @@
 package round
 
 import (
-	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -19,7 +19,6 @@ import (
 
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/rpg/game"
-	"github.com/db9979/sshtermy/internal/syncx"
 )
 
 // Grenzen: fremde Dateien sind fremde Eingaben.
@@ -32,8 +31,8 @@ const (
 	MaxParcels = 5 // unterwegs, von einem Mitspieler
 	maxDaily   = 31
 	maxGot     = 200
-	maxMembers = 20
-	maxFile    = 256 << 10
+	MaxMembers = 20
+	MaxFile    = 256 << 10
 )
 
 // Parcel: ein Gegenstand auf dem Weg zu einem Mitspieler.
@@ -130,25 +129,6 @@ func NormCode(s string) (string, error) {
 		return "", ErrCode
 	}
 	return sb.String(), nil
-}
-
-// New: Runde gründen (code leer) oder beitreten. Gleicher Name und gleicher
-// Code ergeben dieselbe Kennung: so spielt man auf zwei Rechnern als eine
-// Person.
-func New(code, name string) (*Round, error) {
-	if code == "" {
-		code = NewCode()
-	}
-	code, err := NormCode(code)
-	if err != nil {
-		return nil, err
-	}
-	name = Clean(name, NameLen)
-	if name == "" {
-		return nil, errors.New(i18n.T("Der Name fehlt."))
-	}
-	k := syncx.CodeKey(code)
-	return &Round{Code: code, Key: k.Marshal(), Me: Member{V: 1, ID: k.GameID("mitspieler/" + strings.ToLower(name)), Name: name}}, nil
 }
 
 // Clean: fremder Text ohne Steuerzeichen und Richtungswechsel, höchstens n
@@ -285,8 +265,8 @@ func union[T any](a, b []T, n int, id func(T) string, at func(T) time.Time) []T 
 	return out[max(0, len(out)-n):]
 }
 
-// take: Stand m übernehmen (eigener: vereinigen, fremder: in die Liste).
-func (r *Round) take(m Member) {
+// Take: Stand m übernehmen (eigener: vereinigen, fremder: in die Liste).
+func (r *Round) Take(m Member) {
 	if m.ID == r.Me.ID {
 		name := r.Me.Name
 		r.Me = Merge(r.Me, m)
@@ -299,14 +279,14 @@ func (r *Round) take(m Member) {
 			return
 		}
 	}
-	if len(r.Friends) < maxMembers {
+	if len(r.Friends) < MaxMembers {
 		r.Friends = append(r.Friends, m)
 		slices.SortStableFunc(r.Friends, func(a, b Member) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
 	}
 }
 
-// tidy: Pakete, die angekommen sind, vergessen.
-func (r *Round) tidy() {
+// Tidy: Pakete, die angekommen sind, vergessen.
+func (r *Round) Tidy() {
 	// Kopie: der Abgleich läuft neben der Oberfläche
 	r.Me.Parcels = slices.DeleteFunc(slices.Clone(r.Me.Parcels), func(p Parcel) bool {
 		return slices.ContainsFunc(r.Friends, func(f Member) bool { return f.ID == p.To && slices.Contains(f.Got, p.ID) })
@@ -388,161 +368,17 @@ func (r *Round) Share(halls []game.Report) {
 	r.Me.ID, r.Me.Name, r.Me.V, r.Me.Now = id, name, v, now
 }
 
-// ---------------------------------------------------------------- Ablage
-
-// Open: Ablage zu einem Ort: Ordner (auch ~/…) oder WebDAV-Adresse
-// https://name:passwort@rechner/ordner/.
-func Open(loc string) (syncx.ArchiveStore, error) {
-	loc = strings.TrimSpace(loc)
-	if loc == "" {
-		return nil, errors.New(i18n.T("Noch kein Ordner gewählt."))
-	}
-	if !strings.HasPrefix(loc, "https://") && !strings.HasPrefix(loc, "http://") {
-		return syncx.Folder{Dir: syncx.ExpandHome(loc)}.Archive(), nil
-	}
-	u, err := url.Parse(loc)
-	if err != nil || u.Host == "" {
-		return nil, errors.New(i18n.T("Die Adresse ist ungültig."))
-	}
-	w := &syncx.WebDAV{}
-	if u.User != nil {
-		w.User = u.User.Username()
-		w.Password, _ = u.User.Password()
-		u.User = nil
-	}
-	if !strings.HasSuffix(u.Path, "/") {
-		u.Path += "/"
-	}
-	w.URL = u.String()
-	return w.Archive(), nil
-}
-
-// HideLoc: Ort ohne Passwort, zum Anzeigen.
-func HideLoc(loc string) string {
-	if u, err := url.Parse(loc); err == nil && u.User != nil {
-		u.User = url.User(u.User.Username())
-		return u.String()
-	}
-	return loc
-}
-
-// Sync: Dateien der anderen holen, eigene schreiben. Unlesbare Dateien
-// (fremde Runde im selben Ordner, halb geschrieben) werden übergangen.
-func (r Round) Sync(ctx context.Context, now time.Time) (Round, error) {
-	st, err := Open(r.Loc)
-	if err != nil {
-		return r, err
-	}
-	k, err := syncx.ParseKey(r.Key)
-	if err != nil {
-		return r, err
-	}
-	r.Friends = slices.Clone(r.Friends)
-	items, err := syncx.Games(ctx, st, k, maxMembers+1, maxFile)
-	if err != nil {
-		return r, err
-	}
-	var theirs *Member
-	for _, it := range items {
-		if m, ok := parse(it.Data); ok && m.ID == it.ID {
-			if m.ID == r.Me.ID {
-				theirs = &m
-			}
-			r.take(m)
-		}
-	}
-	r.tidy()
-	data, err := json.Marshal(r.Me)
-	if err != nil {
-		return r, err
-	}
-	if theirs != nil {
-		if old, err := json.Marshal(*theirs); err == nil && string(old) == string(data) {
-			r.Ran = now
-			return r, nil // nichts Neues von mir
-		}
-	}
-	if err := syncx.PutGame(ctx, st, k, r.Me.ID, data, ""); err != nil {
-		return r, err
-	}
-	r.Ran = now
-	return r, nil
-}
-
-func parse(data []byte) (Member, bool) {
-	var m Member
-	if len(data) > maxFile || json.Unmarshal(data, &m) != nil {
-		return m, false
-	}
-	return sane(m)
-}
-
-// ---------------------------------------------------------------- Flaschenpost
-
-const bottleMark = "DEIMELIS1:"
-
-// ErrBottle: Text ist keine lesbare Flaschenpost dieser Runde.
-var ErrBottle = i18n.NewError("Diese Flaschenpost gehört nicht zu eurer Runde oder ist unvollständig kopiert.")
-
-// Bottle: das Neueste von mir als Text zum Verschicken.
-func (r *Round) Bottle() (string, error) {
-	k, err := syncx.ParseKey(r.Key)
-	if err != nil {
-		return "", err
-	}
-	m := r.Me
-	last := func(n, l int) int { return max(0, l-n) }
-	m.Shades = slices.Clone(m.Shades[last(3, len(m.Shades)):])
-	for i := range m.Shades {
-		m.Shades[i].Saga = "" // zu lang für den Chat
-	}
-	m.Notes = m.Notes[last(3, len(m.Notes)):]
-	m.Daily = m.Daily[last(7, len(m.Daily)):]
-	m.Got = m.Got[last(20, len(m.Got)):]
-	m.Read = m.Read[last(20, len(m.Read)):]
-	data, err := json.Marshal(m)
-	if err != nil {
-		return "", err
-	}
-	s, err := k.SealBottle(data)
-	return bottleMark + s, err
-}
-
-// Uncork: Flaschenpost eines Mitspielers öffnen. Liefert seinen Namen.
-func (r *Round) Uncork(text string) (string, error) {
-	text = strings.Join(strings.Fields(text), "") // Chats brechen lange Texte um
-	i := strings.Index(text, bottleMark)
-	if i < 0 {
-		return "", ErrBottle
-	}
-	k, err := syncx.ParseKey(r.Key)
-	if err != nil {
-		return "", err
-	}
-	data, err := k.OpenBottle(text[i+len(bottleMark):], maxFile)
-	if err != nil {
-		return "", ErrBottle
-	}
-	m, ok := parse(data)
-	if !ok {
-		return "", ErrBottle
-	}
-	r.take(m)
-	r.tidy()
-	return m.Name, nil
-}
-
 // Adopt: Ergebnis eines Abgleichs übernehmen, der neben dem Spiel lief.
 // Was seither dazukam, bleibt.
 func (r *Round) Adopt(o Round) {
 	if o.Me.ID != r.Me.ID || o.Key != r.Key {
 		return // Runde inzwischen gewechselt
 	}
-	r.take(o.Me)
+	r.Take(o.Me)
 	for _, f := range o.Friends {
-		r.take(f)
+		r.Take(f)
 	}
-	r.tidy()
+	r.Tidy()
 	r.Ran, r.Err = o.Ran, o.Err
 }
 
@@ -611,19 +447,8 @@ func randomID() string {
 	return base64.RawURLEncoding.EncodeToString(b[:])
 }
 
-// Marshal, Parse: Ablage auf diesem Rechner.
+// Marshal: Ablage auf diesem Rechner.
 func (r *Round) Marshal() ([]byte, error) { return json.Marshal(r) }
-
-func Parse(data []byte) (*Round, error) {
-	var r Round
-	if err := json.Unmarshal(data, &r); err != nil {
-		return nil, err
-	}
-	if _, err := syncx.ParseKey(r.Key); err != nil || r.Me.ID == "" {
-		return nil, ErrCode
-	}
-	return &r, nil
-}
 
 // CleanText: wie Clean, aber Absätze bleiben (eine Leerzeile dazwischen).
 func CleanText(s string, n int) string {
@@ -635,4 +460,28 @@ func CleanText(s string, n int) string {
 		}
 	}
 	return strings.Join(out, "\n\n")
+}
+
+// Decode: Datei eines Mitspielers lesen, prüfen und beschneiden.
+func Decode(data []byte) (Member, bool) {
+	var m Member
+	if len(data) > MaxFile || json.Unmarshal(data, &m) != nil {
+		return m, false
+	}
+	return sane(m)
+}
+
+// Brief: das Neueste von mir, kurz genug für eine Flaschenpost.
+func (r *Round) Brief() Member {
+	m := r.Me
+	last := func(n, l int) int { return max(0, l-n) }
+	m.Shades = slices.Clone(m.Shades[last(3, len(m.Shades)):])
+	for i := range m.Shades {
+		m.Shades[i].Saga = "" // zu lang für den Chat
+	}
+	m.Notes = m.Notes[last(3, len(m.Notes)):]
+	m.Daily = m.Daily[last(7, len(m.Daily)):]
+	m.Got = m.Got[last(20, len(m.Got)):]
+	m.Read = m.Read[last(20, len(m.Read)):]
+	return m
 }

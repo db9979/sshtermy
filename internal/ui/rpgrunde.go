@@ -14,6 +14,7 @@ import (
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/round"
 	"github.com/db9979/sshtermy/internal/rpg/view"
+	"github.com/db9979/sshtermy/internal/rpglink"
 	"github.com/db9979/sshtermy/internal/syncx"
 )
 
@@ -47,7 +48,7 @@ func (a *App) rpgLoadRound() {
 	if err != nil {
 		return
 	}
-	if rd, err := round.Parse(data); err == nil {
+	if rd, err := rpglink.Parse(data); err == nil {
 		r.round = rd
 	}
 }
@@ -143,7 +144,7 @@ func (a *App) rpgRoundSync() tea.Cmd {
 	return func() tea.Msg {
 		ctx, stop := context.WithTimeout(context.Background(), rpgRoundLimit)
 		defer stop()
-		out, err := rd.Sync(ctx, time.Now().UTC())
+		out, err := rpglink.Sync(ctx, rd, time.Now().UTC())
 		return rpgRoundMsg{key: rd.Key, out: out, err: err}
 	}
 }
@@ -228,6 +229,10 @@ func (a *App) rpgOpenRound() tea.Cmd {
 func (a *App) rpgRoundView() view.Round {
 	d := *a.rpg.rounds
 	d.R, d.Busy, d.Now = a.rpg.round, a.rpg.roundBusy, time.Now()
+	d.Where = rpglink.HideLoc(d.Loc)
+	if d.R != nil {
+		d.Where = rpglink.HideLoc(d.R.Loc)
+	}
 	return d
 }
 
@@ -402,7 +407,7 @@ func (a *App) rpgRoundDo(x view.RoundRow) tea.Cmd {
 		return a.rpgRoundCopy(r.round.Code, i18n.T("Rundencode kopiert"))
 	case view.RoundBottle:
 		a.rpgShareRound()
-		s, err := r.round.Bottle()
+		s, err := rpglink.Bottle(r.round)
 		if err != nil {
 			fail(err)
 			return nil
@@ -445,14 +450,14 @@ func (a *App) rpgRoundJoin() tea.Cmd {
 	r := a.rpg
 	d := r.rounds
 	founded := strings.TrimSpace(d.Code) == ""
-	rd, err := round.New(d.Code, d.Name)
+	rd, err := rpglink.New(d.Code, d.Name)
 	if err != nil {
 		d.Err = humanErr(err)
 		return nil
 	}
 	rd.Loc = strings.TrimSpace(d.Loc)
 	if rd.Loc != "" {
-		if _, err := round.Open(rd.Loc); err != nil {
+		if _, err := rpglink.Open(rd.Loc); err != nil {
 			d.Err = humanErr(err)
 			return nil
 		}
@@ -498,7 +503,7 @@ func (a *App) rpgRoundDone() tea.Cmd {
 			return nil
 		}
 		if in != "" {
-			if _, err := round.Open(in); err != nil {
+			if _, err := rpglink.Open(in); err != nil {
 				d.Err = humanErr(err)
 				return nil
 			}
@@ -519,7 +524,7 @@ func (a *App) rpgRoundDone() tea.Cmd {
 	case view.RoundUncork:
 		var who string
 		var err error
-		a.rpgRoundNews(func() { who, err = r.round.Uncork(in) })
+		a.rpgRoundNews(func() { who, err = rpglink.Uncork(r.round, in) })
 		if err != nil {
 			d.Err = humanErr(err)
 			return nil

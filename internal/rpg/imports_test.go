@@ -23,6 +23,9 @@ func TestImportBoundaries(t *testing.T) {
 		"github.com/db9979/sshtermy/internal/store",
 		"github.com/db9979/sshtermy/internal/vault",
 		"github.com/db9979/sshtermy/internal/llm",
+		"github.com/db9979/sshtermy/internal/agent",
+		"github.com/db9979/sshtermy/internal/syncx",
+		"github.com/db9979/sshtermy/internal/rpglink",
 		"github.com/db9979/sshtermy/internal/ui",
 	}
 	files := 0

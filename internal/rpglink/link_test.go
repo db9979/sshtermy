@@ -1,4 +1,4 @@
-package round
+package rpglink
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/round"
 	"github.com/db9979/sshtermy/internal/syncx"
 )
 
@@ -20,7 +21,7 @@ func shade(id string, min int) game.Shade {
 	return game.Shade{ID: id, Name: "Ilsa", Race: "elf", Class: "magier", Level: 4, End: game.EndDeath, Cause: "kampf", Day: 3, At: t0.Add(time.Duration(min) * time.Minute)}
 }
 
-func pair(t *testing.T) (Round, Round) {
+func pair(t *testing.T) (round.Round, round.Round) {
 	t.Helper()
 	a, err := New("", "Mara")
 	if err != nil {
@@ -33,17 +34,17 @@ func pair(t *testing.T) (Round, Round) {
 	return *a, *b
 }
 
-func sync(t *testing.T, r Round) Round {
+func sync(t *testing.T, r round.Round) round.Round {
 	t.Helper()
-	out, err := r.Sync(context.Background(), t0)
+	out, err := Sync(context.Background(), r, t0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return out
 }
 
-func parcel(id, to string) Parcel {
-	return Parcel{ID: id, To: to, Item: game.Item{Base: "langschwert", Rar: content.RarUncommon, Lvl: 3}, At: t0}
+func parcel(id, to string) round.Parcel {
+	return round.Parcel{ID: id, To: to, Item: game.Item{Base: "langschwert", Rar: content.RarUncommon, Lvl: 3}, At: t0}
 }
 
 // TestFolder: Geister, Steine, Pakete und Tagesläufe gehen über den Ordner,
@@ -55,8 +56,8 @@ func TestFolder(t *testing.T) {
 	a.Me.At = t0
 	a.Me.Shades = []game.Shade{shade("s1", 1)}
 	a.Me.Notes = []game.Note{{ID: "n1", Text: "Hier wohnt ein Bär", At: t0}}
-	a.Me.Parcels = []Parcel{parcel("p1", b.Me.ID)}
-	a.Me.Daily = []Result{{Date: "2026-12-22", Score: 700, End: game.EndDaily, Day: 6, Level: 6, At: t0}}
+	a.Me.Parcels = []round.Parcel{parcel("p1", b.Me.ID)}
+	a.Me.Daily = []round.Result{{Date: "2026-12-22", Score: 700, End: game.EndDaily, Day: 6, Level: 6, At: t0}}
 	a = sync(t, a)
 	b = sync(t, b)
 	if len(b.Friends) != 1 || b.Friends[0].Name != "Mara" || len(b.Shades()) != 1 || b.Shades()[0].Player != "Mara" || len(b.Notes()) != 1 {
@@ -123,23 +124,23 @@ func TestBottle(t *testing.T) {
 		a.Me.Shades = append(a.Me.Shades, shade("s"+string(rune('a'+i)), i))
 	}
 	a.Me.Notes = []game.Note{{ID: "n1", Text: "Grüße aus dem Unland", At: t0}}
-	a.Me.Parcels = []Parcel{parcel("p1", b.Me.ID)}
-	s, err := a.Bottle()
+	a.Me.Parcels = []round.Parcel{parcel("p1", b.Me.ID)}
+	s, err := Bottle(&a)
 	if err != nil || len(s) > 2000 {
 		t.Fatalf("%d Zeichen, %v", len(s), err)
 	}
 	t.Logf("Flaschenpost: %d Zeichen", len(s))
 	broken := "Hallo!\n> " + s[:200] + "\n" + s[200:]
-	if who, err := b.Uncork(broken); err != nil || who != "Mara" || len(b.Shades()) != 3 || len(b.Incoming()) != 1 {
+	if who, err := Uncork(&b, broken); err != nil || who != "Mara" || len(b.Shades()) != 3 || len(b.Incoming()) != 1 {
 		t.Fatalf("%q %v", who, err)
 	}
 	c, _ := pair(t)
 	for _, x := range []string{"", "Hallo", s[:len(s)-4], s[:50] + "A" + s[51:]} {
-		if _, err := b.Uncork(x); err == nil {
+		if _, err := Uncork(&b, x); err == nil {
 			t.Errorf("%.20q angenommen", x)
 		}
 	}
-	if _, err := c.Uncork(s); err == nil {
+	if _, err := Uncork(&c, s); err == nil {
 		t.Error("fremde Runde öffnet die Flasche")
 	}
 }
@@ -149,12 +150,12 @@ func TestHostile(t *testing.T) {
 	a, b := pair(t)
 	dir := t.TempDir()
 	b.Loc = dir
-	bad := Member{ID: a.Me.ID, Name: "\x1b[31mMara\u202e\n\n\n" + strings.Repeat("x", 500), Trophies: 1 << 30, At: t0}
+	bad := round.Member{ID: a.Me.ID, Name: "\x1b[31mMara\u202e\n\n\n" + strings.Repeat("x", 500), Trophies: 1 << 30, At: t0}
 	bad.Shades = []game.Shade{{ID: "x", Name: "\x07Bö\x1b]0;x\x07", Race: "elf", Class: "magier", Level: 3}, {ID: "y", Name: "z", Race: "gott", Class: "magier", Level: 3}, {ID: "z", Name: "z", Race: "elf", Class: "magier", Level: 999}}
 	bad.Notes = []game.Note{{ID: "n", Text: strings.Repeat("ä\u0301", 4000)}}
 	it := game.Item{Base: "langschwert", Uniq: "morgenrot", Rar: content.RarMythic, Lvl: 3}
-	bad.Parcels = []Parcel{{ID: "p", To: b.Me.ID, Item: it}, {ID: "q", To: b.Me.ID, Item: game.Item{Base: "gibtsnicht"}}}
-	bad.Daily = []Result{{Date: "../../x", Score: 5}, {Date: "2026-12-22", Score: 1 << 40}}
+	bad.Parcels = []round.Parcel{{ID: "p", To: b.Me.ID, Item: it}, {ID: "q", To: b.Me.ID, Item: game.Item{Base: "gibtsnicht"}}}
+	bad.Daily = []round.Result{{Date: "../../x", Score: 5}, {Date: "2026-12-22", Score: 1 << 40}}
 	for range 5000 {
 		bad.Got = append(bad.Got, "g")
 	}
@@ -169,21 +170,21 @@ func TestHostile(t *testing.T) {
 		t.Fatal("Mitspieler fehlt")
 	}
 	f := b.Friends[0]
-	if strings.ContainsAny(f.Name, "\x1b\n\u202e") || len([]rune(f.Name)) > NameLen || len(f.Shades) != 1 || strings.ContainsAny(f.Shades[0].Name, "\x1b\x07") {
+	if strings.ContainsAny(f.Name, "\x1b\n\u202e") || len([]rune(f.Name)) > round.NameLen || len(f.Shades) != 1 || strings.ContainsAny(f.Shades[0].Name, "\x1b\x07") {
 		t.Errorf("Namen: %q %+v", f.Name, f.Shades)
 	}
-	if len([]rune(f.Notes[0].Text)) > TextLen || len(f.Parcels) != 0 || len(f.Daily) != 1 || f.Daily[0].Score > 99999 || len(f.Got) > maxGot || f.Trophies > 999 {
+	if len([]rune(f.Notes[0].Text)) > round.TextLen || len(f.Parcels) != 0 || len(f.Daily) != 1 || f.Daily[0].Score > 99999 || len(f.Got) > 200 || f.Trophies > 999 {
 		t.Errorf("Grenzen: %+v", f)
 	}
 }
 
 func TestCode(t *testing.T) {
 	for _, bad := range []string{"", "K7QF", "K7QF-3MWA-9XTC-R2HO", "K7QF-3MWA-9XTC-R2HDD"} {
-		if _, err := NormCode(bad); err == nil {
+		if _, err := round.NormCode(bad); err == nil {
 			t.Errorf("%q angenommen", bad)
 		}
 	}
-	if a, b := NewCode(), NewCode(); a == b {
+	if a, b := round.NewCode(), round.NewCode(); a == b {
 		t.Error("gleicher Code")
 	}
 	if got := HideLoc("https://ich:geheim@nas.example/dav/"); strings.Contains(got, "geheim") || !strings.Contains(got, "ich@") {

@@ -23,11 +23,7 @@ func roundShades() []game.Shade {
 }
 
 func testRound() Round {
-	r, err := round.New("K7QF-3MWA-9XTC-R2HD", "Dominik")
-	if err != nil {
-		panic(err)
-	}
-	r.Loc = "~/OneDrive/Deimelis"
+	r := &round.Round{Code: "K7QF-3MWA-9XTC-R2HD", Loc: "~/OneDrive/Deimelis", Me: round.Member{ID: "ich", Name: "Dominik"}}
 	r.Ran = roundNow.Add(-2 * time.Minute)
 	r.Me.Trophies = 7
 	r.Me.Now = &game.Shade{Name: "Ilsa Sturmfels", Race: "mensch", Class: "barde", Level: 6, Day: 14, Place: "Graufurt"}
@@ -41,7 +37,7 @@ func testRound() Round {
 			Parcels: []round.Parcel{{ID: "p", To: r.Me.ID, From: "Mara", At: roundNow.Add(-5 * time.Hour),
 				Item: game.Item{Base: "langschwert", Rar: content.RarRare, Lvl: 4}}}},
 	}
-	return Round{R: r, Now: roundNow, Folders: []string{"/home/d/OneDrive"}}
+	return Round{R: r, Where: r.Loc, Now: roundNow, Folders: []string{"/home/d/OneDrive"}}
 }
 
 func roundGame() *game.Game {
@@ -97,7 +93,7 @@ func TestRoundScreen(t *testing.T) {
 	see("Rabe von Mara: öffnen", "vor 5 h", "Verschicken an: ‹Jonas›")
 	d.Tab, d.Sel = RoundSetup, 0
 	see("K7QF-3MWA-9XTC-R2HD", "Flaschenpost schreiben", "~/OneDrive/Deimelis", "vor 2 min")
-	d.R.Loc = "https://ich:geheim@nas.example/spiel/"
+	d.R.Loc = "https://ich:geheim@nas.example/spiel/" // angezeigt wird Where
 	if strings.Contains(RenderRound(d, g, 132, 40, pal, Options{}), "geheim") {
 		t.Error("Passwort sichtbar")
 	}
