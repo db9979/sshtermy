@@ -4,7 +4,8 @@
 // Inhalt ist ein ZIP aller Dateien im Datenordner (Store, gesicherte
 // Switch-Configs, Sitzungsprotokolle, known_hosts, Sprache …) ohne Absturz-
 // und Debug-Berichte. Das ZIP wird mit einem Schlüssel aus dem Passwort
-// (Argon2id) in Blöcken mit AES-256-GCM verschlüsselt; jeder Block trägt
+// (Argon2id, Werte wie beim Tresor, im Kopf gespeichert) in Blöcken mit
+// AES-256-GCM verschlüsselt; jeder Block trägt
 // seine Nummer und ob er der letzte ist, so fällt Kürzen, Umsortieren oder
 // Ändern auf. Das Passwort ist das Master-Passwort: die Oberfläche prüft es
 // beim Erstellen, und der Store in der Sicherung öffnet sich damit.
@@ -35,10 +36,17 @@ import (
 	"time"
 
 	"golang.org/x/crypto/argon2"
+
+	"github.com/db9979/sshtermy/internal/vault"
 )
 
 const (
-	magic        = "SSHTERMY-SICHERUNG\x01"
+	// magic: Format 1 (Argon2id fest t=3, 64 MiB, p=4; nur noch lesen).
+	magic = "SSHTERMY-SICHERUNG\x01"
+	// magic2: Format 2 (seit Dezember 2026): nach der Kennung die
+	// Argon2id-Werte (Time uint32, MemoryKiB uint32, Threads uint8), dann
+	// Salz und Nonce-Basis. Der ganze Kopf ist AAD jedes Blocks.
+	magic2       = "SSHTERMY-SICHERUNG\x02"
 	chunkSize    = 1 << 20
 	manifestName = "sshtermy-sicherung.json"
 	pendingName  = "restore-pending"
@@ -75,7 +83,8 @@ type Manifest struct {
 	Bytes   int64     `json:"bytes"`
 }
 
-func deriveKey(pass, salt []byte) []byte {
+// deriveV1: feste Werte von Format 1.
+func deriveV1(pass, salt []byte) []byte {
 	return argon2.IDKey(pass, salt, 3, 64*1024, 4, 32)
 }
 
@@ -148,26 +157,32 @@ func Create(dir string, pass []byte, version string, w io.Writer) (Manifest, err
 }
 
 func seal(w io.Writer, pass, plain []byte) error {
-	salt := make([]byte, 16)
-	base := make([]byte, 7)
-	if _, err := rand.Read(salt); err != nil {
+	kdf, err := vault.DefaultKDF()
+	if err != nil {
 		return err
 	}
+	base := make([]byte, 7)
 	if _, err := rand.Read(base); err != nil {
 		return err
 	}
-	aead, err := newAEAD(deriveKey(pass, salt))
+	head := []byte(magic2)
+	head = binary.BigEndian.AppendUint32(head, kdf.Time)
+	head = binary.BigEndian.AppendUint32(head, kdf.MemoryKiB)
+	head = append(head, kdf.Threads)
+	head = append(head, kdf.Salt...)
+	head = append(head, base...)
+	key := kdf.Derive(pass)
+	defer vault.Wipe(key)
+	aead, err := newAEAD(key)
 	if err != nil {
 		return err
 	}
 	bw := bufio.NewWriter(w)
-	bw.WriteString(magic)
-	bw.Write(salt)
-	bw.Write(base)
+	bw.Write(head)
 	for i := 0; ; i++ {
 		n := min(chunkSize, len(plain))
 		chunk, rest := plain[:n], plain[n:]
-		ct := aead.Seal(nil, nonce(base, i, len(rest) == 0), chunk, []byte(magic))
+		ct := aead.Seal(nil, nonce(base, i, len(rest) == 0), chunk, head)
 		var l [4]byte
 		binary.BigEndian.PutUint32(l[:], uint32(len(ct)))
 		bw.Write(l[:])
@@ -209,12 +224,34 @@ var ErrNotBackup = errors.New("fullbackup: keine sshTermy-Sicherung")
 // open entschlüsselt die ganze Datei.
 func open(r io.Reader, pass []byte) ([]byte, error) {
 	br := bufio.NewReader(r)
-	head := make([]byte, len(magic)+16+7)
-	if _, err := io.ReadFull(br, head); err != nil || string(head[:len(magic)]) != magic {
+	id := make([]byte, len(magic))
+	if _, err := io.ReadFull(br, id); err != nil {
 		return nil, ErrNotBackup
 	}
-	salt, base := head[len(magic):len(magic)+16], head[len(magic)+16:]
-	aead, err := newAEAD(deriveKey(pass, salt))
+	var key, aad, base []byte
+	switch string(id) {
+	case magic: // Format 1: feste Werte, AAD nur die Kennung
+		rest := make([]byte, 16+7)
+		if _, err := io.ReadFull(br, rest); err != nil {
+			return nil, ErrNotBackup
+		}
+		key, aad, base = deriveV1(pass, rest[:16]), []byte(magic), rest[16:]
+	case magic2:
+		rest := make([]byte, 4+4+1+16+7)
+		if _, err := io.ReadFull(br, rest); err != nil {
+			return nil, ErrNotBackup
+		}
+		kdf := vault.KDFParams{Alg: "argon2id", Time: binary.BigEndian.Uint32(rest[0:4]),
+			MemoryKiB: binary.BigEndian.Uint32(rest[4:8]), Threads: rest[8], Salt: rest[9:25]}
+		if err := kdf.Check(); err != nil { // manipulierter Kopf: kein Speicher-DoS
+			return nil, err
+		}
+		key, aad, base = kdf.Derive(pass), append([]byte(magic2), rest...), rest[25:]
+	default:
+		return nil, ErrNotBackup
+	}
+	defer vault.Wipe(key)
+	aead, err := newAEAD(key)
 	if err != nil {
 		return nil, err
 	}
@@ -234,7 +271,7 @@ func open(r io.Reader, pass []byte) ([]byte, error) {
 		}
 		_, peekErr := br.Peek(1)
 		last := peekErr == io.EOF
-		pt, err := aead.Open(nil, nonce(base, i, last), ct, []byte(magic))
+		pt, err := aead.Open(nil, nonce(base, i, last), ct, aad)
 		if err != nil {
 			return nil, ErrWrongPassword
 		}

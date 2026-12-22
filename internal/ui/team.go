@@ -15,6 +15,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/pwcheck"
 	"github.com/db9979/sshtermy/internal/team"
 )
 
@@ -121,6 +122,8 @@ func (a *App) saveTeamShare() error {
 	pass, generated := f.raw("pass"), false
 	if pass == "" {
 		pass, generated = team.Passphrase(), true
+	} else if err := pwcheck.Check([]byte(pass), team.MinPassLen); err != nil {
+		return errors.New(i18n.T("Team-Passwort ") + err.Error())
 	}
 	o := team.Options{Users: f.flag("users"), QuickCmds: f.flag("quick"), Runbooks: f.flag("runbooks"), Tunnels: f.flag("tunnels")}
 	p, jumps := team.Build(d, a.team.ids, f.str("from"), o, time.Now())

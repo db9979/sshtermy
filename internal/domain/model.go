@@ -555,7 +555,7 @@ type Settings struct {
 	// UpdateWaitH: Updates erst anbieten, wenn sie so viele Stunden
 	// veröffentlicht sind (Kanal „stabil“). 0 = sofort.
 	UpdateWaitH  int      `json:"update_wait_h,omitempty"`
-	LockAfterMin int      `json:"lock_after_min"`           // 0 = nie automatisch sperren
+	LockAfterMin int      `json:"lock_after_min"`           // Minuten bis zur automatischen Sperre; 0 = Standard (15), -1 = aus
 	Language     string   `json:"language"`                 // "de" | "en"
 	NoMouse      bool     `json:"no_mouse,omitempty"`       // Maus nicht einfangen (Terminalfenster markiert selbst)
 	FilesNoPeek  bool     `json:"files_no_peek,omitempty"`  // Dateien (F5): keine Vorschau unter der Liste

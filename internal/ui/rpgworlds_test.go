@@ -110,7 +110,7 @@ func TestRPGWorldsSync(t *testing.T) {
 	b := vulnTestApp(t)
 	b.scr = scrManager
 	t.Cleanup(func() { b.parkRPG() })
-	k, _ := syncx.NewKey([]byte("sync-passwort"))
+	k, _ := syncx.NewKey([]byte("sync-passwort-lang-genug"))
 	be := syncx.Folder{Dir: t.TempDir()}
 	ctx := context.Background()
 	sync := func(x *App) { x.rpgSyncIn(runRPGSync(ctx, be, k, x.st.Dir)) }

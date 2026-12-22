@@ -591,6 +591,7 @@ type Stats struct {
 	Added, Changed, Gone int  // lokal hinzugekommen / geändert / entfernt
 	Uploaded             bool // Sync-Datei wurde neu geschrieben
 	Merged               int  // eingearbeitete Konfliktkopien des Cloud-Dienstes
+	KeyAdopted           bool // stärkerer Passwort-Wrap übernommen: Key neu speichern
 }
 
 func diff(local, merged *Payload) (added, changed, gone int) {

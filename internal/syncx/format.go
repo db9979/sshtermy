@@ -33,6 +33,7 @@ import (
 	"fmt"
 
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/pwcheck"
 	"github.com/db9979/sshtermy/internal/vault"
 )
 
@@ -48,7 +49,6 @@ const (
 	payloadFormat = 16
 	aadWrap       = "sshtermy/v1/sync/wrap"
 	aadPayload    = "sshtermy/v1/sync/payload"
-	minPassLen    = 8
 )
 
 var (
@@ -95,8 +95,8 @@ func keyID(dek []byte) string {
 
 // NewKey erzeugt einen neuen Sync-Schlüssel und sichert ihn mit dem Passwort.
 func NewKey(pass []byte) (*Key, error) {
-	if len(pass) < minPassLen {
-		return nil, fmt.Errorf(i18n.T("das Sync-Passwort braucht mindestens %d Zeichen"), minPassLen)
+	if err := pwcheck.Check(pass, pwcheck.MinShared); err != nil {
+		return nil, fmt.Errorf(i18n.T("Sync-Passwort %w"), err)
 	}
 	dek := make([]byte, 32)
 	if _, err := rand.Read(dek); err != nil {
@@ -135,7 +135,49 @@ func UnlockKey(raw, pass []byte) (*Key, error) {
 	if _, err := Decode(k, raw); err != nil {
 		return nil, err
 	}
+	// Ältere Argon2id-Werte gleich mit dem Passwort nachziehen. Der nächste
+	// Abgleich schreibt den stärkeren Wrap in die Datei, die anderen Rechner
+	// übernehmen ihn von dort (Adopt).
+	if h.KDF.Outdated() {
+		if err := k.rewrap(pass); err != nil {
+			return nil, err
+		}
+	}
 	return k, nil
+}
+
+// rewrap sichert denselben Sync-Schlüssel mit pass und heutigen
+// Argon2id-Werten neu (neues Salz). Die Schlüssel-ID bleibt.
+func (k *Key) rewrap(pass []byte) error {
+	kdf, err := vault.DefaultKDF()
+	if err != nil {
+		return err
+	}
+	kek := kdf.Derive(pass)
+	defer vault.Wipe(kek)
+	n, ct, err := vault.SealGCM(kek, k.DEK, []byte(aadWrap))
+	if err != nil {
+		return err
+	}
+	k.KDF, k.Wrap = kdf, wrap{n, ct}
+	return nil
+}
+
+// Adopt übernimmt aus einer gültigen Sync-Datei (raw, mit k lesbar) einen
+// stärkeren Passwort-Wrap desselben Schlüssels, den ein anderer Rechner
+// geschrieben hat. Der Kopf ist als AAD mit dem Sync-Schlüssel geschützt;
+// fälschen kann ihn nur, wer den Schlüssel schon hat. Nur stärker, nie
+// schwächer: so pendeln zwei Rechner nicht hin und her. true = übernommen.
+func Adopt(k *Key, raw []byte) bool {
+	h, err := peek(raw)
+	if err != nil || h.KeyID != k.ID || h.KDF.Check() != nil || !h.KDF.Stronger(k.KDF) {
+		return false
+	}
+	if _, err := Decode(k, raw); err != nil {
+		return false
+	}
+	k.KDF, k.Wrap = h.KDF, h.Wrap
+	return true
 }
 
 func peek(raw []byte) (header, error) {

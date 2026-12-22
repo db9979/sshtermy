@@ -691,7 +691,7 @@ Start ─▶ Entsperren (DPAPI automatisch │ Master-Passwort │ Ersteinrichtu
 ### Verschlüsselter Store (`internal/vault`)
 
 ```
-Master-Passwort ──Argon2id (t=3, 64 MiB, p=4)──▶ KEK ──AES-256-GCM──┐
+Master-Passwort ──Argon2id (t=3, 256 MiB, p=4)─▶ KEK ──AES-256-GCM──┐
                                                                      ├─▶ DEK (256 Bit, zufällig)
 Windows-Anmeldung ──DPAPI CryptProtectData───────────────────────────┘        │
                                                                                ▼
@@ -704,12 +704,25 @@ Windows-Anmeldung ──DPAPI CryptProtectData───────────�
   *Additional Authenticated Data* mitgeprüft: ein Herabsetzen der KDF-Parameter oder Vertauschen von Teilen
   lässt das Entschlüsseln scheitern (Test `TestTamperedHeaderIsRejected`).
 - **Master-Passwort** wird nie gespeichert; **Argon2id** (RFC 9106) leitet daraus den KEK ab, der den DEK einwickelt.
+  Seit Dezember 2026 mit 256 MiB (32-Bit-Systeme 128 MiB), t=3, p=4. Ältere Dateien mit 64 MiB zieht sshTermy beim
+  nächsten Entsperren per Passwort selbst nach. Die Werte stehen im Header und werden beim Öffnen geprüft (zu schwach
+  oder absurd groß = abgelehnt).
+- **Passwortregeln** (`internal/pwcheck`, nach NIST SP 800-63B-4): Master-Passwort mindestens 12 Zeichen, Sync- und
+  Team-Passwort mindestens 15, weil diese Dateien in fremden Speichern liegen und dort offline durchprobiert werden
+  könnten. Keine Sonderzeichen-Pflicht, dafür eine Sperrliste geleakter Passwörter und einfacher Muster
+  (Wiederholungen, Folgen). Passphrasen aus mehreren Wörtern sind ausdrücklich erwünscht. Ein älteres, kürzeres
+  Master-Passwort funktioniert weiter, sshTermy bittet nach dem Entsperren ums Ändern.
 - **DPAPI** (nur Windows, `CryptProtectData` ohne `LOCAL_MACHINE`, mit eigenem Entropy-Wert) bindet eine zweite
   Kopie des DEK an dein Windows-Konto: nach der Windows-Anmeldung entsperrt sich sshTermy ohne Eingabe, ist aber
   für andere Konten und Rechner unlesbar. Das Master-Passwort bleibt als Wiederherstellung (Umzug, macOS). Ein- und ausschalten jederzeit unter „Master-Passwort ändern“.
 - Datei `store.vault` unter `%APPDATA%\sshtermy` (macOS `~/Library/Application Support/sshtermy`, Linux
   `~/.config/sshtermy`), Rechte 0600, atomar geschrieben. `SSHTERMY_HOME` für eine portable Installation.
-- Automatische Sperre nach Leerlauf (`LockAfterMin`), DEK wird beim Sperren genullt (best effort).
+- **Automatische Sperre** ab Werk nach 15 Minuten Leerlauf und sofort nach dem Aufwachen aus dem Ruhezustand
+  (Palette › „Automatisch sperren bei Leerlauf“: 5/15/30/60 min oder aus). Ohne offene Sitzungen wird der ganze Store
+  gesperrt und der DEK genullt (best effort), mit offenen Sitzungen nur Bildschirm und Tastatur.
+- **Prozessschutz** unter Linux: `PR_SET_DUMPABLE=0`, andere Programme desselben Benutzers können sich nicht per
+  ptrace anhängen oder `/proc/<pid>/mem` lesen, und bei einem Absturz entsteht kein Speicherabzug (aus mit
+  `SSHTERMY_DEBUG=1`).
 - `domain.Secret` gibt sich in Logs und Fehlermeldungen nie preis (`••••••`).
 
 ### SSH

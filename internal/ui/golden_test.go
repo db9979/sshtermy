@@ -93,7 +93,7 @@ func newGold(t *testing.T, lang string, w, h int, seed bool) *gold {
 		t.Fatal(err)
 	}
 	if seed {
-		if err := st.Init([]byte("golden-test"), false); err != nil {
+		if err := st.Init([]byte("golden-test-pw"), false); err != nil {
 			t.Fatal(err)
 		}
 		if err := st.UpdateSettings(func(s *domain.Settings) {

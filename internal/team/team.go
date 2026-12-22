@@ -18,17 +18,16 @@
 package team
 
 import (
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/big"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/pwcheck"
 	"github.com/db9979/sshtermy/internal/vault"
 )
 
@@ -37,7 +36,12 @@ const (
 	formatName = "sshtermy-team"
 	formatVer  = 1
 	aadPrefix  = "sshtermy/v1/team\x00"
-	MinPassLen = 8
+	// MinPassLen: Mindestlänge für ein neues Team-Passwort (pwcheck.Check,
+	// die UI prüft vor Seal). Seal selbst verlangt nur legacyMin, damit
+	// abonnierte Team-Ordner mit älteren, kürzeren Passwörtern weiter neu
+	// geschrieben werden können.
+	MinPassLen = pwcheck.MinShared
+	legacyMin  = 8
 )
 
 var (
@@ -76,7 +80,7 @@ func aad(h header) []byte {
 
 // Seal verschlüsselt das Paket mit dem Team-Passwort.
 func Seal(p *Package, pass []byte) ([]byte, error) {
-	if len([]rune(string(pass))) < MinPassLen {
+	if len([]rune(string(pass))) < legacyMin {
 		return nil, fmt.Errorf(i18n.T("das Team-Passwort braucht mindestens %d Zeichen"), MinPassLen)
 	}
 	plain, err := json.Marshal(p)
@@ -541,15 +545,4 @@ func mergeIDs(a, b []string) []string {
 
 // Passphrase erzeugt ein gut diktierbares Team-Passwort, z. B.
 // „k7mq-x2pf-9tzc-hw4r“ (ohne leicht verwechselbare Zeichen, ~80 Bit).
-func Passphrase() string {
-	const abc = "abcdefghjkmnpqrstuvwxyz23456789"
-	var b strings.Builder
-	for i := 0; i < 16; i++ {
-		if i > 0 && i%4 == 0 {
-			b.WriteByte('-')
-		}
-		n, _ := rand.Int(rand.Reader, big.NewInt(int64(len(abc))))
-		b.WriteByte(abc[n.Int64()])
-	}
-	return b.String()
-}
+func Passphrase() string { return pwcheck.Generate() }

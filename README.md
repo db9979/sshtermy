@@ -680,7 +680,7 @@ Start ─▶ Unlock (DPAPI automatically │ master password │ first setup)
 ### Encrypted store (`internal/vault`)
 
 ```
-Master password ──Argon2id (t=3, 64 MiB, p=4)──▶ KEK ──AES-256-GCM──┐
+Master password ──Argon2id (t=3, 256 MiB, p=4)─▶ KEK ──AES-256-GCM──┐
                                                                      ├─▶ DEK (256 bit, random)
 Windows login ──DPAPI CryptProtectData───────────────────────────────┘        │
                                                                                ▼
@@ -693,12 +693,24 @@ Windows login ──DPAPI CryptProtectData────────────�
   *additional authenticated data*: lowering the KDF parameters or swapping parts makes decryption fail
   (test `TestTamperedHeaderIsRejected`).
 - The **master password** is never stored; **Argon2id** (RFC 9106) derives the KEK from it, which wraps the DEK.
+  Since December 2026 with 256 MiB (128 MiB on 32-bit systems), t=3, p=4. sshTermy upgrades older files with 64 MiB
+  itself the next time you unlock with the password. The values are in the header and are checked on open (too weak
+  or absurdly large = rejected).
+- **Password rules** (`internal/pwcheck`, following NIST SP 800-63B-4): master password at least 12 characters, sync
+  and team password at least 15, because those files live in other people's storage and could be guessed offline
+  there. No special-character rules, instead a block list of leaked passwords and simple patterns (repetitions,
+  sequences). Passphrases made of several words are explicitly welcome. An older, shorter master password keeps
+  working; sshTermy asks you to change it after unlocking.
 - **DPAPI** (Windows only, `CryptProtectData` without `LOCAL_MACHINE`, with its own entropy value) binds a second
   copy of the DEK to your Windows account: after the Windows login sshTermy unlocks without input, but it stays
   unreadable for other accounts and computers. The master password remains as recovery (moving, macOS). Switch it on or off any time in “Change master password”.
 - File `store.vault` in `%APPDATA%\sshtermy` (macOS `~/Library/Application Support/sshtermy`, Linux
   `~/.config/sshtermy`), permissions 0600, written atomically. `SSHTERMY_HOME` for a portable installation.
-- Automatic lock after idle time (`LockAfterMin`), the DEK is zeroed when locking (best effort).
+- **Automatic lock** after 15 minutes idle by default and right after waking from sleep (palette › “Lock
+  automatically when idle”: 5/15/30/60 min or off). Without open sessions the whole store is locked and the DEK zeroed (best effort),
+  with open sessions only screen and keyboard.
+- **Process protection** on Linux: `PR_SET_DUMPABLE=0`, other programs of the same user cannot attach with ptrace
+  or read `/proc/<pid>/mem`, and a crash leaves no core dump (off with `SSHTERMY_DEBUG=1`).
 - `domain.Secret` never reveals itself in logs and error messages (`••••••`).
 
 ### SSH
