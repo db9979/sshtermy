@@ -30,7 +30,7 @@ func init() {
 		"Noch kein eigenes Abenteuer": "No adventure of your own yet",
 		"Pinsel":                      "Brush",
 		"So lässt sich die Welt noch nicht spielen, siehe Prüfung rechts.": "The world cannot be played like this yet, see the check on the right.",
-		"Start des Helden":                     "Hero's start",
+		"Startpunkt":                           "Starting point",
 		"Stift":                                "Pen",
 		"Titel des Abenteuers":                 "Title of the adventure",
 		"Verfasser, so wie Freunde dich sehen": "Author, as friends will see you",

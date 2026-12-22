@@ -39,7 +39,7 @@ func ToolName(t adventure.Tool) string {
 	case t < adventure.ToolPlace:
 		return BiomeName(world.Biome(t))
 	case t == adventure.ToolStart:
-		return i18n.T("Start des Helden")
+		return i18n.T("Startpunkt")
 	}
 	return KindName(world.Kinds[t-adventure.ToolPlace])
 }
@@ -84,7 +84,7 @@ func RenderEdit(e *adventure.Editor, w, h int, p Palette, o Options) string {
 		foot = append(foot, "")
 	}
 	bh := h - len(foot)
-	side := min(38, w/2)
+	side := min(42, w/2)
 	mw := w - side - 1
 	title := e.A.Title
 	if e.Dirty {
@@ -133,11 +133,17 @@ func editMap(e *adventure.Editor, iw, ih int, p Palette, o Options) []string {
 	for _, f := range e.Found {
 		bad[f.Place] = true
 	}
-	for i, pl := range e.W.Places {
-		fg := placeColor(pl.Kind)
+	color := func(i int) rgb {
 		if bad[i] {
-			fg = hurtFg
+			return hurtFg
 		}
+		return placeColor(e.W.Places[i].Kind)
+	}
+	for i, pl := range e.W.Places { // erst alle Zeichen, dann die Schilder dazwischen
+		put(pl.X, pl.Y, mcell{placeGlyph(pl.Kind), color(i), labelBg, true})
+	}
+	for i, pl := range e.W.Places {
+		fg := color(i)
 		c, r, ok := put(pl.X, pl.Y, mcell{placeGlyph(pl.Kind), fg, labelBg, true})
 		if !ok || z > 2 && pl.Kind == world.Village {
 			continue
