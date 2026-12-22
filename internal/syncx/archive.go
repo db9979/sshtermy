@@ -62,6 +62,9 @@ const (
 	// eine Datei je ID, überschrieben bei jedem Abgleich (GetGame/PutGame),
 	// ohne Aufbewahrungsfrist; SyncArchive lässt sie in Ruhe.
 	KindGame = "deimelis"
+	// KindTale: eigenes Abenteuer in einer Runde. Trägt denselben Buchstaben
+	// wie die Spielstände, damit auch ältere Fassungen es nicht wegräumen.
+	KindTale = "deimelis-abenteuer"
 	KindGoal = "goal" // ID: Eintrag im Zielverlauf (domain.GoalRun.ID), eigener Schalter
 	KindCast = "cast" // ID: Dateiname der Aufnahme (.cast), eigener Schalter
 )
@@ -127,7 +130,7 @@ func kindLetter(kind string) string {
 	switch kind {
 	case KindBackup:
 		return "b"
-	case KindGame:
+	case KindGame, KindTale:
 		return gameLetter
 	case KindGoal:
 		return "g"
@@ -141,6 +144,9 @@ const gameLetter = "d"
 
 // gameDay: fester Tag im Namen der Spieldateien (der Name bleibt gleich).
 var gameDay = time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+
+// taleDay: ebenso für Abenteuer, so holt der Abgleich der Runde sie nicht mit.
+var taleDay = time.Date(2000, 1, 2, 0, 0, 0, 0, time.UTC)
 
 // GameName: Name der Spieldatei id im Archiv.
 func GameName(k *Key, id string) string { return ArchiveName(k, KindGame, id, gameDay) }

@@ -130,10 +130,14 @@ func (a *App) rpgPickZone(s string, tab, i int) string {
 				r.edit.Tool = adventure.Tool(i)
 			}
 		case r.forge != nil:
-			if r.forge.Sel == i {
+			at := &r.forge.Sel
+			if r.forge.Mode != view.ForgeList {
+				at = &r.forge.Row
+			}
+			if *at == i {
 				return a.pressKey("Enter")
 			}
-			r.forge.Sel, r.forge.Confirm = i, false
+			*at, r.forge.Confirm = i, false
 		case r.worlds != nil:
 			if r.worlds.Sel == i {
 				return a.pressKey("Enter")

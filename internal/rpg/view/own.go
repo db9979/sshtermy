@@ -122,6 +122,9 @@ func ownScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		if a := g.S.Module.Author; a != "" {
 			out = append(out, st.muted.Render(ansi.Truncate(i18n.T("Von ")+a, w, "…")))
 		}
+		if os := g.S.Module.Origins; len(os) > 0 {
+			out = append(out, wrapStyled(st.muted, i18n.T("Nach einer Vorlage von ")+strings.Join(os, ", "), w)...)
+		}
 		out = append(out, "")
 		for i, op := range opts {
 			mark, style := "  ", st.text

@@ -132,8 +132,9 @@ func TestOwnStory(t *testing.T) {
 	if d == nil || d.End != EndVictory || d.Own == nil || d.Own.Text != "Der Krug ist voll." || d.Own.Story != "Der leere Krug" {
 		t.Fatalf("Bericht %+v", d)
 	}
-	if len(g.S.HallPending) != 0 {
-		t.Fatal("Held in den Hallen")
+	// für die Bestenliste des Abenteuers, nicht für die Hallen (ui.rpgOwnRuns)
+	if h := g.S.HallPending; len(h) != 1 || h[0].Module != g.S.Module.ID || h[0].Module == "" {
+		t.Fatalf("Lauf ohne Abenteuer gemeldet: %+v", h)
 	}
 }
 

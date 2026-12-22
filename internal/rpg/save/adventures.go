@@ -72,3 +72,24 @@ func (s *Store) DropAdventure(id string) error {
 	}
 	return nil
 }
+
+// LibraryFile: Merkzettel zu den Abenteuern (adventure.Library).
+const LibraryFile = "bibliothek.json"
+
+// Library liest die Merkzettel (nil ohne lesbare Datei).
+func (s *Store) Library() []byte {
+	data, err := readEnvelope(filepath.Join(s.dir, LibraryFile))
+	if err != nil {
+		return nil
+	}
+	return data
+}
+
+// SetLibrary schreibt sie.
+func (s *Store) SetLibrary(data []byte, now time.Time) error {
+	raw, err := Encode(data, now)
+	if err != nil {
+		return err
+	}
+	return writeAtomic(s.dir, filepath.Join(s.dir, LibraryFile), raw)
+}

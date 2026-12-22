@@ -2,8 +2,6 @@ package view
 
 import (
 	"fmt"
-	"strings"
-	"time"
 
 	"github.com/charmbracelet/x/ansi"
 
@@ -13,19 +11,6 @@ import (
 )
 
 // Eigene Abenteuer: Liste (Forge) und Welt-Editor.
-
-// ForgeItem: ein Abenteuer der Liste.
-type ForgeItem struct {
-	A     *adventure.Adventure
-	Saved time.Time
-}
-
-// Forge: Bildschirm „Eigene Abenteuer“.
-type Forge struct {
-	List    []ForgeItem
-	Sel     int
-	Confirm bool // zweites d löscht
-}
 
 // ToolTab: Reiter-Kennung der Werkzeuge für die Maus.
 const ToolTab = 2
@@ -351,73 +336,6 @@ func editSide(e *adventure.Editor, w, h int, st sty, o Options) []string {
 		out = append(out, ls...)
 	}
 	return out
-}
-
-// RenderForge: Liste der eigenen Abenteuer, rechts eine kleine Karte.
-func RenderForge(c Forge, maps func(i, iw, ih int) []string, w, h int, p Palette, o Options) string {
-	st := styles(p)
-	st.o = o
-	if w < 20 || h < 6 {
-		return fit([]string{i18n.T("Fenster zu klein für Deimelis")}, w, h)
-	}
-	full := h
-	h = dlgH(h)
-	iw := min(w-4, 104)
-	lw := min(40, iw)
-	wide := iw >= lw+4+28
-	if !wide {
-		lw = iw
-	}
-	keys := i18n.T("n neues Abenteuer · Esc zurück")
-	if len(c.List) > 0 {
-		keys = i18n.T("↑↓ wählen · Enter spielen · e bearbeiten · n neues Abenteuer · d löschen · Esc zurück")
-	}
-	if c.Confirm {
-		keys = i18n.T("Noch einmal d: dieses Abenteuer für immer löschen. Andere Taste bricht ab.")
-	}
-	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
-	room := h - 2 - len(foot)
-	sel := min(max(c.Sel, 0), max(0, len(c.List)-1))
-	if len(c.List) == 0 {
-		body := wrapStyled(st.gold, i18n.T("Noch kein eigenes Abenteuer"), iw)
-		body = append(body, "")
-		body = append(body, wrapStyled(st.text, i18n.T("Hier baust du eigene Welten: Gelände malen, Dörfer, Ruinen und Türme setzen, benennen und gleich darin spielen. Deine Helden aus eigenen Abenteuern kommen nicht in die Hallen der Gefallenen."), iw)...)
-		return fit(place(frame(steady(body, foot, h-2), iw, i18n.T("Eigene Abenteuer · Deimelis"), st, o), w, full), w, full)
-	}
-	var left []string
-	for i, x := range c.List {
-		mark, style := "  ", st.text
-		if i == sel {
-			mark, style = "▶ ", st.gold
-		}
-		left = append(left, st.pick(i == sel, mark+style.Render(x.A.Title), lw, NoTab, i))
-	}
-	if len(left) > room {
-		from := min(max(sel-room/2, 0), len(left)-room)
-		left = left[from : from+room]
-	}
-	if !wide {
-		return fit(place(frame(steady(left, foot, h-2), iw, i18n.T("Eigene Abenteuer · Deimelis"), st, o), w, full), w, full)
-	}
-	rw := iw - lw - 4
-	a := c.List[sel].A
-	info := wrapStyled(st.gold, a.Title, rw)
-	if a.Author != "" {
-		info = append(info, wrapStyled(st.text, i18n.T("Von ")+a.Author, rw)...)
-	}
-	if len(a.Origins) > 0 {
-		info = append(info, wrapStyled(st.muted, i18n.T("Nach einer Vorlage von ")+strings.Join(a.Origins, ", "), rw)...)
-	}
-	ww, wh := world.Dims(a.Land.Size)
-	info = append(info, wrapStyled(st.muted, fmt.Sprintf(i18n.T("%d × %d Felder, %d Orte · geändert %s"), ww, wh, len(a.Land.Places), c.List[sel].Saved.Local().Format("02.01.2006 15:04")), rw)...)
-	if a.Note != "" {
-		note := wrapStyled(st.text, a.Note, rw)
-		info = append(append(info, ""), note[:min(len(note), 5)]...)
-	}
-	if mh := room - len(info) - 1; mh >= 4 && maps != nil {
-		info = append(append(maps(sel, rw, min(mh, 14)), ""), info...)
-	}
-	return fit(place(frame(steady(joinH(left, info, 4), foot, h-2), iw, i18n.T("Eigene Abenteuer · Deimelis"), st, o), w, full), w, full)
 }
 
 // MiniMap: ganze Welt auf iw × ih Zeichen (Halbblöcke).

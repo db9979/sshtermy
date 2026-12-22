@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math/rand/v2"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -13,7 +12,6 @@ import (
 	"github.com/db9979/sshtermy/internal/rpg/adventure"
 	"github.com/db9979/sshtermy/internal/rpg/cellar"
 	"github.com/db9979/sshtermy/internal/rpg/game"
-	"github.com/db9979/sshtermy/internal/rpg/save"
 	"github.com/db9979/sshtermy/internal/rpg/seed"
 	"github.com/db9979/sshtermy/internal/rpg/view"
 	"github.com/db9979/sshtermy/internal/rpg/world"
@@ -28,72 +26,6 @@ type rpgForgeMsg struct {
 	seed seed.Seed
 	w    *world.World
 	err  error
-}
-
-func rpgForgeList(st *save.Store) []view.ForgeItem {
-	var out []view.ForgeItem
-	for _, it := range st.Adventures(adventure.MaxFile) {
-		if a, err := adventure.Decode(it.Data); err == nil && a.ID == it.ID {
-			out = append(out, view.ForgeItem{A: a, Saved: it.Saved})
-		}
-	}
-	return out
-}
-
-func (a *App) rpgOpenForge(id string) {
-	r := a.rpg
-	f := &view.Forge{List: rpgForgeList(r.st)}
-	for i, it := range f.List {
-		if it.A.ID == id {
-			f.Sel = i
-		}
-	}
-	r.endTrial()
-	r.forge, r.edit, r.worlds, r.setup, r.tales, r.create, r.pending, r.forged = f, nil, nil, nil, nil, nil, nil, ""
-}
-
-func (a *App) rpgForgeKey(key string) tea.Cmd {
-	r := a.rpg
-	f := r.forge
-	confirm := f.Confirm
-	f.Confirm = false
-	n := len(f.List)
-	switch key {
-	case "up", "k":
-		f.Sel = max(0, f.Sel-1)
-	case "down", "j":
-		f.Sel = min(max(0, n-1), f.Sel+1)
-	case "esc", "q":
-		r.forge = nil
-		a.rpgOpenWorlds()
-	case "n":
-		r.forge = nil
-		r.setup = newSetup(true)
-		r.setup.Forge = true
-	case "e":
-		if f.Sel < n {
-			a.rpgOpenEdit(f.List[f.Sel].A)
-		}
-	case "d":
-		if f.Sel >= n {
-			return nil
-		}
-		if !confirm {
-			f.Confirm = true
-			return nil
-		}
-		if err := r.st.DropAdventure(f.List[f.Sel].A.ID); err != nil {
-			a.flashErr(rpgErrText(err))
-			return nil
-		}
-		f.List = rpgForgeList(r.st)
-		f.Sel = min(f.Sel, max(0, len(f.List)-1))
-	case "enter", "space":
-		if f.Sel < n {
-			a.rpgPlayAdventure(f.List[f.Sel].A)
-		}
-	}
-	return nil
 }
 
 func (a *App) rpgOpenEdit(adv *adventure.Adventure) {
@@ -122,6 +54,10 @@ func (a *App) rpgEditSave() bool {
 		return false
 	}
 	r.edit.Dirty = false
+	if lib := a.rpgLibrary(); adv.Author != "" && lib.Name != adv.Author { // der nächste Verfasser heißt genauso
+		lib.Name = adv.Author
+		a.rpgSaveLibrary()
+	}
 	return true
 }
 
@@ -228,7 +164,7 @@ func (a *App) rpgForgeReady(m rpgForgeMsg) {
 		return
 	}
 	a.rpgOpenEdit(&adventure.Adventure{
-		ID: fmt.Sprintf("abenteuer-%012x", rand.Uint64()>>16), Title: i18n.T("Mein Abenteuer"), Land: adventure.FromWorld(m.seed, m.w),
+		ID: rpgNewTaleID(), Author: a.rpgLibrary().Name, Title: i18n.T("Mein Abenteuer"), Land: adventure.FromWorld(m.seed, m.w),
 	})
 	if r.edit != nil {
 		r.edit.Dirty = true

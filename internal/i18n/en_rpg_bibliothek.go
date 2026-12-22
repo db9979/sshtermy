@@ -1,0 +1,62 @@
+package i18n
+
+// Bibliothek der eigenen Abenteuer.
+var enRPGBibliothek = map[string]string{
+	"%d × %d Felder, %d Orte":      "%d × %d tiles, %d places",
+	"%s ist in deiner Bibliothek.": "%s is in your library.",
+	"Als Code kopieren":            "Copy as code",
+	"Als Code wären das %d Zeichen, zu viel für einen Chat. Nimm die Datei.": "As a code this would be %d characters, too much for a chat. Use the file.",
+	"Als Datei speichern":                                "Save as file",
+	"Aus der Runde nehmen":                               "Take out of the round",
+	"Bestenliste":                                        "Leaderboard",
+	"Bibliothek nicht gespeichert: ":                     "Library not saved: ",
+	"Bibliothek · Deimelis":                              "Library · Deimelis",
+	"Code kopiert (%d Zeichen). Jetzt im Chat einfügen.": "Code copied (%d characters). Now paste it into the chat.",
+	"Code oder Datei":                                    "Code or file",
+	"Dafür brauchst du eine Runde mit gemeinsamem Ordner. Du gründest sie im Spiel mit N.": "This needs a round with a shared folder. You found one in the game with N.",
+	"Das ist jetzt deine Fassung. Das Original bleibt in der Bibliothek.":                  "This is now your version. The original stays in the library.",
+	"Das ist kein Abenteuer, oder es ist unvollständig kopiert.":                           "This is not an adventure, or it was not copied completely.",
+	"Das ist weder ein Code noch eine Datei auf diesem Rechner.":                           "This is neither a code nor a file on this computer.",
+	"Deine Wertung ":                   "Your rating ",
+	"Die Runde ist nicht erreichbar: ": "The round can't be reached: ",
+	"Diese Fassung hast du schon.":     "You already have this version.",
+	"Dieses Abenteuer hast du schon.":  "You already have this adventure.",
+	"Dieses Abenteuer stammt aus einer neueren Version. Aktualisiere sshTermy, dann klappt es.":                                             "This adventure comes from a newer version. Update sshTermy and it will work.",
+	"Du bist noch in keiner Runde mit Ordner.":                                                                                              "You are not in a round with a folder yet.",
+	"Ein Abenteuer besteht nur aus Karte, Texten und Zahlen. Es kann nichts ausführen, und Lohn und Gegnerwerte legt immer das Spiel fest.": "An adventure is only a map, texts and numbers. It can't execute anything, and rewards and enemy strength are always set by the game.",
+	"Einen Moment …": "One moment …",
+	"Füge einen Code aus einem Chat ein oder zieh eine Datei .deimelis ins Fenster. Darunter steht, was in eurer Runde liegt.":                                                                                                                                                               "Paste a code from a chat or drag a .deimelis file into the window. Below is what your round has shared.",
+	"Hier baust du eigene Welten: Gelände malen, Dörfer, Ruinen und Türme setzen, benennen und gleich darin spielen. Oder du holst dir ein Abenteuer, das jemand anderes gebaut hat. Helden daraus kommen nicht in die Hallen der Gefallenen, jedes Abenteuer hat seine eigene Bestenliste.": "Here you build your own worlds: paint terrain, place and name villages, ruins and towers, and play in them right away. Or you get an adventure someone else built. Heroes from these do not enter the Halls of the Fallen; every adventure has its own leaderboard.",
+	"Holen · Deimelis":   "Get · Deimelis",
+	"In die Runde legen": "Share with the round",
+	"Legt das ganze Abenteuer als Text in die Zwischenablage, zum Einfügen in einen Chat.": "Puts the whole adventure on the clipboard as text, ready to paste into a chat.",
+	"Liegt in der Runde. Deine Mitspieler finden es unter „Holen“.":                        "Shared with the round. Your friends find it under “Get”.",
+	"Liegt nicht mehr in der Runde.":                                                       "No longer shared with the round.",
+	"Neue Fassung in die Runde legen":                                                      "Share the new version with the round",
+	"Noch hat hier niemand einen Lauf beendet.":                                            "Nobody has finished a run here yet.",
+	"Noch ohne deine Wertung":                                                              "Not rated by you yet",
+	"Runde %s (%d)":                                                                        "Round %s (%d)",
+	"Schreibt eine Datei in deinen Ordner Downloads. Verschick sie, wie du magst. Wer sie bekommt, zieht sie bei „Holen“ ins Fenster.": "Writes a file to your Downloads folder. Send it however you like. Whoever receives it drags it into the window under “Get”.",
+	"Sieg! Der Lauf steht in der Bestenliste dieses Abenteuers, nicht in den Hallen.":                                                  "Victory! The run is on this adventure's leaderboard, not in the halls.",
+	"Stufe %d, Sieg an Tag %d": "Level %d, won on day %d",
+	"Stufe %d, Ende an Tag %d": "Level %d, ended on day %d",
+	"Teilen · Deimelis":        "Share · Deimelis",
+	"Unbekannt":                "Unknown",
+	"Verschlüsselt im Ordner eurer Runde. Nur deine Mitspieler sehen es.": "Encrypted in your round's folder. Only your friends can see it.",
+	"Wer es schon geholt hat, behält es.":                                 "Whoever already got it keeps it.",
+	"eigene Geschichte, %d Schritte":                                      "own story, %d steps",
+	"eine der sechs Geschichten":                                          "one of the six stories",
+	"holen":                                                               "get",
+	"teilen":                                                              "share",
+	"n neues Abenteuer · h holen · Esc zurück":                            "n new adventure · h get · Esc back",
+	"↑↓ wählen · Enter holen · Esc zurück":                                "↑↓ choose · Enter get · Esc back",
+	"↑↓ wählen · Enter teilen · Esc zurück":                               "↑↓ choose · Enter share · Esc back",
+	"↑↓ wählen · Enter spielen · ←→ Titelbild · e bearbeiten · t teilen · h holen · n neues Abenteuer · d löschen · Esc zurück": "↑↓ choose · Enter play · ←→ cover · e edit · t share · h get · n new adventure · d delete · Esc back",
+	"↑↓ wählen · Enter spielen · ←→ bewerten · w weiterbauen · t teilen · h holen · n neues Abenteuer · d löschen · Esc zurück": "↑↓ choose · Enter play · ←→ rate · w build on · t share · h get · n new adventure · d delete · Esc back",
+}
+
+func init() {
+	for de, e := range enRPGBibliothek {
+		en[de] = e
+	}
+}

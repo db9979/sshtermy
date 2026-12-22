@@ -49,11 +49,13 @@ func NewModule(a *adventure.Adventure, mode Mode, now time.Time) (*Game, error) 
 	return g, nil
 }
 
-// toHalls merkt einen Bericht für die Hallen vor.
+// toHalls merkt einen Bericht vor: für die Hallen oder, aus einem eigenen
+// Abenteuer, für dessen Bestenliste.
 func (g *Game) toHalls(r Report) {
-	if g.S.Module == nil {
-		g.S.HallPending = append(g.S.HallPending, r)
+	if g.S.Module != nil {
+		r.Module = g.S.Module.ID
 	}
+	g.S.HallPending = append(g.S.HallPending, r)
 }
 
 func (m *Module) learn() {

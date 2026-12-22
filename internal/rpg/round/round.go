@@ -18,6 +18,7 @@ import (
 	"unicode"
 
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/rpg/adventure"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 )
 
@@ -31,6 +32,7 @@ const (
 	MaxParcels = 5 // unterwegs, von einem Mitspieler
 	maxDaily   = 31
 	maxGot     = 200
+	MaxMarks   = 60 // Sterne und Bestenlisten eigener Abenteuer
 	MaxMembers = 20
 	MaxFile    = 256 << 10
 )
@@ -69,6 +71,8 @@ type Member struct {
 	Got      []string     `json:"got,omitempty"`  // angekommene Pakete
 	Read     []string     `json:"read,omitempty"` // gelesene Steine, geehrte Gräber
 	Sent     time.Time    `json:"sent,omitzero"`  // letztes Paket (eines je Tag)
+	// Marks: Sterne und beste Läufe in eigenen Abenteuern
+	Marks []adventure.Mark `json:"marks,omitempty"`
 }
 
 // Round: Stand auf diesem Rechner (verschlüsselt abgelegt).
@@ -203,6 +207,7 @@ func sane(m Member) (Member, bool) {
 		r.Score, r.Day, r.Level = min(max(r.Score, 0), 99999), min(max(r.Day, 1), 99), min(max(r.Level, 1), game.MaxLevel)
 		return r, err == nil
 	})
+	m.Marks = keep(m.Marks, MaxMarks, adventure.Mark.Clean)
 	id := func(s string) (string, bool) { s = cleanID(s); return s, s != "" }
 	m.Got, m.Read = keep(m.Got, maxGot, id), keep(m.Read, maxGot, id)
 	return m, true
@@ -246,6 +251,7 @@ func Merge(a, b Member) Member {
 	seen := map[string]bool{}
 	out.Daily = slices.DeleteFunc(out.Daily, func(r Result) bool { d := seen[r.Date]; seen[r.Date] = true; return d })
 	out.Daily = out.Daily[max(0, len(out.Daily)-maxDaily):]
+	out.Marks = JoinMarks(b.Marks, a.Marks)
 	none := func(string) time.Time { return time.Time{} }
 	self := func(s string) string { return s }
 	out.Got, out.Read = union(b.Got, a.Got, maxGot, self, none), union(b.Read, a.Read, maxGot, self, none)
@@ -481,7 +487,46 @@ func (r *Round) Brief() Member {
 	}
 	m.Notes = m.Notes[last(3, len(m.Notes)):]
 	m.Daily = m.Daily[last(7, len(m.Daily)):]
+	m.Marks = m.Marks[last(5, len(m.Marks)):]
 	m.Got = m.Got[last(20, len(m.Got)):]
 	m.Read = m.Read[last(20, len(m.Read)):]
 	return m
+}
+
+// JoinMarks: je Abenteuer gelten die neueren Sterne und der beste Lauf.
+func JoinMarks(old, now []adventure.Mark) []adventure.Mark {
+	out := slices.Clone(old)
+	for _, m := range now {
+		i := slices.IndexFunc(out, func(x adventure.Mark) bool { return x.ID == m.ID })
+		if i < 0 {
+			out = append(out, m)
+			continue
+		}
+		if m.Best == nil || out[i].Best != nil && out[i].Best.Better(*m.Best) {
+			m.Best = out[i].Best
+		}
+		out[i] = m
+	}
+	return out[max(0, len(out)-MaxMarks):]
+}
+
+// Table: Bestenliste eines Abenteuers, je Mitspieler der beste Lauf, dazu die
+// Sterne der anderen (Summe und Zahl).
+func (r *Round) Table(id string) (runs []adventure.Run, stars, votes int) {
+	for _, f := range r.Friends {
+		for _, m := range f.Marks {
+			if m.ID != id {
+				continue
+			}
+			if m.Best != nil {
+				x := *m.Best
+				x.Player = f.Name
+				runs = append(runs, x)
+			}
+			if m.Stars > 0 {
+				stars, votes = stars+m.Stars, votes+1
+			}
+		}
+	}
+	return runs, stars, votes
 }
