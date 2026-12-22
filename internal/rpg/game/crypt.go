@@ -682,6 +682,11 @@ func (g *Game) cryptFight(i int) bool {
 		b.Units[1].Guard = true
 		b.Units[1].HP = enemyOf(b.Units[1]).HP
 	}
+	if b := g.S.Battle; b != nil && m.Boss && g.Deep() && !g.InAbyss() && c.Floor < RopeEvery {
+		// der erste Herr im Schacht trägt noch alte Wunden: bis hierher gab
+		// es kaum Stufen und noch kein Seil
+		b.Units[1].HP = b.Units[1].HP * firstLordHP / 100
+	}
 	return ok
 }
 
