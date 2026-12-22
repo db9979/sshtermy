@@ -250,6 +250,7 @@ type Game struct {
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 	leaping          bool              // Kraft „sprung“ wirkt gerade (kein Sprung vom Sprung)
+	mateNext         string            // Begleiter mit anderer Rolle im nächsten Kampf
 	stormNext        int               // nächster Kampf ist ein Sturm auf eine Siedlung (Stufe)
 	warList          []int             // umkämpfte Siedlungen (WarPlaces, nie gespeichert)
 	echoNext         int               // nächster Kampf ist ein Zweikampf mit dem Wiedergänger

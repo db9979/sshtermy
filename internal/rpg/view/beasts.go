@@ -97,6 +97,9 @@ func beastDetail(g *game.Game, r game.BeastRow, w int, pic bool, st sty) []strin
 			reach = fmt.Sprintf(i18n.T("schießt bis zu %d Felder weit"), e.Range)
 		}
 		add(st.text, fmt.Sprintf(i18n.T("%s · Tempo %d"), reach, e.Speed))
+		if e.Role != "" {
+			add(st.accent, roleName(e.Role)+": "+roleText(e.Role))
+		}
 		if e.Telegraph != nil {
 			add(st.gold, fmt.Sprintf(i18n.T("Holt aus: %s"), e.Telegraph.Name.S()))
 		}

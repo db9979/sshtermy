@@ -408,6 +408,12 @@ func fxNumbers(grid [][]mcell, b *game.Battle, z int) {
 		if _, ok := kind[f.Unit]; !ok {
 			order = append(order, f.Unit)
 		}
+		if f.Kind == game.FxHeal && kind[f.Unit] != "" && kind[f.Unit] != game.FxHeal {
+			continue // der Treffer geht vor
+		}
+		if f.Kind != game.FxHeal && kind[f.Unit] == game.FxHeal {
+			sum[f.Unit], kind[f.Unit] = 0, ""
+		}
 		sum[f.Unit] += f.Dmg
 		if f.Kind != game.FxMiss || kind[f.Unit] == "" {
 			kind[f.Unit] = f.Kind
@@ -422,6 +428,8 @@ func fxNumbers(grid [][]mcell, b *game.Battle, z int) {
 		switch {
 		case kind[i] == game.FxMiss:
 			text, fg = i18n.T("daneben"), missFg
+		case kind[i] == game.FxHeal:
+			text, fg = "+"+strconv.Itoa(sum[i]), healFg
 		case i == 0:
 			fg = hurtFg
 		}
@@ -532,7 +540,13 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 				out = append(out, st.accent.Render(l))
 			}
 		}
+		if b.Guarded(i) {
+			out = append(out, st.accent.Render(t(i18n.T("gedeckt: Rüstung +2"))))
+		}
 		out = append(out, traitLines(u.Traits, tw, st)...)
+		if n >= 26 {
+			out = append(out, roleLines(e, tw, st)...)
+		}
 		var notes []string
 		if len(e.Resist) > 0 {
 			notes = append(notes, i18n.T("widersteht ")+elements(e.Resist))
@@ -604,7 +618,9 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 			foot = append(foot, rows...)
 		}
 	}
-	foot = append(foot, st.press(st.muted.Render(t(i18n.T("über den Rand: fliehen"))), game.KeyFlee))
+	for _, l := range fleeLines(g, w) {
+		foot = append(foot, st.press(st.muted.Render(t(l)), game.KeyFlee))
+	}
 	if len(out)+len(warn)+len(foot) <= n {
 		out = append(out, warn...)
 	} else { // eng: die Warnung geht vor

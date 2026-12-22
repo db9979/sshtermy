@@ -1336,6 +1336,9 @@ func entryText(e game.Entry) string {
 	if s := abyssEntry(e); s != "" {
 		return s
 	}
+	if s := roleEntry(e); s != "" {
+		return s
+	}
 	if s := cryptEntry(e); s != "" {
 		return s
 	}

@@ -665,6 +665,15 @@ func (g *Game) cryptFight(i int) bool {
 		g.log(EvBossFight, e.ID, "")
 	}
 	g.leadNext = goodTraits(m.Traits())
+	if m.N > 1 {
+		var pool []content.Enemy
+		for _, x := range content.Get().Enemies {
+			if slices.Contains(x.Biomes, "gruft") {
+				pool = append(pool, x)
+			}
+		}
+		g.mateNext = g.mateFor(e, pool)
+	}
 	ok = g.battleWith("gruft", e, max(1, m.N))
 	if b := g.S.Battle; b != nil && m.Boss && !e.Boss {
 		b.Units[1].Guard = true

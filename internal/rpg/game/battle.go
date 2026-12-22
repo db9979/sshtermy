@@ -73,6 +73,9 @@ type Unit struct {
 	Lvl    int            `json:"lvl,omitempty"`    // Besatzung einer Siedlung auf dieser Stufe
 	Echo   int            `json:"echo,omitempty"`   // Wiedergänger im Zweikampf (der wievielte)
 	Deep   int            `json:"deep,omitempty"`   // von der Tiefe auf diese Stufe gehoben
+	Struck bool           `json:"struck,omitempty"` // hat schon einmal zugeschlagen
+	Gone   bool           `json:"gone,omitempty"`   // über den Rand entkommen
+	Panic  bool           `json:"panic,omitempty"`  // läuft davon
 	Traits []string       `json:"traits,omitempty"` // Anführer mit diesen Eigenschaften
 	Moved  bool           `json:"moved,omitempty"`  // in diesem Zug gegangen (Blutung)
 }
@@ -125,6 +128,7 @@ type Fx struct {
 // Arten der Kampfeffekte.
 const (
 	FxHit  = "hit"
+	FxHeal = "heal"
 	FxHurt = "hurt"
 	FxMiss = "miss"
 )
@@ -391,6 +395,9 @@ func (g *Game) startBattle(b world.Biome) bool {
 	if g.leadNext != nil {
 		n = 1 // er kommt allein
 	}
+	if n > 1 {
+		g.mateNext = g.mateFor(e, cs)
+	}
 	return g.battleWith(bk, e, n)
 }
 
@@ -438,6 +445,15 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 			bt.set(p.X, p.Y, TFloor, 0)
 		}
 		bt.Units = append(bt.Units, Unit{Enemy: e.ID, N: i + 1, X: p.X, Y: p.Y, HP: e.HP})
+	}
+	mate := g.mateNext
+	if g.mateNext = ""; mate != "" && n > 1 {
+		u := &bt.Units[n]
+		if m, _ := content.Get().Enemy(mate); m.Swim || bt.At(u.X, u.Y) != TWater {
+			u.Enemy, u.N, u.HP = m.ID, 1, m.HP
+		} else {
+			mate = ""
+		}
 	}
 	if g.stormNext > 0 {
 		for i := 1; i < len(bt.Units); i++ {
@@ -497,7 +513,12 @@ func (g *Game) battleWith(bk string, e content.Enemy, n int) bool {
 	g.tuneUnits(bt.Units)
 	bt.Tally = Tally{StartHP: h.HP, StartMP: h.MP, StartSP: h.SP}
 	g.S.Battle = bt
-	g.log(EvEncounter, e.ID, strconv.Itoa(n))
+	if mate != "" && n > 1 {
+		g.log(EvEncounter, e.ID, strconv.Itoa(n-1))
+		g.log(EvMate, mate, "")
+	} else {
+		g.log(EvEncounter, e.ID, strconv.Itoa(n))
+	}
 	if len(lead) > 0 {
 		g.log(EvLeader, e.ID, joinTraits(lead))
 	}
@@ -650,6 +671,9 @@ func (b *Battle) UnitAC(i int, ranged bool) int {
 	if u.Known {
 		ac--
 	}
+	if b.Guarded(i) {
+		ac += shieldAC
+	}
 	return ac
 }
 
@@ -747,14 +771,9 @@ func (g *Game) heroMove(d Point) bool {
 	hu := &b.Units[0]
 	n := Point{X: hu.X + d.X, Y: hu.Y + d.Y}
 	if n.X < 0 || n.Y < 0 || n.X >= ArenaW || n.Y >= ArenaH {
-		// Flucht: Gegner daneben schlagen vorher zu
-		for i := 1; i < len(b.Units) && g.S.Hero.Effect("disengage") == 0; i++ {
-			if b.Units[i].Alive() && Dist(b.Units[i].pos(), hu.pos()) <= 1 && b.Units[i].Frozen == 0 && !b.has(i, CondStun) {
-				g.enemyAttack(i)
-				if g.S.Battle == nil {
-					return true
-				}
-			}
+		// Flucht: sie kostet Hiebe und Salz (FleePrice)
+		if !g.payFlight() {
+			return true
 		}
 		g.log(EvFlee, "", "")
 		g.endBattle(false)
@@ -959,15 +978,7 @@ func (g *Game) kill(i int) {
 		h.HP = min(h.MaxHP(), h.HP+v)
 		g.log(EvPower, "ernte", strconv.Itoa(v))
 	}
-	for _, o := range b.Units[1:] {
-		if o.Alive() {
-			if !b.Units[b.Target].Alive() {
-				g.retarget()
-			}
-			return
-		}
-	}
-	g.endBattle(true)
+	g.fallen()
 }
 
 // retarget: nächstes lebendes Ziel, das nächste zuerst.
@@ -1343,6 +1354,9 @@ func (g *Game) enemyTurn(i int) {
 		g.stepAway(i, e)
 		return
 	}
+	if g.roleTurn(i, e) {
+		return
+	}
 	d := Dist(u.pos(), hero)
 	if tg := e.Telegraph; tg != nil && u.Cool == 0 && d <= tg.Len && (pick(g.rng, 2) == 0 || u.Hard > 0) {
 		u.Wind = true
@@ -1379,8 +1393,9 @@ func (g *Game) enemyTurn(i int) {
 func (g *Game) enemyAttack(i int) {
 	b := g.S.Battle
 	u := b.Units[i]
-	e := enemyOf(u)
 	ranged := Dist(u.pos(), b.Units[0].pos()) > 1
+	e := b.foe(i, ranged)
+	b.Units[i].Struck = true
 	ac := g.HeroAC(ranged)
 	hit := e.Hit
 	if ranged {
@@ -1430,6 +1445,9 @@ func (g *Game) enemyAttack(i int) {
 		}
 	}
 	g.afflict(i)
+	if !ranged {
+		g.shove(i)
+	}
 	if g.S.Battle != nil && g.S.Hero.Blessed("spiegel") {
 		back := max(1, dmg/6)
 		g.log(EvPower, "spiegel", strconv.Itoa(back))

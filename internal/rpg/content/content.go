@@ -107,6 +107,7 @@ type Enemy struct {
 	Biomes    []string   `json:"biomes"`
 	Night     bool       `json:"night,omitempty"` // nur nachts unterwegs
 	Behavior  string     `json:"behavior"`        // melee, ranged
+	Role      string     `json:"role,omitempty"`  // Rolle im Kampf (game/roles.go)
 	Element   string     `json:"element,omitempty"`
 	Resist    []string   `json:"resist,omitempty"`
 	Vuln      []string   `json:"vuln,omitempty"`

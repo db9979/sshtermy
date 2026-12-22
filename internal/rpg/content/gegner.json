@@ -25,6 +25,7 @@
    "sand",
    "huegel"
   ],
+  "role": "rudel",
   "behavior": "melee",
   "vuln": [
    "fire"
@@ -60,6 +61,7 @@
    "huegel",
    "wiese"
   ],
+  "role": "rudel",
   "behavior": "melee",
   "vuln": [
    "fire"
@@ -92,6 +94,7 @@
   "biomes": [
    "moor"
   ],
+  "role": "heiler",
   "behavior": "ranged",
   "night": true,
   "element": "lightning",
@@ -134,6 +137,7 @@
    "huegel",
    "sand"
   ],
+  "role": "feig",
   "behavior": "melee",
   "xp": 60,
   "salt": 4,
@@ -165,6 +169,7 @@
    "heide",
    "huegel"
   ],
+  "role": "schuetze",
   "behavior": "ranged",
   "xp": 105,
   "salt": 6,
@@ -194,6 +199,7 @@
   "biomes": [
    "moor"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "resist": [
    "cold"
@@ -231,6 +237,7 @@
    "wald",
    "heide"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "telegraph": {
    "name": {
@@ -273,6 +280,7 @@
    "sand",
    "fels"
   ],
+  "role": "schild",
   "behavior": "melee",
   "night": true,
   "resist": [
@@ -309,6 +317,7 @@
   "biomes": [
    "sand"
   ],
+  "role": "schild",
   "behavior": "melee",
   "vuln": [
    "lightning"
@@ -343,6 +352,7 @@
    "fels",
    "huegel"
   ],
+  "role": "schuetze",
   "behavior": "ranged",
   "element": "sonic",
   "xp": 160,
@@ -375,6 +385,7 @@
    "heide",
    "fels"
   ],
+  "role": "schuetze",
   "behavior": "ranged",
   "element": "fire",
   "resist": [
@@ -412,6 +423,7 @@
    "fels",
    "huegel"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "vuln": [
    "lightning"
@@ -457,6 +469,7 @@
    "wiese",
    "moor"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "night": true,
   "element": "cold",
@@ -500,6 +513,7 @@
    "wald",
    "moor"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "vuln": [
    "fire"
@@ -546,6 +560,7 @@
    "wald",
    "huegel"
   ],
+  "role": "rudel",
   "behavior": "melee",
   "xp": 25,
   "salt": 2,
@@ -581,6 +596,7 @@
    "fels",
    "sand"
   ],
+  "role": "feig",
   "behavior": "ranged",
   "xp": 60,
   "salt": 4,
@@ -611,6 +627,7 @@
    "moor",
    "wald"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "xp": 60,
   "salt": 4,
@@ -648,6 +665,7 @@
   "biomes": [
    "schnee"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "xp": 60,
   "salt": 4,
@@ -685,6 +703,7 @@
    "schnee",
    "wald"
   ],
+  "role": "rudel",
   "behavior": "melee",
   "xp": 105,
   "salt": 6,
@@ -728,6 +747,7 @@
    "fels",
    "schnee"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "xp": 160,
   "salt": 8,
@@ -762,6 +782,7 @@
    "schnee",
    "fels"
   ],
+  "role": "schuetze",
   "behavior": "ranged",
   "xp": 225,
   "salt": 10,
@@ -802,6 +823,7 @@
    "heide",
    "huegel"
   ],
+  "role": "schild",
   "behavior": "melee",
   "xp": 380,
   "salt": 14,
@@ -841,6 +863,7 @@
   "biomes": [
    "schnee"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 380,
   "salt": 14,
@@ -888,6 +911,7 @@
    "heide",
    "wiese"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "xp": 480,
   "salt": 18,
@@ -927,6 +951,7 @@
    "huegel",
    "schnee"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "xp": 480,
   "salt": 18,
@@ -974,6 +999,7 @@
   "biomes": [
    "moor"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 590,
   "salt": 20,
@@ -1021,6 +1047,7 @@
    "sand",
    "fels"
   ],
+  "role": "schild",
   "behavior": "melee",
   "xp": 700,
   "salt": 22,
@@ -1069,6 +1096,7 @@
    "huegel",
    "schnee"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 950,
   "salt": 26,
@@ -1120,6 +1148,7 @@
    "moor",
    "sand"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 1080,
   "salt": 28,
@@ -1171,6 +1200,7 @@
    "schnee",
    "fels"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 1220,
   "salt": 30,
@@ -1217,6 +1247,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "schild",
   "behavior": "melee",
   "xp": 60,
   "salt": 4,
@@ -1252,6 +1283,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "rudel",
   "behavior": "melee",
   "xp": 105,
   "salt": 6,
@@ -1285,6 +1317,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "heiler",
   "behavior": "ranged",
   "xp": 105,
   "salt": 7,
@@ -1319,6 +1352,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 160,
   "salt": 8,
@@ -1356,6 +1390,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "schuetze",
   "behavior": "ranged",
   "xp": 160,
   "salt": 8,
@@ -1391,6 +1426,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "schleicher",
   "behavior": "melee",
   "xp": 225,
   "salt": 10,
@@ -1432,6 +1468,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 225,
   "salt": 10,
@@ -1475,6 +1512,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "brecher",
   "behavior": "melee",
   "xp": 300,
   "salt": 12,
@@ -1511,6 +1549,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "heiler",
   "behavior": "ranged",
   "xp": 380,
   "salt": 14,
@@ -1544,6 +1583,7 @@
   "biomes": [
    "gruft"
   ],
+  "role": "schild",
   "behavior": "melee",
   "xp": 480,
   "salt": 18,
@@ -1974,7 +2014,7 @@
   },
   "glyph": "X",
   "level": 9,
-  "hp": 112,
+  "hp": 124,
   "ac": 15,
   "hit": 8,
   "dmg": {
@@ -2073,6 +2113,7 @@
   "range": 1,
   "speed": 1,
   "biomes": [],
+  "role": "schild",
   "behavior": "melee",
   "xp": 220,
   "salt": 14,
@@ -2100,6 +2141,7 @@
   "range": 1,
   "speed": 1,
   "biomes": [],
+  "role": "schild",
   "behavior": "melee",
   "resist": [
    "radiant"
@@ -2130,6 +2172,7 @@
   "range": 5,
   "speed": 1,
   "biomes": [],
+  "role": "schuetze",
   "behavior": "ranged",
   "vuln": [
    "fire"

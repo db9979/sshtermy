@@ -314,6 +314,17 @@ func shots(t *testing.T) []shot {
 	bg.Key("i")
 	put("waage", Render(bg, 132, 40, pal, Options{}))
 	mg = mutGame()
+	rg := lootGame()
+	rg.S.Hero.Level, rg.S.Hero.Salt = 6, 140
+	rg.S.Hero.Restore()
+	rg.Fight()
+	if b := rg.S.Battle; b != nil {
+		b.Units = append(b.Units[:1:1], game.Unit{Enemy: "todesritter", N: 1, X: 6, Y: 3, HP: 41}, game.Unit{Enemy: "kultist", N: 1, X: 7, Y: 4, HP: 9}, game.Unit{Enemy: "wolf", N: 1, X: 3, Y: 2, HP: 11})
+		b.Units[0].X, b.Units[0].Y, b.Target = 3, 3, 2
+		b.Order = []int{0, 1, 2, 3}
+		b.Fx = []game.Fx{{Unit: 1, Dmg: 9, Kind: game.FxHeal}}
+		put("rollen", Render(rg, 132, 40, pal, Options{}))
+	}
 	ag := abyssGame(5)
 	ag.S.Hard = game.HardHard + 3
 	put("abgrund-tor", Render(ag, 132, 40, pal, Options{}))
