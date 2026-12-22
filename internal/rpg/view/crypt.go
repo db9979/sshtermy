@@ -155,7 +155,7 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 		info := []string{style.Render(ansi.Truncate(name, max(4, w-SpriteCols-2), "…")),
 			st.muted.Render(ansi.Truncate(fmt.Sprintf(i18n.T("Stufe %d"), e.Level), max(4, w-SpriteCols-2), "…")),
 			dangerStyle(g.Danger(e.Level, m.Boss)).Render(ansi.Truncate(dangerName(g.Danger(e.Level, m.Boss)), max(4, w-SpriteCols-2), "…"))}
-		if sp := spriteLines(e.ID, st.base); sp != nil && w >= SpriteCols+2+10 {
+		if sp := enemySprite(g, e.ID, st.base); sp != nil && w >= SpriteCols+2+10 {
 			out = append(out, joinH(sp, info, 2)...)
 		} else {
 			out = append(out, info...)
@@ -176,6 +176,10 @@ func lordHint(g *game.Game) string {
 		return i18n.T("Ganz unten wartet ein Herr mit einem Glutkern.")
 	case game.TaleCrime:
 		return i18n.T("Ganz unten wartet ein Herr, und bei ihm liegt eine Spur.")
+	case game.TaleWar:
+		return i18n.T("Ganz unten wartet ein Herr, der seine Leute an den Kriegstreiber vermietet.")
+	case game.TaleBlood:
+		return i18n.T("Ganz unten wartet ein Herr, und er hütet eine Erinnerung.")
 	}
 	return i18n.T("Ganz unten wartet ein Herr mit Siegel.")
 }
@@ -221,6 +225,9 @@ func cryptView(g *game.Game, w, h int, st sty, o Options) []string {
 	iw, ih := max(1, mapW-2), max(1, mapH-2)
 	c := g.S.Crypt
 	title := fmt.Sprintf(i18n.T("Gruft · %s · Ebene %d/%d"), g.W.Places[c.Place].Name, c.Floor+1, g.CryptDepth(c.Place))
+	if g.Deep() {
+		title = fmt.Sprintf(i18n.T("Schacht · Ebene %d von %d"), c.Floor+1, game.ShaftDepth)
+	}
 	box := tightFrame(cryptRows(g, iw, ih, st.base, o), iw, title, st, o)
 	if side > 0 {
 		hl := heroLines(g, side-4, st)

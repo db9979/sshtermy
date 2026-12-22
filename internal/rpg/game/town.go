@@ -569,7 +569,7 @@ func (g *Game) Talk(opt string) bool {
 			g.say("week")
 			return true
 		}
-		if n := g.S.World.Story; g.Tale() == TaleCrime && (n.Clues >= content.StoryPages || n.Side != "") || g.Tale() == TaleSalt && len(n.Pages) >= content.StoryPages {
+		if n := g.S.World.Story; g.Tale() == TaleCrime && (n.Clues >= content.StoryPages || n.Side != "") || g.Tale() != TaleCrime && len(n.Pages) >= content.StoryPages {
 			g.kingTalk()
 			return true
 		}
@@ -651,7 +651,7 @@ func (g *Game) news(t *TownVisit, p *TownPlan) {
 func (g *Game) rumor(t *TownVisit, kinds []world.PlaceKind, lord bool) bool {
 	best, bd := -1, 1<<30
 	for j, pl := range g.W.Places {
-		if g.Found(j) || j == t.Place || !slices.Contains(kinds, pl.Kind) || lord && g.BossDown(j) {
+		if g.Deep() || g.Found(j) || j == t.Place || !slices.Contains(kinds, pl.Kind) || lord && g.BossDown(j) {
 			continue
 		}
 		if d := Dist(g.S.Pos, Point{X: pl.X, Y: pl.Y}); d < bd {

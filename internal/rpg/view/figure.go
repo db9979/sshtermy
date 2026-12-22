@@ -88,7 +88,10 @@ func figureLines(l content.Look, base rgb) []string {
 
 // faceLines: Kopf und Schultern in der Größe der übrigen Pixelbilder.
 func faceLines(l content.Look, base rgb) []string {
-	px := content.Get().Figure(l)
+	return faceRows(content.Get().Figure(l), base)
+}
+
+func faceRows(px [][]string, base rgb) []string {
 	y0 := 2
 	for y := range px { // kleine Völker stehen tiefer
 		if strings.Join(px[y], "") != "" {

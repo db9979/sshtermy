@@ -323,9 +323,9 @@ func RenderConflict(c Conflict, w, h int, p Palette, o Options) string {
 		}
 		return fmt.Sprintf(i18n.T("%s, Stufe %d · Tag %d · Zug %d · nahe %s"), m.Name, m.Level, m.Day(), m.Turn, orDash(m.Place))
 	}
-	head := i18n.T("Auf beiden Rechnern wurde weitergespielt. Welcher Stand soll gelten? Der andere ist danach weg.")
+	head := i18n.T("Auf beiden Rechnern wurde weitergespielt. Welcher Stand soll gelten? Der andere wird dabei ersetzt.")
 	if c.Local.ID != c.Remote.ID {
-		head = i18n.T("Auf dem anderen Rechner läuft eine andere Welt. Welche soll gelten? Die andere ist danach weg.")
+		head = i18n.T("Auf dem anderen Rechner läuft eine andere Welt. Welche soll hier weiterlaufen? Die andere bleibt unter Welten (W) erhalten.")
 	}
 	var lines []string
 	for _, l := range wrap(head, iw) {

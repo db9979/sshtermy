@@ -297,6 +297,462 @@
      }
     }
    ]
+  },
+  {
+   "id": "banner",
+   "title": {
+    "de": "Krieg der drei Banner",
+    "en": "War of the Three Banners"
+   },
+   "hard": 2,
+   "lead": {
+    "de": "Gilde, Orden und Haintreue streiten um zwölf Siedlungen, und jede Seite hat gute Gründe. Wähle ein Banner und gewinne Ort um Ort, mit der Klinge oder mit Worten.",
+    "en": "Guild, Order and Grovekeepers quarrel over twelve settlements, and every side has good reasons. Choose a banner and win place after place, by blade or by words."
+   },
+   "feel": {
+    "de": "Eroberung: Die Karte wechselt die Farben, und die anderen schlagen zurück.",
+    "en": "Conquest: the map changes colours, and the others strike back."
+   },
+   "length": {
+    "de": "lang, etwa 8 bis 14 Stunden",
+    "en": "long, about 8 to 14 hours"
+   },
+   "ask": {
+    "de": "Nach dem Krieg fragen",
+    "en": "Ask about the war"
+   },
+   "acts": [
+    {
+     "id": "n_ruf",
+     "title": {
+      "de": "Auftakt: Drei gleiche Briefe",
+      "en": "Prologue: Three Identical Letters"
+     },
+     "text": {
+      "de": "Drei Boten, drei Banner, drei Briefe, und in jedem steht: Die anderen haben angefangen. Zwölf Siedlungen haben ihre Tore geschlossen. Wer hier noch reisen will, muss Farbe bekennen.",
+      "en": "Three messengers, three banners, three letters, and each one says: the others started it. Twelve settlements have closed their gates. Whoever still wants to travel here must show their colours."
+     },
+     "goal": {
+      "de": "Entscheide dich für ein Banner (g).",
+      "en": "Choose a banner (g)."
+     },
+     "talk": {
+      "de": "Frag nicht, wer angefangen hat. Frag, wer die Lanzen verkauft.",
+      "en": "Do not ask who started it. Ask who sells the lances."
+     }
+    },
+    {
+     "id": "n_krieg",
+     "title": {
+      "de": "Akt 1: Ort um Ort",
+      "en": "Act 1: Place after Place"
+     },
+     "text": {
+      "de": "Dein Banner weht, aber der Wind dreht alle paar Tage. Was du nimmst, will man zurück. Palisaden halten einen Angriff auf, ein gutes Wort hält länger.",
+      "en": "Your banner flies, but the wind turns every few days. What you take, they want back. Palisades stop one attack, a good word lasts longer."
+     },
+     "goal": {
+      "de": "Banner {have} von {need}. Als Nächstes {place}, Besatzung Stufe {level}: dort stürmen oder verhandeln (g).",
+      "en": "Banners {have} of {need}. Next {place}, garrison level {level}: storm it or negotiate there (g)."
+     },
+     "talk": {
+      "de": "Letzten Monat waren wir noch bei den anderen. Ich habe die Fahne einfach umgedreht.",
+      "en": "Last month we still belonged to the others. I simply turned the flag around."
+     }
+    },
+    {
+     "id": "n_turm",
+     "title": {
+      "de": "Finale: Der Kriegstreiber",
+      "en": "Finale: The Warmonger"
+     },
+     "text": {
+      "de": "In den Kassen aller drei Seiten lag dieselbe Rechnung, gesiegelt in {tower}. Dort sitzt jemand, der jeder Seite dieselben Lanzen verkauft hat und jetzt nicht will, dass eine gewinnt.",
+      "en": "In the coffers of all three sides lay the same invoice, sealed in {tower}. Someone sits there who sold every side the same lances and now does not want any of them to win."
+     },
+     "goal": {
+      "de": "Steig in {tower} und beende das Geschäft.",
+      "en": "Climb into {tower} and close the business."
+     },
+     "talk": {
+      "de": "Dieselbe Rechnung? Bei uns auch? Dann, bei allen Heiligen, geh und bezahl sie.",
+      "en": "The same invoice? With us too? Then, by all the saints, go and pay it."
+     }
+    },
+    {
+     "id": "n_ende",
+     "title": {
+      "de": "Nachklang",
+      "en": "Aftermath"
+     },
+     "text": {
+      "de": "Die Tore stehen wieder offen. Manche Fahnen sind jetzt Vorhänge.",
+      "en": "The gates are open again. Some of the flags are curtains now."
+     },
+     "goal": {
+      "de": "Die Geschichte dieser Welt ist erzählt.",
+      "en": "The story of this world is told."
+     },
+     "talk": {
+      "de": "Mein Schwager ist wieder da. Er war auf der anderen Seite. Er sagt, dort gab es auch nur Suppe.",
+      "en": "My brother-in-law is back. He was on the other side. He says they only had soup there, too."
+     }
+    }
+   ],
+   "endings": [
+    {
+     "id": "n_tisch",
+     "title": {
+      "de": "Ein Tisch für drei",
+      "en": "A Table for Three"
+     },
+     "text": {
+      "de": "Du hast mehr geredet als gekämpft, und das hat sich herumgesprochen. Am Ende saßen drei Banner an einem Tisch und stritten über Salzpreise. Es war der schönste Streit seit Jahren.",
+      "en": "You talked more than you fought, and word got around. In the end three banners sat at one table and argued about the price of salt. It was the loveliest argument in years."
+     }
+    },
+    {
+     "id": "n_banner",
+     "title": {
+      "de": "Ein Banner",
+      "en": "One Banner"
+     },
+     "text": {
+      "de": "Über zwölf Orten weht jetzt deine Farbe. Die Straßen sind sicher, die Steuern pünktlich, und nur manchmal liegt nachts eine alte Fahne auf der Schwelle.",
+      "en": "Your colours now fly over twelve places. The roads are safe, the taxes punctual, and only sometimes an old flag lies on the doorstep at night."
+     }
+    },
+    {
+     "id": "n_asche",
+     "title": {
+      "de": "Herr über Asche",
+      "en": "Lord of Ashes"
+     },
+     "text": {
+      "de": "Du hast gewonnen. Die Orte haben noch Namen, aber kaum noch Dächer. Die Kinder spielen Krieg, und keines will deine Farbe sein.",
+      "en": "You have won. The places still have names, but hardly any roofs. The children play at war, and none of them wants to be your colour."
+     }
+    }
+   ]
+  },
+  {
+   "id": "hinab",
+   "title": {
+    "de": "Hinab",
+    "en": "Down"
+   },
+   "hard": 3,
+   "lead": {
+    "de": "Kein Land, keine Straßen, nur ein Lager im Nebel und ein Schacht. Zwölf Ebenen tief liegt, was all das Salz frisst. Jemand muss hinunter.",
+    "en": "No land, no roads, only a camp in the mist and a shaft. Twelve floors down lies whatever is eating all the salt. Someone has to go."
+   },
+   "feel": {
+    "de": "Reiner Abstieg: Kampf auf Kampf, dazwischen das Lager. Die Tiefe wartet nicht, bis du stark genug bist.",
+    "en": "Pure descent: fight after fight, with the camp in between. The deep does not wait until you are strong enough."
+   },
+   "length": {
+    "de": "kurz, etwa 2 bis 4 Stunden",
+    "en": "short, about 2 to 4 hours"
+   },
+   "ask": {
+    "de": "Nach dem Schacht fragen",
+    "en": "Ask about the shaft"
+   },
+   "acts": [
+    {
+     "id": "h_rand",
+     "title": {
+      "de": "Auftakt: Der Rand",
+      "en": "Prologue: The Edge"
+     },
+     "text": {
+      "de": "Vor drei Wintern brach hier der Boden ein. Seitdem steht der Nebel um das Lager, und wer hineingeht, kommt auf der anderen Seite wieder heraus. Es gibt nur einen Weg, und der führt nach unten.",
+      "en": "Three winters ago the ground gave way here. The mist has stood around the camp ever since, and whoever walks into it comes out on the other side. There is only one way, and it leads down."
+     },
+     "goal": {
+      "de": "Steig vom Lager aus in den Schacht (>). Auf Ebene 4 versperrt ein Herr die Treppe.",
+      "en": "Climb down the shaft from the camp (>). On floor 4 a lord blocks the stairs."
+     },
+     "talk": {
+      "de": "Du willst da runter? Die letzten fünf wollten das auch. Einer hat Zettel hinterlassen. Lies sie, bevor du ihm folgst.",
+      "en": "You want to go down there? So did the last five. One of them left notes. Read them before you follow."
+     }
+    },
+    {
+     "id": "h_mitte",
+     "title": {
+      "de": "Akt 1: Wo kein Wind mehr geht",
+      "en": "Act 1: Where No Wind Blows"
+     },
+     "text": {
+      "de": "Das erste Seil hängt. Hier unten sind die Wände glatt, als hätte jemand sie abgeleckt. Manchmal zittert der Boden, langsam und regelmäßig, wie ein Atemzug.",
+      "en": "The first rope is in place. Down here the walls are smooth, as if something had licked them. Now and then the floor trembles, slowly and evenly, like a breath."
+     },
+     "goal": {
+      "de": "Steig weiter hinab. Der nächste Herr wartet auf Ebene 8.",
+      "en": "Keep descending. The next lord waits on floor 8."
+     },
+     "talk": {
+      "de": "Man hört dich bis hier oben, wenn du kämpfst. Und wenn du aufhörst, hört man etwas anderes.",
+      "en": "We can hear you up here when you fight. And when you stop, we hear something else."
+     }
+    },
+    {
+     "id": "h_grund",
+     "title": {
+      "de": "Finale: Der Grund",
+      "en": "Finale: The Bottom"
+     },
+     "text": {
+      "de": "Es gibt keine Steine mehr, nur noch Salz und etwas, das warm ist. Was du für einen Schacht gehalten hast, ist eine Kehle.",
+      "en": "There are no stones any more, only salt and something warm. What you took for a shaft is a throat."
+     },
+     "goal": {
+      "de": "Auf Ebene 12 wartet der Schlund. Schließ ihn, bevor er dich schließt.",
+      "en": "The Maw waits on floor 12. Close it before it closes on you."
+     },
+     "talk": {
+      "de": "Seit gestern läuft das Wasser im Lager bergab, egal wohin man es schüttet. Beeil dich.",
+      "en": "Since yesterday the water in camp runs downhill no matter where you pour it. Hurry."
+     }
+    },
+    {
+     "id": "h_ende",
+     "title": {
+      "de": "Nachklang",
+      "en": "Aftermath"
+     },
+     "text": {
+      "de": "Der Nebel ist fort, und dahinter liegt ein ganzes Land.",
+      "en": "The mist is gone, and behind it lies a whole land."
+     },
+     "goal": {
+      "de": "Die Geschichte dieser Welt ist erzählt.",
+      "en": "The story of this world is told."
+     },
+     "talk": {
+      "de": "Siehst du den Berg da? Den gab es gestern noch nicht. Also, für uns.",
+      "en": "Do you see that mountain? It was not there yesterday. Well, not for us."
+     }
+    }
+   ],
+   "pages": [
+    {
+     "de": "„Tag 2. Wir sind zu fünft und guter Dinge. Harm pfeift. Das Echo pfeift mit, aber eine andere Melodie.“",
+     "en": "“Day 2. There are five of us, in good spirits. Harm whistles. The echo whistles along, but a different tune.”"
+    },
+    {
+     "de": "„Tag 5. Die Treppen waren schon da. Niemand von uns hat sie gehauen, und die Stufen passen genau zu unseren Füßen.“",
+     "en": "“Day 5. The stairs were already here. None of us cut them, and the steps fit our feet exactly.”"
+    },
+    {
+     "de": "„Tag 9. Wir sind zu viert. Harm ist nicht gestürzt. Er ist stehen geblieben und hat gelächelt, und dann war da nur noch Wand.“",
+     "en": "“Day 9. There are four of us. Harm did not fall. He stopped and smiled, and then there was only wall.”"
+    },
+    {
+     "de": "„Tag 14. Es frisst nicht aus Hunger. Es hat Heimweh nach dem Meer und trinkt alles, was danach schmeckt.“",
+     "en": "“Day 14. It does not eat out of hunger. It is homesick for the sea and drinks everything that tastes of it.”"
+    },
+    {
+     "de": "„Tag ?. Ich bin noch da. Wer das liest: Geh nicht zu nah heran, wenn es Luft holt. Danach ist es für einen Moment müde.“",
+     "en": "“Day ?. I am still here. Whoever reads this: do not go near when it draws breath. Afterwards it is tired for a moment.”"
+    }
+   ],
+   "endings": [
+    {
+     "id": "h_licht",
+     "title": {
+      "de": "Zurück ans Licht",
+      "en": "Back to the Light"
+     },
+     "text": {
+      "de": "Du kamst herauf, bevor das Lager aufgehört hatte, an dich zu glauben. Hinter dir fiel der Schacht in sich zusammen, leise, wie jemand, der endlich einschläft.",
+      "en": "You came up before the camp had stopped believing in you. Behind you the shaft collapsed, softly, like someone finally falling asleep."
+     }
+    },
+    {
+     "id": "h_lang",
+     "title": {
+      "de": "Der lange Aufstieg",
+      "en": "The Long Climb"
+     },
+     "text": {
+      "de": "Man hatte dein Zelt schon abgebaut. Als du aus dem Schacht stiegst, erkannte dich zuerst nur der Hund. Aber oben war Himmel, und das genügte.",
+      "en": "They had already taken down your tent. When you climbed out of the shaft, at first only the dog knew you. But there was sky up there, and that was enough."
+     }
+    },
+    {
+     "id": "h_narben",
+     "title": {
+      "de": "Etwas blieb unten",
+      "en": "Something Stayed Below"
+     },
+     "text": {
+      "de": "Der Schlund ist zu. Aber du bist dort unten gestorben, mindestens einmal, und nicht alles von dir kam wieder mit herauf. Nachts hörst du es pfeifen.",
+      "en": "The Maw is closed. But you died down there, at least once, and not all of you came back up. At night you hear it whistling."
+     }
+    }
+   ]
+  },
+  {
+   "id": "blut",
+   "title": {
+    "de": "Das eigene Blut",
+    "en": "Your Own Blood"
+   },
+   "hard": 3,
+   "locked": true,
+   "lead": {
+    "de": "Jemand ist aus dem Grab gestiegen, den du gut kennst: ein Held, den du selbst einmal geführt hast. Finde heraus, was diese Seele wach hält, und bring es zu Ende.",
+    "en": "Someone you know well has climbed out of the grave: a hero you once led yourself. Find out what keeps this soul awake, and finish it."
+   },
+   "feel": {
+    "de": "Verfolgung: Dein früherer Held zieht durchs Land und wird stärker, je länger du wartest.",
+    "en": "Pursuit: your former hero roams the land and grows stronger the longer you wait."
+   },
+   "length": {
+    "de": "mittel, etwa 6 bis 9 Stunden",
+    "en": "medium, about 6 to 9 hours"
+   },
+   "ask": {
+    "de": "Nach dem Wiedergänger fragen",
+    "en": "Ask about the revenant"
+   },
+   "acts": [
+    {
+     "id": "b_ruf",
+     "title": {
+      "de": "Auftakt: Ein bekannter Name",
+      "en": "Prologue: A Familiar Name"
+     },
+     "text": {
+      "de": "In der Schenke fällt ein Name, und dir wird kalt: {name}. Das Grab ist leer, sagen sie, und die Erde liegt außen. Wer dort lag, geht jetzt von Tür zu Tür und fragt nach dir.",
+      "en": "A name is spoken in the tavern, and you turn cold: {name}. The grave is empty, they say, and the soil lies on the outside. Whoever lay there now goes from door to door asking for you."
+     },
+     "goal": {
+      "de": "Stell {name} in {place} zum Zweikampf (g), gedacht für Stufe {level}. Bleibt dort bis Tag {until}.",
+      "en": "Challenge {name} to a duel in {place} (g), meant for level {level}. Stays there until day {until}."
+     },
+     "talk": {
+      "de": "{name}? Hat hier geklopft. Sehr höflich. Und sehr tot.",
+      "en": "{name}? Knocked here. Very polite. And very dead."
+     }
+    },
+    {
+     "id": "b_jagd",
+     "title": {
+      "de": "Akt 1: Du kennst jeden Schritt",
+      "en": "Act 1: You Know Every Step"
+     },
+     "text": {
+      "de": "{name} zerfiel zu Salz und stand am nächsten Morgen woanders wieder auf. Aber etwas blieb liegen: eine Erinnerung. Wer sich erinnert, wird müde. Vielleicht ist das der Weg.",
+      "en": "{name} crumbled to salt and rose again elsewhere the next morning. But something was left behind: a memory. Those who remember grow tired. Perhaps that is the way."
+     },
+     "goal": {
+      "de": "Zweikampf {duel} von 3: {name} wartet in {place}, gedacht für Stufe {level}, bis Tag {until}. Erinnerungen liegen auch in Grüften.",
+      "en": "Duel {duel} of 3: {name} waits in {place}, meant for level {level}, until day {until}. Memories lie in crypts too."
+     },
+     "talk": {
+      "de": "Ihr zwei bewegt euch gleich, weißt du das? Als hätte euch dieselbe Hand geführt.",
+      "en": "You two move alike, do you know that? As if the same hand had led you both."
+     }
+    },
+    {
+     "id": "b_grab",
+     "title": {
+      "de": "Finale: Das leere Grab",
+      "en": "Finale: The Empty Grave"
+     },
+     "text": {
+      "de": "Dreimal gefallen, dreimal aufgestanden. Jetzt läuft {name} nicht mehr weg. In {tower} brennt Licht, und auf der Treppe liegt Ausrüstung, die du selbst einmal ausgesucht hast.",
+      "en": "Fallen three times, risen three times. Now {name} no longer runs. A light burns in {tower}, and on the stairs lies gear you once picked out yourself."
+     },
+     "goal": {
+      "de": "Steig in {tower} und bring es zu Ende. Mehr Erinnerungen machen den Abschied leichter.",
+      "en": "Climb into {tower} and finish it. More memories make the farewell easier."
+     },
+     "talk": {
+      "de": "Wenn du gehst, dann nimm das mit: Auch du hast diese Seele einmal gern gehabt.",
+      "en": "If you go, take this with you: you were fond of this soul once, too."
+     }
+    },
+    {
+     "id": "b_ende",
+     "title": {
+      "de": "Nachklang",
+      "en": "Aftermath"
+     },
+     "text": {
+      "de": "Das Grab ist wieder zu. Diesmal liegt die Erde innen.",
+      "en": "The grave is closed again. This time the soil is on the inside."
+     },
+     "goal": {
+      "de": "Die Geschichte dieser Welt ist erzählt.",
+      "en": "The story of this world is told."
+     },
+     "talk": {
+      "de": "Man redet wieder von {name}. Aber jetzt sind es die guten Geschichten.",
+      "en": "People speak of {name} again. But now they are the good stories."
+     }
+    }
+   ],
+   "pages": [
+    {
+     "de": "„Ich weiß noch, wie man mir den Namen gab: {name}. Jemand hat lange gewürfelt und dann gelacht. Warst du das?“",
+     "en": "“I still remember being given my name: {name}. Someone rolled for a long time and then laughed. Was that you?”"
+    },
+    {
+     "de": "„{class} sollte ich sein. Ich habe nie gefragt, warum. Es fühlte sich an wie meine eigene Entscheidung.“",
+     "en": "“I was to be this: {class}. I never asked why. It felt like my own decision.”"
+    },
+    {
+     "de": "„Zuletzt war ich bei {fell}. Ich weiß noch, dass ich weitergehen wollte, und dass nichts mehr geschah.“",
+     "en": "“In the end I was near {fell}. I remember wanting to go on, and that nothing happened any more.”"
+    },
+    {
+     "de": "„Es war nicht schlimm. Schlimm war die Stille danach. Du hast einfach jemand anderen angefangen.“",
+     "en": "“It was not bad. What was bad was the silence afterwards. You simply started someone else.”"
+    },
+    {
+     "de": "„Ich will nicht zurück. Ich will nur, dass du es zu Ende liest. Und dass du den Namen noch einmal sagst.“",
+     "en": "“I do not want to come back. I only want you to read it to the end. And to say the name once more.”"
+    }
+   ],
+   "endings": [
+    {
+     "id": "b_frieden",
+     "title": {
+      "de": "Der Name, noch einmal",
+      "en": "The Name, Once More"
+     },
+     "text": {
+      "de": "Du hast den Namen gesagt, laut, bis zur letzten Silbe. Die Klinge sank, bevor deine traf. Es war kein Sieg, es war ein Abschied, und er war gut.",
+      "en": "You spoke the name aloud, to the last syllable. The blade sank before yours struck. It was not a victory, it was a farewell, and it was a good one."
+     }
+    },
+    {
+     "id": "b_abschied",
+     "title": {
+      "de": "Ein halber Abschied",
+      "en": "Half a Farewell"
+     },
+     "text": {
+      "de": "Am Ende war da ein Nicken, wie unter Leuten, die sich vom Sehen kennen. Du hättest gern noch etwas gefragt. Das Salz war schneller.",
+      "en": "At the end there was a nod, as between people who know each other by sight. You would have liked to ask something more. The salt was quicker."
+     }
+    },
+    {
+     "id": "b_kreis",
+     "title": {
+      "de": "Der Kreis",
+      "en": "The Circle"
+     },
+     "text": {
+      "de": "Es ist vorbei. Aber auf dem Heimweg zählst du deine eigenen Narben und fragst dich, wer eines Tages nach dir suchen wird.",
+      "en": "It is over. But on the way home you count your own scars and wonder who will come looking for you one day."
+     }
+    }
+   ]
   }
  ],
  "crime": {
