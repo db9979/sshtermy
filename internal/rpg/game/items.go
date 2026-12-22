@@ -224,13 +224,16 @@ func ItemOfKey(s string) (Item, bool) {
 // gearEffect: Wirkung aus Ausrüstung und Set-Boni.
 func (h *Hero) gearEffect(k string) int {
 	t := 0
-	sets := map[string]int{}
+	var sets map[string]int
 	for _, it := range h.Equip {
 		if it == nil {
 			continue
 		}
 		t += it.Effect(k)
 		if s := it.SetID(); s != "" && !it.Unknown && !it.Broken() {
+			if sets == nil {
+				sets = map[string]int{}
+			}
 			sets[s]++
 		}
 	}

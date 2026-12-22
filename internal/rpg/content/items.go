@@ -120,10 +120,8 @@ type Items struct {
 
 // Base: Grundgegenstand nach Kennung.
 func (s *Set) Base(id string) (ItemBase, bool) {
-	for _, b := range s.Items.Bases {
-		if b.ID == id {
-			return b, true
-		}
+	if i, ok := s.at.bases[id]; ok {
+		return s.Items.Bases[i], true
 	}
 	return ItemBase{}, false
 }
@@ -143,10 +141,8 @@ func (s *Set) Unique(id string) (Unique, bool) {
 	if IsOwn(id) {
 		return ownUnique(id)
 	}
-	for _, u := range s.Items.Uniques {
-		if u.ID == id {
-			return u, true
-		}
+	if i, ok := s.at.uniques[id]; ok {
+		return s.Items.Uniques[i], true
 	}
 	return Unique{}, false
 }

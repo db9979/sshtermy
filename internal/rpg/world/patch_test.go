@@ -62,3 +62,18 @@ func FuzzPatch(f *testing.F) {
 		}
 	})
 }
+
+// TestSectorCells: sektorweise gerechnete Felder gleichen den einzeln gerechneten.
+func TestSectorCells(t *testing.T) {
+	w, err := newWorld(4711, Gen, Small)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for y := range w.H {
+		for x := range w.W {
+			if a, b := w.At(x, y), w.compute(x, y); a != b {
+				t.Fatalf("%d/%d: %+v statt %+v", x, y, a, b)
+			}
+		}
+	}
+}

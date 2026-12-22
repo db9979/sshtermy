@@ -160,10 +160,18 @@ func (w *World) At(x, y int) Cell {
 	if s == nil {
 		s = new(sector)
 		x0, y0 := x/secSize*secSize, y/secSize*secSize
-		for dy := range secSize {
-			for dx := range secSize {
-				s[dy*secSize+dx] = w.compute(x0+dx, y0+dy)
-			}
+		// Höhen samt einem Feld Rand nur einmal rechnen: jeder Hang braucht
+		// die seiner vier Nachbarn.
+		const n = secSize + 2
+		var es, ms [n * n]int64
+		for i := range es {
+			es[i], ms[i] = w.raw(x0+i%n-1, y0+i/n-1)
+		}
+		for i := range s {
+			j := (i/secSize+1)*n + i%secSize + 1
+			s[i] = w.cell(x0+i%secSize, y0+i/secSize, es[j], ms[j], func() (ex, wx, sy, ny int64) {
+				return es[j+1], es[j-1], es[j+n], es[j-n]
+			})
 		}
 		w.cache[key] = s
 	}
@@ -213,6 +221,17 @@ func biomeOf(e, m int64) Biome {
 
 func (w *World) compute(x, y int) Cell {
 	e, m := w.raw(x, y)
+	return w.cell(x, y, e, m, func() (ex, wx, sy, ny int64) {
+		ex, _ = w.raw(x+1, y)
+		wx, _ = w.raw(x-1, y)
+		sy, _ = w.raw(x, y+1)
+		ny, _ = w.raw(x, y-1)
+		return ex, wx, sy, ny
+	})
+}
+
+// cell: Feld aus Höhe e, Feuchte m und den Höhen ringsum (Ost, West, Süd, Nord).
+func (w *World) cell(x, y int, e, m int64, around func() (ex, wx, sy, ny int64)) Cell {
 	b := biomeOf(e, m)
 	elev := uint8(min(max(e>>8, 0), 255))
 	if p, ok := w.patch[y*w.W+x]; ok {
@@ -220,10 +239,7 @@ func (w *World) compute(x, y int) Cell {
 	}
 	shade := int64(100)
 	if b != Deep && b != Water {
-		ex, _ := w.raw(x+1, y)
-		wx, _ := w.raw(x-1, y)
-		sy, _ := w.raw(x, y+1)
-		ny, _ := w.raw(x, y-1)
+		ex, wx, sy, ny := around()
 		shade = 100 - ((ex-wx)+(sy-ny))*900/one
 		shade = min(max(shade, 70), 125)
 	}

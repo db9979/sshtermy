@@ -184,6 +184,32 @@ type Set struct {
 	Craft       Craft             // Handwerk (handwerk.json)
 	Fates       []Fate            // Weichen nach Aufträgen (folgen.json)
 	Towns       Towns             // Siedlungen, Leute, Gerüchte (orte.json)
+
+	at index
+}
+
+// index: Stelle in der jeweiligen Liste nach Kennung. Im Kampf wird hier
+// tausendfach nachgeschlagen.
+type index struct{ talents, enemies, bases, uniques, spells map[string]int }
+
+func places[T any](list []T, id func(T) string) map[string]int {
+	m := make(map[string]int, len(list))
+	for i, x := range list {
+		if _, ok := m[id(x)]; !ok {
+			m[id(x)] = i
+		}
+	}
+	return m
+}
+
+func (s *Set) sortIn() {
+	s.at = index{
+		talents: places(s.Talents, func(t Talent) string { return t.ID }),
+		enemies: places(s.Enemies, func(e Enemy) string { return e.ID }),
+		bases:   places(s.Items.Bases, func(b ItemBase) string { return b.ID }),
+		uniques: places(s.Items.Uniques, func(u Unique) string { return u.ID }),
+		spells:  places(s.Spells.List, func(p Spell) string { return p.ID }),
+	}
 }
 
 var (
@@ -227,6 +253,7 @@ func load() (*Set, error) {
 		}
 	}
 	s.Trees, s.Talents = tal.Trees, tal.Talents
+	s.sortIn()
 	return s, nil
 }
 
@@ -262,10 +289,8 @@ func (s *Set) Background(id string) (Background, bool) {
 
 // Talent: Talent nach Kennung.
 func (s *Set) Talent(id string) (Talent, bool) {
-	for _, t := range s.Talents {
-		if t.ID == id {
-			return t, true
-		}
+	if i, ok := s.at.talents[id]; ok {
+		return s.Talents[i], true
 	}
 	return Talent{}, false
 }
@@ -296,10 +321,8 @@ func (s *Set) Enemy(id string) (Enemy, bool) {
 	if IsOwn(id) {
 		return ownEnemy(id)
 	}
-	for _, e := range s.Enemies {
-		if e.ID == id {
-			return e, true
-		}
+	if i, ok := s.at.enemies[id]; ok {
+		return s.Enemies[i], true
 	}
 	return Enemy{}, false
 }
