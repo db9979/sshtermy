@@ -461,6 +461,9 @@ func (a *App) update0(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if t := a.rpgTellTick(); t != nil { // KI-Texte (rpgtell.go)
 		cmd = tea.Batch(cmd, t)
 	}
+	if t := a.rpgPicTick(); t != nil { // Ereignisbilder (rpgpics.go)
+		cmd = tea.Batch(cmd, t)
+	}
 	if t := a.rpgRoundTick(); t != nil { // Mitspieler (rpgrunde.go)
 		cmd = tea.Batch(cmd, t)
 	}

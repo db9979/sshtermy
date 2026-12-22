@@ -41,7 +41,7 @@ var classDress = map[string]dress{
 	"krieger":      {torso: "platte", c1: steel, c2: m("#a83232", cloth), trim: gold, legs: iron, boots: iron, gloves: pm(iron), pauld: pm(steel), cape: pm(m("#7a2430", cloth)), belt: pm(hide)},
 	"waldlaeufer":  {torso: "leder", c1: m("#4a7a3e", leather), c2: m("#8a7a50", cloth), trim: gold, legs: m("#5b4a34", cloth), boots: hide, gloves: pm(hide), cape: pm(m("#2f5230", cloth)), belt: pm(hide), hat: "kapuze", hatC: m("#2f5a34", cloth)},
 	"schurke":      {torso: "leder", c1: m("#35303f", leather), c2: m("#7a2f3f", cloth), trim: iron, legs: m("#2b2935", cloth), boots: dark, gloves: pm(dark), cape: pm(m("#2a2735", cloth)), belt: pm(hide), hat: "kapuze", hatC: m("#33313d", cloth)},
-	"magier":       {torso: "robe", c1: m("#5a4bb0", cloth), c2: m("#3b3174", cloth), trim: gold, legs: m("#3b3174", cloth), boots: hide, belt: pm(hide), hat: "spitzhut", hatC: m("#5a4bb0", cloth)},
+	"magier":       {torso: "robe", c1: m("#3c52b4", cloth), c2: m("#2a2d62", cloth), trim: gold, legs: m("#2a2d62", cloth), boots: hide, gloves: pm(hide), cape: pm(m("#2f3f8e", cloth)), pauld: pm(m("#8a5a34", leather)), belt: pm(hide), hat: "spitzhut", hatC: m("#3c52b4", cloth)},
 	"priester":     {torso: "robe", c1: m("#e4dfd0", cloth), c2: m("#d9b45a", cloth), trim: gold, legs: m("#b8b2a0", cloth), boots: hide, belt: pm(gold)},
 	"druide":       {torso: "robe", c1: m("#5d7a45", cloth), c2: m("#8a6b44", cloth), trim: m("#8a6b44", fur), legs: brownC, boots: hide, pauld: pm(m("#7a6248", fur)), belt: pm(hide), hat: "kranz"},
 	"barde":        {torso: "tunika", c1: m("#c2543c", cloth), c2: m("#5a3f7a", cloth), trim: gold, legs: m("#5a3f7a", cloth), boots: hide, cape: pm(m("#3f6a8a", cloth)), belt: pm(gold), hat: "federhut", hatC: m("#3f6a8a", cloth)},

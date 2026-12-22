@@ -307,7 +307,15 @@ func (s *Stage) figure(a *Actor, px float64, pose, rank int, now time.Time) *pic
 		po.Walk = float64(pose) / walkPoses
 	}
 	fig, look := a.Fig, a.Look
+	name := cutout(a)
+	if name != "" {
+		k.fig = "bild:" + name
+		k.look = ""
+	}
 	p := s.lib.get(k, rank, now, func() (*image.NRGBA, float64, float64) {
+		if name != "" {
+			return paintedFigure(name, fig, look, float64(q))
+		}
 		if look != nil {
 			return paintPic(figure.Hero(*look, float64(q), false, po))
 		}

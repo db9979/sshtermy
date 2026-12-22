@@ -1,0 +1,144 @@
+// Package paint hält die gemalten 2D-Bilder des Spiels (WebP, fest
+// eingebaut): Helden, Gegner, Leute, Gegenstände, Zauber und Szenen. Sie
+// wurden einmal mit einer Bild-KI gemalt; beim Spielen ist keine nötig.
+package paint
+
+import (
+	"bytes"
+	"embed"
+	"image"
+	"image/draw"
+	"image/jpeg"
+	"io/fs"
+	"math"
+	"os"
+	"path"
+	"strings"
+	"sync"
+
+	xdraw "golang.org/x/image/draw"
+	"golang.org/x/image/webp"
+)
+
+//go:embed all:bilder
+var files embed.FS
+
+var (
+	mu    sync.RWMutex
+	names map[string]bool
+	extra = map[string]image.Image{} // Tests
+	disk  = map[string]string{}      // Dateien neben dem Spielstand
+)
+
+func init() {
+	names = map[string]bool{}
+	_ = fs.WalkDir(files, "bilder", func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && path.Ext(p) == ".webp" {
+			names[strings.TrimSuffix(strings.TrimPrefix(p, "bilder/"), ".webp")] = true
+		}
+		return nil
+	})
+}
+
+// Has: gibt es das Bild name (etwa "gegner/wolf")?
+func Has(name string) bool {
+	mu.RLock()
+	defer mu.RUnlock()
+	return names[name] || extra[name] != nil || disk[name] != ""
+}
+
+// Put legt ein Bild zur Laufzeit dazu, nil nimmt es wieder weg.
+func Put(name string, img image.Image) {
+	mu.Lock()
+	defer mu.Unlock()
+	if img == nil {
+		delete(extra, name)
+		delete(disk, name)
+		return
+	}
+	extra[name] = img
+}
+
+// PutFile meldet eine JPEG-Datei an; geöffnet wird sie erst beim Zeigen.
+func PutFile(name, file string) {
+	mu.Lock()
+	defer mu.Unlock()
+	disk[name] = file
+}
+
+func load(name string) image.Image {
+	mu.RLock()
+	img, file := extra[name], disk[name]
+	mu.RUnlock()
+	if img != nil {
+		return img
+	}
+	if file != "" {
+		f, err := os.Open(file)
+		if err != nil {
+			return nil
+		}
+		defer f.Close()
+		if img, err = jpeg.Decode(f); err != nil {
+			return nil
+		}
+		return img
+	}
+	b, err := files.ReadFile("bilder/" + name + ".webp")
+	if err != nil {
+		return nil
+	}
+	img, err = webp.Decode(bytes.NewReader(b))
+	if err != nil {
+		return nil
+	}
+	return img
+}
+
+// Cover: Bild so verkleinert und beschnitten, dass es w × h ganz füllt. fy
+// sagt, welcher Teil bei zu hohem Bild bleibt (0 oben, 1 unten).
+func Cover(name string, w, h int, fy float64) *image.NRGBA {
+	img := load(name)
+	if img == nil || w < 1 || h < 1 {
+		return nil
+	}
+	b := img.Bounds()
+	cw, ch := b.Dx(), b.Dx()*h/w
+	if ch > b.Dy() {
+		cw, ch = b.Dy()*w/h, b.Dy()
+	}
+	x0 := b.Min.X + (b.Dx()-cw)/2
+	y0 := b.Min.Y + int(float64(b.Dy()-ch)*fy)
+	return scale(img, image.Rect(x0, y0, x0+max(cw, 1), y0+max(ch, 1)), w, h)
+}
+
+// Fit: das ganze Bild, höchstens w × h groß.
+func Fit(name string, w, h int) *image.NRGBA {
+	img := load(name)
+	if img == nil || w < 1 || h < 1 {
+		return nil
+	}
+	b := img.Bounds()
+	k := min(float64(w)/float64(b.Dx()), float64(h)/float64(b.Dy()))
+	return scale(img, b, max(int(float64(b.Dx())*k+0.5), 1), max(int(float64(b.Dy())*k+0.5), 1))
+}
+
+func scale(img image.Image, src image.Rectangle, w, h int) *image.NRGBA {
+	// über RGBA (vormultipliziert), damit freigestellte Ränder sauber bleiben
+	t := image.NewRGBA(image.Rect(0, 0, w, h))
+	xdraw.CatmullRom.Scale(t, t.Bounds(), img, src, draw.Src, nil)
+	out := image.NewNRGBA(t.Bounds())
+	draw.Draw(out, out.Bounds(), t, image.Point{}, draw.Src)
+	return out
+}
+
+// Area: das ganze Bild auf etwa area Bildpunkte Fläche, keine Kante über edge.
+func Area(name string, area, edge float64) *image.NRGBA {
+	img := load(name)
+	if img == nil || area < 1 {
+		return nil
+	}
+	w, h := float64(img.Bounds().Dx()), float64(img.Bounds().Dy())
+	k := min(math.Sqrt(area/(w*h)), edge/max(w, h))
+	return scale(img, img.Bounds(), max(int(w*k+0.5), 1), max(int(h*k+0.5), 1))
+}

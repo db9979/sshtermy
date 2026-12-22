@@ -45,6 +45,11 @@ func (r *rig) arm() {
 			r.next()
 			p := r.cone(at(t, 0.01*s), at(t, w*0.80*s), 0.034, w*0.66, keen, 0)
 			p.flat, p.front = 0.13, V{0, 0, 1}
+			r.next() // dunkles Blatt, nur die Schneide ist blank
+			p = r.cone(at(t, 0.01*s), at(t, w*0.62*s), 0.036, w*0.56, iron, 0)
+			p.flat, p.front = 0.20, V{0, 0, 1}
+			r.next()
+			r.ball(at(t, w*0.42*s), V{0.022, 0.022, 0.045}, gold, 0)
 		}
 	}
 	switch b.weapon {

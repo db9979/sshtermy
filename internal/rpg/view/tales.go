@@ -26,6 +26,9 @@ func frostTint(c rgb) rgb { return c.mix(hexc("#cfe6f5"), 0.55) }
 
 // panelLines: Bildtafel als Halbblöcke (nil: gibt es nicht).
 func panelLines(id string, base rgb) []string {
+	if l := (Art{ID: "t/" + id, Cols: content.PanelW, Rows: content.PanelH / 2}).lines(base); l != nil {
+		return l
+	}
 	px := content.Get().Panel(id)
 	if px == nil {
 		return nil

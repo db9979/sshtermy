@@ -13,8 +13,9 @@ const (
 // von der Mitte; front: Tür zum Betrachter, sonst liegt sie hinten.
 func Building(kind string, w int, door float64, front bool, v int, px float64) Pic {
 	o := building(kind, float64(w)/2-0.10, door, front, v)
+	o.lift = mapLift
 	img, x, y := o.render(view{yaw: 0, pitch: townPitch, px: px})
-	return Pic{img, x, y}
+	return Pic{Img: img, X: x, Y: y}
 }
 
 func building(kind string, w, door float64, front bool, v int) *model {

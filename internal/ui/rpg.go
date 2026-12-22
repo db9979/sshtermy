@@ -203,6 +203,7 @@ func (a *App) openRPG(force bool) tea.Cmd {
 	r.tells, r.saga = nil, nil
 	a.rpgLoadRound()
 	a.rpgLoadTell()
+	a.rpgLoadPics()
 	a.rpgUse(g)
 	r.w = save.NewWriter(r.st, time.Now)
 	r.back = a.scr
@@ -366,6 +367,10 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		a.scr = scrManager
 		return nil
 	}
+	if pm, ok := msg.(tea.PasteMsg); ok && r.tells != nil && r.tells.Typing {
+		a.rpgPicType(pm.Content)
+		return nil
+	}
 	if pm, ok := msg.(tea.PasteMsg); ok && r.rounds == nil && r.g != nil && r.g.Voice.Typing {
 		a.rpgAskType(pm.Content)
 		return nil
@@ -386,8 +391,7 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		return a.rpgSagaKey(key)
 	}
 	if r.tells != nil && !a.keys.is(actManager, key) {
-		a.rpgTellKey(key)
-		return nil
+		return a.rpgTellKey(k)
 	}
 	if r.rounds != nil && !a.keys.is(actManager, key) {
 		return a.rpgRoundKey(k)
@@ -521,6 +525,7 @@ func (a *App) rpgAfterTurn() {
 	}
 	if done := r.g.TakeHalls(); len(done) > 0 {
 		for _, d := range done {
+			a.rpgPicDeath(d)
 			if d.Daily == "" && a.rpgTellOn(view.TellSaga) {
 				r.sagaCmd = a.rpgSagaStart(d)
 			}
@@ -867,6 +872,14 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if m, ok := msg.(rpgTellMsg); ok {
 		a.rpgTellReady(m)
+		return nil, true
+	}
+	if m, ok := msg.(rpgPicMsg); ok {
+		a.rpgPicReady(m)
+		return nil, true
+	}
+	if m, ok := msg.(rpgPicModelsMsg); ok {
+		a.rpgPicModelsReady(m)
 		return nil, true
 	}
 	if m, ok := msg.(rpgRoundMsg); ok {

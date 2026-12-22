@@ -3,6 +3,7 @@ package figure
 import (
 	"image"
 	"image/draw"
+	"strings"
 
 	"github.com/db9979/sshtermy/internal/rpg/content"
 )
@@ -11,7 +12,18 @@ import (
 type Pic struct {
 	Img  *image.NRGBA
 	X, Y float64
+	Hot  *Spark // Zauber in der Hand, nur bei großen Heldenbildern
 }
+
+// Spark: Stelle im Bild und Farbe eines Zaubers.
+type Spark struct {
+	X, Y    float64
+	R, G, B float32
+}
+
+// mapLift: auf der Karte sind die Figuren klein und stehen zwischen Bäumen,
+// da müssen die Schatten offener sein.
+const mapLift = 1.38
 
 const (
 	yawR  = 0.62 // schaut nach rechts vorn
@@ -48,8 +60,9 @@ func paint(o *model, px float64, left bool) Pic {
 	if left {
 		y = -yawR
 	}
+	o.lift = mapLift
 	img, x, f := o.render(view{yaw: y, pitch: pitch, px: px / 1.75})
-	return Pic{img, x, f}
+	return Pic{Img: img, X: x, Y: f}
 }
 
 // Portrait: Figur id ganz im Bild, auf w × h Bildpunkte eingepasst.
@@ -58,14 +71,18 @@ func Portrait(id string, w, h float64, po Pose) (Pic, bool) {
 	if mk == nil {
 		return Pic{}, false
 	}
-	return fit(mk(po), view{yaw: yawR, pitch: pitch * 0.7}, w, h), true
+	if po == (Pose{}) && !strings.HasPrefix(id, "p/") {
+		po.Hero = poseAuto
+	}
+	return fit(mk(po), view{yaw: yawR, pitch: pitch * 0.55}, w, h), true
 }
 
 // HeroPortrait: der Held ganz im Bild, mit face nur Kopf und Schultern
 // (dann ist das Bild h hoch und unten abgeschnitten).
 func HeroPortrait(l content.Look, w, h float64, face bool) Pic {
-	o, vw := human(heroBuild(l), Pose{}), view{yaw: yawR * 0.8, pitch: pitch * 0.6}
+	o, vw := human(heroBuild(l), Pose{}), view{yaw: yawR * 0.8, pitch: pitch * 0.5}
 	if !face {
+		o = human(heroBuild(l), stance(l))
 		return fit(o, vw, w, h)
 	}
 	const part = 0.44 // so viel der Figur ist zu sehen
@@ -74,5 +91,19 @@ func HeroPortrait(l content.Look, w, h float64, face bool) Pic {
 	hh := min(int(h), b.Dy())
 	out := image.NewNRGBA(image.Rect(0, 0, b.Dx(), hh))
 	draw.Draw(out, out.Bounds(), p.Img, image.Point{}, draw.Src)
-	return Pic{out, p.X, float64(hh)}
+	return Pic{Img: out, X: p.X, Y: float64(hh)}
 }
+
+// stance: Haltung und Zauberfarbe des großen Heldenbilds.
+func stance(l content.Look) Pose {
+	switch heroWeapon[l.Weapon] {
+	case "bogen", "langbogen", "komposit", "armbrust":
+		return Pose{Hero: poseAim}
+	}
+	if c := castGlow[l.Class]; c != "" {
+		return Pose{Hero: poseCast, Magic: c}
+	}
+	return Pose{Hero: poseFight}
+}
+
+var castGlow = map[string]string{"magier": "#c868ff", "priester": "#ffe08a", "druide": "#8ae060", "paktierer": "#b050ff", "wildmagier": "#50e0ff"}

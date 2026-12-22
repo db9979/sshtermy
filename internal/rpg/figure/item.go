@@ -31,7 +31,12 @@ func fit(o *model, vw view, w, h float64) Pic {
 	r := tight(img)
 	out := image.NewNRGBA(image.Rect(0, 0, r.Dx(), r.Dy()))
 	draw.Draw(out, out.Bounds(), img, r.Min, draw.Src)
-	return Pic{out, x - float64(r.Min.X), y - float64(r.Min.Y)}
+	p := Pic{Img: out, X: x - float64(r.Min.X), Y: y - float64(r.Min.Y)}
+	if c := o.lampC; c != (rgb{}) {
+		q := o.lamp.rotY(vw.yaw).rotX(vw.pitch)
+		p.Hot = &Spark{X: p.X + q.X*vw.px, Y: p.Y - q.Y*vw.px, R: float32(math.Sqrt(c.r / 1.6)), G: float32(math.Sqrt(c.g / 1.6)), B: float32(math.Sqrt(c.b / 1.6))}
+	}
+	return p
 }
 
 // tight: durchsichtigen Rand wegschneiden.

@@ -66,8 +66,10 @@ func Thing(id string, v int, px float64) (Pic, bool) {
 	if mk == nil {
 		return Pic{}, false
 	}
-	img, x, y := mk(v).render(view{yaw: 0.45, pitch: 0.42, px: px})
-	return Pic{img, x, y}, true
+	o := mk(v)
+	o.lift = mapLift
+	img, x, y := o.render(view{yaw: 0.45, pitch: 0.42, px: px})
+	return Pic{Img: img, X: x, Y: y}, true
 }
 
 func tree(v int, leaf, snow string) *model {
