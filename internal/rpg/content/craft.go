@@ -82,6 +82,28 @@ type Craft struct {
 	Drops    map[string]map[string]int `json:"drops"`
 	Recipes  []Recipe                  `json:"recipes"`
 	Services map[string]Service        `json:"services"`
+	Words    []Word                    `json:"words"`
+}
+
+// Word: Runenwort. Alle Sockel eines Stücks tragen genau diese Steine in
+// dieser Reihenfolge; die schwächste Güte bestimmt die Stärke.
+type Word struct {
+	ID      string           `json:"id"`
+	Name    Text             `json:"name"`
+	Lore    Text             `json:"lore"`
+	Gems    []string         `json:"gems"`
+	Group   string           `json:"group"`   // w Waffe, a Rüstung und Schild
+	Effects map[string][]int `json:"effects"` // je Güte
+}
+
+// Word: Runenwort nach Kennung.
+func (s *Set) Word(id string) (Word, bool) {
+	for _, w := range s.Craft.Words {
+		if w.ID == id {
+			return w, true
+		}
+	}
+	return Word{}, false
 }
 
 // Mat: Werkstoff nach Kennung.

@@ -588,7 +588,11 @@ func (a *App) rpgKeys() [][2]string {
 		case r.g != nil && r.g.S.UI.Screen == game.ScrInv && !r.g.S.UI.Help:
 			return [][2]string{{"⏎", i18n.T("anlegen/benutzen")}, {"Tab", i18n.T("Filter")}, {"x", i18n.T("zerlegen")}, {"d", i18n.T("wegwerfen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrShop && !r.g.S.UI.Help:
-			return [][2]string{{"⏎", i18n.T("kaufen/verkaufen")}, {"Tab", i18n.T("Seite")}, {"f", i18n.T("feilschen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+			return [][2]string{{"⏎", i18n.T("kaufen/verkaufen")}, {"Tab", i18n.T("Seite")}, {"f", i18n.T("feilschen")}, {"G", i18n.T("Glücksspiel")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrGamble && !r.g.S.UI.Help:
+			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("setzen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.g != nil && r.g.S.UI.Screen == game.ScrShrine && !r.g.S.UI.Help:
+			return [][2]string{{"⏎", i18n.T("beten")}, {"Esc", i18n.T("weitergehen")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.InCrypt() && r.g.S.UI.Screen == "" && r.g.S.Battle == nil && !r.g.S.UI.Help:
 			return [][2]string{{"hjkl", i18n.T("gehen")}, {"<", i18n.T("hinauf")}, {">", i18n.T("hinab")}, {"i", i18n.T("Inventar")}, {".", i18n.T("warten")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrQuests && !r.g.S.UI.Help:

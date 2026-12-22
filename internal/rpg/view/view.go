@@ -98,6 +98,10 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(vaultScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrRise && !g.NeedsHero():
 		lines = append(lines, place(riseScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrGamble && g.S.Shop != nil:
+		lines = append(lines, place(gambleScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrShrine && !g.NeedsHero():
+		lines = append(lines, place(shrineScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrChest && !g.NeedsHero():
 		lines = append(lines, place(chestScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrSpells && !g.NeedsHero():
@@ -1232,6 +1236,12 @@ func entryText(e game.Entry) string {
 		return s
 	}
 	if s := questEntry(e); s != "" {
+		return s
+	}
+	if e.Kind == game.EvGamble {
+		return fmt.Sprintf(i18n.T("Der Händler deckt auf: %s (%s Salz)."), itemArg(e.Arg), e.Arg2)
+	}
+	if s := shrineEntry(e); s != "" {
 		return s
 	}
 	if s := cryptEntry(e); s != "" {

@@ -302,6 +302,26 @@ func shots(t *testing.T) []shot {
 	}
 	wa.Storm()
 	put("banner-sturm", Render(wa, 132, 40, pal, Options{}))
+	put("runenworte", Render(wordGame(), 132, 40, pal, Options{}))
+	gb := shopGame()
+	put("haendler", Render(gb, 132, 40, pal, Options{}))
+	gb.Key("G")
+	put("gluecksspiel-vorher", Render(gb, 132, 40, pal, Options{}))
+	gb.Key("enter")
+	put("gluecksspiel", Render(gb, 132, 40, pal, Options{}))
+	sch := shrineGame("blut", 6)
+	sch.S.UI.Tour = 0
+	put("schrein-gruft", Render(sch, 160, 46, pal, Options{}))
+	sch.Key("enter")
+	for _, sz := range [][2]int{{132, 40}, {80, 24}} {
+		put(fmt.Sprint("schrein", sz[0]), Render(sch, sz[0], sz[1], pal, Options{}))
+	}
+	sch = shrineGame("fehde", 6)
+	sch.S.UI.Tour = 0
+	sch.S.Hero.Boon = &game.Boon{ID: "stein", Left: 3}
+	sch.Key("enter")
+	sch.Key("enter")
+	put("anfuehrer-kampf", Render(sch, 160, 46, pal, Options{}))
 	bl.S.UI.Screen = ""
 	bl.Duel()
 	put("blut-kampf", Render(bl, 132, 40, pal, Options{}))

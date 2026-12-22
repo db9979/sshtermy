@@ -90,6 +90,9 @@ func heroLines(g *game.Game, w int, st sty) []string {
 	if h.Overloaded() {
 		out = append(out, st.keys(st.danger, t(i18n.T("zu schwer beladen (i)"))))
 	}
+	if h.Boon != nil {
+		out = append(out, boonLine(h, w, st))
+	}
 	if h.Scars > 0 {
 		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Narben: %d"), h.Scars))))
 	}

@@ -1,6 +1,7 @@
 package game
 
 import (
+	"math/rand/v2"
 	"slices"
 	"testing"
 
@@ -50,10 +51,13 @@ func botTurn(g *Game) {
 // TestBattlesEnd: hunderte Kämpfe enden (Sieg, Flucht oder Tod), nie Endlosschleife,
 // und gleicher Seed ergibt den gleichen Verlauf.
 func TestBattlesEnd(t *testing.T) {
-	outcome := func() []int {
+	outcome := func(stream uint64) []int {
 		var res []int
 		g := newGame(t, s1, world.Small)
 		g.S.Mode = Lenient
+		if stream > 0 {
+			g.rng = rand.NewPCG(stream, 7)
+		}
 		for range 150 {
 			b := fight(t, g)
 			if len(b.Order) != len(b.Units) || b.Units[0].X != 1 {
@@ -76,9 +80,13 @@ func TestBattlesEnd(t *testing.T) {
 		}
 		return res
 	}
-	a, b := outcome(), outcome()
+	a, b := outcome(0), outcome(0)
 	if !slices.Equal(a, b) {
 		t.Fatal("gleicher Seed, anderer Kampfverlauf")
+	}
+	// Ein einzelner Würfelverlauf schwankt um etliche Kämpfe, daher vier.
+	for stream := range uint64(3) {
+		a = append(a, outcome(stream+1)...)
 	}
 	wins := 0
 	for _, r := range a {
@@ -86,8 +94,9 @@ func TestBattlesEnd(t *testing.T) {
 			wins++
 		}
 	}
+	t.Logf("%d von %d gewonnen", wins, len(a))
 	if wins < len(a)/2 {
-		t.Fatalf("nur %d von %d Kämpfen gewonnen: zu schwer für Stufe %d", wins, len(a), 1)
+		t.Fatalf("nur %d von %d Kämpfen gewonnen: zu schwer für einen schlichten Spieler ohne Ausrüstung", wins, len(a))
 	}
 }
 

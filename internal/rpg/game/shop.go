@@ -220,6 +220,9 @@ func (g *Game) shopKey(k string) bool {
 		g.log(EvSell, one.Key(), strconv.Itoa(p))
 		ui.Sel = min(ui.Sel, max(0, len(h.Inv)-1))
 		return true
+	case "G":
+		ui.Screen, ui.Sel = ScrGamble, 0
+		return true
 	case "r":
 		c := g.RepairCost()
 		switch {

@@ -13,14 +13,16 @@ import (
 // Gruft (Meilenstein 8): Gewölbe mit Fackelschein, Gegner nur im Licht.
 
 var (
-	cWallBg  = hexc("#2a2738")
-	cWallFg  = hexc("#3e3a56")
-	cFloorBg = hexc("#17161e")
-	cFloorFg = hexc("#3a3848")
-	cBoneFg  = hexc("#8a8478")
-	cStairFg = hexc("#e0c068")
-	cAltarFg = hexc("#f7768e")
-	cBossFg  = hexc("#bb9af7")
+	cWallBg   = hexc("#2a2738")
+	cWallFg   = hexc("#3e3a56")
+	cFloorBg  = hexc("#17161e")
+	cFloorFg  = hexc("#3a3848")
+	cBoneFg   = hexc("#8a8478")
+	cStairFg  = hexc("#e0c068")
+	cAltarFg  = hexc("#f7768e")
+	cBossFg   = hexc("#bb9af7")
+	cLeadFg   = hexc("#ffb347")
+	cShrineFg = hexc("#7dcfff")
 )
 
 func cryptCell(t game.CTile) (ch rune, fg, bg rgb, bold bool) {
@@ -35,6 +37,8 @@ func cryptCell(t game.CTile) (ch rune, fg, bg rgb, bold bool) {
 		return '>', cStairFg, cFloorBg, true
 	case game.CChest:
 		return '□', cStairFg, cFloorBg, true
+	case game.CShrine:
+		return '†', cShrineFg, cFloorBg, true
 	case game.CAltar:
 		return '◎', cAltarFg, cFloorBg, true
 	}
@@ -58,12 +62,18 @@ func cryptRows(g *game.Game, iw, ih int, base rgb, o Options) []string {
 			}
 			gl, fg, bg, bold := cryptCell(g.CryptAt(x, y))
 			lit := g.CryptVisible(x, y)
+			if g.CryptAt(x, y) == game.CShrine && g.ShrineUsed() {
+				fg = cBoneFg
+			}
 			if i := g.MobAt(x, y); i >= 0 && lit {
 				m := c.Mobs[i]
 				e, _ := content.Get().Enemy(m.Enemy)
 				gl, fg, bold = []rune(e.Glyph)[0], dangerColor(g.Danger(e.Level, m.Boss)), true
-				if m.Boss {
+				switch {
+				case m.Boss:
 					fg = cBossFg
+				case m.Lead != "":
+					fg = cLeadFg
 				}
 			}
 			if x == c.Pos.X && y == c.Pos.Y {
@@ -115,6 +125,12 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 		}
 	case game.CDown:
 		out = append(out, st.gold.Render(t(i18n.T("> weiter in die Tiefe"))))
+	case game.CShrine:
+		if g.ShrineUsed() {
+			out = append(out, st.muted.Render(t(i18n.T("Der Schrein schweigt jetzt."))))
+		} else {
+			out = append(out, st.keyRows(st.gold, i18n.T("Enter Schrein ansehen"), w)...)
+		}
 	}
 	if b, ok := g.BossOf(c.Place); ok {
 		switch {
@@ -142,10 +158,16 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 		e, _ := content.Get().Enemy(m.Enemy)
 		out = append(out, "")
 		name := e.Name.S()
+		if m.Lead != "" {
+			name = fmt.Sprintf(i18n.T("%s (Anführer)"), name)
+		}
 		if m.N > 1 {
 			name = fmt.Sprintf("%d× %s", m.N, name)
 		}
 		style := st.danger
+		if m.Lead != "" {
+			style = st.gold
+		}
 		if m.Boss {
 			style = st.accent
 			if b, ok := g.BossOf(c.Place); ok && b.ID == m.Enemy {
@@ -165,6 +187,7 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 				out = append(out, st.text.Render(l))
 			}
 		}
+		out = append(out, traitLines(m.Traits(), w, st)...)
 	}
 	return st.withActions(g, out, w, h)
 }
