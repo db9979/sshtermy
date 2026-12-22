@@ -67,7 +67,7 @@ func (g *Game) HereKey() string {
 			return "<"
 		}
 	case "welt":
-		if g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y) >= 0 {
+		if g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y) >= 0 || g.AtCamp() {
 			return "enter"
 		}
 	}

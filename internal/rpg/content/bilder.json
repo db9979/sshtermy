@@ -9366,5 +9366,295 @@
    "feeedd..c.......",
    "ffee............"
   ]
+ },
+ "n/t_jahr0": {
+  "pal": {
+   "a": "#d9822b",
+   "b": "#b5522a",
+   "c": "#e0af68",
+   "d": "#6b4a35",
+   "e": "#4a5a2f",
+   "f": "#8a5a30"
+  },
+  "px": [
+   "......aaaa......",
+   "....aabaaaca....",
+   "...aaaabaaaaa...",
+   "..abaacaaabaaa..",
+   "..aaaaaaacaaba..",
+   "...abaaaaaaaa...",
+   "....aaabdaac....",
+   "..c....dd....a..",
+   ".......dd..b....",
+   "...a...dd......c",
+   "eefeeeeddeefeeee",
+   "efeeefeeeeeeefee"
+  ]
+ },
+ "n/t_jahr1": {
+  "pal": {
+   "a": "#f2f2f2",
+   "b": "#c0caf5",
+   "c": "#4a5a6a",
+   "d": "#6b4a35",
+   "e": "#dfe4ea",
+   "f": "#8fb0d0"
+  },
+  "px": [
+   ".a....aa.....a..",
+   ".....abba.......",
+   "..a.acbbca..a...",
+   "....abccba......",
+   "...acbbbbca...a.",
+   "..aabccccbaa....",
+   "..acbbbbbbca....",
+   ".aabccccccbaa.a.",
+   ".......dd.......",
+   ".a.....dd...a...",
+   "eaeeeeeddeeeeaee",
+   "eeeeffffffeeeeee"
+  ]
+ },
+ "n/t_jahr2": {
+  "pal": {
+   "a": "#9ece6a",
+   "b": "#f5a0c0",
+   "c": "#f2d0e0",
+   "d": "#6b4a35",
+   "e": "#5f9a45",
+   "f": "#f0e060"
+  },
+  "px": [
+   "......bbbb......",
+   "....bbcbbbab....",
+   "...babbbcbbbb...",
+   "..bbbbabbbbcbb..",
+   "..bcbbbbbabbbb..",
+   "...bbbabbbbbb...",
+   "....bbbbdbcb....",
+   ".......dd...b...",
+   "..b....dd.......",
+   ".......dd..f....",
+   "eaefeaeddeaeebea",
+   "eeeaeeefeeeaeeee"
+  ]
+ },
+ "n/t_jahr3": {
+  "pal": {
+   "a": "#4f8a3a",
+   "b": "#6fae4a",
+   "c": "#ffd75f",
+   "d": "#6b4a35",
+   "e": "#a5a050",
+   "f": "#fff2b0"
+  },
+  "px": [
+   "cfc...bbbb......",
+   "fcf.bbabbbab....",
+   "cfc.abbbabbbb...",
+   "...bbabbbbabbb..",
+   "...abbbbabbbba..",
+   "....bbbabbbbb...",
+   ".....abbdbba....",
+   "........dd......",
+   "........dd......",
+   "........dd......",
+   "eeeceeeeddeeecee",
+   "eceeeeeeeeeeeeee"
+  ]
+ },
+ "n/t_pony": {
+  "pal": {
+   "a": "#c99a5a",
+   "b": "#a87840",
+   "c": "#f0e0c0",
+   "d": "#1a1b26",
+   "e": "#6b4a35"
+  },
+  "px": [
+   "................",
+   "................",
+   ".........cbb....",
+   ".........caaab..",
+   "........ccadaa..",
+   ".c......caaaaaa.",
+   ".ccaaaaaaaa.ab..",
+   ".caaaaaaaaa.....",
+   ".caaaaaaaab.....",
+   "..abaaaabba.....",
+   "..a.b..a.b......",
+   "..e.e..e.e......"
+  ]
+ },
+ "n/t_maultier": {
+  "pal": {
+   "a": "#7a6a60",
+   "b": "#5a4c44",
+   "c": "#c9b88c",
+   "d": "#1a1b26",
+   "e": "#3a302c",
+   "f": "#c94f4f",
+   "g": "#e0af68"
+  },
+  "px": [
+   "..........a.a...",
+   "..........a.a...",
+   "..........aaab..",
+   "...gfffg..aadaa.",
+   "...fffff.baaaaa.",
+   ".b.gfffgaaaa.cc.",
+   "..baaaaaaaaa....",
+   "...aaaaaaaab....",
+   "...abaaaabba....",
+   "...a.b..a.b.....",
+   "...a.b..a.b.....",
+   "...e.e..e.e....."
+  ]
+ },
+ "n/t_pferd": {
+  "pal": {
+   "a": "#6b3a28",
+   "b": "#4e2a1e",
+   "c": "#1f1614",
+   "d": "#f2f2f2",
+   "e": "#2a1c18",
+   "f": "#8a3a3a"
+  },
+  "px": [
+   "..........ca....",
+   "..........caaa..",
+   ".........ccaada.",
+   ".........caaaaaa",
+   ".c......ccaa.ab.",
+   "cc..ff..caaa....",
+   "caaaffaaaaaa....",
+   "c.aaaaaaaaab....",
+   "..aaaaaaaabb....",
+   "..ab.....ab.....",
+   "..a.b....a.b....",
+   "..d.d....d.d...."
+  ]
+ },
+ "n/t_boot": {
+  "pal": {
+   "a": "#8a6248",
+   "b": "#6b4a35",
+   "c": "#c9b88c",
+   "d": "#e8dcc0",
+   "e": "#3a6fa0",
+   "f": "#5a9fd0"
+  },
+  "px": [
+   "................",
+   ".......b........",
+   ".......bdd......",
+   ".......bdddd....",
+   ".......bddddd...",
+   ".......bcccc....",
+   ".......b........",
+   "aa.....b.....aa.",
+   "baaaaaaaaaaaaab.",
+   ".bbaaaaaaaaabb..",
+   "feebbbbbbbbbeffe",
+   "effeeffeeffeeffe"
+  ]
+ },
+ "n/t_lager": {
+  "pal": {
+   "a": "#c9b88c",
+   "b": "#a08e5e",
+   "c": "#3a302c",
+   "d": "#6b4a35",
+   "e": "#4d6d36",
+   "f": "#f2f2f2",
+   "g": "#ffd75f"
+  },
+  "px": [
+   "..f..........g..",
+   ".......d........",
+   ".......aa.......",
+   "......aabb......",
+   ".....aaacbb.....",
+   "....aaaccbbb....",
+   "...aaaaccbbbb...",
+   "..aaaacccbbbbb..",
+   ".aaaaaccccbbbbb.",
+   "aaaaaaccccbbbbbb",
+   "eeeeeeeeeeeeeeee",
+   "eeeeeeeeeeeeeeee"
+  ]
+ },
+ "n/t_truhe": {
+  "pal": {
+   "a": "#8a6248",
+   "b": "#6b4a35",
+   "c": "#8a8fa8",
+   "d": "#e0af68",
+   "e": "#4d6d36"
+  },
+  "px": [
+   "................",
+   "................",
+   "..caaaaaaaaaac..",
+   ".caaaaaaaaaaaac.",
+   ".cbbbbbbbbbbbbc.",
+   ".ccccccddcccccc.",
+   ".caaaaaddaaaaac.",
+   ".caaaaaaaaaaaac.",
+   ".cabbbbbbbbbbac.",
+   ".caaaaaaaaaaaac.",
+   ".cccccccccccccc.",
+   "eeeeeeeeeeeeeeee"
+  ]
+ },
+ "n/t_garten": {
+  "pal": {
+   "a": "#9ece6a",
+   "b": "#4f8a3a",
+   "c": "#6b4a35",
+   "d": "#4e3426",
+   "e": "#ff9e64",
+   "f": "#c94f4f",
+   "g": "#8a6248"
+  },
+  "px": [
+   "................",
+   ".g...g...g...g..",
+   ".ggggggggggggg..",
+   ".g...g...g...g..",
+   "..a...a.b...a...",
+   ".aba.aba..a.ba..",
+   "..b...b..aba.b..",
+   ".fff..e...b..e..",
+   ".fff.eee.fff.ee.",
+   "cccccccccccccccc",
+   "dcddcdddcddcdddc",
+   "cccccccccccccccc"
+  ]
+ },
+ "n/t_feuer": {
+  "pal": {
+   "a": "#ff9e64",
+   "b": "#ffd75f",
+   "c": "#f7768e",
+   "d": "#6b4a35",
+   "e": "#8a8fa8",
+   "f": "#444b6a",
+   "g": "#3a302c"
+  },
+  "px": [
+   "....dd....dd....",
+   ".....dddddd.....",
+   ".......dd.......",
+   "....ffffffff....",
+   "....feeeeeef....",
+   "....ffffffff....",
+   ".....ffffff.....",
+   ".......a........",
+   "......aba..a....",
+   ".....abbbaaa....",
+   "..eecabbbbace...",
+   ".eeeedddddddeee."
+  ]
  }
 }

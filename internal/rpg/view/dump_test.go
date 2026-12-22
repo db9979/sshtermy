@@ -409,6 +409,16 @@ func shots(t *testing.T) []shot {
 	}{{"weiche-gift", "kraeuter", -1}, {"weiche-ritter", "raubritter", -1}, {"weiche-gewaehlt", "vollmond", 1}, {"weiche-folge", "salz_der_toten", 1}, {"weiche-kampf", "weisser_waechter", 0}} {
 		put(x.name, Render(fateGame(x.story, x.opt, x.name == "weiche-folge" || x.name == "weiche-kampf"), 132, 40, pal, Options{}))
 	}
+	for s, name := range []string{"herbst", "winter", "fruehling", "sommer"} {
+		put("jahr-"+name, Render(seasonGame(s), 150, 44, pal, Options{}))
+	}
+	trk := trekGame(6)
+	put("reise-pferd", Render(trk, 132, 40, pal, Options{}))
+	put("reise-lager", Render(campGame(0, 7), 132, 40, pal, Options{}))
+	put("reise-truhe", Render(campGame(2, 0), 132, 40, pal, Options{}))
+	cmp := campGame(0, 0)
+	cmp.Key("esc")
+	put("lager-karte", Render(cmp, 150, 44, pal, Options{}))
 	put("weiche-liste", Render(fateListGame(), 132, 40, pal, Options{}))
 	put("runenworte", Render(wordGame(), 132, 40, pal, Options{}))
 	gb := shopGame()

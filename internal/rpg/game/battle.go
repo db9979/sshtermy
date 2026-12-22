@@ -322,8 +322,8 @@ func (g *Game) encounterChance(b world.Biome) int {
 
 // maybeEncounter: nach einem Schritt in der Wildnis.
 func (g *Game) maybeEncounter(b world.Biome) {
-	if g.Deep() {
-		return // am Lager ist es ruhig
+	if g.Deep() || b == world.Water {
+		return // am Lager ist es ruhig, und auf dem Wasser auch
 	}
 	if g.S.Calm > 0 {
 		g.S.Calm--
