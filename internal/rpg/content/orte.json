@@ -769,6 +769,10 @@
   "tell": {
    "de": "Geheimnisse verkaufen",
    "en": "Sell secrets"
+  },
+  "hire": {
+   "de": "Wer sucht hier Arbeit? (Gefährten)",
+   "en": "Who is looking for work here? (Companions)"
   }
  }
 }

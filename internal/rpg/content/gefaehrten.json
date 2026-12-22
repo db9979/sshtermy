@@ -1,0 +1,152 @@
+[
+ {
+  "id": "schild",
+  "name": {
+   "de": "Schildwache",
+   "en": "Shield guard"
+  },
+  "desc": {
+   "de": "Stellt sich vor dich. Gegner in der Nähe greifen zuerst sie an.",
+   "en": "Steps in front of you. Enemies nearby attack them first."
+  },
+  "hp": [
+   14,
+   5
+  ],
+  "ac": 14,
+  "hit": 3,
+  "dmg": [
+   1,
+   4
+  ],
+  "range": 1,
+  "speed": 1,
+  "hire": 60,
+  "wage": 8
+ },
+ {
+  "id": "jaeger",
+  "name": {
+   "de": "Jagdhand",
+   "en": "Huntsperson"
+  },
+  "desc": {
+   "de": "Schießt sechs Felder weit und hält sich aus dem Gedränge.",
+   "en": "Shoots six fields far and stays out of the press."
+  },
+  "hp": [
+   9,
+   4
+  ],
+  "ac": 12,
+  "hit": 4,
+  "dmg": [
+   1,
+   6
+  ],
+  "range": 6,
+  "speed": 1,
+  "hire": 60,
+  "wage": 8
+ },
+ {
+  "id": "heiler",
+  "name": {
+   "de": "Feldscher",
+   "en": "Field medic"
+  },
+  "desc": {
+   "de": "Verbindet dich alle drei Runden, sobald du unter 60 % fällst.",
+   "en": "Bandages you every three rounds once you drop below 60 %."
+  },
+  "hp": [
+   10,
+   4
+  ],
+  "ac": 12,
+  "hit": 3,
+  "dmg": [
+   1,
+   4
+  ],
+  "range": 1,
+  "speed": 1,
+  "hire": 80,
+  "wage": 10
+ },
+ {
+  "id": "hund",
+  "name": {
+   "de": "Jagdhund",
+   "en": "Hunting dog"
+  },
+  "desc": {
+   "de": "Billig, schnell und treu. Lohn ist ein Knochen.",
+   "en": "Cheap, fast and loyal. The wage is a bone."
+  },
+  "hp": [
+   8,
+   4
+  ],
+  "ac": 13,
+  "hit": 4,
+  "dmg": [
+   1,
+   6
+  ],
+  "range": 1,
+  "speed": 3,
+  "hire": 35,
+  "wage": 3
+ },
+ {
+  "id": "dieb",
+  "name": {
+   "de": "Langfinger",
+   "en": "Light-finger"
+  },
+  "desc": {
+   "de": "Trifft härter, wenn auch du am Gegner stehst, und findet mehr Salz.",
+   "en": "Hits harder while you stand at the enemy too, and finds more salt."
+  },
+  "hp": [
+   9,
+   4
+  ],
+  "ac": 14,
+  "hit": 5,
+  "dmg": [
+   1,
+   6
+  ],
+  "range": 1,
+  "speed": 2,
+  "hire": 50,
+  "wage": 6
+ },
+ {
+  "id": "funke",
+  "name": {
+   "de": "Funkenlehrling",
+   "en": "Spark apprentice"
+  },
+  "desc": {
+   "de": "Wirft jede zweite Runde Feuer. Trockenes Gras fängt dabei Flammen.",
+   "en": "Throws fire every other round. Dry grass catches flame."
+  },
+  "hp": [
+   7,
+   4
+  ],
+  "ac": 11,
+  "hit": 4,
+  "dmg": [
+   1,
+   10
+  ],
+  "range": 5,
+  "speed": 1,
+  "hire": 70,
+  "wage": 9
+ }
+]

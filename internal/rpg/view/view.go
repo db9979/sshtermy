@@ -96,6 +96,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(craftScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrVault && !g.NeedsHero():
 		lines = append(lines, place(vaultScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrPal && !g.NeedsHero():
+		lines = append(lines, place(palScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrSecrets && !g.NeedsHero():
 		lines = append(lines, place(secretScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrCook && !g.NeedsHero():
@@ -973,10 +975,10 @@ func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
 // Als ganze Liste übersetzt, damit kurze Wörter nicht mit anderen Stellen
 // kollidieren.
 func worldActions(g *game.Game) [][2]string {
-	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
+	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
 	if g.InCrypt() {
 		// Gruft: Zoom passt sich selbst an, keine Zeichenerklärung
-		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · F1 Hilfe")
+		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · F1 Hilfe")
 	}
 	if len(g.S.Hero.MutOffer) > 0 {
 		list = i18n.T("M Mutation") + " · " + list
@@ -1336,6 +1338,9 @@ func entryText(e game.Entry) string {
 	if s := abyssEntry(e); s != "" {
 		return s
 	}
+	if s := palEntry(e); s != "" {
+		return s
+	}
 	if s := roleEntry(e); s != "" {
 		return s
 	}
@@ -1411,6 +1416,7 @@ func helpBox(g *game.Game, w, h int, st sty, o Options) []string {
 		{"w", i18n.T("im Kampf: nächsten Zauber auf f legen")},
 		{"a", i18n.T("ansprechen: im Kampf zum Abzug überreden, sonst mit fast allem reden")},
 		{"G", i18n.T("Geheimnisse: selbst nutzen oder an Barden und Hehler verkaufen")},
+		{"C", i18n.T("Gefährte: Werte, Befehl, entlassen; anwerben beim Wirt. Im Kampf: Befehl wechseln")},
 		{"K", i18n.T("Kochen: Zutaten vom Rasten und Jagen, Rezepte von den Wirten")},
 		{"F", i18n.T("Fundbuch: Vitrine mit allen besonderen Stücken, über alle Helden hinweg")},
 		{"B", i18n.T("Bestiarium: alle Wesen mit Bild, Schwächen und Werten; wer eine Art oft besiegt, wird zum Kenner")},

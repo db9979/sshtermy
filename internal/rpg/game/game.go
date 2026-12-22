@@ -250,6 +250,7 @@ type Game struct {
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 	leaping          bool              // Kraft „sprung“ wirkt gerade (kein Sprung vom Sprung)
+	palNext          bool              // der Gefährte kämpft mit (Herren werden zäher)
 	mateNext         string            // Begleiter mit anderer Rolle im nächsten Kampf
 	stormNext        int               // nächster Kampf ist ein Sturm auf eine Siedlung (Stufe)
 	warList          []int             // umkämpfte Siedlungen (WarPlaces, nie gespeichert)
@@ -378,7 +379,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -401,6 +402,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeMutations()
 	g.sanitizeFood()
 	g.sanitizeSecrets()
+	g.sanitizePal()
 	g.S.Hero.sanitizeVial()
 	g.sanitizeStory()
 	g.sanitizeTown()
@@ -682,6 +684,9 @@ func (g *Game) Key(k string) (changed bool) {
 		}
 		g.S.UI.Screen, g.S.UI.Sel = ScrMut, 0
 		return true
+	case "C":
+		g.S.UI.Screen, g.S.UI.Sel = ScrPal, 0
+		return true
 	case "G":
 		g.S.UI.Screen, g.S.UI.Sel = ScrSecrets, 0
 		return true
@@ -758,6 +763,7 @@ func (g *Game) pass(minutes int) {
 	g.S.Minute += int64(minutes)
 	g.warTick()
 	g.storyPass(from)
+	g.palPass(minutes)
 	switch after := g.Night(); {
 	case after && !before:
 		g.log(EvDusk, "", "")
@@ -986,6 +992,8 @@ func (g *Game) screenKey(k string) bool {
 		return g.secretKey(k)
 	case ScrCook:
 		return g.cookKey(k)
+	case ScrPal:
+		return g.palKey(k, confirm)
 	case ScrLife:
 		return g.listKey(k, "L", len(g.S.Hero.Life))
 	case ScrRise:

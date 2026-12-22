@@ -114,6 +114,13 @@ func heroLines(g *game.Game, w int, st sty) []string {
 	case h.AttrPts > 1:
 		out = append(out, st.pointsLine(fmt.Sprintf(i18n.T("%d Attributpunkte frei"), h.AttrPts), "c", w)...)
 	}
+	if p := h.Pal; p != nil {
+		l := fmt.Sprintf("C %s · %s", p.Name, trustBar(p.Trust(), st.o))
+		if !g.PalReady() {
+			l = fmt.Sprintf(i18n.T("C %s ist verletzt"), p.Name)
+		}
+		out = append(out, st.keys(st.ok, t(l)))
+	}
 	return out
 }
 

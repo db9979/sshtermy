@@ -325,6 +325,17 @@ func shots(t *testing.T) []shot {
 		b.Fx = []game.Fx{{Unit: 1, Dmg: 9, Kind: game.FxHeal}}
 		put("rollen", Render(rg, 132, 40, pal, Options{}))
 	}
+	cp := townGame(world.Village)
+	cp.S.Hero.Salt = 180
+	cp.S.UI.Screen = game.ScrPal
+	put("gefaehrten-taverne", Render(cp, 132, 40, pal, Options{}))
+	cp.Key("enter")
+	cp.S.Hero.Pal.Wins, cp.S.Hero.Pal.HP = 14, 8
+	put("gefaehrte", Render(cp, 132, 40, pal, Options{}))
+	cp.S.Town, cp.S.UI.Screen = nil, ""
+	cp.S.Hero.Restore()
+	cp.Fight()
+	put("gefaehrte-kampf", Render(cp, 132, 40, pal, Options{}))
 	ag := abyssGame(5)
 	ag.S.Hard = game.HardHard + 3
 	put("abgrund-tor", Render(ag, 132, 40, pal, Options{}))

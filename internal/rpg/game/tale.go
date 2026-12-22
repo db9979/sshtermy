@@ -213,6 +213,9 @@ func (g *Game) tuneUnits(us []Unit) {
 				}
 			}
 		}
+		if e, _ := content.Get().Enemy(u.Enemy); e.Boss && g.palNext {
+			u.Pct += PalLords
+		}
 		u.HP = enemyOf(*u).HP
 	}
 }
