@@ -55,6 +55,9 @@ func causeText(r game.Report) string {
 		return i18n.T("Hat sich zur Ruhe gesetzt.")
 	}
 	if r.End == game.EndVictory {
+		if r.Tale != "" {
+			return fmt.Sprintf(i18n.T("Endgegner besiegt: %s."), EnemyName(r.Cause))
+		}
 		return fmt.Sprintf(i18n.T("Hat %s besiegt. Die Gräber dieser Welt behalten ihr Salz."), EnemyName(r.Cause))
 	}
 	switch r.Cause {
@@ -147,6 +150,13 @@ func reportLines(r game.Report, iw int, st sty, withLog bool) []string {
 		where += fmt.Sprintf(i18n.T(", nahe %s"), r.Place)
 	}
 	lines = append(lines, st.muted.Render(t(where+" · "+modeName(r.Mode))))
+	tale := taleTitle(r.Tale) + " · " + HardName(r.Hard)
+	if r.End == game.EndVictory {
+		if e, _, ok := content.Get().EndingOf(r.CauseArg); ok {
+			tale += " · " + e.Title.S()
+		}
+	}
+	lines = append(lines, st.muted.Render(t(tale)))
 	if len(r.Deeds) > 0 {
 		lines = append(lines, "", st.accent.Render(t(i18n.T("Taten"))))
 		for _, d := range r.Deeds {
@@ -174,14 +184,28 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	if pic := spriteLines("x/grab", st.base); pic != nil && r.End == game.EndDeath && h >= 34 {
 		lines = append(append(centered(pic, iw), ""), lines...)
 	}
+	if r.End == game.EndVictory && h >= 38 { // Bildtafel der Geschichte zum Abschied
+		tl, _ := content.Get().Tale(r.Tale)
+		pic := panelLines(tl.ID, st.base)
+		if n := len(tl.Acts); n > 0 { // der Nachklang
+			pic = panelLines(tl.Acts[n-1].ID, st.base)
+		}
+		if pic != nil && iw >= content.PanelW {
+			pad := strings.Repeat(" ", (iw-content.PanelW)/2)
+			for i := range pic {
+				pic[i] = pad + pic[i]
+			}
+			lines = append(append(pic, ""), lines...)
+		}
+	}
 	lines = append(lines, "")
 	switch {
 	case r.End == game.EndRetire:
 		lines = append(lines, st.ok.Render(t(i18n.T("Der Lauf ist zu Ende und steht in den Hallen. Die Welt bleibt: ein neuer Held kann hier anfangen."))))
 	case r.End == game.EndVictory:
-		if sd, ok := content.Get().Side(r.CauseArg); ok {
-			lines = append(lines, st.accent.Render(t(sd.Ending.S())))
-			for _, l := range wrap(sd.EndText.S(), iw) {
+		if e, _, ok := content.Get().EndingOf(r.CauseArg); ok {
+			lines = append(lines, st.accent.Render(t(e.Title.S())))
+			for _, l := range wrap(e.Text.S(), iw) {
 				lines = append(lines, st.text.Render(l))
 			}
 			lines = append(lines, "")

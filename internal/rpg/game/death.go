@@ -91,7 +91,9 @@ type Report struct {
 	LostSalt   int       `json:"lost_salt,omitempty"`
 	LostXP     int64     `json:"lost_xp,omitempty"`
 	LostItems  int       `json:"lost_items,omitempty"` // Gegenstände im Grab
-	Device     string    `json:"device,omitempty"`     // Rechner (setzt die Oberfläche)
+	Tale       string    `json:"tale,omitempty"`       // Geschichte ("" = Salz)
+	Hard       int       `json:"hard,omitempty"`
+	Device     string    `json:"device,omitempty"` // Rechner (setzt die Oberfläche)
 	At         time.Time `json:"at"`
 }
 
@@ -158,6 +160,7 @@ func (g *Game) report(end, cause, arg string, roll, dc int) Report {
 		Run: h.Run, World: g.S.ID, Seed: g.S.Seed, Name: h.Name, Race: h.Race, Class: h.Class,
 		Background: h.Background, Level: h.Level, Mode: g.S.Mode, End: end, Cause: cause, CauseArg: arg,
 		Roll: roll, DC: dc, Day: g.Day(), Minute: g.S.Minute, Turn: g.S.Turn, Place: g.placeName(g.S.Pos),
+		Tale: g.S.World.Story.ID, Hard: g.S.Hard,
 		Epitaph: int(g.rng.Uint64() % Epitaphs),
 	}
 	// Taten: die drei bemerkenswertesten, die es gibt

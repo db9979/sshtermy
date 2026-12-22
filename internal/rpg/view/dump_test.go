@@ -263,5 +263,27 @@ func shots(t *testing.T) []shot {
 		af.Key("a")
 		put("kampfende-leer"+n, Render(af, sz[0], sz[1], pal, Options{}))
 	}
+	wi := winterGame()
+	put("winter-karte", Render(wi, 160, 46, pal, Options{}))
+	wi.Key("m")
+	put("winter-uebersicht", Render(wi, 160, 46, pal, Options{}))
+	wi.S.UI.Screen = ""
+	wi.Key("g")
+	for _, sz := range [][2]int{{132, 40}, {80, 24}} {
+		put(fmt.Sprint("winter-geschichte", sz[0]), Render(wi, sz[0], sz[1], pal, Options{}))
+	}
+	mo := crimeGame()
+	sel := mo.S.UI.Sel
+	mo.Key("g")
+	mo.S.UI.Sel = sel
+	for _, sz := range [][2]int{{132, 40}, {80, 24}} {
+		put(fmt.Sprint("mord-geschichte", sz[0]), Render(mo, sz[0], sz[1], pal, Options{}))
+		put(fmt.Sprint("geschichtenwahl", sz[0]), RenderTales(Tales{Sel: 1, Back: true, Seen: []string{"haintreue"}}, sz[0], sz[1], pal, Options{}))
+	}
+	put("geschichtenwahl-los", RenderTales(Tales{Sel: 3}, 132, 40, pal, Options{}))
+	we := testReport(game.EndVictory, game.Normal)
+	we.Cause, we.CauseArg, we.Tale, we.Last = "frostkoenigin", "w_halb", "winter", nil
+	wi.S.Death, wi.S.UI.Screen = &we, game.ScrDeath
+	put("winter-ende", Render(wi, 132, 44, pal, Options{}))
 	return out
 }

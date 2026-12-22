@@ -30,6 +30,9 @@ func actText(g *game.Game, id string) string {
 	if !ok {
 		return ""
 	}
+	if g.Tale() != game.TaleSalt {
+		return taleFill(g, a.Text.S())
+	}
 	need, total := countWord(g.NeedSeals()), countWord(g.SealsTotal())
 	return strings.NewReplacer("{name}", g.KingName(), "{total}", total, "{need}", need,
 		"{Need}", upFirst(need)).Replace(a.Text.S())
@@ -65,10 +68,12 @@ func StoryGoalText(g *game.Game) string {
 		name = g.W.Places[goal].Name
 	}
 	var s string
-	switch id {
-	case "auftakt", "finale":
+	switch {
+	case g.Tale() != game.TaleSalt:
+		s = taleFill(g, a.Goal.S())
+	case id == "auftakt" || id == "finale":
 		s = fmt.Sprintf(a.Goal.S(), name)
-	case "spur", "siegel":
+	case id == "spur" || id == "siegel":
 		s = fmt.Sprintf(a.Goal.S(), g.Seals(), g.NeedSeals(), name)
 	default:
 		s = a.Goal.S()
@@ -110,6 +115,12 @@ func sealBar(g *game.Game, o Options) string {
 // storyScreen: Geschichte (g). Links Akt, Ziel und gegebenenfalls die Wahl,
 // rechts die Chronik des Königs.
 func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
+	switch g.Tale() {
+	case game.TaleWinter:
+		return winterScreen(g, w, h, st, o)
+	case game.TaleCrime:
+		return crimeScreen(g, w, h, st, o)
+	}
 	iw := min(w-4, 116)
 	leftW := min(58, max(24, iw/2))
 	rightW := max(20, iw-leftW-3)
@@ -184,11 +195,14 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		keys = i18n.T("↑↓ wählen · Enter entscheiden (für immer) · Esc später")
 	}
 	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
-	return frame(steady(lines, foot, h-2), iw, i18n.T("Das verlorene Salz · g"), st, o)
+	return frame(steady(lines, foot, h-2), iw, taleTitle(game.TaleSalt)+" · g", st, o)
 }
 
 // storyEntry: Protokolltexte der Hauptgeschichte.
 func storyEntry(e game.Entry) string {
+	if s := taleEntry(e); s != "" {
+		return s
+	}
 	switch e.Kind {
 	case game.EvAct:
 		return fmt.Sprintf(i18n.T("Die Geschichte geht weiter: %s (g)."), actTitle(e.Arg))

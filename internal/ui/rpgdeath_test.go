@@ -74,7 +74,7 @@ func TestRPGIronDeath(t *testing.T) {
 	if a.rpg.create == nil || a.rpg.pending == nil {
 		t.Fatal("nach dem Bericht fehlt die Erschaffung")
 	}
-	a.rpgPress(t, "enter")
+	a.rpgPress(t, "enter", "enter") // Geschichte, Held
 	if a.rpg.g == nil || a.rpg.g.NeedsHero() || len(a.rpg.g.S.World.Graves) != 1 {
 		t.Fatal("neuer Held nicht in derselben Welt")
 	}

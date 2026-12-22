@@ -12,11 +12,12 @@ import (
 // Eingefrorene Siedlungen sind stumm und machen sie stärker.
 
 const (
-	EvFrozen   = "frozen"    // Arg: Siedlung, vom Frost verschluckt
+	EvFrozen   = "frost"     // Arg: Siedlung, vom Frost verschluckt
 	EvEmber    = "ember"     // Arg: Zahl der Glutkerne in der Hand
 	EvEmberLit = "ember_lit" // Arg: Siedlung
 	EvSilent   = "silent"    // Arg: eingefrorene Siedlung, niemand macht auf
 	EvCold     = "cold"      // der Frost zehrt
+	EvGateIce  = "gate_ice"  // Arg: Glutkerne bisher, Arg2: nötig
 
 	winterGrace = 4  // Tage, bevor der Frost sich bewegt
 	winterDays  = 42 // so lange braucht er bis zum letzten Ort
@@ -44,23 +45,60 @@ func (g *Game) frostReach(m int64) float64 {
 	return far * min(max(days/winterDays, 0.02), 1.05)
 }
 
-func (g *Game) frozenAt(x, y int, m int64) bool {
+func (g *Game) frozenAt(x, y int, m int64) bool { return g.frostAt(m)(x, y) }
+
+// frostAt: der Frost zur Minute m als Funktion der Felder.
+func (g *Game) frostAt(m int64) func(x, y int) bool {
 	reach := g.frostReach(m)
 	if reach < 0 {
-		return false
+		return func(int, int) bool { return false }
 	}
 	t := g.W.Places[g.FinalTower()]
-	// ausgefranster Rand
-	edge := float64(splitmix(g.S.Seed.Value()^uint64(x/3)<<32^uint64(y/2))%7) - 3
-	if frostDist(x, y, t.X, t.Y) > reach+edge {
-		return false
-	}
-	for _, i := range g.S.World.Story.Saved {
-		if frostDist(x, y, g.W.Places[i].X, g.W.Places[i].Y) <= emberGuard {
+	return func(x, y int) bool {
+		// ausgefranster Rand
+		edge := float64(splitmix(g.S.Seed.Value()^uint64(x/3)<<32^uint64(y/2))%7) - 3
+		if frostDist(x, y, t.X, t.Y) > reach+edge {
 			return false
 		}
+		for _, i := range g.S.World.Story.Saved {
+			if frostDist(x, y, g.W.Places[i].X, g.W.Places[i].Y) <= emberGuard {
+				return false
+			}
+		}
+		return true
 	}
-	return true
+}
+
+// FrostMap: der Frost jetzt, für Karten (viele Felder auf einmal).
+func (g *Game) FrostMap() func(x, y int) bool { return g.frostAt(g.S.Minute) }
+
+// FrostList: entdeckte Siedlungen, die gefährdetste zuerst, dann die
+// geretteten, zuletzt die verstummten.
+func (g *Game) FrostList() []int {
+	var out []int
+	rank := map[int]int{}
+	for _, i := range g.settlements() {
+		if !g.Found(i) {
+			continue
+		}
+		out = append(out, i)
+		switch d := g.FrostDay(i); {
+		case d > 0:
+			rank[i] = d
+		case d == 0:
+			rank[i] = 1 << 20
+		default:
+			rank[i] = 1 << 21
+		}
+	}
+	slices.SortStableFunc(out, func(a, b int) int { return rank[a] - rank[b] })
+	return out
+}
+
+// CanLight: steht der Held in einer Siedlung, die einen Glutkern annimmt?
+func (g *Game) CanLight() bool {
+	i := g.settlementHere()
+	return i >= 0 && g.Embers() > 0 && !slices.Contains(g.S.World.Story.Saved, i)
 }
 
 // Frozen: liegt das Feld im Frost?
@@ -132,10 +170,10 @@ func (g *Game) winterAct() string {
 
 // LightEmber: Glutkern in der Siedlung entzünden, in der man steht.
 func (g *Game) LightEmber() bool {
-	i := g.settlementHere()
-	if i < 0 || g.Embers() == 0 || slices.Contains(g.S.World.Story.Saved, i) {
+	if !g.CanLight() {
 		return false
 	}
+	i := g.settlementHere()
 	g.S.World.Story.Saved = append(g.S.World.Story.Saved, i)
 	name := g.W.Places[i].Name
 	g.log(EvEmberLit, name, "")

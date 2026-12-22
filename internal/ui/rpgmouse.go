@@ -70,6 +70,16 @@ func (a *App) rpgPickZone(s string, tab, i int) string {
 		r := a.rpg
 		switch {
 		case r == nil:
+		case r.tales != nil:
+			t := r.tales
+			switch {
+			case tab == view.HardTab && i >= 0 && i < len(view.Hards):
+				t.Hard = view.Hards[i]
+			case t.Sel == i:
+				return a.pressKey("Enter")
+			default:
+				t.Sel = i
+			}
 		case r.create != nil:
 			if c := r.create; c.Focus != i {
 				c.Focus = i

@@ -65,7 +65,7 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 	lines := []string{statusLine(g, w, st, o)}
 	switch {
 	case g.S.UI.Help:
-		lines = append(lines, place(helpBox(w, dlgH(h-1), st, o), w, h-1)...)
+		lines = append(lines, place(helpBox(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrDeath && g.S.Death != nil:
 		lines = append(lines, deathScreen(g, w, h-1, st, o)...)
 	case g.S.UI.Screen == game.ScrAfter && g.S.After != nil && !g.NeedsHero():
@@ -524,7 +524,7 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 	vw, vh := max(1, iw/cw), max(1, ih/ch)
 	x0, y0 := view0(g.S.Pos.X, vw, g.W.W), view0(g.S.Pos.Y, vh, g.W.H)
 	wg := make([][]mcell, vh)
-	night := g.Night()
+	night, frost := g.Night(), g.FrostMap()
 	for r := range vh {
 		wg[r] = make([]mcell, vw)
 		for c := range vw {
@@ -534,6 +534,9 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 				continue
 			}
 			bg, gl, fg := cellColors(g.W.At(x, y))
+			if frost(x, y) {
+				bg, fg = frostTint(bg), frostTint(fg).mix(hexc("#3a6a90"), 0.45)
+			}
 			switch {
 			case !g.Visible(x, y):
 				bg, fg = fogTint(bg, base), fogTint(fg, base)
@@ -734,6 +737,13 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 			}
 		}
 	}
+	if g.Frozen(g.S.Pos.X, g.S.Pos.Y) {
+		s := i18n.T("Im Frost: du kommst langsamer voran")
+		if g.S.Light <= 0 {
+			s = i18n.T("Im Frost: langsam, und ohne Fackel zehrt die Kälte")
+		}
+		out = append(out, wr(lipgloss.NewStyle().Foreground(lipgloss.Color(frostFg.hex())), s)...)
+	}
 	if l, d := trackLine(g); l != "" {
 		out = append(out, wr(dangerStyle(d), l)...)
 	}
@@ -758,7 +768,10 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 			out = append(out, wr(st.muted, FactionName(f))...)
 			out = append(out, tierStyle(tier, st).Render(t("  "+TierName(tier))))
 		}
-		if g.Shunned(i) {
+		out = append(out, taleHere(g, i, w, st)...)
+		if g.FrozenPlace(i) {
+			out = append(out, wr(frostFg.fg().UnsetBackground(), i18n.T("Alles unter Eis, niemand macht auf"))...)
+		} else if g.Shunned(i) {
 			out = append(out, wr(st.danger, i18n.T("Hier bist du nicht willkommen"))...)
 		} else {
 			out = append(out, st.keyRows(st.gold, i18n.T("e Händler · q Aufträge"), w)...)
@@ -1000,6 +1013,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	s := max(sx, sy, 0.5)
 	pw, ph := int(float64(kw)/s), int(float64(kh)/s)
 	ox, oy := (iw-pw)/2, (ih*2-ph)/2
+	frost := g.FrostMap()
 	px := func(c, sub int) rgb {
 		x, y := x0+int(math.Floor(float64(c-ox)*s)), y0+int(math.Floor(float64(sub-oy)*s))
 		if !g.W.In(x, y) {
@@ -1009,6 +1023,9 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 			return base.mix(rgb{0, 0, 0}, 0.25)
 		}
 		bg, _, _ := cellColors(g.W.At(x, y))
+		if frost(x, y) {
+			return frostTint(bg)
+		}
 		return bg
 	}
 	grid := make([][]mcell, ih)
@@ -1090,6 +1107,10 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	if !g.NeedsHero() && g.StoryGoal() >= 0 {
 		lg.text("◎", storyFg, base, true)
 		lg.text(" "+i18n.T("Hauptziel")+"  ", toRGB(p.Muted), base, false)
+	}
+	if g.Tale() == game.TaleWinter {
+		lg.text("█", frostTint(looks[world.Plain].hi), base, false)
+		lg.text(" "+i18n.T("Frost")+"  ", toRGB(p.Muted), base, false)
 	}
 	for _, b := range []world.Biome{world.Forest, world.Plain, world.Steppe, world.Swamp, world.Hill, world.Mount, world.Snow, world.Sand, world.Water} {
 		if lg.n+3+len([]rune(BiomeName(b))) > iw {
@@ -1241,7 +1262,7 @@ func logLines(g *game.Game, w, h int, st sty) []string {
 	return out
 }
 
-func helpBox(w, h int, st sty, o Options) []string {
+func helpBox(g *game.Game, w, h int, st sty, o Options) []string {
 	rows := [][2]string{
 		{"hjkl yubn", i18n.T("gehen (auch Pfeile, Ziffernblock)")},
 		{". / 5", i18n.T("rasten (10 Minuten)")},
@@ -1257,8 +1278,8 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"> <", i18n.T("an Ruine oder Turm: Gewölbe betreten, Treppen hinab und hinauf")},
 		{"H", i18n.T("Hallen der Gefallenen: beendete Läufe")},
 		{"z", i18n.T("Zauberbuch bzw. Kniffe: alle Zauber mit Reichweite, Kosten und Wirkung")},
-		{"g", i18n.T("Geschichte: Akt, Hauptziel, Siegel, Chronik des Königs")},
-		{"Enter", i18n.T("in Dorf oder Stadt: hineingehen, Leute ansprechen (Gerüchte, Dienste, der König)")},
+		{"g", i18n.T("Geschichte: Akt, Hauptziel und alles, was du dafür tun kannst")},
+		{"Enter", i18n.T("in Dorf oder Stadt: hineingehen, Leute ansprechen (Gerüchte, Dienste, die Geschichte)")},
 		{"w", i18n.T("Werkbank: Rezepte, Steine sockeln, Beutel (am Amboss in Siedlungen auch Ausrüstung)")},
 		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
 		{"w", i18n.T("im Kampf: nächsten Zauber auf f legen")},
@@ -1288,9 +1309,9 @@ func helpBox(w, h int, st sty, o Options) []string {
 		i18n.T("Kampf: auf einen Gegner gehen greift an, über den Rand fliehen. Feuer entzündet Gras, Wasser trägt nur Schwimmer, Kälte friert es zu Eis, das alle trägt, Blitze springen durchs Wasser. Angesagte Angriffe (!!) treffen nur, wer stehen bleibt. Ein einzelner Treffer tötet nie aus mehr als halbem Leben."),
 		i18n.T("Beute: Farbe, Zeichen und Wort zeigen die Seltenheit (· gewöhnlich ○ ungewöhnlich ◇ selten ◆ episch ♦ legendär ◉ einzigartig ◈ Set ◎ mythisch, in Regenbogenschrift). Ab episch ist ein Fund unbekannt, bis du ihn erkennst; Mythisches erkennt man sofort. Stärkere Gegner lassen Besseres fallen. ▲ und ▼ mit Prozent zeigen, ob sich das Anlegen lohnt."),
 		i18n.T("Fraktionen: jede Siedlung gehört einer. Aufträge und geteiltes Salz bringen Ruf, erschlagene Mitglieder kosten ihn. Guter Ruf senkt die Preise, ab feindselig bleiben Laden und Herberge zu."),
-		i18n.T("Das verlorene Salz: jeder besiegte Herr gibt ein Siegel. Vier öffnen den Turm des Salzlosen Königs. Vorher entscheidest du, wem die Siegel gehören, und damit, wie die Geschichte endet. Das Hauptziel steht mit ◎ auf der Karte."),
-		i18n.T("Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Der fernste Turm gehört dem Salzlosen König: wer ihn besiegt, gewinnt den Lauf."),
-		i18n.T("Siedlungen: Enter führt hinein. Wer Leute anspricht, hört Gerüchte über unbekannte Orte und Gewölbe (Probe auf Charisma, einmal am Tag je Person), erfährt etwas über den König und bekommt ihre Dienste: Zimmer und Würfeln beim Wirt, Amboss beim Schmied, Fibeln bei der Zauberlehrerin, Chronikseiten beim Gelehrten. Nachts sind nur Wache, Wirt, Barde und Hehler draußen."),
+		taleHelp(g),
+		i18n.T("Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Wer den Endgegner der Geschichte besiegt, gewinnt den Lauf."),
+		i18n.T("Siedlungen: Enter führt hinein. Wer Leute anspricht, hört Gerüchte über unbekannte Orte und Gewölbe (Probe auf Charisma, einmal am Tag je Person), erfährt etwas über die Geschichte und bekommt ihre Dienste: Zimmer und Würfeln beim Wirt, Amboss beim Schmied, Fibeln bei der Zauberlehrerin, Rat beim Gelehrten. Nachts sind nur Wache, Wirt, Barde und Hehler draußen."),
 		i18n.T("Lebendige Welt: wer einen Helden erschlägt, bekommt einen Namen, wird stärker und taucht wieder auf; besiegt lässt er reiche Beute. Das Wetter wechselt alle sechs Stunden: Nebel kürzt die Sicht, Sturm und Nebel stören Fernangriffe, im Regen brennt kein Gras. Jede Woche ringen verfeindete Fraktionen miteinander; die Stärkeren haben bessere Preise. Nachts, im Nebel und in Wald und Moor gibt es öfter Hinterhalte: dann stehen die Gegner schon nah."),
 		i18n.T("Handwerk: x im Inventar zerlegt in Werkstoffe und lehrt manchmal ein Rezept. Beim Rasten im Grünen findest du Heilkraut, Gegner lassen Werkstoffe, Herren Seelensplitter und Steine. Drei gleiche Steine ergeben die nächste Güte. Steine setzt du überall ein, Sockel bohrt, löst und verbessert der Schmied."),
 		i18n.T("Zauber: neue kommen mit dem Stufenaufstieg, aus Zauberrollen (Probe, eigene Schule; fremde Rollen wirken einmal) und Zauberfibeln (sicher). Kämpfer lernen statt Zaubern Kniffe, die Ausdauer kosten."),

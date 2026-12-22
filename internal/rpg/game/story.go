@@ -181,6 +181,10 @@ func (g *Game) gateOpen(i int) bool {
 		g.log(EvGateSide, "", "")
 		return false
 	}
+	if g.Tale() == TaleWinter {
+		g.log(EvGateIce, strconv.Itoa(g.Seals()), strconv.Itoa(g.NeedSeals()))
+		return false
+	}
 	g.log(EvGateShut, strconv.Itoa(g.Seals()), strconv.Itoa(g.NeedSeals()))
 	return false
 }
@@ -213,7 +217,10 @@ func (g *Game) storyKey(k string) bool {
 	ui.Confirm = ""
 	sides := content.Get().Saga.Sides
 	last := len(sides) - 1
-	if g.Tale() != TaleSalt {
+	switch g.Tale() {
+	case TaleWinter:
+		last = max(0, len(g.FrostList())-1)
+	case TaleCrime:
 		last = Suspects - 1
 	}
 	switch k {

@@ -220,6 +220,24 @@ func (g *Game) DenPlace() int {
 	return g.S.World.Story.Den
 }
 
+// QuestionState: kann man Person i jetzt verhören? Leer, wenn ja, sonst der
+// Grund: "done" (redet schon), "away" (woanders), "today" (schweigt bis morgen).
+func (g *Game) QuestionState(c *Case, i int) string {
+	switch {
+	case slices.Contains(g.S.World.Story.Asked, i):
+		return "done"
+	case g.settlementHere() != c.People[i].Home:
+		return "away"
+	}
+	if d, ok := g.S.World.Talked["v"+strconv.Itoa(i)]; ok && d == g.Day() {
+		return "today"
+	}
+	return ""
+}
+
+// Hunting: der Täter ist enttarnt und auf der Flucht.
+func (g *Game) Hunting() bool { return g.S.World.Story.Side == sideHunt }
+
 // Question: Person i verhören (nur in ihrer Siedlung, einmal am Tag). Gelingt
 // die Probe auf Charisma nicht, schweigt sie bis morgen.
 func (g *Game) Question(i int) bool {
@@ -268,6 +286,7 @@ func (g *Game) Accuse(i int) bool {
 		return true
 	}
 	st.Side, st.Den = sideHunt, g.pickDen(p.Home)
+	g.lords = nil // im Versteck sitzt jetzt jemand anderes
 	g.log(EvUnmasked, p.Name, g.W.Places[st.Den].Name)
 	g.chronicle(EvUnmasked, p.Name, g.S.Hero.Name)
 	g.xp(int64(100+30*g.S.Hero.Level), "unmasked")

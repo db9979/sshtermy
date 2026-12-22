@@ -78,8 +78,8 @@
       "en": "The ember core burns without burning out. Lit in a settlement, it keeps the frost away forever. If you keep it, it weakens the Frost Queen. You cannot have both."
      },
      "goal": {
-      "de": "Noch {left} bis zum Tor des Frostturms. Der nächste Glutkern liegt unter {place}. In einer Siedlung entzündest du einen mit g.",
-      "en": "{left} to go until the Frost Tower opens. The next ember core lies beneath {place}. Light one in a settlement with g."
+      "de": "Noch {left} bis zum Tor des Frostturms. Der nächste Glutkern liegt unter {place}. In einer Siedlung entzündest du einen (g).",
+      "en": "{left} to go until the Frost Tower opens. The next ember core lies beneath {place}. Light one in a settlement (g)."
      },
      "talk": {
       "de": "Wenn du Glut hast, dann denk an uns. {frozen} Siedlungen sind schon verstummt.",

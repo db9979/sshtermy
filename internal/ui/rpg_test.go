@@ -270,7 +270,19 @@ func TestRPGNewWorld(t *testing.T) {
 	if cmd == nil || !a.rpg.setup.Busy || a.rpg.create == nil {
 		t.Fatal("Enter erschafft nichts")
 	}
-	// Held erschaffen, während die Welt entsteht: Enter wartet auf die Welt
+	// zuerst die Geschichte wählen, dann den Helden, während die Welt entsteht
+	if a.rpg.tales == nil || !strings.Contains(ansi.Strip(a.View().Content), "Geschichte wählen") {
+		t.Fatal("Geschichtenwahl fehlt")
+	}
+	a.rpgPress(t, "down", "right", "enter")
+	if a.rpg.tales != nil || a.rpg.tale != game.TaleWinter || a.rpg.hard != game.HardHard {
+		t.Fatalf("Geschichte: %q %d", a.rpg.tale, a.rpg.hard)
+	}
+	a.rpgPress(t, "esc") // zurück zur Geschichte, Auswahl und Held bleiben
+	if a.rpg.tales == nil || a.rpg.tales.Sel != 1 || a.rpg.tales.Hard != game.HardHard {
+		t.Fatal("Esc führt nicht zur Geschichte zurück")
+	}
+	a.rpgPress(t, "enter")
 	a.rpg.create.Name = ""
 	a.rpgPress(t, "enter")
 	if a.rpg.create.Err == "" {
@@ -287,6 +299,9 @@ func TestRPGNewWorld(t *testing.T) {
 	if a.rpg.g.NeedsHero() || a.rpg.g.S.Hero.Class == "krieger" {
 		t.Fatalf("Held: %+v", a.rpg.g.S.Hero)
 	}
+	if a.rpg.g.Tale() != game.TaleWinter || a.rpg.g.S.Hard != game.HardHard {
+		t.Fatalf("Geschichte nicht übernommen: %s %d", a.rpg.g.Tale(), a.rpg.g.S.Hard)
+	}
 	if a.rpg.g.S.Seed.Text(false) != "moos-rabe-137-mond" {
 		t.Fatalf("Seed: %s", a.rpg.g.S.Seed.Text(false))
 	}
@@ -295,7 +310,7 @@ func TestRPGNewWorld(t *testing.T) {
 		t.Fatal("Strg+N")
 	}
 	_, cmd = a.update(keyMsg("enter"))
-	a.rpgPress(t, "esc") // Erschaffung → zurück zu Seed und Größe
+	a.rpgPress(t, "esc") // Geschichtenwahl → zurück zu Seed und Größe
 	if a.rpg.create != nil || a.rpg.setup == nil || a.rpg.setup.Busy {
 		t.Fatal("Esc aus der Erschaffung")
 	}
@@ -332,7 +347,7 @@ func TestRPGOldWorldGetsHero(t *testing.T) {
 	if a.rpg.create == nil || a.rpg.pending == nil {
 		t.Fatal("keine Erschaffung")
 	}
-	a.rpgPress(t, "enter")
+	a.rpgPress(t, "enter", "enter")
 	if a.rpg.g == nil || a.rpg.g.NeedsHero() || a.rpg.g.S.Seed != g.S.Seed {
 		t.Fatal("Held nicht in der alten Welt")
 	}
