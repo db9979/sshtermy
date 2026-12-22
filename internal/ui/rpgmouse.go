@@ -27,7 +27,7 @@ func (a *App) rpgCellZone(row string, gr view.Grid, r int) string {
 		Click: func(tea.Mouse, bool) tea.Cmd { return nil },
 		Wheel: func(up bool) tea.Cmd {
 			switch {
-			case gr.Plane == view.PlaneEdit && a.rpg != nil && a.rpg.edit != nil:
+			case (gr.Plane == view.PlaneEdit || gr.Plane == view.PlaneDig) && a.rpg != nil && a.rpg.edit != nil:
 				if up {
 					a.rpg.edit.Key("+")
 				} else {
@@ -50,6 +50,9 @@ func (a *App) rpgCellZone(row string, gr view.Grid, r int) string {
 		Cell: func(dx int, double bool) tea.Cmd {
 			if gr.Plane == view.PlaneEdit {
 				return a.rpgEditClick(gr, dx, r)
+			}
+			if gr.Plane == view.PlaneDig {
+				return a.rpgDigClick(gr, dx, r)
 			}
 			if gr.Plane == "uebersicht" || gr.Plane == "ziele" {
 				return a.rpgClickTarget(gr, dx, r, double)
@@ -109,6 +112,12 @@ func (a *App) rpgPickZone(s string, tab, i int) string {
 					return a.pressKey("Enter")
 				}
 				e.ShopPick(right, i)
+				return nil
+			}
+			if e := r.edit; e.Dig != nil {
+				if e.Field == adventure.NoField {
+					e.DigPick(tab == view.DigFloorTab, i)
+				}
 				return nil
 			}
 			if tab == view.ToolTab && r.edit.Field == adventure.NoField && i >= 0 && i < adventure.ToolCount {

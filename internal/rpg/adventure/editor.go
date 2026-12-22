@@ -58,6 +58,7 @@ type Editor struct {
 	Dirty bool
 	Plot  *Plot // Geschichte offen
 	Shop  *Shop // Werkstatt offen
+	Dig   *Dig  // Gruft-Baukasten offen
 	Words Words // Vorgaben für neue Zeilen der Geschichte
 
 	undo, redo []snap
@@ -90,8 +91,7 @@ func (e *Editor) Playable() bool {
 }
 
 func (e *Editor) check() {
-	e.Found, _ = CheckWorld(context.Background(), e.W, e.A.Story)
-	e.Found = append(e.Found, checkCast(e.W, e.A.Cast)...)
+	e.Found, _ = CheckWorld(context.Background(), e.W, e.A.Story, e.A.Cast)
 	e.jump = 0
 }
 
@@ -105,6 +105,7 @@ func (e *Editor) load(s snap) {
 	e.A.Story, e.A.Cast = s.story.Clone(), s.cast.Clone()
 	e.clampPlot()
 	e.clampShop()
+	e.clampDig()
 	e.Dirty = true
 	e.check()
 }
@@ -300,6 +301,9 @@ func (e *Editor) Key(key string) bool {
 	if e.Shop != nil {
 		return e.shopKey(key)
 	}
+	if e.Dig != nil {
+		return e.digKey(key)
+	}
 	move := func(dx, dy int) bool {
 		x, y := e.X, e.Y
 		e.Goto(e.X+dx, e.Y+dy)
@@ -392,6 +396,8 @@ func (e *Editor) Key(key string) bool {
 		e.openPlot()
 	case "w":
 		e.Shop = &Shop{}
+	case "u":
+		e.openDig()
 	case "d": // Schwierigkeit: keine Angabe, dann 1 bis 3
 		e.A.Hard, e.Dirty = (e.A.Hard+1)%4, true
 	case "t":

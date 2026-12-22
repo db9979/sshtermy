@@ -746,6 +746,8 @@ func (a *App) rpgKeys() [][2]string {
 			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("ändern")}, {"n", i18n.T("neuer Schritt")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.edit != nil && r.edit.Shop != nil:
 			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"⏎", i18n.T("ändern")}, {"n", i18n.T("neue Figur")}, {"g", i18n.T("neuer Gegenstand")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.edit != nil && r.edit.Dig != nil:
+			return [][2]string{{"Tab", i18n.T("Werkzeug")}, {"v/n", i18n.T("Gegner wählen")}, {"e", i18n.T("andere Ebene")}, {"Esc", i18n.T("zur Karte")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.edit != nil:
 			return [][2]string{{"Tab", i18n.T("Werkzeug")}, {"⏎", i18n.T("spielen")}, {"Esc", i18n.T("fertig")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.forge != nil:

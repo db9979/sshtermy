@@ -11,6 +11,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/rpg/adventure"
+	"github.com/db9979/sshtermy/internal/rpg/cellar"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/save"
 	"github.com/db9979/sshtermy/internal/rpg/seed"
@@ -134,7 +135,7 @@ func (a *App) rpgEditKey(k tea.KeyPressMsg) tea.Cmd {
 		}
 		return nil
 	}
-	if e.Plot != nil || e.Shop != nil {
+	if e.Plot != nil || e.Shop != nil || e.Dig != nil {
 		e.Key(key)
 		return nil
 	}
@@ -164,7 +165,7 @@ func (a *App) rpgPlayAdventure(adv *adventure.Adventure) {
 	w, err := adv.Land.World()
 	if err == nil {
 		var list []adventure.Finding
-		list, err = adventure.CheckWorld(context.Background(), w, adv.Story)
+		list, err = adventure.CheckWorld(context.Background(), w, adv.Story, adv.Cast)
 		for _, f := range list {
 			if f.Stops {
 				a.flashErr(i18n.T("Diese Welt lässt sich noch nicht spielen. Öffne sie mit e und sieh dir die Prüfung an."))
@@ -247,6 +248,18 @@ func (a *App) rpgEditClick(gr view.Grid, dx, row int) tea.Cmd {
 		if x, y := gr.X0+dx*z, gr.Y0+row*z; r.edit.W.In(x, y) {
 			r.edit.Goto(x, y)
 			r.edit.Apply()
+		}
+	}
+	return nil
+}
+
+// rpgDigClick: Klick in den Gruft-Baukasten: hingehen und bauen.
+func (a *App) rpgDigClick(gr view.Grid, dx, row int) tea.Cmd {
+	if r := a.rpg; r != nil && r.edit != nil && r.edit.Dig != nil && r.edit.Field == adventure.NoField {
+		x, y := gr.X0+(dx-int(gr.OX))/max(1, gr.CW), gr.Y0+(row-int(gr.OY))/max(1, gr.CH)
+		if x > 0 && y > 0 && x < cellar.W-1 && y < cellar.H-1 && dx >= int(gr.OX) && row >= int(gr.OY) {
+			r.edit.DigGoto(x, y)
+			r.edit.DigApply()
 		}
 	}
 	return nil

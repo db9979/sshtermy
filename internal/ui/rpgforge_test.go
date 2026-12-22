@@ -7,6 +7,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/rpg/adventure"
+	"github.com/db9979/sshtermy/internal/rpg/cellar"
 	"github.com/db9979/sshtermy/internal/rpg/view"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
@@ -139,5 +140,42 @@ func TestRPGForgeShop(t *testing.T) {
 	press("enter", "enter")
 	if g := a.rpg.g; g == nil || g.S.Module == nil || len(g.S.Module.Beasts) != 1 || g.S.Module.Beasts[0].Name != "Blutwolf" {
 		t.Fatal("eigene Figur fehlt in der Welt")
+	}
+}
+
+// TestRPGForgeDig: eine Gruft bauen, mit der Maus Werkzeug und Ebene wählen
+// und auf dem Plan bauen.
+func TestRPGForgeDig(t *testing.T) {
+	a := rpgTestApp(t)
+	press := func(ks ...string) { t.Helper(); a.rpgPress(t, ks...) }
+	press("alt+r", ".", "W", "e", "n")
+	a.rpg.setup.Size = world.Small
+	_, cmd := a.update(keyMsg("enter"))
+	a.update(cmd())
+	press("u")
+	e := a.rpg.edit
+	if e.Dig == nil {
+		t.Fatal("Baukasten erwartet")
+	}
+	if v := ansi.Strip(a.View().Content); !strings.Contains(v, "Gruft-Baukasten") || !strings.Contains(v, "Rätselpforte") {
+		t.Fatalf("Baukasten:\n%s", v)
+	}
+	e.DigPick(true, 1)
+	e.DigPick(false, int(adventure.DigWall))
+	if e.Dig.Floor != 1 || e.Dig.Tool != adventure.DigWall {
+		t.Errorf("Wahl mit der Maus: %+v", e.Dig)
+	}
+	e.Dig.Tool = adventure.DigBones
+	a.rpgDigClick(view.Grid{Plane: view.PlaneDig, CW: 2, CH: 1, X0: -3}, 2*(3+7)+1, 5)
+	if e.Dig.X != 7 || e.Dig.Y != 5 || e.DigLevel().At(7, 5) != cellar.Bones {
+		t.Errorf("Klick auf den Plan: %d/%d", e.Dig.X, e.Dig.Y)
+	}
+	a.rpgDigClick(view.Grid{Plane: view.PlaneDig, CW: 2, CH: 1}, 0, 0)
+	if e.Dig.X != 7 {
+		t.Error("Klick auf den Rand")
+	}
+	press("esc")
+	if e.Dig != nil || a.rpg.edit == nil {
+		t.Error("Esc führt zur Karte")
 	}
 }

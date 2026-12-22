@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/db9979/sshtermy/internal/rpg/adventure"
+	"github.com/db9979/sshtermy/internal/rpg/cellar"
 	"github.com/db9979/sshtermy/internal/rpg/content"
 )
 
@@ -24,7 +25,8 @@ type Module struct {
 	Story          *adventure.Story `json:"story,omitempty"` // eigene Geschichte (own.go)
 	adventure.Cast                  // eigene Figuren und Gegenstände
 
-	foes []content.Enemy // Cast, fertig gerechnet
+	foes  []content.Enemy // Cast, fertig gerechnet
+	plans []adventure.Plan
 }
 
 // NewModule: neue Welt aus einem Abenteuer.
@@ -39,7 +41,7 @@ func NewModule(a *adventure.Adventure, mode Mode, now time.Time) (*Game, error) 
 	}
 	g := begin(w, a.Land.Seed, mode, now)
 	g.S.ID += "-" + strconv.FormatUint(hashText(a.ID)&0xffffff, 36) // nie dieselbe Kennung wie die Welt aus dem Seed
-	g.S.Module = &Module{ID: a.ID, Title: a.Title, Author: a.Author, Origins: slices.Clone(a.Origins), Note: a.Note, Hard: a.Hard, Story: a.Story.Cast(cast), Cast: cast}
+	g.S.Module = &Module{ID: a.ID, Title: a.Title, Author: a.Author, Origins: slices.Clone(a.Origins), Note: a.Note, Hard: a.Hard, Story: a.Story.Cast(cast), Cast: cast.Settle()}
 	g.S.Module.learn()
 	if a.Story != nil {
 		g.S.World.Story.ID = TaleOwn
@@ -56,7 +58,12 @@ func (g *Game) toHalls(r Report) {
 
 func (m *Module) learn() {
 	m.Learn()
-	m.foes = m.Enemies()
+	m.foes, m.plans = m.Enemies(), nil
+	for _, p := range m.Plans {
+		if p.Ready() {
+			m.plans = append(m.plans, p)
+		}
+	}
 }
 
 // sanitizeModule: nach dem Laden, vor allem, was Kennungen nachschlägt.
@@ -156,4 +163,42 @@ func (g *Game) thank(ref string) {
 	if r, ok := g.S.Module.Relic(ref); ok && g.unseen(r) {
 		g.gain(g.give(r))
 	}
+}
+
+// planOf: der Ort i, wie ihn der Verfasser gebaut hat (nil: wie sonst).
+func (g *Game) planOf(i int) *adventure.Plan {
+	m := g.S.Module
+	if m == nil || len(m.plans) == 0 || i < 0 || i >= len(g.W.Places) || g.Deep() {
+		return nil
+	}
+	p := g.W.Places[i]
+	for k := range m.plans {
+		if m.plans[k].At == (Point{X: p.X, Y: p.Y}) {
+			return &m.plans[k]
+		}
+	}
+	return nil
+}
+
+// built: Ebene floor, wie sie der Verfasser gebaut hat (nil: gewürfelt).
+func (g *Game) built(place, floor int) *cellar.Level {
+	if p := g.planOf(place); p != nil && floor < len(p.Levels) {
+		return &p.Levels[floor]
+	}
+	return nil
+}
+
+// builtLord: wen der Verfasser zum Herrn bestimmt hat. Nur in seiner eigenen
+// Geschichte, die anderen brauchen ihre Herren und Siegel. Eine eigene Figur
+// steht dort gestärkt wie ein Wächter.
+func (g *Game) builtLord(i int) (content.Enemy, bool) {
+	p := g.planOf(i)
+	if p == nil || p.Lord == "" || g.Tale() != TaleOwn || i == g.FinalTower() {
+		return content.Enemy{}, false
+	}
+	e, ok := content.Get().Enemy(p.Lord)
+	if ok && !e.Boss {
+		e = boosted(e, guardRank)
+	}
+	return e, ok
 }

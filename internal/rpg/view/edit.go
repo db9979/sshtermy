@@ -79,6 +79,10 @@ func troubleText(e *adventure.Editor, f adventure.Finding) string {
 		return fmt.Sprintf(i18n.T("%s hat keine Wirkung."), ownName(e, f.Own))
 	case adventure.NoHoard:
 		return fmt.Sprintf(i18n.T("%s: Die Gruft gibt es nicht mehr."), ownName(e, f.Own))
+	case adventure.NoWay:
+		return fmt.Sprintf(i18n.T("%s, Ebene %d: Kein Weg führt von Treppe zu Treppe."), name, f.Floor)
+	case adventure.Sealed:
+		return fmt.Sprintf(i18n.T("%s, Ebene %d: Etwas ist eingemauert und nicht zu erreichen."), name, f.Floor)
 	case adventure.NoLair:
 		return i18n.T("Das Finale braucht einen erreichbaren Turm.")
 	}
@@ -98,7 +102,10 @@ func RenderEdit(e *adventure.Editor, w, h int, p Palette, o Options) string {
 	if e.Shop != nil {
 		return renderShop(e, w, h, st, o)
 	}
-	keys := i18n.T("Leertaste anwenden · Tab Werkzeug · b Pinsel · p Stift · f Fläche füllen · g alles füllen · e aufnehmen · r umbenennen · x Ort entfernen · z zurück · y wieder vor · c nächster Mangel · + näher · - weiter weg · s Geschichte · w Werkstatt · t Titel · v Verfasser · n Klappentext · d Schwierigkeit · Enter spielen · Esc fertig")
+	if e.Dig != nil {
+		return renderDig(e, w, h, p, st, o)
+	}
+	keys := i18n.T("Leertaste anwenden · Tab Werkzeug · b Pinsel · p Stift · f Fläche füllen · g alles füllen · e aufnehmen · r umbenennen · x Ort entfernen · z zurück · y wieder vor · c nächster Mangel · + näher · - weiter weg · s Geschichte · w Werkstatt · u Gruft bauen · t Titel · v Verfasser · n Klappentext · d Schwierigkeit · Enter spielen · Esc fertig")
 	// Der Fuß behält seine Höhe, auch wenn gerade ein Textfeld offen ist.
 	full := st.keyRows(st.muted, keys, w-2)
 	if e.Field != adventure.NoField {
@@ -298,6 +305,9 @@ func editSide(e *adventure.Editor, w, h int, st sty, o Options) []string {
 	here := BiomeName(e.W.At(e.X, e.Y).Biome)
 	if i := e.W.PlaceAt(e.X, e.Y); i >= 0 {
 		here = e.W.Places[i].Name + ", " + KindName(e.W.Places[i].Kind)
+		if e.Built(i) {
+			here += i18n.T(", selbst gebaut")
+		}
 	}
 	row(i18n.T("Hier"), here)
 	row(i18n.T("Feld"), fmt.Sprintf(i18n.T("%d, %d von %d × %d"), e.X, e.Y, e.W.W, e.W.H))
@@ -308,6 +318,7 @@ func editSide(e *adventure.Editor, w, h int, st sty, o Options) []string {
 	}
 	row(i18n.T("Geschichte"), tale)
 	row(i18n.T("Werkstatt"), fmt.Sprintf(i18n.T("%d Figuren, %d Gegenstände"), len(e.A.Beasts), len(e.A.Relics)))
+	row(i18n.T("Grüfte"), fmt.Sprintf(i18n.T("%d selbst gebaut"), len(e.A.Plans)))
 	row(i18n.T("Schwere"), []string{"–", "◆◇◇", "◆◆◇", "◆◆◆"}[e.A.Hard&3])
 	row(i18n.T("Schritte"), fmt.Sprintf(i18n.T("%d zurück, %d vor"), e.Undos(), e.Redos()))
 	out = append(out, info[:min(len(info), max(0, h-len(out)-4))]...)

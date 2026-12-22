@@ -36,11 +36,15 @@ type Relic struct {
 type Cast struct {
 	Beasts []Beast `json:"beasts,omitempty"`
 	Relics []Relic `json:"relics,omitempty"`
+	Plans  []Plan  `json:"plans,omitempty"` // gebaute Grüfte (dig.go)
 }
 
 // Clone: unabhängige Kopie.
 func (c Cast) Clone() Cast {
-	c.Beasts, c.Relics = slices.Clone(c.Beasts), slices.Clone(c.Relics)
+	c.Beasts, c.Relics, c.Plans = slices.Clone(c.Beasts), slices.Clone(c.Relics), slices.Clone(c.Plans)
+	for i := range c.Plans {
+		c.Plans[i] = c.Plans[i].Clone()
+	}
 	for i := range c.Beasts {
 		c.Beasts[i].Homes = slices.Clone(c.Beasts[i].Homes)
 	}
@@ -82,7 +86,7 @@ func (c *Cast) Clean() error {
 		}
 		seen[r.Ref] = true
 	}
-	return nil
+	return c.cleanPlans()
 }
 
 // Learn macht alles Eigene im Spiel bekannt.
@@ -410,9 +414,23 @@ func (e *Editor) shopTurn(d int) {
 	e.clampShop()
 }
 
-// dropFoe nimmt eine Figur ganz aus der Geschichte, dropPrey nur aus Jagden.
+// dropFoe nimmt eine Figur ganz aus Geschichte und Grüften, dropPrey nur aus
+// Jagden.
 func (e *Editor) dropFoe(ref string) {
 	e.dropPrey(ref)
+	for i := range e.A.Plans {
+		p := &e.A.Plans[i]
+		if p.Lord == ref {
+			p.Lord = ""
+		}
+		for _, l := range p.Levels {
+			for k := range l.Foes {
+				if l.Foes[k].Kind == ref {
+					l.Foes[k].Kind, l.Foes[k].N = "", 0
+				}
+			}
+		}
+	}
 	if s := e.A.Story; s != nil && s.Final.Boss == ref {
 		s.Final.Boss = Bosses()[0].ID
 	}
@@ -555,7 +573,7 @@ func (e *Editor) shopKey(key string) bool {
 func checkCast(w *world.World, c Cast) []Finding {
 	var out []Finding
 	for i, b := range c.Beasts {
-		if !b.Final && len(b.Homes) == 0 {
+		if !b.Final && len(b.Homes) == 0 && !c.housed(b.Ref) {
 			out = append(out, Finding{Kind: Homeless, Place: -1, Own: i + 1})
 		}
 	}
@@ -568,5 +586,5 @@ func checkCast(w *world.World, c Cast) []Finding {
 			out = append(out, Finding{Kind: NoHoard, Place: -1, Own: own})
 		}
 	}
-	return out
+	return append(out, checkPlans(w, c)...)
 }

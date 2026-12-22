@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/rpg/adventure"
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/world"
@@ -24,14 +25,7 @@ type Window struct {
 // Build übersetzt den Spielstand in eine Szene. Nur lesen, nichts merken:
 // das Fenster malt nebenher, während das Spiel weitergeht.
 func Build(g *game.Game, w Window) *Model {
-	m := &Model{Plane: w.Plane, X0: float64(w.X0), Y0: float64(w.Y0), CW: w.CW, CH: w.CH, Ambient: col{1, 1, 1}}
-	const edge = 4 // so viel Rand, dass der Blick gleiten kann
-	fl := func(v int) int { return int(math.Floor(float64(v)/chunkN)) * chunkN }
-	m.RX, m.RY = fl(w.X0-edge)-1, fl(w.Y0-edge)-1
-	m.RW = fl(w.X0+int(w.Cols+1)+edge) + chunkN + 1 - m.RX
-	m.RH = fl(w.Y0+int(w.Rows+1)+edge) + chunkN + 1 - m.RY
-	m.Ground = make([]Mat, m.RW*m.RH)
-	m.Vis = make([]float32, m.RW*m.RH)
+	m := newModel(w)
 	switch w.Plane {
 	case "kampf":
 		buildArena(g, m)
@@ -42,6 +36,18 @@ func Build(g *game.Game, w Window) *Model {
 	default:
 		buildWorld(g, m)
 	}
+	return m
+}
+
+func newModel(w Window) *Model {
+	m := &Model{Plane: w.Plane, X0: float64(w.X0), Y0: float64(w.Y0), CW: w.CW, CH: w.CH, Ambient: col{1, 1, 1}}
+	const edge = 4 // so viel Rand, dass der Blick gleiten kann
+	fl := func(v int) int { return int(math.Floor(float64(v)/chunkN)) * chunkN }
+	m.RX, m.RY = fl(w.X0-edge)-1, fl(w.Y0-edge)-1
+	m.RW = fl(w.X0+int(w.Cols+1)+edge) + chunkN + 1 - m.RX
+	m.RH = fl(w.Y0+int(w.Rows+1)+edge) + chunkN + 1 - m.RY
+	m.Ground = make([]Mat, m.RW*m.RH)
+	m.Vis = make([]float32, m.RW*m.RH)
 	return m
 }
 
@@ -408,21 +414,9 @@ func (m *Model) spot(kind string, grand bool, x, y float64) {
 
 // ---------------------------------------------------------------- Gruft
 
-func buildCrypt(g *game.Game, m *Model) {
-	c := g.S.Crypt
-	m.Key = fmt.Sprint("gruft:", g.S.ID, ":", c.Place, ":", c.Floor)
-	m.Ambient = hx("#34344e")
-	if g.InAbyss() {
-		m.Ambient = hx("#402a48")
-	}
-	in := func(x, y int) bool { return x >= 0 && y >= 0 && x < game.CryptW && y < game.CryptH }
-	at := func(x, y int) game.CTile {
-		if !in(x, y) {
-			return game.CWall
-		}
-		return g.CryptAt(x, y)
-	}
-	seen := func(x, y int) bool { return in(x, y) && g.CryptSeen(x, y) }
+// vault: Wände, Boden und Dinge eines Gewölbes. sight ist die Sicht je Feld,
+// used sagt, was schon verbraucht ist.
+func (m *Model) vault(at func(x, y int) game.CTile, sight func(x, y int) float32, used func(game.CTile) bool) {
 	m.fill(func(x, y int) (Mat, float32) {
 		q := Mat{Kind: matSlab}
 		if at(x, y) == game.CWall {
@@ -431,16 +425,10 @@ func buildCrypt(g *game.Game, m *Model) {
 				q.Kind = matFace
 			}
 		}
-		switch {
-		case !seen(x, y):
-			return q, 0
-		case !g.CryptVisible(x, y):
-			return q, 0.42
-		}
-		return q, 1
+		return q, sight(x, y)
 	})
 	m.each(func(x, y int) {
-		if !seen(x, y) {
+		if sight(x, y) == 0 {
 			return
 		}
 		fx, fy := float64(x)+0.5, float64(y)+0.85
@@ -448,7 +436,7 @@ func buildCrypt(g *game.Game, m *Model) {
 		light := func(r float64, c string, a float32, halo float32) {
 			m.Lamps = append(m.Lamps, Lamp{X: fx, Y: fy - 0.4, R: r, C: hx(c), A: a, Flicker: true, Halo: halo})
 		}
-		used := float32(0)
+		dim := float32(0)
 		switch at(x, y) {
 		case game.CWall:
 			if at(x, y+1) == game.CFloor && hash(x, y, 75) > 0.82 {
@@ -469,31 +457,51 @@ func buildCrypt(g *game.Game, m *Model) {
 		case game.CBones:
 			put(Prop{Fig: "knochen", V: (x*13 + y) % 6, Size: 1})
 		case game.CShrine:
-			if g.ShrineUsed() {
-				used = 0.45
+			if used(game.CShrine) {
+				dim = 0.45
 			} else {
 				light(2.6, "#70d0ff", 0.95, 0.25)
 			}
-			put(Prop{Fig: "schrein", Size: 1.1, Dim: used})
+			put(Prop{Fig: "schrein", Size: 1.1, Dim: dim})
 		case game.CRiddle:
-			if g.RiddleDone() {
-				used = 0.45
+			if used(game.CRiddle) {
+				dim = 0.45
 			} else {
 				light(2.2, "#c0a0ff", 0.8, 0.2)
 			}
-			put(Prop{Fig: "raetsel", Size: 1.1, Dim: used})
+			put(Prop{Fig: "raetsel", Size: 1.1, Dim: dim})
 		case game.CForge:
-			if g.ForgeUsed() {
-				used = 0.45
+			if used(game.CForge) {
+				dim = 0.45
 			} else {
 				light(3, "#ff8040", 1, 0.15)
 			}
-			put(Prop{Fig: "schmiede", Size: 1.15, Dim: used})
+			put(Prop{Fig: "schmiede", Size: 1.15, Dim: dim})
 		case game.CFloor:
 			if hash(x, y, 76) > 0.965 {
 				put(Prop{Fig: "stein", V: (x + y) % 6, Size: 0.45})
 			}
 		}
+	})
+}
+
+func buildCrypt(g *game.Game, m *Model) {
+	c := g.S.Crypt
+	m.Key = fmt.Sprint("gruft:", g.S.ID, ":", c.Place, ":", c.Floor)
+	m.Ambient = hx("#34344e")
+	if g.InAbyss() {
+		m.Ambient = hx("#402a48")
+	}
+	m.vault(g.CryptAt, func(x, y int) float32 {
+		switch {
+		case x < 0 || y < 0 || x >= game.CryptW || y >= game.CryptH || !g.CryptSeen(x, y):
+			return 0
+		case !g.CryptVisible(x, y):
+			return 0.42
+		}
+		return 1
+	}, func(t game.CTile) bool {
+		return t == game.CShrine && g.ShrineUsed() || t == game.CRiddle && g.RiddleDone() || t == game.CForge && g.ForgeUsed()
 	})
 	for _, b := range c.Mobs {
 		if !g.CryptVisible(b.X, b.Y) {
@@ -514,6 +522,49 @@ func buildCrypt(g *game.Game, m *Model) {
 	}
 	m.Actors = append(m.Actors, Actor{ID: "held", Hero: true, Friend: true, Look: heroLook(&g.S.Hero), X: float64(c.Pos.X) + 0.5, Y: float64(c.Pos.Y) + 0.92, Size: 1.5, HP: -1})
 	m.HeroLamp = []Lamp{{R: float64(max(g.CryptLight(), 2)) * 1.15, C: warm.mix(col{1, 1, 1}, 0.25), A: 1.1}}
+}
+
+// BuildDig: eine Ebene des Gruft-Baukastens, ganz ausgeleuchtet. Wen das
+// Spiel wählt, vertritt ein Schatten.
+func BuildDig(d adventure.DigView, w Window) *Model {
+	m := newModel(w)
+	m.Key = "bau:" + d.Key
+	m.Ambient, m.Grid = hx("#b4acc4"), w.CH > 1
+	at := func(x, y int) game.CTile {
+		t := d.Level.At(x, y)
+		if t == game.CDown && d.Last {
+			t = game.CAltar
+		}
+		return t
+	}
+	m.vault(at, func(x, y int) float32 {
+		if x < 0 || y < 0 || x >= game.CryptW || y >= game.CryptH {
+			return 0
+		}
+		return 1
+	}, func(game.CTile) bool { return false })
+	actor := func(id, fig string, x, y, n int, size float64) {
+		note := ""
+		if fig == "" {
+			fig, note, size = "schatten", "?", size*0.85
+		} else if n > 1 {
+			note = strconv.Itoa(n) + "×"
+		}
+		m.Actors = append(m.Actors, Actor{ID: id, Fig: fig, X: float64(x) + 0.5, Y: float64(y) + 0.92, Size: size, HP: -1, Boss: id == "herr"})
+		if note != "" {
+			m.Labels = append(m.Labels, Label{X: float64(x) + 0.5, Y: float64(y) + 1.15, Text: note, C: cGold, Small: true})
+		}
+	}
+	for i, f := range d.Level.Foes {
+		actor("g"+strconv.Itoa(i), d.Figs[i], f.X, f.Y, f.N, 1.4)
+	}
+	if p, ok := d.Level.Find(game.CDown); ok && d.Last {
+		actor("herr", d.Lord, p.X, p.Y, 1, 1.6)
+	}
+	for _, p := range d.Mark {
+		m.Tiles = append(m.Tiles, Tile{X: p.X, Y: p.Y, C: hx("#ffe49a").mul(1.6), A: 0.62, Warn: true})
+	}
+	return m
 }
 
 // ---------------------------------------------------------------- Ort
