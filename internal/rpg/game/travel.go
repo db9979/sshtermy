@@ -35,12 +35,14 @@ type Pin struct {
 // Target: Reiseziel in der Übersicht.
 type Target struct {
 	P     Point
-	Place int // Ort (Index) oder -1 bei einer Wegmarke
-	Pin   int // Nummer der Wegmarke (0 bei Orten)
-	Dist  int // Luftlinie in Feldern
+	Place int    // Ort (Index) oder -1 bei einer Wegmarke
+	Pin   int    // Nummer der Wegmarke (0 bei Orten)
+	Dist  int    // Luftlinie in Feldern
+	Spot  string // „Wo:Art“ einer Stelle oder des Lagers (station.go), sonst leer
 }
 
-// TravelTargets: entdeckte Orte nach Entfernung, dann die Wegmarken.
+// TravelTargets: entdeckte Orte nach Entfernung, dann die Wegmarken, das
+// Lager und besondere Stellen.
 func (g *Game) TravelTargets() []Target {
 	var out []Target
 	if g.Deep() {
@@ -66,6 +68,14 @@ func (g *Game) TravelTargets() []Target {
 			continue
 		}
 		out = append(out, Target{P: p, Place: -1, Pin: pn.N, Dist: Dist(p, g.S.Pos)})
+	}
+	if c := g.S.Hero.Camp; c != nil && c.at() != g.S.Pos {
+		out = append(out, Target{P: c.at(), Place: -1, Spot: AtCamp + ":" + StFire, Dist: Dist(c.at(), g.S.Pos)})
+	}
+	for _, s := range g.Spots() {
+		if s.Grand && s.P != g.S.Pos && g.Seen(s.P.X, s.P.Y) {
+			out = append(out, Target{P: s.P, Place: -1, Spot: AtGrand + ":" + s.Kind, Dist: Dist(s.P, g.S.Pos)})
+		}
 	}
 	return out
 }
@@ -125,13 +135,16 @@ func (g *Game) targetArg(t Target) string {
 	if t.Place >= 0 {
 		return g.W.Places[t.Place].Name
 	}
+	if t.Spot != "" {
+		return "@" + t.Spot
+	}
 	return "#" + strconv.Itoa(t.Pin)
 }
 
 // travelGoes: Protokolleinträge, die eine Reise nicht anhalten.
 var travelGoes = map[string]bool{
 	EvDusk: true, EvDawn: true, EvOverload: true, EvArrive: true, EvXP: true,
-	EvDiscover: true, EvChest: true, EvGather: true, EvTravel: true, EvSeason: true, EvFodder: true, EvTrophy: true, EvStone: true, EvPalSay: true,
+	EvDiscover: true, EvChest: true, EvGather: true, EvTravel: true, EvSeason: true, EvFodder: true, EvTrophy: true, EvStone: true, EvPalSay: true, EvSpotSee: true,
 }
 
 // Travel: zum Ziel t reisen. Hält bei Kampf, Warnung, Tod, Ortsplan oder

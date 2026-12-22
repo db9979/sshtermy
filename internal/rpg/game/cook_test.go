@@ -67,6 +67,7 @@ func TestCook(t *testing.T) {
 	}
 	h.addFood("korn", 3)
 	h.addFood("ruebe", 1)
+	atStation(t, g, StFire)
 	hp, min := h.MaxHP(), g.S.Minute
 	g.Key("K")
 	g.S.UI.Sel = slices.IndexFunc(content.Get().Kitchen.Dishes, func(d content.Dish) bool { return d.ID == "graupen" })

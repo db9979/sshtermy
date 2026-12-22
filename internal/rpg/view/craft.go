@@ -137,7 +137,9 @@ func matsKey(in map[string]int) string {
 func craftWhy(why string) string {
 	switch why {
 	case "forge":
-		return i18n.T("Nur am Amboss: in einem Dorf oder einer Stadt.")
+		return i18n.T("Dafür brauchst du einen Amboss.")
+	case "kettle":
+		return i18n.T("Dafür brauchst du einen Kessel.")
 	case "mats":
 		return i18n.T("Es fehlen Zutaten.")
 	case "salt":
@@ -173,12 +175,8 @@ func craftScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			tabs = append(tabs, o.tab(st.muted.Render(name), i))
 		}
 	}
-	forge := st.muted.Render(i18n.T("Amboss: nur in Dorf oder Stadt"))
-	if g.AtForge() {
-		forge = st.ok.Render(i18n.T("Amboss: hier"))
-	}
-	head := ansi.Truncate(strings.Join(tabs, "  ")+st.muted.Render("  ·  ")+forge, iw, "…")
-	listH := max(3, h-9)
+	head := ansi.Truncate(strings.Join(tabs, "  "), iw, "…")
+	listH := max(3, h-10)
 	pic := h >= 30
 	var left, right []string
 	var keys string
@@ -208,7 +206,7 @@ func craftScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		left, right = pouchPage(g, leftW, rightW, listH, pic, st)
 		keys = i18n.T("↑↓ wählen · Tab Seite · Esc zurück · Zerlegen: x im Inventar")
 	}
-	lines := []string{head, ""}
+	lines := []string{head, stationLine(g, g.CraftStation(), iw, st), ""}
 	lines = append(lines, joinH(left, right, 3)...)
 	note := ""
 	if n := len(g.S.Log); n > 0 && g.S.Log[n-1].Kind == game.EvCraftNo {
@@ -240,7 +238,10 @@ func recipePage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 			tag = st.ok.Render(" ✓")
 		case "forge":
 			s = st.muted
-			tag = st.muted.Render(" ⌂")
+			tag = st.muted.Render(" · " + stationName(game.StAnvil))
+		case "kettle":
+			s = st.muted
+			tag = st.muted.Render(" · " + stationName(game.StKettle))
 		default:
 			s = st.muted
 		}
@@ -273,10 +274,10 @@ func recipePage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 	right = append(right, costLines(r.In, r.Salt, g, rightW, st)...)
 	if r.Station != "" {
 		s := st.muted
-		if !g.AtForge() {
+		if g.StationHere(r.Station) == "" {
 			s = st.danger
 		}
-		right = append(right, s.Render(t(i18n.T("Nur am Amboss (Dorf oder Stadt)."))))
+		right = append(right, s.Render(t(fmt.Sprintf(i18n.T("Braucht: %s"), stationName(r.Station)))))
 	}
 	return left, right
 }

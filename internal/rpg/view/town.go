@@ -143,6 +143,7 @@ func townSide(g *game.Game, p *game.TownPlan, w, h int, st sty) []string {
 	if sp := spriteLines(pic, st.base); sp != nil && h >= 22 {
 		out = append(out, sp...)
 	}
+	out = append(out, townStations(g, w, st)...)
 	out = append(out, st.accent.Render(i18n.T("Leute")))
 	for _, n := range p.NPCs {
 		ro, _ := content.Get().Role(n.Role)

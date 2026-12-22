@@ -133,6 +133,12 @@ func roamSprite(g *game.Game, post bool) string {
 		}
 		return g.S.Roam[i].ID
 	}
+	if s, ok := g.SpotHere(); ok {
+		if s.Grand {
+			return spotPic(game.AtGrand, s.Kind)
+		}
+		return spotPic(game.AtSpot, s.Kind)
+	}
 	if post {
 		return "n/rabenpost"
 	}

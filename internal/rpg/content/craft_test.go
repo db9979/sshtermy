@@ -75,11 +75,14 @@ func TestCraftContent(t *testing.T) {
 		switch r.Kind {
 		case "make":
 			b, ok := s.Base(r.Out)
+			if (r.Station == "kessel") != (b.Kind == "potion") {
+				t.Errorf("Rezept %s: Tränke und nur sie am Kessel", r.ID)
+			}
 			if !ok || !b.IsUse() || r.N < 1 {
 				t.Errorf("Rezept %s: Ausgabe %s", r.ID, r.Out)
 			}
 		case "gear":
-			if r.Station != "schmiede" || r.Name.En == "" {
+			if r.Station != "amboss" || r.Name.En == "" {
 				t.Errorf("Rezept %s: nur am Amboss, mit Namen", r.ID)
 			}
 			if _, ok := s.Sprite("i/" + r.Pic); !ok {

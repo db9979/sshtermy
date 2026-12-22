@@ -587,7 +587,7 @@ func rollUse(r *rand.PCG, lvl int) Item {
 		return scrollItem(r, lvl+1, false, "")
 	}
 	for _, b := range content.Get().Items.Bases {
-		if b.IsUse() && b.Level <= lvl && b.Use.Kind != "spell" && b.Use.Kind != "learn" {
+		if b.IsUse() && b.Level <= lvl && b.Use.Kind != "spell" && b.Use.Kind != "learn" && b.ID != "verband" {
 			bs = append(bs, b)
 		}
 	}

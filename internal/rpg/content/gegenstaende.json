@@ -1177,6 +1177,25 @@
    }
   },
   {
+   "id": "verband",
+   "name": {
+    "de": "Verband",
+    "en": "Bandage"
+   },
+   "g": "m",
+   "slot": "use",
+   "kind": "tool",
+   "level": 1,
+   "weight": 1,
+   "value": 4,
+   "use": {
+    "kind": "heal",
+    "die": 4,
+    "n": 1,
+    "bonus": 2
+   }
+  },
+  {
    "id": "wetzstein",
    "name": {
     "de": "Wetzstein",

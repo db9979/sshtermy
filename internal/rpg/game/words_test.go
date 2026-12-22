@@ -40,6 +40,7 @@ func TestRuneWords(t *testing.T) {
 			continue
 		}
 		g := atTown(t, "krieger", 6)
+		atStation(t, g, StAnvil)
 		it := newItem(base.ID, 0, 6)
 		it.Sock = len(w.Gems)
 		for i, id := range w.Gems {
@@ -76,6 +77,7 @@ func TestRuneWords(t *testing.T) {
 
 func TestImprint(t *testing.T) {
 	g := atTown(t, "krieger", 8)
+	atStation(t, g, StAnvil)
 	h := &g.S.Hero
 	r := rand.NewPCG(3, 4)
 	var src Item

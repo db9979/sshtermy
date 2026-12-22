@@ -93,6 +93,10 @@ func trekName(id string) string {
 		return i18n.T("Kräutergarten")
 	case game.TrekHearth:
 		return i18n.T("Feuerstelle")
+	case game.TrekAnvil:
+		return i18n.T("Amboss")
+	case game.TrekKettle:
+		return i18n.T("Kessel")
 	}
 	return i18n.T("Jahreszeit")
 }
@@ -113,6 +117,10 @@ func trekText(id string) string {
 		return fmt.Sprintf(i18n.T("Platz für %d Stücke, die du nicht mitschleppen willst."), game.StashMax)
 	case game.TrekGarden:
 		return i18n.T("Alle drei Tage reift eine Ernte, höchstens vier warten auf dich. Du erntest beim Schlafen. Im Winter wächst nichts.")
+	case game.TrekAnvil:
+		return i18n.T("Schwer, laut und ganz dein: schmieden, bohren und Steine einsetzen im eigenen Lager.")
+	case game.TrekKettle:
+		return i18n.T("Hängt über dem Feuer und braut Heil- und Manatränke, ohne dass jemand zusieht.")
 	}
 	return i18n.T("Was du am eigenen Feuer kochst, wirkt zwei Kämpfe länger.")
 }

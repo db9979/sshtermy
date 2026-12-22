@@ -641,6 +641,12 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 			wg[r][c] = mcell{placeGlyph(pl.Kind), placeFg(g, i), wg[r][c].bg, true}
 		}
 	}
+	for _, s := range g.Spots() {
+		if c, r, ok := in(s.P.X, s.P.Y); ok && g.Seen(s.P.X, s.P.Y) {
+			gl, fg := spotGlyph(s)
+			wg[r][c] = mcell{gl, fg, wg[r][c].bg, true}
+		}
+	}
 	for _, gr := range g.S.World.Graves {
 		if c, r, ok := in(gr.X, gr.Y); ok && g.Seen(gr.X, gr.Y) {
 			wg[r][c] = mcell{'†', graveFg, wg[r][c].bg, true}
@@ -911,6 +917,9 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 		}
 		out = append(out, st.keyRows(st.gold, i18n.T("Enter schlafen · Z Lager"), w)...)
 	}
+	if !g.AtCamp() {
+		out = append(out, spotHere(g, w, st)...)
+	}
 	if _, open := g.PendingFate(); open {
 		out = append(out, st.keyRows(st.gold, i18n.T("q Entscheidung offen"), w)...)
 	}
@@ -954,6 +963,8 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 		row(huntBg.mix(dangerFgs[3], 0.9).fg().Render("W"), i18n.T("Wesen: rot hinterlegt jagt es dich"))
 		row(gameFg.fg().Render("Y•"), i18n.T("Reh, Hase: Wildfleisch"))
 		row(looks[world.Plain].hi.mix(deadTint, 0.62).fg().Render("█"), i18n.T("Totenland, rötlich: Unland"))
+		row(spotFg.fg().Bold(true).Render("▲"), i18n.T("Feuerstelle: hier kannst du kochen"))
+		row(grandFg[game.StFire].fg().Bold(true).Render("◉"), i18n.T("besondere Stelle"))
 		if g.S.Hero.Camp != nil {
 			row(campFg.fg().Render("⌂"), i18n.T("dein Lager"))
 		}
@@ -1488,6 +1499,9 @@ func entryText(e game.Entry) string {
 	if s := fateEntry(e); s != "" {
 		return s
 	}
+	if s := stationEntry(e); s != "" {
+		return s
+	}
 	if s := roamEntry(e); s != "" {
 		return s
 	}
@@ -1561,14 +1575,14 @@ func helpBox(g *game.Game, w, h int, st sty, o Options) []string {
 		{"z", i18n.T("Zauberbuch bzw. Kniffe: alle Zauber mit Reichweite, Kosten und Wirkung")},
 		{"g", i18n.T("Geschichte: Akt, Hauptziel und alles, was du dafür tun kannst")},
 		{"Enter", i18n.T("in Dorf oder Stadt: hineingehen, Leute ansprechen (Gerüchte, Dienste, die Geschichte)")},
-		{"w", i18n.T("Werkbank: Rezepte, Steine sockeln, Beutel (am Amboss in Siedlungen auch Ausrüstung)")},
+		{"w", i18n.T("Werkbank: Rezepte, Sockel, Beutel, Runenworte; r geht zum nächsten Amboss oder Kessel")},
 		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
 		{"w", i18n.T("im Kampf: nächsten Zauber auf f legen")},
 		{"a", i18n.T("ansprechen: im Kampf zum Abzug überreden, sonst mit fast allem reden")},
 		{"G", i18n.T("Geheimnisse: selbst nutzen oder an Barden und Hehler verkaufen")},
 		{"C", i18n.T("Gefährte: Werte, Befehl, entlassen; anwerben beim Wirt. Im Kampf: Befehl wechseln")},
 		{"Z", i18n.T("Reise und Lager: Reittier, Faltboot, eigenes Lager, Jahreszeit")},
-		{"K", i18n.T("Kochen: Zutaten vom Rasten und Jagen, Rezepte von den Wirten")},
+		{"K", i18n.T("Kochen: am Feuer hält es vier Kämpfe, kalt nur zwei; r geht zum nächsten Feuer")},
 		{"F", i18n.T("Fundbuch: Vitrine mit allen besonderen Stücken, über alle Helden hinweg")},
 		{"B", i18n.T("Bestiarium: alle Wesen mit Bild, Schwächen und Werten; wer eine Art oft besiegt, wird zum Kenner")},
 		{"L", i18n.T("Lebenslauf: die großen Augenblicke deines Helden als Zeitleiste")},
@@ -1606,7 +1620,8 @@ func helpBox(g *game.Game, w, h int, st sty, o Options) []string {
 		i18n.T("Gewölbe: Ruinen und Türme haben Ebenen mit Truhen und ganz unten einen Herrn, der Hilfe ruft, wenn es eng wird. Gegner sieht man nur im Fackelschein. Wer den Endgegner der Geschichte besiegt, gewinnt den Lauf."),
 		i18n.T("Siedlungen: Enter führt hinein. Wer Leute anspricht, hört Gerüchte über unbekannte Orte und Gewölbe (Probe auf Charisma, einmal am Tag je Person), erfährt etwas über die Geschichte und bekommt ihre Dienste: Zimmer und Würfeln beim Wirt, Amboss beim Schmied, Fibeln bei der Zauberlehrerin, Rat beim Gelehrten. Nachts sind nur Wache, Wirt, Barde und Hehler draußen."),
 		i18n.T("Lebendige Welt: wer einen Helden erschlägt, bekommt einen Namen, wird stärker und taucht wieder auf; besiegt lässt er reiche Beute. Das Wetter wechselt alle sechs Stunden: Nebel kürzt die Sicht, Sturm und Nebel stören Fernangriffe, im Regen brennt kein Gras. Jede Woche ringen verfeindete Fraktionen miteinander; die Stärkeren haben bessere Preise. Nachts, im Nebel und in Wald und Moor gibt es öfter Hinterhalte: dann stehen die Gegner schon nah."),
-		i18n.T("Handwerk: x im Inventar zerlegt in Werkstoffe und lehrt manchmal ein Rezept. Beim Rasten im Grünen findest du Heilkraut, Gegner lassen Werkstoffe, Herren Seelensplitter und Steine. Drei gleiche Steine ergeben die nächste Güte. Steine setzt du überall ein, Sockel bohrt, löst und verbessert der Schmied."),
+		i18n.T("Handwerk: x im Inventar zerlegt in Werkstoffe und lehrt manchmal ein Rezept. Beim Rasten im Grünen findest du Heilkraut, Gegner lassen Werkstoffe, Herren Seelensplitter und Steine. Drei gleiche Steine ergeben die nächste Güte. Verbände, Wurfwaffen und Wetzsteine machst du überall."),
+		i18n.T("Stellen: Ausrüstung, Sockel und Steine brauchen einen Amboss (Schmied), Heil- und Manatränke einen Kessel (Tempel), warmes Essen ein Feuer (Taverne, Lager, Feuerstellen ▲). Amboss und Kessel lassen sich im Lager bauen (Z). Besondere Stellen (◉) machen einmal je Woche etwas Besseres. In manchen Gewölben steht eine verlassene Schmiede: ein Werk, dann weckt der Lärm die Ebene."),
 		i18n.T("Zauber: neue kommen mit dem Stufenaufstieg, aus Zauberrollen (Probe, eigene Schule; fremde Rollen wirken einmal) und Zauberfibeln (sicher). Kämpfer lernen statt Zaubern Kniffe, die Ausdauer kosten."),
 		i18n.T("Tod: Nachsichtig und Normal wachen in der letzten Siedlung auf (Normal: Salz und Ausrüstung bleiben am Grab). Eisen beendet den Lauf."),
 		i18n.T("Gespeichert wird nach jedem Zug. Die Prüfsumme bemerkt Bearbeiten der Datei, ist aber kein Kopierschutz."),

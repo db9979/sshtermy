@@ -255,6 +255,7 @@ type Game struct {
 	rng *rand.PCG
 
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
+	spots            []Spot            // Stellen in der Wildnis, aus dem Seed
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 	leaping          bool              // Kraft „sprung“ wirkt gerade (kein Sprung vom Sprung)
 	Voice            Voice             // freies Gespräch (voice.go)
@@ -577,6 +578,7 @@ func (g *Game) look() {
 			g.xp(20, string(pl.Kind))
 		}
 	}
+	g.lookSpots()
 }
 
 // Found: Ort schon entdeckt?
@@ -728,7 +730,7 @@ func (g *Game) Key(k string) (changed bool) {
 	case "a":
 		return g.speak()
 	case "K":
-		g.S.UI.Screen, g.S.UI.Sel = ScrCook, 0
+		g.openStation(StFire)
 		return true
 	case "B":
 		g.S.UI.Screen, g.S.UI.Sel = ScrBeasts, 0
@@ -769,7 +771,7 @@ func (g *Game) Key(k string) (changed bool) {
 		}
 		return true
 	case ">", "enter":
-		if k == "enter" && g.sleepCamp() {
+		if k == "enter" && (g.sleepCamp() || g.openSpot()) {
 			return true
 		}
 		if k == "enter" && (g.Deep() || g.CryptDepth(g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y)) == 0) {
