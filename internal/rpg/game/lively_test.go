@@ -55,6 +55,7 @@ func TestNemesis(t *testing.T) {
 	if g.S.World.Nemesis != nil {
 		t.Fatal("Erzfeind lebt weiter")
 	}
+	g.TakeAll()
 	rare := false
 	for _, it := range g.S.Hero.Inv {
 		rare = rare || it.Rar >= content.RarRare

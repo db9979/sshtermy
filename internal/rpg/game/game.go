@@ -217,7 +217,8 @@ type State struct {
 	HallPending []Report   `json:"hall_pending,omitempty"`
 	Snap        bool       `json:"snap,omitempty"` // Rückblick-Stand fällig
 	Battle      *Battle    `json:"battle,omitempty"`
-	Calm        int        `json:"calm,omitempty"` // Schritte ohne Begegnung
+	After       *Aftermath `json:"after,omitempty"` // letzter Kampf: Beute und Zahlen
+	Calm        int        `json:"calm,omitempty"`  // Schritte ohne Begegnung
 	Shop        *Shop      `json:"shop,omitempty"`
 	Crypt       *Crypt     `json:"crypt,omitempty"` // Held in einer Gruft
 	Light       int        `json:"light,omitempty"` // Züge mit Fackellicht
@@ -240,6 +241,7 @@ type Game struct {
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 	ambushNext       bool              // nächster Kampf beginnt als Hinterhalt
+	looting          *Aftermath        // Kampfende: Beute wird gesammelt statt eingesteckt
 	lords            []int             // Orte der Herren (lordPlaces, nie gespeichert)
 }
 
@@ -360,7 +362,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -389,6 +391,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	if g.NeedsHero() {
 		g.S.Battle = nil
 	}
+	g.sanitizeAfter()
 	g.S.Desecrated = g.S.Desecrated || tampered
 	if len(g.S.Log) > maxLog {
 		g.S.Log = g.S.Log[len(g.S.Log)-maxLog:]
@@ -424,7 +427,7 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	g.S.Hero, g.S.Mode = h, mode
 	g.S.Hero.Run = g.runID()
 	g.S.Hero.giveKit()
-	g.S.Death, g.S.Snap, g.S.Battle, g.S.Calm = nil, true, nil, 2*calmAfter
+	g.S.Death, g.S.Snap, g.S.Battle, g.S.After, g.S.Calm = nil, true, nil, nil, 2*calmAfter
 	if g.S.UI.Screen == ScrDeath {
 		g.S.UI.Screen = ""
 	}
@@ -539,6 +542,7 @@ var dirs = map[string]Point{
 // Key verarbeitet eine Taste (bubbletea-Tastenname). changed: Zustand
 // geändert, also speichern.
 func (g *Game) Key(k string) (changed bool) {
+	defer g.resumeAfter()
 	defer func() {
 		if before := g.S.UI.Tour; before > 0 {
 			g.tourCheck(k)
@@ -598,6 +602,12 @@ func (g *Game) Key(k string) (changed bool) {
 		g.gather()
 		h := &g.S.Hero
 		h.HP, h.MP, h.SP = min(h.HP+1, h.MaxHP()), min(h.MP+1, h.MaxMP()), min(h.SP+2, h.MaxSP())
+		return true
+	case "v":
+		if g.S.After == nil {
+			return false
+		}
+		g.S.UI.Screen, g.S.UI.Sel = ScrAfter, 0
 		return true
 	case "m":
 		g.S.UI.Screen, g.S.UI.Sel = ScrMap, 0
@@ -857,6 +867,8 @@ func (g *Game) screenKey(k string) bool {
 		return false
 	}
 	switch ui.Screen {
+	case ScrAfter:
+		return g.afterKey(k, confirm)
 	case ScrInv:
 		ui.Confirm = confirm
 		return g.invKey(k)

@@ -580,6 +580,10 @@ func (g *Game) dropFrom(e content.Enemy) {
 
 // gain: Beute ins Gepäck, sonst bleibt sie liegen.
 func (g *Game) gain(it Item) {
+	if g.looting != nil { // nach dem Kampf nimmt man selbst auf
+		g.looting.Loot = append(g.looting.Loot, it)
+		return
+	}
 	if g.S.Hero.addItem(it) {
 		g.log(EvLoot, it.Key(), "")
 		return
@@ -975,15 +979,21 @@ type Stat struct {
 // Compare: Kennwerte des Helden jetzt und mit dem Gegenstand i aus dem
 // Gepäck angelegt (nichts wird verändert).
 func (g *Game) Compare(i int) []Stat {
-	h := g.S.Hero
-	if i < 0 || i >= len(h.Inv) || h.Inv[i].BaseOf().IsUse() {
+	if i < 0 || i >= len(g.S.Hero.Inv) {
 		return nil
 	}
-	try := h // Equip ist ein Feld: die Kopie ändert den Helden nicht
-	it := h.Inv[i]
-	it.Unknown = false // Wirkung unbekannter Affixe zeigt die Ansicht nicht
-	if h.Inv[i].Unknown {
-		it.Aff, it.Uniq = nil, ""
+	return g.CompareItem(g.S.Hero.Inv[i])
+}
+
+// CompareItem: dasselbe für ein Stück, das noch nicht im Gepäck ist (Beute).
+func (g *Game) CompareItem(it Item) []Stat {
+	h := g.S.Hero
+	if it.BaseOf().IsUse() {
+		return nil
+	}
+	try := h        // Equip ist ein Feld: die Kopie ändert den Helden nicht
+	if it.Unknown { // Wirkung unbekannter Affixe zeigt die Ansicht nicht
+		it.Unknown, it.Aff, it.Uniq = false, nil, ""
 	}
 	s := try.slotFor(it)
 	try.Equip[s] = &it

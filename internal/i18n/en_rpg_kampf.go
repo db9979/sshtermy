@@ -44,7 +44,7 @@ func init() {
 		"Kälte":                               "cold",
 		"Licht":                               "light",
 		"Nahkampf: %d %% · W%d":               "Melee: %d %% · d%d",
-		"! Hinterhalt": "! Ambush",
+		"! Hinterhalt":                        "! Ambush",
 		"kann dich jetzt treffen":             "can hit you now",
 		"kommt noch nicht an dich heran":      "cannot reach you yet",
 		"Gelände":                             "Terrain",

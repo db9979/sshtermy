@@ -313,12 +313,11 @@ func sortedKeys(m map[string]int) []string {
 }
 
 // compareLines: ▲▼ absolut und in Prozent gegen das, was jetzt da ist.
-func compareLines(g *game.Game, idx int, w int, st sty) []string {
-	stats := g.Compare(idx)
+func compareLines(g *game.Game, it game.Item, w int, st sty) []string {
+	stats := g.CompareItem(it)
 	if len(stats) == 0 {
 		return nil
 	}
-	it := g.S.Hero.Inv[idx]
 	t := func(s string) string { return ansi.Truncate(s, w, "…") }
 	var cur string
 	s := -1
@@ -457,7 +456,7 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 		right = append(right, scrollFacts(g, *it, rightW, st)...)
 		if r.Idx >= 0 && !it.BaseOf().IsUse() {
 			right = append(right, "")
-			right = append(right, compareLines(g, r.Idx, rightW, st)...)
+			right = append(right, compareLines(g, hero.Inv[r.Idx], rightW, st)...)
 		}
 	}
 	lines := []string{head, ""}
@@ -589,6 +588,11 @@ func lootEntry(e game.Entry) string {
 	switch e.Kind {
 	case game.EvLoot:
 		return fmt.Sprintf(i18n.T("Beute: %s."), itemArg(e.Arg))
+	case game.EvLeftLoot:
+		if e.Arg == "1" {
+			return i18n.T("Ein Stück Beute bleibt liegen.")
+		}
+		return fmt.Sprintf(i18n.T("%s Stücke Beute bleiben liegen."), e.Arg)
 	case game.EvLootLost:
 		return fmt.Sprintf(i18n.T("Kein Platz mehr: %s bleibt liegen."), itemArg(e.Arg))
 	case game.EvChest:

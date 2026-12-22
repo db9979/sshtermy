@@ -65,6 +65,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(helpBox(w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrDeath && g.S.Death != nil:
 		lines = append(lines, deathScreen(g, w, h-1, st, o)...)
+	case g.S.UI.Screen == game.ScrAfter && g.S.After != nil && !g.NeedsHero():
+		lines = append(lines, place(afterScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.Battle != nil && g.S.UI.Screen == "":
 		lines = append(lines, battle(g, w, h-1, st, o)...)
 	case g.InTown() && !g.NeedsHero():
@@ -833,6 +835,9 @@ func worldActions(g *game.Game) [][2]string {
 		// Gruft: Zoom passt sich selbst an, keine Zeichenerklärung
 		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · m Übersicht · . Rasten · F1 Hilfe")
 	}
+	if g.S.After != nil {
+		list = strings.Replace(list, " · F1 ", " · "+i18n.T("v Letzter Kampf")+" · F1 ", 1)
+	}
 	if g.S.UI.Tour > 0 {
 		list += " · " + i18n.T("Esc Tipps aus")
 	}
@@ -1219,6 +1224,7 @@ func helpBox(w, h int, st sty, o Options) []string {
 		{"w", i18n.T("Werkbank: Rezepte, Steine sockeln, Beutel (am Amboss in Siedlungen auch Ausrüstung)")},
 		{"f / Tab", i18n.T("im Kampf: Fernangriff oder Zauber auf das Ziel, Ziel wechseln")},
 		{"w", i18n.T("im Kampf: nächsten Zauber auf f legen")},
+		{"v", i18n.T("letzter Kampf: Zahlen und Beute noch einmal ansehen")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},
 		{"[ ]", i18n.T("im Protokoll blättern")},
 		{"+ -", i18n.T("Karte größer, kleiner (auch Mausrad über der Karte)")},

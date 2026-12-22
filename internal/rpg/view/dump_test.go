@@ -1,6 +1,7 @@
 package view
 
 import (
+	"fmt"
 	"os"
 	"testing"
 
@@ -206,5 +207,12 @@ func shots(t *testing.T) []shot {
 	put("stadt", Render(sg2, 132, 40, pal, Options{}))
 	put("dorf80", Render(tg, 80, 24, pal, Options{}))
 	put("setup", RenderSetup(Setup{Seed: "moos-rabe-137-mond", Size: "mittel", CanCancel: true}, 132, 40, pal, Options{}))
+	for _, sz := range [][2]int{{132, 40}, {80, 24}} {
+		af := afterGame(t)
+		n := fmt.Sprint(sz[0])
+		put("kampfende"+n, Render(af, sz[0], sz[1], pal, Options{}))
+		af.Key("a")
+		put("kampfende-leer"+n, Render(af, sz[0], sz[1], pal, Options{}))
+	}
 	return out
 }
