@@ -768,7 +768,7 @@ func (g *Game) victory(e content.Enemy) {
 	h := &g.S.Hero
 	g.log(EvVictoryRun, h.Name, e.ID)
 	r := g.report(EndVictory, e.ID, g.ending(), 0, 0)
-	g.S.HallPending = append(g.S.HallPending, r)
+	g.toHalls(r)
 	g.chronicle(EvVictoryRun, h.Name, e.ID)
 	place := g.S.Crypt.Place
 	g.S.Crypt = nil

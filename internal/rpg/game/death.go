@@ -253,7 +253,7 @@ func (g *Game) respawn(r *Report) {
 // endRun: Lauf zu Ende (Eisen-Tod, Ruhestand). Die Welt bleibt, Erkundetes
 // gehört dem Helden und geht mit ihm.
 func (g *Game) endRun(r Report) {
-	g.S.HallPending = append(g.S.HallPending, r)
+	g.toHalls(r)
 	g.leaveWorld(r)
 }
 

@@ -100,6 +100,7 @@ type World struct {
 	Start  Point
 
 	cache map[int]*sector
+	patch map[int]Biome // übermalte Felder (patch.go)
 }
 
 // ErrGen: Fassung unbekannt (Spielstand aus einer neueren Version).
@@ -213,6 +214,10 @@ func biomeOf(e, m int64) Biome {
 func (w *World) compute(x, y int) Cell {
 	e, m := w.raw(x, y)
 	b := biomeOf(e, m)
+	elev := uint8(min(max(e>>8, 0), 255))
+	if p, ok := w.patch[y*w.W+x]; ok {
+		b, elev = p, midElev[p]
+	}
 	shade := int64(100)
 	if b != Deep && b != Water {
 		ex, _ := w.raw(x+1, y)
@@ -224,7 +229,7 @@ func (w *World) compute(x, y int) Cell {
 	}
 	return Cell{
 		Biome: b,
-		Elev:  uint8(min(max(e>>8, 0), 255)),
+		Elev:  elev,
 		Shade: uint8(shade),
 		Var:   uint8(hash01(w.Seed^0x7a5, int64(x), int64(y)) >> 8),
 	}
