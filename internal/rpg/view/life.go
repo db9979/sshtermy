@@ -44,6 +44,8 @@ func lifeMark(kind string) (string, rgb) {
 		return "▲", hexc("#9ece6a")
 	case game.EvBossDown, game.EvGuardDown, game.EvNemesisDown, game.EvLeadDown, game.EvDuel, game.EvDuelWon, game.EvDeepLord, game.EvAbyssLord:
 		return "♠", hexc("#ff7a93")
+	case game.EvTrophy:
+		return "◆", hexc("#7dcfff")
 	case game.EvFind, game.EvWord, game.EvInherit:
 		return "◆", hexc("#e0af68")
 	case game.EvWake, game.EvHanged:

@@ -51,6 +51,9 @@ func epitaph(i int) string {
 
 // causeText: Todesursache als Satz.
 func causeText(r game.Report) string {
+	if r.End == game.EndDaily {
+		return i18n.T("Die fünf Tage sind um.")
+	}
 	if r.End == game.EndRetire {
 		return i18n.T("Hat sich zur Ruhe gesetzt.")
 	}
@@ -116,6 +119,8 @@ func endName(r game.Report) string {
 		return i18n.T("Ruhestand")
 	case game.EndVictory:
 		return i18n.T("Sieg")
+	case game.EndDaily:
+		return i18n.T("Tageslauf")
 	}
 	return i18n.T("Tod")
 }
@@ -137,13 +142,15 @@ func reportLines(r game.Report, iw int, st sty, withLog bool) []string {
 	switch r.End {
 	case game.EndRetire:
 		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("%s setzt sich zur Ruhe"), r.Name))))
+	case game.EndDaily:
+		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("%s hat durchgehalten"), r.Name))))
 	case game.EndVictory:
 		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("Ruhm für %s"), r.Name))))
 	default:
 		lines = append(lines, st.gold.Render(t(fmt.Sprintf(i18n.T("Hier ruht %s"), r.Name))))
 	}
 	lines = append(lines, st.muted.Render(t(reportTitle(r))))
-	if r.End != game.EndVictory {
+	if r.End != game.EndVictory && r.End != game.EndDaily {
 		lines = append(lines, st.text.Render(t("„"+epitaph(r.Epitaph)+"“")))
 	}
 	lines = append(lines, "", st.text.Render(t(causeText(r))))
@@ -159,6 +166,9 @@ func reportLines(r game.Report, iw int, st sty, withLog bool) []string {
 		}
 	}
 	lines = append(lines, st.muted.Render(t(tale)))
+	if r.Daily != "" {
+		lines = append(lines, st.accent.Render(t(fmt.Sprintf(i18n.T("Tageslauf vom %s: %d Punkte"), dayName(r.Daily), r.Score))))
+	}
 	if len(r.Deeds) > 0 {
 		lines = append(lines, "", st.accent.Render(t(i18n.T("Taten"))))
 		for _, d := range r.Deeds {
@@ -202,6 +212,10 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	lines = append(lines, "")
 	switch {
+	case r.Daily != "":
+		for _, l := range wrap(i18n.T("Der Tageslauf steht in der Bestenliste (D). Weiter geht es in deiner eigenen Welt, dein Stand dort ist unberührt."), iw) {
+			lines = append(lines, st.ok.Render(l))
+		}
 	case r.End == game.EndRetire:
 		lines = append(lines, st.ok.Render(t(i18n.T("Der Lauf ist zu Ende und steht in den Hallen. Die Welt bleibt: ein neuer Held kann hier anfangen."))))
 	case r.End == game.EndVictory:
@@ -240,6 +254,8 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	lines = append(lines, "", t(st.keys(st.muted, keys)))
 	title := i18n.T("Todesbericht")
 	switch r.End {
+	case game.EndDaily:
+		title = i18n.T("Tageslauf")
 	case game.EndRetire:
 		title = i18n.T("Ruhestand")
 	case game.EndVictory:
@@ -284,6 +300,9 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 			mark, style = "» ", st.gold
 		}
 		row := fmt.Sprintf("%s%-22s %-26s %-10s %s", mark, ansi.Truncate(r.Name, 22, "…"), ansi.Truncate(reportTitle(r), 26, "…"), endName(r), fmt.Sprintf(i18n.T("Tag %d"), r.Day))
+		if r.Daily != "" {
+			row += fmt.Sprintf(i18n.T(" · %d Punkte"), r.Score)
+		}
 		if r.Device != "" {
 			row += " · " + r.Device
 		}

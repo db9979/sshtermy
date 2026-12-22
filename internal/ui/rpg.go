@@ -81,6 +81,7 @@ type rpgState struct {
 	conflict bool                 // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
 	finds    map[string]game.Find // Fundbuch der vorigen Welt, kommt in die neue mit
 	worlds   *view.Worlds         // Welten nebeneinander (rpgworlds.go)
+	daily    *view.Daily          // Tageslauf offen (rpgdaily.go)
 	halls    *view.Halls          // Hallen der Gefallenen offen
 	rewind   *view.Rewind         // Rückblick-Auswahl offen
 	walk     []string             // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
@@ -185,7 +186,7 @@ func (a *App) openRPG(force bool) tea.Cmd {
 		return nil
 	}
 	a.rpgFromHalls(g)
-	r.halls, r.rewind, r.worlds = nil, nil, nil
+	r.halls, r.rewind, r.worlds, r.daily = nil, nil, nil, nil
 	a.rpgUse(g)
 	r.w = save.NewWriter(r.st, time.Now)
 	r.back = a.scr
@@ -204,6 +205,8 @@ func (a *App) rpgUse(g *game.Game) {
 	switch {
 	case g == nil:
 		r.setup = newSetup(false) // noch keine Welt: zuerst „Neue Welt“
+	case g.NeedsHero() && g.S.Death == nil && g.S.Daily != "":
+		a.rpgDailyOver() // Tageslauf vorbei: zurück in die eigene Welt
 	case g.NeedsHero() && g.S.Death == nil:
 		r.g, r.pending = nil, g // Welt ohne Held
 		a.rpgNewHero(false)
@@ -354,6 +357,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 	if r.conflict && a.rpgIn != nil && !a.keys.is(actManager, key) {
 		return a.rpgConflictKey(key)
 	}
+	if r.daily != nil && !a.keys.is(actManager, key) {
+		return a.rpgDailyKey(key)
+	}
 	if r.worlds != nil && !a.keys.is(actManager, key) {
 		return a.rpgWorldsKey(key)
 	}
@@ -409,6 +415,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		case key == "W" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
 			a.rpgOpenWorlds()
 			return nil
+		case key == "D" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
+			a.rpgOpenDaily()
+			return nil
 		case key == "r" && r.g.S.UI.Screen == game.ScrDeath && r.g.S.Mode != game.Iron && !r.g.NeedsHero() && !rpgWonNow(r.g):
 			a.rpgOpenRewind()
 			return nil
@@ -425,10 +434,17 @@ func (a *App) rpgGameKey(key string) bool {
 		return false
 	}
 	a.rpgPlay(time.Now())
+	if ids := r.g.TakeTrophies(); len(ids) > 0 {
+		a.pushToast(toastOK, view.TrophyNews(ids))
+	}
 	a.rpgAfterTurn()
 	a.rpgSubmit() // Journal nach jedem Zug, in jedem Modus
 	if b := r.g.S.Battle; b != nil && len(b.Fx) > 0 && motionLevel() > 0 {
 		r.flash = true // Treffer blitzen kurz auf (rpgmouse.go)
+	}
+	if r.g.NeedsHero() && r.g.S.Death == nil && r.g.S.Daily != "" {
+		a.rpgDailyOver()
+		return true
 	}
 	if r.g.NeedsHero() && r.g.S.Death == nil {
 		// Lauf zu Ende und Bericht gelesen: neuer Held in derselben Welt
@@ -443,19 +459,10 @@ func (a *App) rpgAfterTurn() {
 	r := a.rpg
 	now := time.Now().UTC()
 	if done := r.g.TakeHalls(); len(done) > 0 {
-		for i := range done {
-			done[i].At, done[i].Device = now, deviceName()
-		}
 		if d := r.g.S.Death; d != nil {
 			d.At, d.Device = now, deviceName()
 		}
-		err := r.st.UpdateHalls(now, func(old []byte) ([]byte, bool) {
-			var list []game.Report
-			_ = json.Unmarshal(old, &list)
-			list, _ = game.MergeHalls(list, done)
-			data, err := json.Marshal(list)
-			return data, err == nil
-		})
+		err := rpgToHalls(r.st, done)
 		if err != nil {
 			r.g.S.HallPending = append(r.g.S.HallPending, done...) // beim nächsten Zug erneut
 		}
@@ -548,6 +555,9 @@ func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 	if a.rpg.conflict && a.rpgIn != nil {
 		return view.RenderConflict(a.rpgConflictView(), a.w, max(1, a.h-2), p, o)
 	}
+	if d := a.rpg.daily; d != nil {
+		return view.RenderDaily(*d, a.w, max(1, a.h-2), p, o)
+	}
 	if h := a.rpg.halls; h != nil {
 		return view.RenderHalls(*h, a.w, max(1, a.h-2), p, o)
 	}
@@ -574,6 +584,12 @@ func (a *App) rpgKeys() [][2]string {
 		switch {
 		case r.conflict && a.rpgIn != nil:
 			return [][2]string{{"1", i18n.T("diesen behalten")}, {"2", i18n.T("anderen nehmen")}, {"Esc", i18n.T("später")}, {a.keys.label(actManager), i18n.T("parken")}}
+		case r.daily != nil:
+			keys := [][2]string{{"←/→", i18n.T("Tag")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+			if r.daily.CanStart() {
+				keys = append([][2]string{{"⏎", i18n.T("aufbrechen")}}, keys...)
+			}
+			return keys
 		case r.worlds != nil:
 			return [][2]string{{"⏎", i18n.T("spielen")}, {"n", i18n.T("neue Welt")}, {"d", i18n.T("löschen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.halls != nil:
@@ -749,6 +765,10 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 
 // rpgMsg: Nachrichten des Spiels, egal welche Ansicht gerade offen ist.
 func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
+	if m, ok := msg.(rpgDailyMsg); ok {
+		a.rpgDailyReady(m)
+		return nil, true
+	}
 	m, ok := msg.(rpgWorldMsg)
 	if !ok {
 		return nil, false
@@ -789,24 +809,8 @@ func newCreate(st *save.Store) *view.Create {
 			}
 		}
 	}
-	c.Base = autoBase(c.Classes()[0])
+	c.Base = game.AutoBase(c.Classes()[0])
 	return c
-}
-
-// autoBase: Punktekauf nach Klasse (Hauptwerte zuerst), 27 Punkte.
-func autoBase(cl content.Class) [6]int {
-	order := append([]string{}, cl.Primary...)
-	for _, a := range []string{"con", "dex", "wis", "str", "int", "cha"} {
-		if !slices.Contains(order, a) {
-			order = append(order, a)
-		}
-	}
-	vals := []int{15, 14, 13, 12, 10, 8}
-	var b [6]int
-	for i, a := range order {
-		b[game.AttrIndex(a)] = vals[i]
-	}
-	return b
 }
 
 // rpgNewHero: erst die Geschichte wählen, dann den Helden. back: es gibt den
@@ -971,10 +975,10 @@ func (a *App) rpgCreateKey(k tea.KeyPressMsg) tea.Cmd {
 	case c.Focus == view.CrRace:
 		c.Race = cycle(c.Race, d, len(cs.Races))
 	case c.Focus == view.CrClass:
-		touched := c.Base != autoBase(c.Classes()[c.Class])
+		touched := c.Base != game.AutoBase(c.Classes()[c.Class])
 		c.Class = cycle(c.Class, d, len(c.Classes()))
 		if !touched {
-			c.Base = autoBase(c.Classes()[c.Class])
+			c.Base = game.AutoBase(c.Classes()[c.Class])
 		}
 	case c.Focus == view.CrBackground:
 		c.Background = cycle(c.Background, d, len(cs.Backgrounds))

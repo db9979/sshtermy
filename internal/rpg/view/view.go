@@ -107,6 +107,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(craftScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrVault && !g.NeedsHero():
 		lines = append(lines, place(vaultScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrTrophy && !g.NeedsHero():
+		lines = append(lines, place(trophyScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrPal && !g.NeedsHero():
 		lines = append(lines, place(palScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrSecrets && !g.NeedsHero():
@@ -341,6 +343,9 @@ func playTime(sec int64) string {
 
 // clock: „Tag 3 · 14:20“.
 func clock(g *game.Game) string {
+	if g.S.Daily != "" {
+		return fmt.Sprintf(i18n.T("Tageslauf %d/%d · %02d:%02d"), min(g.Day(), game.DailyDays), game.DailyDays, g.Hour(), g.S.Minute%60)
+	}
 	return fmt.Sprintf(i18n.T("Tag %d · %02d:%02d"), g.Day(), g.Hour(), g.S.Minute%60)
 }
 
@@ -977,6 +982,9 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if need() > h {
 		info = nil
 	}
+	if rows := len(st.actionRows(g, w)); !st.low && len(core)+1+rows <= h && len(core)+len(legend)+1+rows > h {
+		legend = nil // Namen der Aktionen sind wichtiger
+	}
 	if n := len(core) + len(legend); info == nil && !g.NeedsHero() {
 		switch free := h - n - 1 - len(st.fitActions(g, n, w, h)); {
 		case free >= len(day):
@@ -991,6 +999,9 @@ func hereLines(g *game.Game, w, h int, st sty) []string {
 	if pic := roamSprite(g, st.o.Alert != nil); pic != "" && !g.NeedsHero() && w >= SpriteCols && g.W.PlaceAt(g.S.Pos.X, g.S.Pos.Y) < 0 {
 		for _, t := range [][]string{top, append(append(slices.Clone(core), day...), legend...)} {
 			acts := len(st.fitActions(g, len(t), w, h))
+			if rows := len(st.actionRows(g, w)); !st.low && acts < rows && len(core)+1+rows <= h {
+				continue // das Bild darf die Namen der Aktionen nicht verdrängen
+			}
 			if acts > 0 {
 				acts++ // Leerzeile davor
 			}
@@ -1071,10 +1082,10 @@ func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
 // Als ganze Liste übersetzt, damit kurze Wörter nicht mit anderen Stellen
 // kollidieren.
 func worldActions(g *game.Game) [][2]string {
-	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · Z Lager · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
+	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · Z Lager · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
 	if g.InCrypt() {
 		// Gruft: Zoom passt sich selbst an, keine Zeichenerklärung
-		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · T Erbtruhe · H Hallen · W Welten · m Übersicht · . Rasten · F1 Hilfe")
+		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · W Welten · m Übersicht · . Rasten · F1 Hilfe")
 	}
 	if len(g.S.Hero.MutOffer) > 0 {
 		list = i18n.T("M Mutation") + " · " + list
@@ -1415,6 +1426,9 @@ func entryText(e game.Entry) string {
 	case game.EvSynced:
 		return fmt.Sprintf(i18n.T("Spielstand von %s übernommen."), e.Arg)
 	}
+	if e.Kind == game.EvTrophy {
+		return fmt.Sprintf(i18n.T("Erfolg: %s (E)."), trophyName(e.Arg))
+	}
 	if e.Kind == game.EvMaster {
 		return fmt.Sprintf(i18n.T("Du kennst jetzt jede Schwäche: %s (B)."), EnemyName(e.Arg))
 	}
@@ -1541,6 +1555,8 @@ func helpBox(g *game.Game, w, h int, st sty, o Options) []string {
 		{"F", i18n.T("Fundbuch: Vitrine mit allen besonderen Stücken, über alle Helden hinweg")},
 		{"B", i18n.T("Bestiarium: alle Wesen mit Bild, Schwächen und Werten; wer eine Art oft besiegt, wird zum Kenner")},
 		{"L", i18n.T("Lebenslauf: die großen Augenblicke deines Helden als Zeitleiste")},
+		{"E", i18n.T("Erfolge: Abzeichen über alle Helden hinweg, mit Fortschritt")},
+		{"D", i18n.T("Tageslauf: jeden Tag dieselbe Welt und derselbe Held für alle, fünf Tage Zeit, Bestenliste")},
 		{"T", i18n.T("Erbtruhe: Startstück wählen, in Siedlungen Stücke für den nächsten Helden hinterlegen")},
 		{"v", i18n.T("letzter Kampf: Zahlen und Beute noch einmal ansehen")},
 		{"R R", i18n.T("im Heldenbogen, in einer Siedlung: zur Ruhe setzen")},

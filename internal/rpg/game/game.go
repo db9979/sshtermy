@@ -130,6 +130,7 @@ const (
 	ScrMap     = "map"
 	ScrSheet   = "sheet"
 	ScrVault   = "vault"
+	ScrTrophy  = "trophies"
 	ScrTalents = "talents"
 	ScrDeath   = "death"  // Todesbericht bzw. Ruhestand
 	ScrInv     = "inv"    // Inventar (i)
@@ -223,6 +224,7 @@ type State struct {
 	Death       *Report         `json:"death,omitempty"`     // Bericht, der gerade gezeigt wird
 	HallPending []Report        `json:"hall_pending,omitempty"`
 	Finds       map[string]Find `json:"finds,omitempty"` // Fundbuch, bleibt über alle Helden
+	Daily       string          `json:"daily,omitempty"` // Tageslauf (Datum), sonst leer
 	Hard        int             `json:"hard,omitempty"`  // Schwierigkeit (HardTale … HardMax)
 	Snap        bool            `json:"snap,omitempty"`  // Rückblick-Stand fällig
 	Battle      *Battle         `json:"battle,omitempty"`
@@ -254,6 +256,7 @@ type Game struct {
 	lastRoll, lastAC int               // letzter Treffer am Helden (für den Todesbericht)
 	plans            map[int]*TownPlan // Ortspläne (aus Seed, nie gespeichert)
 	leaping          bool              // Kraft „sprung“ wirkt gerade (kein Sprung vom Sprung)
+	fresh            []string          // gerade geschaffte Erfolge (Meldung)
 	palNext          bool              // der Gefährte kämpft mit (Herren werden zäher)
 	mateNext         string            // Begleiter mit anderer Rolle im nächsten Kampf
 	stormNext        int               // nächster Kampf ist ein Sturm auf eine Siedlung (Stufe)
@@ -387,7 +390,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal, ScrRiddle, ScrFate, ScrEcho, ScrTrek:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal, ScrRiddle, ScrFate, ScrEcho, ScrTrek, ScrTrophy:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -591,6 +594,7 @@ var dirs = map[string]Point{
 // Key verarbeitet eine Taste (bubbletea-Tastenname). changed: Zustand
 // geändert, also speichern.
 func (g *Game) Key(k string) (changed bool) {
+	defer g.dailyCheck()
 	defer g.keepsakes()
 	defer g.showRise()
 	defer g.resumeAfter()
@@ -725,6 +729,9 @@ func (g *Game) Key(k string) (changed bool) {
 		return true
 	case "B":
 		g.S.UI.Screen, g.S.UI.Sel = ScrBeasts, 0
+		return true
+	case "E":
+		g.S.UI.Screen, g.S.UI.Sel = ScrTrophy, 0
 		return true
 	case "L":
 		g.S.UI.Screen, g.S.UI.Sel = ScrLife, max(0, len(g.S.Hero.Life)-1)
@@ -1036,6 +1043,8 @@ func (g *Game) screenKey(k string) bool {
 		return g.chestKey(k)
 	case ScrBeasts:
 		return g.beastKey(k)
+	case ScrTrophy:
+		return g.trophyKey(k)
 	case ScrMut:
 		ui.Confirm = confirm
 		return g.mutKey(k)

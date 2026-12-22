@@ -1,0 +1,478 @@
+[
+ {
+  "id": "erstes_blut",
+  "rank": 1,
+  "measure": "kills",
+  "goal": 1,
+  "name": {
+   "de": "Erstes Blut",
+   "en": "First Blood"
+  },
+  "desc": {
+   "de": "Besiege einen Gegner.",
+   "en": "Defeat an enemy."
+  }
+ },
+ {
+  "id": "schnitter",
+  "rank": 2,
+  "measure": "kills",
+  "goal": 100,
+  "name": {
+   "de": "Schnitter",
+   "en": "Reaper"
+  },
+  "desc": {
+   "de": "Besiege 100 Gegner, mit allen Helden zusammen.",
+   "en": "Defeat 100 enemies across all your heroes."
+  }
+ },
+ {
+  "id": "feldherr",
+  "rank": 3,
+  "measure": "kills",
+  "goal": 500,
+  "name": {
+   "de": "Totengräber",
+   "en": "Gravedigger"
+  },
+  "desc": {
+   "de": "Besiege 500 Gegner, mit allen Helden zusammen.",
+   "en": "Defeat 500 enemies across all your heroes."
+  }
+ },
+ {
+  "id": "herr",
+  "rank": 2,
+  "measure": "lords",
+  "goal": 1,
+  "name": {
+   "de": "Herrenlos",
+   "en": "Lordless"
+  },
+  "desc": {
+   "de": "Bezwinge einen Herrn der Grüfte.",
+   "en": "Bring down a lord of the crypts."
+  }
+ },
+ {
+  "id": "herren",
+  "rank": 3,
+  "measure": "lords",
+  "goal": 5,
+  "name": {
+   "de": "Leere Throne",
+   "en": "Empty Thrones"
+  },
+  "desc": {
+   "de": "Bezwinge fünf verschiedene Herren oder Endgegner.",
+   "en": "Bring down five different lords or final foes."
+  }
+ },
+ {
+  "id": "sieg",
+  "rank": 4,
+  "measure": "won",
+  "goal": 1,
+  "name": {
+   "de": "Salz der Erde",
+   "en": "Earth's Salt"
+  },
+  "desc": {
+   "de": "Beende eine Geschichte.",
+   "en": "Finish a story."
+  }
+ },
+ {
+  "id": "salzgrad",
+  "rank": 4,
+  "measure": "grade",
+  "goal": 1,
+  "name": {
+   "de": "Scharf gewürzt",
+   "en": "Well Salted"
+  },
+  "desc": {
+   "de": "Beende eine Geschichte in einem Salzgrad.",
+   "en": "Finish a story on a salt grade."
+  }
+ },
+ {
+  "id": "abgrund",
+  "rank": 4,
+  "measure": "abyss",
+  "goal": 10,
+  "name": {
+   "de": "Kein Boden",
+   "en": "No Bottom"
+  },
+  "desc": {
+   "de": "Erreiche Ebene 10 im Abgrund.",
+   "en": "Reach level 10 of the abyss."
+  }
+ },
+ {
+  "id": "stufe5",
+  "rank": 1,
+  "measure": "level",
+  "goal": 5,
+  "name": {
+   "de": "Kein Neuling",
+   "en": "Not So Green"
+  },
+  "desc": {
+   "de": "Erreiche Stufe 5.",
+   "en": "Reach level 5."
+  }
+ },
+ {
+  "id": "stufe10",
+  "rank": 2,
+  "measure": "level",
+  "goal": 10,
+  "name": {
+   "de": "Gestandener Held",
+   "en": "Seasoned Hero"
+  },
+  "desc": {
+   "de": "Erreiche Stufe 10.",
+   "en": "Reach level 10."
+  }
+ },
+ {
+  "id": "stufe15",
+  "rank": 3,
+  "measure": "level",
+  "goal": 15,
+  "name": {
+   "de": "Lebende Sage",
+   "en": "Living Saga"
+  },
+  "desc": {
+   "de": "Erreiche Stufe 15.",
+   "en": "Reach level 15."
+  }
+ },
+ {
+  "id": "orte",
+  "rank": 1,
+  "measure": "visited",
+  "goal": 10,
+  "name": {
+   "de": "Fußwund",
+   "en": "Footsore"
+  },
+  "desc": {
+   "de": "Betritt 10 Orte in einem Leben.",
+   "en": "Enter 10 places in one life."
+  }
+ },
+ {
+  "id": "orte30",
+  "rank": 3,
+  "measure": "visited",
+  "goal": 30,
+  "name": {
+   "de": "Kartenzeichner",
+   "en": "Cartographer"
+  },
+  "desc": {
+   "de": "Betritt 30 Orte in einem Leben.",
+   "en": "Enter 30 places in one life."
+  }
+ },
+ {
+  "id": "schritte",
+  "rank": 2,
+  "measure": "steps",
+  "goal": 5000,
+  "name": {
+   "de": "Weiter Weg",
+   "en": "A Long Way"
+  },
+  "desc": {
+   "de": "Gehe 5000 Schritte in einem Leben.",
+   "en": "Walk 5000 steps in one life."
+  }
+ },
+ {
+  "id": "gipfel",
+  "rank": 2,
+  "measure": "climbs",
+  "goal": 20,
+  "name": {
+   "de": "Schwindelfrei",
+   "en": "Sure-Footed"
+  },
+  "desc": {
+   "de": "Bezwinge 20-mal das Gebirge in einem Leben.",
+   "en": "Climb into the mountains 20 times in one life."
+  }
+ },
+ {
+  "id": "aeltestes",
+  "rank": 1,
+  "measure": "quests",
+  "goal": 10,
+  "name": {
+   "de": "Rechte Hand",
+   "en": "Right Hand"
+  },
+  "desc": {
+   "de": "Erledige 10 Aufträge in einem Leben.",
+   "en": "Complete 10 quests in one life."
+  }
+ },
+ {
+  "id": "weichen",
+  "rank": 2,
+  "measure": "fates",
+  "goal": 3,
+  "name": {
+   "de": "Folgenreich",
+   "en": "Consequences"
+  },
+  "desc": {
+   "de": "Triff drei Entscheidungen, deren Folgen dich einholen.",
+   "en": "Make three choices whose consequences catch up with you."
+  }
+ },
+ {
+  "id": "fuenf_funde",
+  "rank": 2,
+  "measure": "uniques",
+  "goal": 5,
+  "name": {
+   "de": "Sammlerauge",
+   "en": "Collector's Eye"
+  },
+  "desc": {
+   "de": "Trage 5 besondere Stücke ins Fundbuch ein.",
+   "en": "Record 5 special pieces in the vault."
+  }
+ },
+ {
+  "id": "mythisch",
+  "rank": 3,
+  "measure": "mythic",
+  "goal": 1,
+  "name": {
+   "de": "Regenbogen",
+   "en": "Rainbow"
+  },
+  "desc": {
+   "de": "Finde ein mythisches Stück.",
+   "en": "Find a mythic piece."
+  }
+ },
+ {
+  "id": "wortschatz",
+  "rank": 2,
+  "measure": "words",
+  "goal": 3,
+  "name": {
+   "de": "Wortschatz",
+   "en": "Vocabulary"
+  },
+  "desc": {
+   "de": "Kenne drei Runenworte.",
+   "en": "Know three rune words."
+  }
+ },
+ {
+  "id": "bestiar",
+  "rank": 2,
+  "measure": "beasts",
+  "goal": 20,
+  "name": {
+   "de": "Naturforscher",
+   "en": "Naturalist"
+  },
+  "desc": {
+   "de": "Trage 20 Wesen ins Bestiarium ein.",
+   "en": "Record 20 creatures in the bestiary."
+  }
+ },
+ {
+  "id": "meister",
+  "rank": 3,
+  "measure": "masters",
+  "goal": 10,
+  "name": {
+   "de": "Lückenkenner",
+   "en": "Gap Finder"
+  },
+  "desc": {
+   "de": "Kenne 10 Arten so gut, dass du ihre Lücken findest.",
+   "en": "Know 10 kinds so well that you find their gaps."
+  }
+ },
+ {
+  "id": "koch",
+  "rank": 1,
+  "measure": "dishes",
+  "goal": 8,
+  "name": {
+   "de": "Topfgucker",
+   "en": "Pot Watcher"
+  },
+  "desc": {
+   "de": "Kenne 8 Rezepte.",
+   "en": "Know 8 recipes."
+  }
+ },
+ {
+  "id": "raetsel",
+  "rank": 2,
+  "measure": "riddles",
+  "goal": 5,
+  "name": {
+   "de": "Totenklug",
+   "en": "Grave Wit"
+  },
+  "desc": {
+   "de": "Öffne 5 Rätselpforten in einem Leben.",
+   "en": "Open 5 riddle gates in one life."
+  }
+ },
+ {
+  "id": "handwerker",
+  "rank": 1,
+  "measure": "crafted",
+  "goal": 10,
+  "name": {
+   "de": "Schwielen",
+   "en": "Calluses"
+  },
+  "desc": {
+   "de": "Stelle 10 Dinge her, in einem Leben.",
+   "en": "Craft 10 things in one life."
+  }
+ },
+ {
+  "id": "reich",
+  "rank": 2,
+  "measure": "salt",
+  "goal": 1000,
+  "name": {
+   "de": "Salzfass",
+   "en": "Salt Barrel"
+  },
+  "desc": {
+   "de": "Trage 1000 Salz auf einmal bei dir.",
+   "en": "Carry 1000 salt at once."
+  }
+ },
+ {
+  "id": "spieler",
+  "rank": 1,
+  "measure": "gambles",
+  "goal": 10,
+  "name": {
+   "de": "Nur noch einmal",
+   "en": "Just One More"
+  },
+  "desc": {
+   "de": "Ziehe 10 verdeckte Stücke beim Händler.",
+   "en": "Draw 10 hidden pieces at a merchant."
+  }
+ },
+ {
+  "id": "grab",
+  "rank": 1,
+  "measure": "graves",
+  "goal": 1,
+  "name": {
+   "de": "Leichenfledder",
+   "en": "Grave Goods"
+  },
+  "desc": {
+   "de": "Hole Salz oder Gepäck aus einem Grab.",
+   "en": "Recover salt or gear from a grave."
+  }
+ },
+ {
+  "id": "gefaehrte",
+  "rank": 1,
+  "measure": "pal",
+  "goal": 1,
+  "name": {
+   "de": "Zu zweit",
+   "en": "Not Alone"
+  },
+  "desc": {
+   "de": "Wirb einen Gefährten an.",
+   "en": "Hire a companion."
+  }
+ },
+ {
+  "id": "ross",
+  "rank": 2,
+  "measure": "mount",
+  "goal": 1,
+  "name": {
+   "de": "Hoch zu Ross",
+   "en": "On Horseback"
+  },
+  "desc": {
+   "de": "Kaufe ein Pferd.",
+   "en": "Buy a horse."
+  }
+ },
+ {
+  "id": "daheim",
+  "rank": 2,
+  "measure": "camp",
+  "goal": 4,
+  "name": {
+   "de": "Eigenes Dach",
+   "en": "A Canvas Roof"
+  },
+  "desc": {
+   "de": "Baue dein Lager vollständig aus.",
+   "en": "Fully build out your camp."
+  }
+ },
+ {
+  "id": "tageswerk",
+  "rank": 1,
+  "measure": "daily",
+  "goal": 1,
+  "name": {
+   "de": "Tagwerk",
+   "en": "Day's Work"
+  },
+  "desc": {
+   "de": "Beende einen Tageslauf.",
+   "en": "Finish a daily run."
+  }
+ },
+ {
+  "id": "woche",
+  "rank": 3,
+  "measure": "daily",
+  "goal": 7,
+  "name": {
+   "de": "Eine Woche Salz",
+   "en": "A Week of Salt"
+  },
+  "desc": {
+   "de": "Beende sieben Tagesläufe.",
+   "en": "Finish seven daily runs."
+  }
+ },
+ {
+  "id": "punkte",
+  "rank": 3,
+  "measure": "score",
+  "goal": 1200,
+  "name": {
+   "de": "Guter Tag",
+   "en": "A Good Day"
+  },
+  "desc": {
+   "de": "Hole 1200 Punkte in einem Tageslauf.",
+   "en": "Score 1200 points in a daily run."
+  }
+ }
+]

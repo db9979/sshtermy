@@ -62,3 +62,21 @@ func centered(lines []string, iw int) []string {
 	}
 	return out
 }
+
+// dimLines: Pixelbild blass, part Farbe auf dem Grund (noch nicht verdient).
+func dimLines(id string, base rgb, part float64) []string {
+	sp, ok := content.Get().Sprite(id)
+	if !ok || len(sp.Px) < content.SpriteH {
+		return nil
+	}
+	px := make([][]string, content.SpriteH)
+	for y := range px {
+		px[y] = make([]string, content.SpriteW)
+		for x := range px[y] {
+			if c, solid := sp.Pal[sp.Px[y][x:x+1]]; solid {
+				px[y][x] = base.mix(hexc(c), part).hex()
+			}
+		}
+	}
+	return pixelRows(px, 0, 0, content.SpriteW, content.SpriteH, base)
+}

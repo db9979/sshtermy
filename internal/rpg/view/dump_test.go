@@ -450,5 +450,10 @@ func shots(t *testing.T) []shot {
 	we.Cause, we.CauseArg, we.Tale, we.Last = "frostkoenigin", "w_halb", "winter", nil
 	wi.S.Death, wi.S.UI.Screen = &we, game.ScrDeath
 	put("winter-ende", Render(wi, 132, 44, pal, Options{}))
+	tro := trophyGame()
+	put("erfolge", Render(tro, 132, 44, pal, Options{}))
+	put("erfolge80", Render(tro, 80, 24, pal, Options{}))
+	put("tageslauf", RenderDaily(testDaily(), 132, 44, pal, Options{}))
+	put("tageslauf80", RenderDaily(testDaily(), 80, 24, pal, Options{}))
 	return out
 }
