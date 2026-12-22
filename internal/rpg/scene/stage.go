@@ -43,6 +43,7 @@ type player struct {
 	gone   time.Time // Beginn des Verschwindens
 	keep   time.Time // solange noch stehen lassen (Treffer kommt erst noch)
 	struck time.Time
+	kx, ky float64 // Richtung des letzten Treffers
 	flip   bool
 }
 
@@ -107,11 +108,11 @@ func (s *Stage) assign(now time.Time) {
 		}
 		seen[id] = true
 		p := s.cast[id]
-		if p == nil {
-			p = &player{x: a.X, y: a.Y, hp: a.HP, born: now, flip: a.Left}
+		if p == nil { // Actor gleich setzen, sonst sähe jeder Neue nach rechts
+			p = &player{x: a.X, y: a.Y, hp: a.HP, born: now, flip: a.Left, Actor: a}
 			s.cast[id] = p
 			if a.Dead { // lag schon da
-				p.Dead, p.gone = true, now.Add(-time.Hour)
+				p.gone = now.Add(-time.Hour)
 			}
 		}
 		if a.X != p.X {
@@ -167,6 +168,12 @@ func (s *Stage) play(now time.Time) {
 			p.keep = t
 			if h.Kind == "hit" || h.Kind == "hurt" {
 				p.struck = t
+				if h.Act >= 0 && h.Act < len(s.acts) {
+					a := s.acts[h.Act]
+					if d := math.Hypot(p.X-a.From[0], p.Y-a.From[1]); d > 0.01 {
+						p.kx, p.ky = (p.X-a.From[0])/d, (p.Y-a.From[1])/d
+					}
+				}
 			}
 		}
 	}
@@ -177,7 +184,7 @@ func timing(kind string, d float64) (hit, end time.Duration) {
 	ms := func(f float64) time.Duration { return time.Duration(f * float64(time.Millisecond)) }
 	switch kind {
 	case "melee", "push", "leap":
-		return ms(110), ms(280)
+		return ms(190), ms(430)
 	case "shot", "throw", "bolt", "drain":
 		f := min(90+45*d, 420)
 		return ms(f), ms(f + 420)
@@ -238,13 +245,13 @@ func (s *Stage) step(now time.Time, motion int) bool {
 				from = p.keep
 			}
 			switch {
-			case motion > 0 && now.Sub(from) <= fadeOut:
+			case motion > 0 && now.Sub(from) <= p.fade():
 				live = true
 			case !p.Dead:
 				delete(s.cast, id)
 			}
 		}
-		if now.Sub(p.born) < fadeIn || now.Before(p.struck.Add(300*time.Millisecond)) {
+		if now.Sub(p.born) < fadeIn || now.Before(p.struck.Add(reelTime)) {
 			live = live || motion > 0
 		}
 	}
@@ -267,6 +274,22 @@ func (s *Stage) step(now time.Time, motion int) bool {
 
 const hitTime = 1000 * time.Millisecond
 
+// fallAt: Beginn des Umfallens, nach dem letzten Treffer.
+func (p *player) fallAt() time.Time {
+	if p.keep.After(p.gone) {
+		return p.keep
+	}
+	return p.gone
+}
+
+// fade: Zeit vom Tod bis zum Verschwinden.
+func (p *player) fade() time.Duration {
+	if p.Dead {
+		return fallTime + 420*time.Millisecond + fadeOut
+	}
+	return fadeOut
+}
+
 // alpha: Deckkraft beim Erscheinen und Verschwinden.
 func (p *player) alpha(now time.Time, motion int) float32 {
 	if !p.gone.IsZero() {
@@ -276,6 +299,9 @@ func (p *player) alpha(now time.Time, motion int) float32 {
 		}
 		if motion == 0 {
 			return 0
+		}
+		if p.Dead { // erst liegen, dann vergehen
+			from = from.Add(p.fade() - fadeOut)
 		}
 		return float32(min(max(1-now.Sub(from).Seconds()/fadeOut.Seconds(), 0), 1))
 	}
