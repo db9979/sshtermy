@@ -1028,8 +1028,9 @@ computer:** palette “Open tabs from another computer …” opens the connecti
 re-attaches tmux/screen.
 **Pair a new computer with a code:** on the computer with sync, palette “Pair a new computer (show code) …”; on the
 new one “Pair this computer with the sync …” and type the code (e.g. `42-taube-kompass-ofen`). Both find each other on
-the local network; from the code they derive a key with CPace (PAKE), and location, access and sync key travel over
-it encrypted. The code is valid for 10 minutes and exactly one try. The new computer then opens the sync wizard: check
+the local network; from the code they derive a key with CPace (PAKE) plus ML-KEM-768 (post-quantum: a recording made
+today cannot be decrypted later even with a quantum computer), and location, access and sync key travel over it
+encrypted. Both computers need sshTermy from December 2026 or later. The code is valid for 10 minutes and exactly one try. The new computer then opens the sync wizard: check
 the location (other operating system, other cloud path), Ctrl+S, done, without the sync password.
 
 To try it without a NAS: `go run ./tools/dev/devdav` (http on port 5005) or `go run ./tools/dev/devdav -tls -addr 127.0.0.1:5006`

@@ -2,7 +2,8 @@
 //
 // Ein Rechner, auf dem der Sync läuft, zeigt einen Code wie
 // „42-taube-kompass-ofen“. Am neuen Rechner tippt man ihn ein; beide leiten
-// daraus mit CPace (einem PAKE) einen gemeinsamen Schlüssel ab. Wer mitliest,
+// daraus mit CPace (einem PAKE) und zusätzlich ML-KEM-768 (quantensicher,
+// sharewire/pq.go) einen gemeinsamen Schlüssel ab. Wer mitliest,
 // lernt nichts; wer rät, hat genau einen Versuch, danach schließt der
 // anbietende Rechner. Erst nach gegenseitiger Bestätigung schickt er die
 // Sync-Einstellungen (Ort, Zugang, Sync-Schlüssel) verschlüsselt hinüber.
@@ -45,8 +46,15 @@ const TTL = 10 * time.Minute
 const (
 	query   = "sshtermy-koppeln?"
 	maxMsg  = 64 << 10
-	ctxName = "sshtermy-koppeln-v1"
+	ctxName = "sshtermy-koppeln-v2"
+	// magic: erste Bytes der ersten Nachricht ab Version 2 (CPace + ML-KEM).
+	// Version 1 (nur CPace) wird nicht mehr angenommen: ein Angreifer könnte
+	// sonst auf die nicht quantensichere Fassung herunterhandeln.
+	magic = "K2"
 )
+
+// ErrOldPeer: der andere Rechner spricht nur Version 1.
+var ErrOldPeer = i18n.NewError("Der andere Rechner hat eine ältere sshTermy-Version: bitte dort zuerst aktualisieren (F12)")
 
 // ErrWrongCode: Code falsch oder schon verbraucht.
 var ErrWrongCode = i18n.NewError("Code passt nicht (vertippt, abgelaufen oder schon benutzt?)")
@@ -129,6 +137,22 @@ func pakeCtx(n int) *cpace.ContextInfo {
 }
 
 func password(c Code) string { return strings.Join(c.Words[:], "-") }
+
+// putField / takeField: Feld mit 2-Byte-Länge davor.
+func putField(b, f []byte) []byte {
+	return append(binary.BigEndian.AppendUint16(b, uint16(len(f))), f...)
+}
+
+func takeField(b []byte) (f, rest []byte, ok bool) {
+	if len(b) < 2 {
+		return nil, nil, false
+	}
+	n := int(binary.BigEndian.Uint16(b))
+	if len(b) < 2+n {
+		return nil, nil, false
+	}
+	return b[2 : 2+n], b[2+n:], true
+}
 
 func derive(secret []byte) keys {
 	read := func(info string) []byte {
@@ -237,16 +261,31 @@ func (h *Host) Serve(ctx context.Context, offer Offer) (Hello, error) {
 	h.Close() // nur dieser eine Versuch
 	_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
 
-	msgA, err := readMsg(conn)
+	m1, err := readMsg(conn)
 	if err != nil {
 		return Hello{}, err
+	}
+	if !strings.HasPrefix(string(m1), magic) {
+		return Hello{}, ErrOldPeer
+	}
+	msgA, ek, ok := takeField(m1[len(magic):])
+	if !ok || len(ek) != sharewire.KEMKeySize {
+		return Hello{}, ErrWrongCode
 	}
 	msgB, sec, err := cpace.Exchange(password(h.Code), pakeCtx(h.Code.N), msgA)
 	if err != nil {
 		return Hello{}, ErrWrongCode
 	}
-	k := derive(sec)
-	if err := writeMsg(conn, append(append([]byte(nil), k.host...), msgB...)); err != nil {
+	ss, ct, err := sharewire.KEMAnswer(ek)
+	if err != nil {
+		return Hello{}, ErrWrongCode
+	}
+	secret, err := sharewire.HybridSecret(ctxName, sec, ss, msgA, ek, msgB, ct)
+	if err != nil {
+		return Hello{}, err
+	}
+	k := derive(secret)
+	if err := writeMsg(conn, append(putField(append([]byte(nil), k.host...), msgB), ct...)); err != nil {
 		return Hello{}, err
 	}
 	b, err := readMsg(conn)
@@ -341,18 +380,37 @@ func JoinAddr(ctx context.Context, addr string, c Code, hello Hello) (Offer, err
 	if err != nil {
 		return Offer{}, err
 	}
-	if err := writeMsg(conn, msgA); err != nil {
+	dk, ek, err := sharewire.KEMStart()
+	if err != nil {
+		return Offer{}, err
+	}
+	if err := writeMsg(conn, append(putField([]byte(magic), msgA), ek...)); err != nil {
 		return Offer{}, err
 	}
 	b, err := readMsg(conn)
-	if err != nil || len(b) < 32 {
+	if err != nil {
+		return Offer{}, ErrOldPeer // ältere Gegenstelle legt bei der neuen ersten Nachricht auf
+	}
+	if len(b) < 32 {
 		return Offer{}, ErrWrongCode
 	}
-	sec, err := st.Finish(b[32:])
+	msgB, ct, ok := takeField(b[32:])
+	if !ok || len(ct) != sharewire.KEMCTSize {
+		return Offer{}, ErrWrongCode
+	}
+	sec, err := st.Finish(msgB)
 	if err != nil {
 		return Offer{}, ErrWrongCode
 	}
-	k := derive(sec)
+	ss, err := dk.Decapsulate(ct)
+	if err != nil {
+		return Offer{}, ErrWrongCode
+	}
+	secret, err := sharewire.HybridSecret(ctxName, sec, ss, msgA, ek, msgB, ct)
+	if err != nil {
+		return Offer{}, err
+	}
+	k := derive(secret)
 	if !hmac.Equal(b[:32], k.host) {
 		return Offer{}, ErrWrongCode
 	}

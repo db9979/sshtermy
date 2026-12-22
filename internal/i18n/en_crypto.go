@@ -20,4 +20,5 @@ var enCrypto = map[string]string{
 	"Mindestens %d Zeichen, am besten mehrere Wörter, z. B. „Möwe Laterne Ostsee 17“.":                          "At least %d characters, ideally several words, e.g. “gull lantern baltic 17”.",
 	"mindestens %d Zeichen, gern mehrere Wörter · leer lassen = Passwort bleibt":                                "at least %d characters, several words welcome · leave empty = keep the password",
 	"neu, mind. %d Zeichen, gern mehrere Wörter · verschlüsselt alles Ende-zu-Ende · gleich auf allen Rechnern": "new, at least %d characters, several words welcome · encrypts everything end-to-end · the same on all computers",
+	"Der andere Rechner hat eine ältere sshTermy-Version: bitte dort zuerst aktualisieren (F12)":                "The other computer runs an older sshTermy version: please update it first (F12)",
 }
