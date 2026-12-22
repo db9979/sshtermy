@@ -72,3 +72,22 @@ Die Meldung im Lauf nennt die Ursache, ohne den Schlüssel zu zeigen:
   `keygen`-Läufen. Einmal neu erzeugen und beide Werte ersetzen.
 
 Ein Secret lässt sich auf GitHub nicht anzeigen, nur überschreiben (*Update*).
+
+## Zweite, quantensichere Signatur (ML-DSA-65, seit Dezember 2026)
+
+Ed25519 ließe sich mit einem großen Quantenrechner brechen. Deshalb kann jedes Release zusätzlich mit
+**ML-DSA-65** (FIPS 204) signiert werden. Apps mit eingebautem ML-DSA-Schlüssel verlangen dann **beide**
+Signaturen: Ein Angreifer müsste Ed25519 und ML-DSA zugleich brechen. Ältere Apps prüfen weiter nur Ed25519,
+die bisherige `checksums.txt.sig` bleibt also unverändert erhalten.
+
+Einrichten (setzt die Ed25519-Schritte oben voraus):
+
+1. Im Repository-Ordner `go run ./cmd/sshtermy-sign keygen-pq`. Ausgegeben werden `UPDATE_PQ_PUBKEY`
+   (eine lange Zeile, 3904 Hex-Zeichen) und `UPDATE_PQ_SIGNING_KEY` (64 Hex-Zeichen).
+2. Auf GitHub zuerst das Secret `UPDATE_PQ_SIGNING_KEY`, dann die Variable `UPDATE_PQ_PUBKEY` anlegen.
+   Fehlt das Secret, bricht der Schritt „Signieren“ ab, statt Apps auszuliefern, die jedes spätere Update
+   ablehnen würden. Passen beide nicht zusammen, ebenfalls.
+3. Den privaten Wert wie den Ed25519-Schlüssel sicher aufbewahren.
+
+Ab dem nächsten Release liegt zusätzlich `checksums.txt.mldsa` im Release (Kontext `sshtermy-update-v1`).
+Ohne die Variable bleibt alles wie bisher (nur Ed25519).

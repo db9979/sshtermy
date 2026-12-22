@@ -29,7 +29,14 @@ var (
 	// UpdatePubKey: Ed25519-Public-Key (hex) zum Prüfen der Release-Signatur.
 	// Wird im Release-Build gesetzt; leer = Updates nur mit SHA-256-Prüfung.
 	UpdatePubKey = ""
+	// UpdatePQPubKey: ML-DSA-65-Public-Key (hex, FIPS 204) für die zweite,
+	// quantensichere Signatur (checksums.txt.mldsa). Gesetzt = beide
+	// Signaturen sind Pflicht; leer = nur Ed25519 wie bisher.
+	UpdatePQPubKey = ""
 )
+
+// UpdatePQContext: ML-DSA-Kontext der Update-Signatur (Signieren und Prüfen).
+const UpdatePQContext = "sshtermy-update-v1"
 
 // Short: "sshTermy v1.0.42"
 func Short() string { return fmt.Sprintf("%s v%s", Name, Version) }

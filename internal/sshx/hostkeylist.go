@@ -2,12 +2,9 @@ package sshx
 
 import (
 	"errors"
-	"os"
 	"strings"
 
 	"golang.org/x/crypto/ssh"
-
-	"github.com/db9979/sshtermy/internal/vault"
 )
 
 // KnownEntry: eine Zeile der known_hosts-Datei, lesbar aufbereitet für die
@@ -47,7 +44,7 @@ func (h *HostKeyStore) Entries() []KnownEntry {
 func (h *HostKeyStore) Remove(line string) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	b, err := os.ReadFile(h.path)
+	b, err := h.read()
 	if err != nil {
 		return err
 	}
@@ -67,5 +64,5 @@ func (h *HostKeyStore) Remove(line string) error {
 	if out != "" {
 		out += "\n"
 	}
-	return vault.WriteDurable(h.path, []byte(out)) // atomar: nie halb geschrieben
+	return h.write([]byte(out)) // atomar: nie halb geschrieben
 }

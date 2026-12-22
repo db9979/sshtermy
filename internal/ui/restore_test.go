@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/db9979/sshtermy/internal/domain"
+	"github.com/db9979/sshtermy/internal/store"
 )
 
 func TestRestoreTabsAfterUpdate(t *testing.T) {
@@ -31,6 +32,9 @@ func TestRestoreTabsAfterUpdate(t *testing.T) {
 	}
 	if strings.Contains(string(b), "geheim") {
 		t.Fatalf("Geheimnis in der Datei: %s", b)
+	}
+	if !store.IsSealed(b) || strings.Contains(string(b), "10.9.9.9") || strings.Contains(string(b), "arbeit") {
+		t.Fatalf("Datei nicht verschlüsselt: %q", b)
 	}
 
 	// „neue Version“: frische Oberfläche auf demselben Store
@@ -67,7 +71,7 @@ func TestRestoreIgnoresOldFile(t *testing.T) {
 	dir := t.TempDir()
 	b, _ := json.Marshal(restoreState{Saved: time.Now().Add(-2 * time.Hour), Tabs: []restoreTab{{ConnID: "x"}}})
 	_ = os.WriteFile(restorePath(dir), b, 0o600)
-	if loadRestore(dir, time.Now()) != nil {
+	if loadRestore(&store.Store{Dir: dir}, time.Now()) != nil {
 		t.Fatal("alte Datei benutzt")
 	}
 }
@@ -148,7 +152,7 @@ func TestRestoreTickWaitsAndSkipsUnchanged(t *testing.T) {
 	if !st1.ModTime().Equal(st2.ModTime()) {
 		t.Fatal("unverändert und trotzdem neu geschrieben")
 	}
-	if loadRestore(a.st.Dir, time.Now().Add(7*24*time.Hour)) == nil {
+	if loadRestore(a.st, time.Now().Add(7*24*time.Hour)) == nil {
 		t.Fatal("eine Woche alte Sitzung nicht mehr angeboten")
 	}
 }

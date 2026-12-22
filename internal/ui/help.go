@@ -362,6 +362,7 @@ var helpSections = []helpSection{
 		{"/ · n", "Text suchen · nächster Treffer"},
 		{"m · .", "nächste Marke · Einzelschritt"},
 		{"i", "lange Pausen kürzen"},
+		{"x", "als .cast exportieren"},
 	}},
 	{hcBroadcast, "»", "Broadcast", "m", false, [][2]string{
 		{"Space / g / a", "Host / Ordner / alle"},

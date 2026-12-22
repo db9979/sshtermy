@@ -193,7 +193,12 @@ func copyHighlight(h domain.HighlightConfig) *domain.HighlightConfig {
 
 // Payload ist der entschlüsselte Inhalt der Sync-Datei.
 type Payload struct {
-	Format      int                 `json:"format"`
+	Format int `json:"format"`
+	// Gen: Schreibzähler der Sync-Datei, jeder Abgleich mit Schreiben zählt
+	// eins hoch. Jeder Rechner merkt sich den höchsten gesehenen Stand
+	// (domain.SyncConfig.SeenGen); ein kleinerer ist ein zurückgespielter
+	// alter Stand (ErrRollback). 0 = Datei von vor Sync-Format 18.
+	Gen         uint64              `json:"gen,omitempty"`
 	Connections []domain.Connection `json:"connections"`
 	Tunnels     []domain.Tunnel     `json:"tunnels"`
 	Runbooks    []domain.Runbook    `json:"runbooks,omitempty"`
@@ -592,6 +597,7 @@ type Stats struct {
 	Uploaded             bool // Sync-Datei wurde neu geschrieben
 	Merged               int  // eingearbeitete Konfliktkopien des Cloud-Dienstes
 	KeyAdopted           bool // stärkerer Passwort-Wrap übernommen: Key neu speichern
+	Gen                  uint64 // Stand der Sync-Datei nach dem Abgleich (Payload.Gen)
 }
 
 func diff(local, merged *Payload) (added, changed, gone int) {
@@ -642,6 +648,7 @@ func diff(local, merged *Payload) (added, changed, gone int) {
 func equalContent(a, b *Payload) bool {
 	x, y := *a, *b
 	x.Devices, y.Devices = nil, nil
+	x.Gen, y.Gen = 0, 0
 	bx, _ := json.Marshal(x)
 	by, _ := json.Marshal(y)
 	return bytes.Equal(bx, by)

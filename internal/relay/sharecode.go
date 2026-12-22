@@ -40,8 +40,6 @@ var (
 	ParseInvite = sharewire.ParseInvite
 	StartGuest  = sharewire.StartGuest
 	HostPake    = sharewire.HostPake
-	SealFrame   = sharewire.SealFrame
-	OpenFrame   = sharewire.OpenFrame
 	PakeB       = sharewire.PakeB
 	SplitPakeB  = sharewire.SplitPakeB
 	ErrDenied   = sharewire.ErrDenied

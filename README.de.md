@@ -134,16 +134,17 @@ nicht als Beweis. Die Liste: Palette *Logwache: Meldungen* oder `w` im Log-Blick
   Auch der Agent fragt dort bei jeder Änderung. Abschalten geht nur einzeln mit dem Schalter „Schutz“ im
   Verbindungsformular (für Test- und Laborsysteme; die Kopfzeile zeigt dann „Schutz aus“). „prod“/„live“ in Ordner,
   Tag oder Alias zeigt weiterhin die rote Marke ▲ PRODUKTIV.
-- **Aufzeichnung exportieren:** Palette „Aufnahme starten“ nimmt den Tab als asciinema-Datei (`.cast`, mit Farben und
-  vim/htop) auf, abspielbar mit `asciinema play` oder direkt in sshTermy. Protokolle (`l`, dann `x`) gehen als Markdown, Text oder nachgebaute
-  Aufnahme raus; „Terminal-Verlauf als Text exportieren“ speichert den Verlauf. Alles landet im Download-Ordner.
-- **Aufnahmen abspielen** (Palette *Aufnahme abspielen*, oder „Gleich hier abspielen“ beim Protokoll-Export): spielt `.cast`-Dateien (asciicast v2 und v3) in sshTermy selbst ab: Leertaste Pause, ←/→ 5 s (⇧ 30 s), ↑/↓ Tempo 0,25× bis 16×, `1`…`9` springt auf 10…90 %, `/` sucht Text, der irgendwann auf dem Bildschirm stand, und hält dort an (`n` nächster Treffer), `m` nächste Marke, `.` Einzelschritt, `i` kürzt lange Pausen auf 2 s. Nichts geht an einen Server.
+- **Aufzeichnung exportieren:** Palette „Aufnahme starten“ nimmt den Tab als asciinema-Aufnahme (mit Farben und
+  vim/htop) auf. Sie liegt **verschlüsselt** im Datenordner (der Bildschirm kann Geheimnisse zeigen) und spielt direkt
+  in sshTermy; `x` im Player exportiert sie als `.cast`-Datei für `asciinema play`. Protokolle (`l`, dann `x`) gehen als Markdown, Text oder nachgebaute
+  Aufnahme raus; „Terminal-Verlauf als Text exportieren“ speichert den Verlauf. Exporte landen im Download-Ordner.
+- **Aufnahmen abspielen** (Palette *Aufnahme abspielen*, oder „Gleich hier abspielen“ beim Protokoll-Export): spielt `.cast`-Dateien (asciicast v2 und v3) in sshTermy selbst ab: Leertaste Pause, ←/→ 5 s (⇧ 30 s), ↑/↓ Tempo 0,25× bis 16×, `1`…`9` springt auf 10…90 %, `/` sucht Text, der irgendwann auf dem Bildschirm stand, und hält dort an (`n` nächster Treffer), `m` nächste Marke, `.` Einzelschritt, `i` kürzt lange Pausen auf 2 s, `x` exportiert als `.cast` (unverschlüsselt, Download-Ordner). Nichts geht an einen Server.
 - **Netzwerk-Scan** (f im Manager): ein Subnetz nach SSH-Geräten durchsuchen (nur Port und SSH-Kennung, ohne Anmeldung),
   Switches und Router am Banner erkennen und die Funde mit einem Druck als Verbindungen anlegen. Schon gespeicherte Verbindungen (gleiche IP, gleicher Hostname oder Name, der auf diese IP zeigt) werden übersprungen, damit nichts doppelt erscheint.
   Mit *Windows* (Standard an) findet er auch Windows-Server ohne SSH: geprüft werden WinRM (5985/5986) und Remotedesktop (3389), ohne Anmeldung. Rechner mit WinRM werden als PowerShell-Verbindung angelegt (eigener *Windows-Benutzer*, z. B. `FIRMA\admin`; das Passwort fragt sshTermy beim Verbinden), Rechner mit nur Remotedesktop werden angezeigt, aber nicht angelegt.
 - **Tunnel-Manager**: `-L`, `-R`, `-D` (SOCKS5) und One-Click-Web-Services mit lokaler URL; pro Verbindung gespeichert, ein Klick schaltet an/aus, auf Wunsch startet ein Tunnel mit der Verbindung; läuft auch über Jump-Hosts
 - **Vermittler für Server hinter NAT/Firewall**: der Server baut selbst die Verbindung zu einem Vermittler auf (`sshtermy anker`), sshTermy erreicht sein sshd darüber, ohne offenen Port. SSH läuft Ende-zu-Ende, Dateien und Tunnel gehen wie gewohnt. Den Vermittler bringt sshTermy selbst mit (`sshtermy vermittler`), alternativ dient Speech on DGX Spark als Vermittler ([Anleitung](docs/vermittler.md))
-- **Sitzung live teilen** (Palette „teilen“): ein kurzer Dialog, nichts einzurichten. Im selben Netz teilt sshTermy direkt ohne Vermittler, sonst über den eigenen oder einen öffentlichen Vermittler (`sshtermy relay start --offen`). Der Zuschauer bekommt einen kurzen Code wie `7-taube-kompass-ofen` (oder Link/QR-Code; `m` in der Einladung öffnet eine fertige E-Mail im Mailprogramm) und tippt ihn in seine Palette. **Ohne sshTermy geht es im Browser** (auch am Handy): Der Browser-Link `https://…/zusehen/#7-taube-kompass-ofen` bzw. der QR-Code öffnet eine Seite, die der Gastgeber im LAN selbst ausliefert (sonst der Vermittler); Anmeldung und Entschlüsselung laufen dort im Browser mit demselben Code, Anklopfen und Prüfwörtern (im LAN warnt der Browser einmal vor dem selbst ausgestellten Zertifikat; abschaltbar im Dialog mit *Auch im Browser zusehen*). Der Code ist nach einem Rateversuch verbraucht (PAKE: der Vermittler erfährt den Schlüssel nie), der Zuschauer klopft an und du lässt ihn nach Vergleich von drei Prüfwörtern herein. Solange geteilt wird, zeigt der Tab einen roten Punkt und „● LIVE · 1 Zuschauer · 28 min“; das Teilen endet von selbst (15 min … 4 h), Zuschauer sehen erst ab jetzt, Passwortabfragen pausieren die Übertragung, das Sitzungsprotokoll hält fest, wer zugesehen hat; ein Klick auf den LIVE-Chip verwaltet die Zuschauer. Zuschauer sehen nur zu; Mitschreiben nur auf Bitte („Hand heben“), ⏎ bei produktiven Verbindungen braucht dein OK. Noch kein Vermittler? Der Vermittler-Assistent richtet ihn per SSH auf einem deiner Server ein (und entfernt ihn wieder); Kopplungscodes kommen direkt aus sshTermy
+- **Sitzung live teilen** (Palette „teilen“): ein kurzer Dialog, nichts einzurichten. Im selben Netz teilt sshTermy direkt ohne Vermittler, sonst über den eigenen oder einen öffentlichen Vermittler (`sshtermy relay start --offen`). Der Zuschauer bekommt einen kurzen Code wie `7-taube-kompass-ofen` (oder Link/QR-Code; `m` in der Einladung öffnet eine fertige E-Mail im Mailprogramm) und tippt ihn in seine Palette. **Ohne sshTermy geht es im Browser** (auch am Handy): Der Browser-Link `https://…/zusehen/#7-taube-kompass-ofen` bzw. der QR-Code öffnet eine Seite, die der Gastgeber im LAN selbst ausliefert (sonst der Vermittler); Anmeldung und Entschlüsselung laufen dort im Browser mit demselben Code, Anklopfen und Prüfwörtern (im LAN warnt der Browser einmal vor dem selbst ausgestellten Zertifikat; abschaltbar im Dialog mit *Auch im Browser zusehen*). Der Code ist nach einem Rateversuch verbraucht (PAKE mit zusätzlichem ML-KEM-768, quantensicher: der Vermittler erfährt den Schlüssel nie; jeder Bildschirmrahmen ist nummeriert und signiert, beide Seiten brauchen sshTermy ab Dezember 2026), der Zuschauer klopft an und du lässt ihn nach Vergleich von drei Prüfwörtern herein. Solange geteilt wird, zeigt der Tab einen roten Punkt und „● LIVE · 1 Zuschauer · 28 min“; das Teilen endet von selbst (15 min … 4 h), Zuschauer sehen erst ab jetzt, Passwortabfragen pausieren die Übertragung, das Sitzungsprotokoll hält fest, wer zugesehen hat; ein Klick auf den LIVE-Chip verwaltet die Zuschauer. Zuschauer sehen nur zu; Mitschreiben nur auf Bitte („Hand heben“), ⏎ bei produktiven Verbindungen braucht dein OK. Noch kein Vermittler? Der Vermittler-Assistent richtet ihn per SSH auf einem deiner Server ein (und entfernt ihn wieder); Kopplungscodes kommen direkt aus sshTermy
 - **KI-Copilot** für jeden OpenAI-kompatiblen Endpunkt (`/v1/chat/completions`: OpenAI, vLLM, SGLang, Ollama, LiteLLM, LocalAI)
   - **Befehlspalette** (Strg+Leertaste): ein Eingabefeld für alles, Text wird Ziel oder Frage; ohne Text nur Häufiges, Verbindungen und Ordner je Bereich (KI, Sitzung, Suchen & Logs, Tabs & Ansicht, Netzwerk, Team …), Tippen findet alles direkt; Rechtsklick im Manager öffnet ein Menü zur Verbindung oder zum Ordner
   - **Menüeinträge leicht finden**: Die Suche der Palette verzeiht Tippfehler (`farbshema`), ä/ae und die Reihenfolge der Wörter, kennt jeden Eintrag auf Deutsch und Englisch, dazu Alltagswörter (`dark mode`, `schrift`, `upload`, `port weiterleiten`) und den Hilfesatz, und sortiert die Treffer nach Güte. Jeder Treffer zeigt, wo er wohnt (*Einstellungen › Aussehen*), → springt dorthin. **Häufig** lernt aus dem, was du über die Palette startest (nur auf diesem Rechner gezählt), `*` oder Rechtsklick heftet einen Eintrag oben an. **Hier** zeigt zuerst die Aktionen des aktuellen Bildschirms (Dateiansicht, gewählte Verbindung oder Ordner im Manager). Eine getippte Taste (`alt+e`, `f6`, `strg t`) zeigt, was sie tut und welche Alt-Tasten noch frei sind. Nichts gefunden? *Meintest du …* bietet die nächsten Einträge an, und Tab fragt die KI „Wo finde ich …?“ (sie bekommt nur die Liste der Menüeinträge, keine Sitzungsdaten). Startest du etwas mit eigener Taste zum dritten Mal über das Menü, nennt ein Tipp einmal die Taste (höchstens ein Tipp am Tag; abschalten: in der Palette „Tipps“ suchen). Einträge, die mit einem Update kamen, tragen 14 Tage ein grünes **NEU** (auch in F1); Hilfe › *Neu seit dem letzten Update* listet sie. Einstellungen, die vom Standard abweichen, haben einen gelben Punkt, `!` zeigt nur diese, Entf setzt eine zurück. In F1 wählt ↑↓ eine Zeile, ⏎ führt sie aus, Strg+Leertaste zeigt sie in der Palette, und eine gedrückte Tastenkombination (z. B. Alt+E) zeigt, was sie tut
@@ -595,7 +596,7 @@ Die Bilder sind echte Aufnahmen der App (gegen einen Test-SSH-Server, einen Test
 
 ```
 cmd/sshtermy/          Einstieg: Flags und Unterbefehle (mcp, doctor, backup, relay, anchor, attach …), TUI oder eigenes Fenster starten
-cmd/sshtermy-sign/     Ed25519-Schlüssel erzeugen, Releases signieren (CI)
+cmd/sshtermy-sign/     Ed25519-/ML-DSA-Schlüssel erzeugen, Releases signieren (CI)
 cmd/zusehen-wasm/      Teilen-Protokoll als WebAssembly zum Zusehen im Browser
 internal/
   Daten und Sicherheit
@@ -731,6 +732,11 @@ Windows-Anmeldung ──DPAPI CryptProtectData───────────�
 
 - **Host-Keys:** Trust On First Use mit SHA-256-Fingerprint im Dialog, eigene `known_hosts`. Ein **geänderter**
   Host-Key bricht die Verbindung ab, ohne „trotzdem verbinden“ (möglicher Man-in-the-Middle).
+- **Keine Klartext-Reste** (seit Dezember 2026): `known_hosts` (Servernamen und Adressen), Aufnahmen, die Liste der
+  wiederherzustellenden und der zuletzt geschlossenen Tabs sind mit dem Datenschlüssel versiegelt (`known_hosts.enc`,
+  `aufnahmen/*.cast.sta`). Im Audit-Protokoll bleiben Nummer, Zeit und Art des Ereignisses lesbar, damit sich die
+  Kette prüfen lässt; Konto, Rechner, Ziel und Details (z. B. getippte Befehle) sind je Eintrag verschlüsselt
+  (XChaCha20-Poly1305). Ältere Klartextdateien übernimmt sshTermy beim nächsten Entsperren.
 - Agent-Auth bevorzugt: Private Keys bleiben im Agent. Eingebettete Keys liegen nur verschlüsselt im Store.
 - Tunnel binden standardmäßig auf `127.0.0.1`. SOCKS5 löst Namen auf dem Server auf (keine lokalen DNS-Leaks).
 - **SSH-Schlüssel (`c` im Manager):** erzeugt ed25519- oder RSA-4096-Keys (wie `ssh-keygen`, wahlweise mit
@@ -870,6 +876,8 @@ Claude Desktop (`claude_desktop_config.json`): `{"mcpServers": {"sshtermy": {"co
 - Prüft `releases/latest` von `db9979/sshtermy`, nur HTTPS zu github.com, Weiterleitungen geprüft.
 - **SHA-256** aus `checksums.txt` und **Ed25519-Signatur** `checksums.txt.sig` mit eingebautem Public Key. Die signierte
   Datei nennt ihre Version (`# sshtermy v1.0.42`), ein älteres signiertes Release lässt sich also nicht als neues ausgeben.
+- Zusätzlich auf Wunsch eine zweite, **quantensichere Signatur** mit ML-DSA-65 (FIPS 204, `checksums.txt.mldsa`). Builds
+  mit diesem Schlüssel verlangen beide Signaturen; ältere Apps prüfen weiter Ed25519. Einrichten: [docs/signatur.md](docs/signatur.md).
 - Jedes Release hat außerdem einen **Herkunftsnachweis** (`gh attestation verify sshtermy_linux_amd64 --repo db9979/sshtermy`)
   und eine Liste aller eingebauten Bibliotheken (`sshtermy.sbom.cdx.json`, CycloneDX).
 - Ein Build ohne diesen Schlüssel (selbst gebaut ohne `UPDATE_PUBKEY`) sagt das im Über-Dialog (F12) und fragt vor
@@ -1028,6 +1036,12 @@ erst nach der Probe ein, weil die Schrift dort fehlen kann. Zeitpläne gehen pro
 Rechner. Mit „Befehlsverlauf“ (Standard an) zählen die Favoriten-Vorschläge (F9) die Befehle aller Rechner; jeder
 Rechner schreibt nur seine eigene Zählung. Unter dem Formular zeigt der Assistent die Rechner im Sync mit ihrem
 letzten Abgleich und was mitgeht bzw. hier bleibt.
+
+**Rollback-Schutz:** Die Sync-Datei trägt einen Schreibzähler (innerhalb der Verschlüsselung). Jeder Rechner merkt
+sich den höchsten gesehenen und hält den Sync mit einem Hinweis an, wenn eine ältere, gültig verschlüsselte Datei
+auftaucht, etwa weil jemand mit Zugriff auf Cloud-Ordner oder NAS eine alte Kopie zurückgelegt hat, um einen
+ausgetauschten Host-Key oder eine gelöschte Verbindung wiederzubeleben. Hast du selbst einen älteren Stand
+zurückgespielt: Sync-Assistent (y) öffnen und speichern.
 
 **Archiv (zuschaltbar):** Mit dem Schalter „Archiv“ im Sync-Assistenten (y) wandern auch die Config-Sicherungen der
 Switches (F6) und die Sitzungsprotokolle auf die anderen Rechner. Sie liegen im Unterordner `sshtermy-archiv/` neben der

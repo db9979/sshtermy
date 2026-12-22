@@ -9,6 +9,13 @@
 // es meldet. Die Kopfdatei (head) hält Nummer und HMAC der letzten Zeile und
 // deckt so auch abgeschnittene Enden auf.
 //
+// Inhalt verschlüsselt (seit Dezember 2026): Konto, Rechner, Ziel und Detail
+// (also z. B. die getippten Befehle) stehen nur als XChaCha20-Poly1305-Chiffrat
+// im Feld „x“, mit einem eigenen, aus demselben Schlüssel abgeleiteten
+// Schlüssel und der laufenden Nummer als zusätzlichen Daten. Lesbar bleiben
+// nur Nummer, Zeit und Art des Ereignisses. Ältere Klartextzeilen prüft und
+// zeigt Verify weiter.
+//
 // Grenzen: Wer das Master-Passwort hat, kann die Kette neu schreiben; wer die
 // Dateien löscht, löscht sie. Für mehr Schutz das Protokoll regelmäßig
 // exportieren oder den Ordner auf ein Ziel ohne Löschrecht spiegeln.
@@ -17,8 +24,11 @@ package audit
 import (
 	"bufio"
 	"bytes"
+	"crypto/cipher"
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -30,6 +40,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/crypto/chacha20poly1305"
 )
 
 // Entry: eine Zeile.
@@ -41,6 +53,7 @@ type Entry struct {
 	Event  string    `json:"ev"`               // z. B. connect, command
 	Target string    `json:"target,omitempty"` // Verbindung (Alias, user@host)
 	Detail string    `json:"detail,omitempty"`
+	Box    string    `json:"x,omitempty"` // verschlüsselt: User, Host, Target, Detail
 	Prev   string    `json:"prev"`
 	MAC    string    `json:"mac,omitempty"`
 }
@@ -69,6 +82,7 @@ type Log struct {
 	mu   sync.Mutex
 	dir  string
 	key  []byte
+	aead cipher.AEAD // Inhaltsverschlüsselung (Schlüssel aus key abgeleitet)
 	n    uint64
 	prev string
 	user string
@@ -83,6 +97,13 @@ func Open(dir string, key []byte) (*Log, error) {
 		return nil, err
 	}
 	l := &Log{dir: d, key: append([]byte(nil), key...), user: currentUser(), pc: hostname()}
+	m := hmac.New(sha256.New, key)
+	m.Write([]byte("sshtermy/audit/inhalt"))
+	aead, err := chacha20poly1305.NewX(m.Sum(nil))
+	if err != nil {
+		return nil, err
+	}
+	l.aead = aead
 	if h, err := l.readHead(); err == nil {
 		l.n, l.prev = h.N, h.MAC
 	} else if last, ok := l.lastEntry(); ok {
@@ -109,7 +130,12 @@ func (l *Log) add(t time.Time, ev, target, detail string) error {
 	if len(detail) > maxDetail {
 		detail = detail[:maxDetail] + "…"
 	}
-	e := Entry{N: l.n + 1, Time: t.UTC().Truncate(time.Millisecond), User: l.user, Host: l.pc, Event: ev, Target: target, Detail: detail, Prev: l.prev}
+	e := Entry{N: l.n + 1, Time: t.UTC().Truncate(time.Millisecond), Event: ev, Prev: l.prev}
+	box, err := l.seal(e.N, secret{User: l.user, Host: l.pc, Target: target, Detail: detail})
+	if err != nil {
+		return err
+	}
+	e.Box = box
 	e.MAC = l.mac(e)
 	b, err := json.Marshal(e)
 	if err != nil {
@@ -128,6 +154,47 @@ func (l *Log) add(t time.Time, ev, target, detail string) error {
 	}
 	l.n, l.prev = e.N, e.MAC
 	return l.writeHead()
+}
+
+// secret: der verschlüsselte Teil eines Eintrags.
+type secret struct {
+	User   string `json:"u"`
+	Host   string `json:"h"`
+	Target string `json:"t,omitempty"`
+	Detail string `json:"d,omitempty"`
+}
+
+func boxAAD(n uint64) []byte { return fmt.Appendf(nil, "sshtermy-audit|%d", n) }
+
+func (l *Log) seal(n uint64, s secret) (string, error) {
+	plain, err := json.Marshal(s)
+	if err != nil {
+		return "", err
+	}
+	nonce := make([]byte, l.aead.NonceSize(), l.aead.NonceSize()+len(plain)+l.aead.Overhead())
+	if _, err := rand.Read(nonce); err != nil {
+		return "", err
+	}
+	return base64.RawStdEncoding.EncodeToString(l.aead.Seal(nonce, nonce, plain, boxAAD(n))), nil
+}
+
+// open füllt die verschlüsselten Felder eines Eintrags.
+func (l *Log) open(e *Entry) error {
+	raw, err := base64.RawStdEncoding.DecodeString(e.Box)
+	ns := l.aead.NonceSize()
+	if err != nil || len(raw) < ns {
+		return errors.New("audit: Inhalt unlesbar")
+	}
+	plain, err := l.aead.Open(nil, raw[:ns], raw[ns:], boxAAD(e.N))
+	if err != nil {
+		return err
+	}
+	var s secret
+	if err := json.Unmarshal(plain, &s); err != nil {
+		return err
+	}
+	e.User, e.Host, e.Target, e.Detail = s.User, s.Host, s.Target, s.Detail
+	return nil
 }
 
 // Monatsdateien: audit-2026-11.log
@@ -242,6 +309,12 @@ func (l *Log) Verify() Result {
 				bad("%s:%d: Eintrag %d verändert", filepath.Base(f), line, e.N)
 			} else if e.Prev != prev {
 				bad("%s:%d: Eintrag %d passt nicht an den vorigen (gelöscht oder umsortiert)", filepath.Base(f), line, e.N)
+			}
+			if e.Box != "" {
+				if err := l.open(&e); err != nil {
+					bad("%s:%d: Eintrag %d nicht zu entschlüsseln", filepath.Base(f), line, e.N)
+				}
+				e.Box = ""
 			}
 			if e.N != n+1 {
 				bad("%s:%d: Nummer %d nach %d (Lücke)", filepath.Base(f), line, e.N, n)

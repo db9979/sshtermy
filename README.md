@@ -132,16 +132,17 @@ lets them in. The AI status report treats syslog lines as hints, not as proof. T
   runs them (a bar fills up, a short ⏎ is not enough), Esc leaves the line in place. The agent asks before every change
   there too. Only the switch “Protection” in the connection form turns this off, one connection at a time (for test and
   lab systems; the header then shows “Protection off”). “prod”/“live” in folder, tag or alias still shows the red ▲ PRODUCTION badge.
-- **Export recordings:** palette “Start recording” records the tab as an asciinema file (`.cast`, with colors and
-  vim/htop), playable with `asciinema play` or right inside sshTermy. Session logs (`l`, then `x`) export as Markdown, text or a rebuilt
-  recording; “Export terminal history as text” saves the scrollback. Everything goes to your Downloads folder.
-- **Recording player** (palette *Play recording*, or “Play it here” in the log export): plays `.cast` files (asciicast v2 and v3) in sshTermy itself: Space pause, ←/→ 5 s (⇧ 30 s), ↑/↓ speed 0.25× to 16×, `1`…`9` jump to 10…90 %, `/` searches text that was on screen at some point and stops there (`n` next match), `m` next marker, `.` single step, `i` shortens long pauses to 2 s. Nothing is sent to a server.
+- **Export recordings:** palette “Start recording” records the tab as an asciinema recording (with colors and
+  vim/htop). It is stored **encrypted** in the data folder (screen contents can include secrets) and plays right
+  inside sshTermy; `x` in the player exports it as a `.cast` file for `asciinema play`. Session logs (`l`, then `x`) export as Markdown, text or a rebuilt
+  recording; “Export terminal history as text” saves the scrollback. Exports go to your Downloads folder.
+- **Recording player** (palette *Play recording*, or “Play it here” in the log export): plays `.cast` files (asciicast v2 and v3) in sshTermy itself: Space pause, ←/→ 5 s (⇧ 30 s), ↑/↓ speed 0.25× to 16×, `1`…`9` jump to 10…90 %, `/` searches text that was on screen at some point and stops there (`n` next match), `m` next marker, `.` single step, `i` shortens long pauses to 2 s, `x` exports as `.cast` (unencrypted, Downloads folder). Nothing is sent to a server.
 - **Network scan** (f in the manager): search a subnet for SSH devices (only port and SSH banner, no login),
   recognize switches and routers by their banner and create the hits as connections with one key press. Connections you already saved (same IP, same host name, or a name that points to that IP) are skipped, so nothing shows up twice.
   With *Windows* on (default) it also finds Windows servers without SSH: WinRM (5985/5986) and Remote Desktop (3389) are checked without a login. Machines with WinRM are created as PowerShell connections (own *Windows user*, e.g. `CORP\admin`; the password is asked when connecting); machines with only Remote Desktop are listed but not created.
 - **Tunnel manager**: `-L`, `-R`, `-D` (SOCKS5) and one-click web services with a local URL; saved per connection, one click turns them on/off, optionally start with the connection; works through jump hosts
 - **Relay for servers behind NAT/firewall**: the server itself connects out to a relay (`sshtermy anker`), sshTermy reaches its sshd through it without an open port. SSH runs end to end, files and tunnels work as usual. sshTermy brings its own relay (`sshtermy relay`, also `sshtermy vermittler`); Speech on DGX Spark can serve as a relay too ([guide, German](docs/vermittler.md))
-- **Share a session live** (palette “share”): a short dialog, no setup. In the same network sshTermy shares directly without a relay; otherwise through your own relay or a public one (`sshtermy relay start --offen`). The viewer gets a short code like `7-taube-kompass-ofen` (or a link/QR code; `m` in the invitation opens a ready-made email in your mail app) and types it into their palette. **No sshTermy needed in a browser** (phones too): the browser link `https://…/zusehen/#7-taube-kompass-ofen` or the QR code opens a page served by the host itself in the LAN (otherwise by the relay); sign-in and decryption run in the browser with the same code, knocking and check words (in the LAN the browser warns once about the self-signed certificate; can be turned off in the dialog with *Also watch in a browser*). The code is spent after one guess (PAKE: the relay never learns the key), the viewer knocks and you let them in after comparing three check words. While sharing, the tab shows a red dot and “● LIVE · 1 viewer · 28 min”; sharing ends by itself (15 min … 4 h), viewers only see from now on, password prompts pause the stream, and the session log records who watched; a click on the LIVE chip manages viewers. Viewers only watch; typing only on request (“raise hand”), Enter on production connections needs your OK. No relay yet? The relay assistant installs one on a server of yours over SSH (and removes it again); pairing codes come straight from sshTermy
+- **Share a session live** (palette “share”): a short dialog, no setup. In the same network sshTermy shares directly without a relay; otherwise through your own relay or a public one (`sshtermy relay start --offen`). The viewer gets a short code like `7-taube-kompass-ofen` (or a link/QR code; `m` in the invitation opens a ready-made email in your mail app) and types it into their palette. **No sshTermy needed in a browser** (phones too): the browser link `https://…/zusehen/#7-taube-kompass-ofen` or the QR code opens a page served by the host itself in the LAN (otherwise by the relay); sign-in and decryption run in the browser with the same code, knocking and check words (in the LAN the browser warns once about the self-signed certificate; can be turned off in the dialog with *Also watch in a browser*). The code is spent after one guess (PAKE plus ML-KEM-768, quantum-safe: the relay never learns the key; every screen frame is numbered and signed, both sides need sshTermy from December 2026), the viewer knocks and you let them in after comparing three check words. While sharing, the tab shows a red dot and “● LIVE · 1 viewer · 28 min”; sharing ends by itself (15 min … 4 h), viewers only see from now on, password prompts pause the stream, and the session log records who watched; a click on the LIVE chip manages viewers. Viewers only watch; typing only on request (“raise hand”), Enter on production connections needs your OK. No relay yet? The relay assistant installs one on a server of yours over SSH (and removes it again); pairing codes come straight from sshTermy
 - **AI copilot** for any OpenAI-compatible endpoint (`/v1/chat/completions`: OpenAI, vLLM, SGLang, Ollama, LiteLLM, LocalAI)
   - **Command palette** (Ctrl+Space): one input field for everything; text becomes a goal or a question; without text only frequent actions, connections and one folder per area (AI, session, search & logs, tabs & view, network, team …), typing finds everything directly; right-click in the manager opens a menu for the connection or folder
   - **Finding things in the menus**: the palette search forgives typos (`farbshema`), ä/ae and word order, knows every entry in English and German plus everyday words (`dark mode`, `font`, `upload`, `port forwarding`) and the help sentence, and sorts matches by quality. Each match shows where it lives (*Settings › Look*), → jumps there. **Frequent** learns from what you start through the palette (counted on this computer only), `*` or right-click pins an entry to the top. **Here** shows the actions of the current screen first (file view, selected connection or folder in the manager). Typing a key (`alt+e`, `f6`, `ctrl t`) shows what it does and which Alt keys are still free. Nothing found? *Did you mean …* offers the closest entries, and Tab asks the AI “where do I find …?” (it only gets the list of menu entries, no session data). The third time you start something through the menu that has a key, a tip shows the key once (at most one tip a day; search “tips” to turn them off). Entries that came with an update carry a green **NEW** for 14 days (also in F1); Help › *New since the last update* lists them. Settings that differ from the default get a yellow dot, `!` lists only those, Del resets one. In F1, ↑↓ chooses a line, ⏎ runs it, Ctrl+Space shows it in the palette, and pressing a key combination (e.g. Alt+E) shows what it does
@@ -583,7 +584,7 @@ The images are real captures of the app (against a test SSH server, a test switc
 
 ```
 cmd/sshtermy/          entry point: flags and subcommands (mcp, doctor, backup, relay, anchor, attach …), start TUI or own window
-cmd/sshtermy-sign/     create Ed25519 keys, sign releases (CI)
+cmd/sshtermy-sign/     create Ed25519/ML-DSA keys, sign releases (CI)
 cmd/zusehen-wasm/      sharing protocol as WebAssembly for watching in the browser
 internal/
   Data and security
@@ -719,6 +720,11 @@ Windows login ──DPAPI CryptProtectData────────────�
 
 - **Host keys:** trust on first use with a SHA-256 fingerprint in the dialog, own `known_hosts`. A **changed**
   host key aborts the connection, without “connect anyway” (possible man-in-the-middle).
+- **No plaintext leftovers** (since December 2026): `known_hosts` (server names and addresses), recordings, the
+  list of tabs to restore and recently closed tabs are sealed with the data key (`known_hosts.enc`,
+  `aufnahmen/*.cast.sta`). The audit log keeps number, time and kind of event readable for checking the chain;
+  account, computer, target and details (e.g. typed commands) are encrypted per entry (XChaCha20-Poly1305).
+  Older plaintext files are taken over on the next unlock.
 - Agent auth preferred: private keys stay in the agent. Embedded keys are only stored encrypted in the store.
 - Tunnels bind to `127.0.0.1` by default. SOCKS5 resolves names on the server (no local DNS leaks).
 - **SSH keys (`c` in the manager):** generates ed25519 or RSA-4096 keys (like `ssh-keygen`, optionally with a
@@ -853,6 +859,8 @@ Claude Desktop (`claude_desktop_config.json`): `{"mcpServers": {"sshtermy": {"co
 - Checks `releases/latest` of `db9979/sshtermy`, HTTPS to github.com only, redirects are checked.
 - **SHA-256** from `checksums.txt` and **Ed25519 signature** `checksums.txt.sig` with a built-in public key. The signed
   file names its version (`# sshtermy v1.0.42`), so an older signed release cannot be passed off as a new one.
+- Optionally a second, **quantum-safe signature** with ML-DSA-65 (FIPS 204, `checksums.txt.mldsa`). Builds with that
+  key require both signatures; older apps keep checking Ed25519. Setup: [docs/signatur.md](docs/signatur.md).
 - Every release also carries a **build provenance attestation** (`gh attestation verify sshtermy_linux_amd64 --repo db9979/sshtermy`)
   and a list of all built-in libraries (`sshtermy.sbom.cdx.json`, CycloneDX).
 - A build without that key (self-built without `UPDATE_PUBKEY`) says so in the About dialog (F12) and asks before
@@ -1009,6 +1017,11 @@ test, since the font may be missing there. Schedules sync per entry and run only
 history” (on by default) the favorite suggestions (F9) count the commands from all computers; each computer only
 writes its own count. Below the form the wizard lists the computers in the sync with their last sync and what
 travels or stays.
+
+**Rollback protection:** The sync file carries a write counter (inside the encryption). Every computer remembers the
+highest one it has seen and stops syncing with a notice if an older, validly encrypted file shows up, e.g. because
+someone with access to the cloud folder or NAS put an old copy back to revive a replaced host key or a deleted
+connection. If you restored an older file on purpose: open the sync wizard (y) and save.
 
 **Archive (optional):** With the “Archive” switch in the sync wizard (y), the config backups of your switches (F6)
 and the session logs also travel to your other computers. They are stored in the subfolder `sshtermy-archiv/` next to
