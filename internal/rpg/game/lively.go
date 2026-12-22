@@ -99,7 +99,7 @@ func (g *Game) nemesisBattle(bk string) bool {
 	}
 	b := g.S.Battle
 	b.Units[1].Nem = n.Rank
-	b.Units[1].HP = boosted(e, n.Rank).HP
+	b.Units[1].HP = enemyOf(b.Units[1]).HP
 	g.log(EvNemesisSeen, n.Name, "")
 	return true
 }
@@ -114,6 +114,9 @@ func (g *Game) nemesisDown() {
 	g.chronicle(EvNemesisDown, n.Name, g.S.Hero.Name)
 	if b := g.S.Battle; b != nil {
 		b.Loot = append(b.Loot, rollItem(g.nemesisRng(0x33), g.S.Hero.Level+n.Rank, content.RarRare, content.RarLegendary))
+		if it, ok := g.mythic(mythNemesis, 0x35); ok {
+			b.Loot = append(b.Loot, it)
+		}
 		if b.Mats == nil {
 			b.Mats = map[string]int{}
 		}

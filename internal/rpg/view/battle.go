@@ -11,7 +11,6 @@ import (
 
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/rpg/content"
-	"github.com/db9979/sshtermy/internal/rpg/dice"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 )
 
@@ -191,7 +190,7 @@ func arenaRows(g *game.Game, o Options, z int) []string {
 					switch {
 					case i == b.Target:
 						bg, fg = targetBg, heroFg
-					case u.Frozen > 0:
+					case u.Frozen > 0 || u.Cond[game.CondStun] > 0:
 						bg, fg = frozenBg, heroFg
 					default:
 						bg = enemyBg
@@ -459,15 +458,22 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 			}
 			out = append(out, dangerStyle(dg).Render(t(l)))
 		}
-		out = append(out, bar(i18n.T("LP "), u.HP, e.HP, tw, st.danger, st))
 		pct, ranged := g.Chance(i)
 		cl := h.Class
 		c, _ := content.Get().Class(cl)
 		d := game.Dist(game.Point{X: hu.X, Y: hu.Y}, game.Point{X: u.X, Y: u.Y})
 		sp, caster := h.ActiveSpell()
+		// Trefferschau: das helle Stück im Balken nimmt der nächste Treffer
+		am, aimed := g.AimNow(i)
+		aimed = aimed && canHit(g, i, d)
+		loss := 0
+		if aimed {
+			loss = max(1, int(am.Avg+0.5))
+		}
+		out = append(out, barLoss(i18n.T("LP "), u.HP, loss, e.HP, tw, st.danger, st))
 		switch {
 		case !ranged:
-			out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("Nahkampf: %d %% · W%d"), pct, c.Attack.Melee.Die))))
+			out = append(out, st.text.Render(t(fmt.Sprintf(i18n.T("Nahkampf: %d %% · %s"), am.Hit, dmgSpan(am)))))
 		case caster:
 			out = append(out, activeLine(g, sp, d, i, t, st))
 		case d > g.RangedReach():
@@ -475,10 +481,18 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 		case !g.HeroSight(game.Point{X: hu.X, Y: hu.Y}, game.Point{X: u.X, Y: u.Y}):
 			out = append(out, st.muted.Render(t(i18n.T("f: keine freie Sicht"))))
 		default:
-			out = append(out, st.keys(st.text, t(fmt.Sprintf(i18n.T("f %s: %d %% · W%d%s"), rangedName(c.Attack.Ranged), pct, c.Attack.Ranged.Die, costText(c.Attack.Ranged)))))
+			out = append(out, st.keys(st.text, t(fmt.Sprintf(i18n.T("f %s: %d %% · %s%s"), rangedName(c.Attack.Ranged), pct, dmgSpan(am), costText(c.Attack.Ranged)))))
+		}
+		if aimed {
+			out = append(out, aimLine(am, t, st))
 		}
 		if u.Frozen > 0 {
 			out = append(out, st.accent.Render(t(i18n.T("festgefroren"))))
+		}
+		if c := condText(u); c != "" {
+			for _, l := range wrap(c, tw) {
+				out = append(out, st.accent.Render(l))
+			}
 		}
 		var notes []string
 		if len(e.Resist) > 0 {
@@ -490,11 +504,14 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 		for _, n := range notes {
 			out = append(out, st.muted.Render(t(n)))
 		}
-		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Treffer gegen dich: %d %%"), dice.Chance(e.Hit, g.HeroAC(e.Range > 1 && d > 1), dice.Plain)))))
+		foe, _ := g.AimFoe(i)
+		out = append(out, st.muted.Render(t(fmt.Sprintf(i18n.T("Gegen dich: %d %% · %s"), foe.Hit, dmgSpan(foe)))))
 		up := game.Point{X: u.X, Y: u.Y}
 		hp := game.Point{X: hu.X, Y: hu.Y}
 		switch near := d <= 1 || d <= e.Range && b.Sight(up, hp); {
-		case u.Wind || u.Frozen > 0:
+		case u.Wind || u.Frozen > 0 || u.Cond[game.CondStun] > 0:
+		case near && foe.Kill > 0:
+			out = append(out, st.danger.Render(t(fmt.Sprintf(i18n.T("kann dich töten! (%d %%)"), foe.Kill))))
 		case near:
 			out = append(out, st.danger.Render(t(i18n.T("kann dich jetzt treffen"))))
 		default:
@@ -516,6 +533,14 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 	if ShieldUp(g) {
 		out = append(out, "", st.accent.Render(t(fmt.Sprintf(i18n.T("Schutz: Rüstung +%d, noch %d Runden"), b.Shield, b.ShieldT))))
 	}
+	if c := condText(hu); c != "" {
+		for i, l := range wrap(i18n.T("Auf dir: ")+c, w) {
+			if i == 0 && !ShieldUp(g) {
+				out = append(out, "")
+			}
+			out = append(out, st.gold.Render(l))
+		}
+	}
 	keys := i18n.T("f Fernangriff · Tab Ziel · . warten")
 	if sp, ok := h.ActiveSpell(); ok {
 		keys = fmt.Sprintf(i18n.T("f %s · w wechseln · z Buch · Tab Ziel"), SpellName(sp.ID))
@@ -528,7 +553,7 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 		foot = append(foot, st.keyRows(st.muted, i18n.T("hjkl gehen · auf Gegner: angreifen"), w)...)
 	}
 	foot = append(foot, kr...)
-	foot = append(foot, st.muted.Render(t(i18n.T("über den Rand: fliehen"))))
+	foot = append(foot, st.press(st.muted.Render(t(i18n.T("über den Rand: fliehen"))), game.KeyFlee))
 	if len(out)+len(warn)+len(foot) <= n {
 		out = append(out, warn...)
 	} else { // eng: die Warnung geht vor
@@ -539,6 +564,39 @@ func battleSide(g *game.Game, w, n int, st sty) (body, foot []string) {
 		out = append(append(out, ""), lg...)
 	}
 	return out, foot
+}
+
+// dmgSpan: Schaden eines Treffers, „5–12“.
+func dmgSpan(a game.Aim) string {
+	if a.Min == a.Max {
+		return fmt.Sprint(a.Min)
+	}
+	return fmt.Sprintf("%d–%d", a.Min, a.Max)
+}
+
+// aimLine: tötet der nächste Angriff, oder wie viele braucht es noch?
+func aimLine(a game.Aim, t func(string) string, st sty) string {
+	switch {
+	case a.Kill >= 100:
+		return st.gold.Render(t(i18n.T("tötet sicher")))
+	case a.Kill >= 10 || a.Turns <= 1:
+		return st.gold.Render(t(fmt.Sprintf(i18n.T("tötet zu %d %%"), a.Kill)))
+	}
+	return st.muted.Render(t(fmt.Sprintf(i18n.T("noch etwa %d Angriffe"), a.Turns)))
+}
+
+// canHit: der Angriff der nächsten Taste erreicht das Ziel (Reichweite,
+// Sicht, Kosten, Pause).
+func canHit(g *game.Game, i, d int) bool {
+	if d <= 1 {
+		return true
+	}
+	b, h := g.S.Battle, &g.S.Hero
+	a, z := game.Point{X: b.Units[0].X, Y: b.Units[0].Y}, game.Point{X: b.Units[i].X, Y: b.Units[i].Y}
+	if sp, ok := h.ActiveSpell(); ok {
+		return g.SpellCool(sp.ID) == 0 && h.MP >= sp.Cost && d <= h.SpellRange(sp) && b.SpellSight(a, z)
+	}
+	return d <= g.RangedReach() && g.HeroSight(a, z)
 }
 
 // terrainLegend: Zeichen und Wirkung des Geländes, das hier vorkommt.
@@ -675,5 +733,5 @@ func battleEntry(e game.Entry) string {
 	case game.EvNoTarget:
 		return i18n.T("Kein Ziel.")
 	}
-	return ""
+	return talentEntry(e)
 }

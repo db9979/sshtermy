@@ -59,15 +59,24 @@ func (h *Hero) learnStart() {
 			h.Spells = append(h.Spells, id)
 		}
 	}
+	h.grantSpells()
 	h.fixActive()
 }
 
-// fixActive: aktiver Zauber ist ein bekannter Kampfzauber.
+// fixActive: aktiver Zauber ist ein bekannter Kampfzauber. Wer kein Mana
+// hat, greift mit f zur Waffe, bis er selbst einen Kniff darauf legt.
 func (h *Hero) fixActive() {
+	if !h.IsCaster() && !h.OnF {
+		h.Active = ""
+		return
+	}
 	if sp, ok := spellOf(h.Active); ok && h.Knows(h.Active) && sp.InBattle() {
 		return
 	}
-	h.Active = ""
+	h.Active, h.OnF = "", false
+	if !h.IsCaster() {
+		return
+	}
 	for _, sp := range h.KnownSpells() {
 		if sp.InBattle() {
 			h.Active = sp.ID
@@ -88,7 +97,13 @@ func (h *Hero) sanitizeSpells() {
 	if len(h.Spells) == 0 {
 		h.learnStart()
 	}
+	h.grantSpells()
 	h.fixActive()
+	for id := range h.Rests {
+		if sp, ok := spellOf(id); id != "last_stand" && (!ok || !sp.Rest) {
+			delete(h.Rests, id)
+		}
+	}
 }
 
 // spellAttr: Attribut, mit dem der Held zaubert.
@@ -106,13 +121,16 @@ func (h *Hero) spellAttr(sp content.Spell) string {
 // je Punkt einen Würfel mehr).
 func (h *Hero) SpellDice(sp content.Spell) (n, die, bonus int) {
 	n = sp.N + h.Effect("school_"+sp.School)
+	if sp.Grow > 0 {
+		n += h.Level / sp.Grow
+	}
 	bonus = h.mod(h.spellAttr(sp))
 	if sp.Trick() {
 		bonus += h.Effect("dmg")
 	} else {
 		bonus += h.Effect("spell_dmg")
 	}
-	if sp.Kind == "heal" {
+	if sp.Kind == "heal" || sp.Kind == "cleanse" {
 		bonus = h.mod(h.spellAttr(sp)) + h.Effect("heal")
 	}
 	return n, sp.Die, bonus
@@ -148,9 +166,9 @@ func (h *Hero) pool(sp content.Spell) *int {
 	return &h.MP
 }
 
-// ActiveSpell: Zauber auf f (Zauberklassen).
+// ActiveSpell: Zauber oder Kniff auf f (sonst schießt oder wirft f).
 func (h *Hero) ActiveSpell() (content.Spell, bool) {
-	if h.Active == "" || !h.IsCaster() {
+	if h.Active == "" {
 		return content.Spell{}, false
 	}
 	return spellOf(h.Active)
@@ -168,6 +186,9 @@ func (g *Game) SpellCool(id string) int {
 func (g *Game) CycleSpell(step int) bool {
 	h := &g.S.Hero
 	var ids []string
+	if !h.IsCaster() {
+		ids = append(ids, "") // die Waffe
+	}
 	for _, sp := range h.KnownSpells() {
 		if sp.InBattle() {
 			ids = append(ids, sp.ID)
@@ -177,8 +198,14 @@ func (g *Game) CycleSpell(step int) bool {
 		return false
 	}
 	i := slices.Index(ids, h.Active)
-	h.Active = ids[((i+step)%len(ids)+len(ids))%len(ids)]
+	h.setActive(ids[((i+step)%len(ids)+len(ids))%len(ids)])
 	return true
+}
+
+// setActive: Zauber oder Kniff auf f legen ("" = Waffe).
+func (h *Hero) setActive(id string) {
+	h.Active = id
+	h.OnF = id != "" && !h.IsCaster()
 }
 
 // Cast: bekannten Zauber wirken (Kosten zahlen).
@@ -188,15 +215,25 @@ func (g *Game) Cast(id string) bool {
 	if !ok || !h.Knows(id) {
 		return false
 	}
-	p := h.pool(sp)
-	if *p < sp.Cost {
+	free := g.free()
+	if !h.CanPay(sp) && !free {
 		g.log(EvCastNo, id, "cost")
 		return true
 	}
 	if !g.castable(sp) {
 		return true
 	}
-	*p -= sp.Cost
+	if free {
+		g.log(EvPower, "quell", "")
+	} else {
+		h.pay(sp)
+	}
+	if sp.Rest {
+		g.useRest(sp.ID)
+	}
+	if g.S.Battle != nil {
+		g.S.Battle.Casts++
+	}
 	g.cast(sp)
 	return true
 }
@@ -213,6 +250,9 @@ func (g *Game) castable(sp content.Spell) bool {
 		return false
 	case b != nil && b.Cool[sp.ID] > 0:
 		g.log(EvCastNo, sp.ID, "cool")
+		return false
+	case sp.Rest && g.RestLeft(sp.ID) > 0:
+		g.log(EvCastNo, sp.ID, "rest")
 		return false
 	case sp.Kind == "home" && g.InCrypt():
 		g.log(EvCastNo, sp.ID, "crypt")
@@ -238,6 +278,10 @@ func (g *Game) castable(sp content.Spell) bool {
 		g.log(EvNoSight, "", "")
 		return false
 	}
+	if sp.Kind == "counter" && !b.Units[i].Wind {
+		g.log(EvCastNo, sp.ID, "wind")
+		return false
+	}
 	return true
 }
 
@@ -253,7 +297,12 @@ func (g *Game) cast(sp content.Spell) {
 	}
 	switch sp.Kind {
 	case "heal":
-		v := roll()
+		v := 0
+		if sp.Pct > 0 {
+			v = max(1, h.MaxHP()*sp.Pct/100+h.Effect("heal"))
+		} else {
+			v = roll()
+		}
 		h.HP = min(h.MaxHP(), h.HP+v)
 		g.log(EvCast, sp.ID, strconv.Itoa(v))
 	case "light":
@@ -277,18 +326,23 @@ func (g *Game) cast(sp content.Spell) {
 		b.Shield, b.ShieldT = sp.Amount, sp.Turns
 		g.log(EvCast, sp.ID, strconv.Itoa(sp.Amount))
 	default:
-		g.log(EvCast, sp.ID, "")
-		g.castAt(sp, el, roll)
+		if !g.castTalent(sp, el, roll) {
+			g.log(EvCast, sp.ID, "")
+			g.castAt(sp, el, roll)
+		}
 	}
 	if b != nil {
-		if g.S.Battle != nil && sp.Cool > 0 {
-			if b.Cool == nil {
-				b.Cool = map[string]int{}
-			}
-			b.Cool[sp.ID] = sp.Cool + 1 // die laufende Runde zählt nicht
-		}
-		g.S.UI.Screen = ""
 		if g.S.Battle != nil {
+			if n := sp.Cool + 1; sp.Cool > 0 || sp.Once {
+				if b.Cool == nil {
+					b.Cool = map[string]int{}
+				}
+				if sp.Once {
+					n = CondForever
+				}
+				b.Cool[sp.ID] = n // die laufende Runde zählt nicht
+			}
+			g.S.UI.Screen = ""
 			g.endHeroTurn()
 		}
 		return
@@ -305,23 +359,26 @@ func (g *Game) castAt(sp content.Spell, el string, roll func() int) {
 	to := b.Units[i].pos()
 	hit := func(i int) (dice.Result, int, bool) {
 		ac := b.UnitAC(i, true)
-		r := dice.Check(g.rng, h.SpellHit(sp), ac, dice.Plain)
+		r := g.check(h.SpellHit(sp)+g.condHit(), ac, g.heroAdv(true))
 		if !r.OK {
 			g.fx(i, 0, FxMiss)
 			g.log(EvMiss, b.Units[i].Enemy, strconv.Itoa(r.Total())+"/"+strconv.Itoa(ac))
 		}
 		return r, ac, r.OK
 	}
+	via := viaOf(h, sp)
 	switch sp.Kind {
 	case "bolt", "drain":
 		r, ac, ok := hit(i)
 		if ok {
 			dmg := roll()
-			if g.crit(r) {
+			if g.crit(r, via) {
 				dmg += roll()
 			}
 			hp := b.Units[i].HP
 			g.damageUnit(i, dmg, el, r, ac)
+			g.onHit(i, via)
+			g.afterCast(sp, i, dmg, el)
 			if sp.Kind == "drain" && g.S.Battle != nil {
 				v := max(1, min(dmg, hp)/2)
 				h.HP = min(h.MaxHP(), h.HP+v)
@@ -344,6 +401,7 @@ func (g *Game) castAt(sp content.Spell, el string, roll func() int) {
 			}
 			if b.Units[j].Alive() {
 				g.damageUnit(j, roll(), el, dice.Result{}, 0)
+				g.onHit(j, via)
 			}
 		}
 		if g.S.Battle != nil {
@@ -487,7 +545,7 @@ func (g *Game) readScroll(i int, book bool) bool {
 	case own:
 		h.takeOne(i)
 		dc := 10 + sp.Level/2
-		r := dice.Check(g.rng, h.mod(h.spellAttr(sp))+h.prof(), dc, dice.Plain)
+		r := g.check(h.mod(h.spellAttr(sp))+h.prof()+h.Effect("lore")+h.Effect("all_checks"), dc, dice.Plain)
 		if !r.OK {
 			g.log(EvLearnFail, sp.ID, strconv.Itoa(r.Total())+"/"+strconv.Itoa(dc))
 			return true
@@ -519,7 +577,7 @@ func spellFor(r *rand.PCG, lvl int, prefer string) content.Spell {
 	}
 	if len(cand) == 0 {
 		for _, sp := range c.Spells.List {
-			if sp.Level <= lvl {
+			if sp.Level <= lvl && !sp.Granted() {
 				cand = append(cand, sp)
 			}
 		}
@@ -542,7 +600,16 @@ func scrollItem(r *rand.PCG, lvl int, book bool, prefer string) Item {
 // BookRows: Zeilen des Zauberbuchs: alles, was die Klasse lernen kann
 // (Schule, dann Stufe); Unbekanntes zeigt die Ansicht verdeckt.
 func (g *Game) BookRows() []content.Spell {
-	return content.Get().ClassSpells(g.S.Hero.Class)
+	c, h := content.Get(), &g.S.Hero
+	return append(c.ClassSpells(h.Class), c.GrantedSpells(h.Class, h.Race)...)
+}
+
+// BookGroup: Abschnitt im Zauberbuch (Schule oder „talente“).
+func BookGroup(sp content.Spell) string {
+	if sp.Granted() {
+		return "talente"
+	}
+	return sp.School
 }
 
 // activeIndex: Zeile des aktiven Zaubers im Zauberbuch.
@@ -581,14 +648,14 @@ func (g *Game) bookKey(k string) bool {
 		if len(rows) == 0 {
 			return false
 		}
-		cur := rows[min(ui.Sel, len(rows)-1)].School
+		cur := BookGroup(rows[min(ui.Sel, len(rows)-1)])
 		step := 1
 		if k == "shift+tab" {
 			step = -1
 		}
 		for i := ui.Sel + step; i >= 0 && i < len(rows); i += step {
-			if rows[i].School != cur {
-				for step < 0 && i > 0 && rows[i-1].School == rows[i].School {
+			if BookGroup(rows[i]) != cur {
+				for step < 0 && i > 0 && BookGroup(rows[i-1]) == BookGroup(rows[i]) {
 					i--
 				}
 				ui.Sel = i
@@ -601,8 +668,14 @@ func (g *Game) bookKey(k string) bool {
 			return false
 		}
 		sp := rows[ui.Sel]
-		if sp.InBattle() && h.IsCaster() {
-			h.Active = sp.ID
+		if g.S.Battle == nil && !sp.Field && !h.IsCaster() && h.Active == sp.ID {
+			h.setActive("") // noch einmal: f greift wieder zur Waffe
+			g.log(EvActive, "", "")
+			ui.Screen = ""
+			return true
+		}
+		if sp.InBattle() && (h.IsCaster() || g.S.Battle == nil && !sp.Field) {
+			h.setActive(sp.ID)
 		}
 		if g.S.Battle == nil && !sp.Field {
 			g.log(EvActive, sp.ID, "")

@@ -1,0 +1,163 @@
+package game
+
+import (
+	"cmp"
+	"slices"
+
+	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/world"
+)
+
+// Wählbare Hauptgeschichten (Dominik 2026-12-22). story.go trägt „Das
+// verlorene Salz“ und verteilt, was jede Geschichte braucht: Akt, Ziel, Tor,
+// Endgegner und Ende. winter.go und crime.go sind die anderen.
+
+// Kennungen der Geschichten.
+const (
+	TaleSalt   = content.TaleSalt
+	TaleWinter = "winter"
+	TaleCrime  = "mord"
+)
+
+// Schwierigkeit, unabhängig vom Todesmodus.
+const (
+	HardTale   = -1 // Erzählung: schwächere Gegner
+	HardNormal = 0
+	HardHard   = 1 // zähere und klügere Gegner, bessere Beute
+)
+
+// Tale: Geschichte dieses Laufs.
+func (g *Game) Tale() string { return cmp.Or(g.S.World.Story.ID, TaleSalt) }
+
+// ChooseTale: Geschichte und Schwierigkeit für den nächsten Helden, vor
+// SetHero.
+func (g *Game) ChooseTale(id string, hard int) bool {
+	if _, ok := content.Get().Tale(id); !ok || !g.NeedsHero() {
+		return false
+	}
+	if id == TaleSalt {
+		id = "" // wie in alten Spielständen
+	}
+	g.S.World.Story.ID = id
+	g.S.Hard = min(max(hard, HardTale), HardHard)
+	return true
+}
+
+// beginTale: die Geschichte fängt für einen neuen Helden von vorn an.
+// Chronikseiten des Königs bleiben der Welt erhalten.
+func (g *Game) beginTale() {
+	st := &g.S.World.Story
+	*st = StoryState{ID: st.ID, Pages: st.Pages, Day: g.Day(), Roll: splitmix(g.S.Seed.Value() ^ hashText(g.S.Hero.Run))}
+	if g.Tale() == TaleCrime {
+		g.beginCrime()
+	}
+}
+
+func hashText(s string) uint64 {
+	h := uint64(14695981039346656037)
+	for _, b := range []byte(s) {
+		h = (h ^ uint64(b)) * 1099511628211
+	}
+	return h
+}
+
+// weakestLord: Ort des schwächsten unbesiegten Herrn, bei gleicher Stufe der
+// nähere zum Start (−1: keiner mehr).
+func (g *Game) weakestLord() int {
+	best, bl, bd := -1, 0, 0
+	for i := range g.W.Places {
+		if !g.SealPlace(i) || g.BossDown(i) {
+			continue
+		}
+		e, _ := g.BossOf(i)
+		if d := g.startDist(i); best < 0 || e.Level < bl || e.Level == bl && d < bd {
+			best, bl, bd = i, e.Level, d
+		}
+	}
+	return best
+}
+
+// settlements: Dörfer und Städte.
+func (g *Game) settlements() []int {
+	var out []int
+	for i, pl := range g.W.Places {
+		if pl.Kind == world.Village || pl.Kind == world.Town {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// storyPass: die Zeit in der Geschichte läuft weiter (vorher, jetzt).
+func (g *Game) storyPass(before int64) {
+	if g.NeedsHero() {
+		return
+	}
+	switch g.Tale() {
+	case TaleWinter:
+		g.winterPass(before)
+	case TaleCrime:
+		g.crimePass()
+	}
+}
+
+// ending: Kennung des Endes, das der Sieg jetzt bringt.
+func (g *Game) ending() string {
+	switch g.Tale() {
+	case TaleWinter:
+		return g.winterEnding()
+	case TaleCrime:
+		return g.crimeEnding()
+	}
+	return g.S.World.Story.Side
+}
+
+// sanitizeTale: nach dem Laden.
+func (g *Game) sanitizeTale() {
+	st := &g.S.World.Story
+	if _, ok := content.Get().Tale(st.ID); !ok {
+		st.ID = ""
+	}
+	g.S.Hard = min(max(g.S.Hard, HardTale), HardHard)
+	st.Saved = slices.DeleteFunc(st.Saved, func(i int) bool { return i < 0 || i >= len(g.W.Places) })
+	bad := func(i int) bool { return i < 0 || i >= Suspects }
+	st.Asked, st.Dead, st.Wrong = slices.DeleteFunc(st.Asked, bad), slices.DeleteFunc(st.Dead, bad), slices.DeleteFunc(st.Wrong, bad)
+	st.Clues = min(max(st.Clues, 0), content.StoryPages)
+	if st.Den < 0 || st.Den >= len(g.W.Places) {
+		st.Den = 0
+	}
+	st.Day = max(st.Day, 0)
+}
+
+// tuned: Werte eines Gegners für Schwierigkeit und Geschichte.
+func tuned(e content.Enemy, hard, pct int) content.Enemy {
+	switch hard {
+	case HardTale:
+		e.HP = max(1, e.HP*3/4)
+		e.Hit--
+		e.Dmg.Bonus--
+	case HardHard:
+		e.HP = e.HP * 5 / 4
+		e.Hit++
+		e.Dmg.Bonus++
+	}
+	if pct != 0 {
+		e.HP = max(1, e.HP*(100+pct)/100)
+	}
+	return e
+}
+
+// tuneUnits: neue Figuren im Kampf auf Schwierigkeit und Geschichte stellen.
+func (g *Game) tuneUnits(us []Unit) {
+	for i := range us {
+		u := &us[i]
+		if u.Enemy == "" {
+			continue
+		}
+		u.Hard = g.S.Hard
+		if e, ok := content.Get().Enemy(u.Enemy); ok && e.Final && e.Tale == TaleWinter {
+			u.Pct = g.QueenPct()
+		}
+		u.HP = enemyOf(*u).HP
+	}
+}

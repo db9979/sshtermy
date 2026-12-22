@@ -47,7 +47,7 @@ func classGame(t *testing.T, class string, lvl int) *Game {
 
 // typicalHero: Ausrüstung und Talente, wie sie ein Held dieser Stufe
 // üblicherweise hat: getragene Startsachen werden ab Stufe 4 ungewöhnlich,
-// ab Stufe 8 selten (mit Affixen seiner Stufe), Talentpunkte (alle 5 Stufen)
+// ab Stufe 8 selten (mit Affixen seiner Stufe), Talentpunkte
 // gehen der Reihe nach in beide Bäume.
 func typicalHero(g *Game) { gearHero(g, 7) }
 
@@ -71,7 +71,7 @@ func gearHero(g *Game, seed uint64) {
 			it.addAffix(r)
 		}
 	}
-	h.TalentPts = h.Level / 5
+	h.TalentPts = h.talentDue(h.Level) - len(h.Talents)
 	c := content.Get()
 	for tier := 0; tier < 6 && h.TalentPts > 0; tier++ {
 		for _, tr := range h.class().Trees {
@@ -370,7 +370,7 @@ func simBot(g *Game) {
 		}
 	}
 	can := func(sp content.Spell) bool {
-		if *h.pool(sp) < sp.Cost || b.Cool[sp.ID] > 0 || !sp.InBattle() {
+		if !h.CanPay(sp) || b.Cool[sp.ID] > 0 || !sp.InBattle() || sp.Rest && g.RestLeft(sp.ID) > 0 {
 			return false
 		}
 		if sp.Targeted() {
@@ -384,12 +384,46 @@ func simBot(g *Game) {
 		if !can(sp) {
 			continue
 		}
-		v := 0.0
+		v, always := 0.0, false
 		switch sp.Kind {
-		case "heal":
+		case "heal", "cleanse":
 			if h.HP*10 < h.MaxHP()*4 {
 				v = 1000
 			}
+		case "buff":
+			if v = simBuff(g, sp, d); v > 0 {
+				always = true
+			}
+		case "ally":
+			v, always = 9, !b.has(0, CondAlly)
+			if !always {
+				v = 0
+			}
+		case "nova":
+			n := 0
+			for _, u := range b.Units[1:] {
+				if u.Alive() && Dist(u.pos(), hero) <= sp.Radius {
+					n++
+				}
+			}
+			if v = h.SpellAvg(sp) * float64(n); n > 0 && sp.Cond != "" {
+				v += 4
+			}
+		case "counter":
+			if tg.Wind {
+				v, always = 50, true
+			}
+		case "curse":
+			if tg.Cond[sp.Cond] == 0 && tg.HP > 12 {
+				v = 6
+			}
+		case "flurry":
+			n := sp.Amount
+			if sp.Radius > 0 {
+				n = 1 + near
+			}
+			v = h.AvgMelee() * float64(n)
+		case "blink", "rain":
 		case "shield":
 			if d <= 1 && b.ShieldT == 0 {
 				v = 6
@@ -406,22 +440,54 @@ func simBot(g *Game) {
 		default:
 			v = h.SpellAvg(sp)
 		}
-		if d <= 1 && v < h.AvgMelee() && sp.Kind != "heal" && sp.Kind != "shield" {
+		if d <= 1 && v < h.AvgMelee()*float64(g.strikes()) && !always && sp.Kind != "heal" && sp.Kind != "shield" {
 			continue // daneben lieber zuschlagen
 		}
 		if v > bestV {
 			best, bestV = sp, v
 		}
 	}
+	if g.InForm() && bestV < 1000 {
+		bestV = 0 // in Tiergestalt wird gebissen
+	}
 	if bestV > 0 {
 		g.Cast(best.ID)
 		return
 	}
-	if !h.IsCaster() && d > 1 && d <= g.RangedReach() && g.HeroSight(hero, tg.pos()) {
+	if !h.IsCaster() && !g.InForm() && d > 1 && d <= g.RangedReach() && g.HeroSight(hero, tg.pos()) {
 		g.heroRanged()
 		return
 	}
 	botStep(g, tg.pos())
+}
+
+// simBuff: was dem Testspieler ein Zustand jetzt wert ist.
+func simBuff(g *Game, sp content.Spell, d int) float64 {
+	b, h := g.S.Battle, &g.S.Hero
+	if b.has(0, sp.Cond) || g.InForm() {
+		return 0
+	}
+	switch sp.Cond {
+	case CondHidden, CondDark:
+		if d <= 2 && h.HP*10 < h.MaxHP()*8 {
+			return 60
+		}
+		return 0
+	case CondFrenzy, CondFury, CondTime:
+		if d <= 1 || h.IsCaster() && d <= 5 {
+			return 70
+		}
+		return 0
+	case CondWolf, CondBear, CondPrimal:
+		if d <= 2 {
+			return map[string]float64{CondPrimal: 40, CondBear: 30, CondWolf: 20}[sp.Cond]
+		}
+		return 0
+	}
+	if d <= 4 {
+		return 7
+	}
+	return 0
 }
 
 func botStep(g *Game, to Point) {

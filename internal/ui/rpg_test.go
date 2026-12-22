@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -269,7 +270,19 @@ func TestRPGNewWorld(t *testing.T) {
 	if cmd == nil || !a.rpg.setup.Busy || a.rpg.create == nil {
 		t.Fatal("Enter erschafft nichts")
 	}
-	// Held erschaffen, während die Welt entsteht: Enter wartet auf die Welt
+	// zuerst die Geschichte wählen, dann den Helden, während die Welt entsteht
+	if a.rpg.tales == nil || !strings.Contains(ansi.Strip(a.View().Content), "Geschichte wählen") {
+		t.Fatal("Geschichtenwahl fehlt")
+	}
+	a.rpgPress(t, "down", "right", "enter")
+	if a.rpg.tales != nil || a.rpg.tale != game.TaleWinter || a.rpg.hard != game.HardHard {
+		t.Fatalf("Geschichte: %q %d", a.rpg.tale, a.rpg.hard)
+	}
+	a.rpgPress(t, "esc") // zurück zur Geschichte, Auswahl und Held bleiben
+	if a.rpg.tales == nil || a.rpg.tales.Sel != 1 || a.rpg.tales.Hard != game.HardHard {
+		t.Fatal("Esc führt nicht zur Geschichte zurück")
+	}
+	a.rpgPress(t, "enter")
 	a.rpg.create.Name = ""
 	a.rpgPress(t, "enter")
 	if a.rpg.create.Err == "" {
@@ -286,6 +299,9 @@ func TestRPGNewWorld(t *testing.T) {
 	if a.rpg.g.NeedsHero() || a.rpg.g.S.Hero.Class == "krieger" {
 		t.Fatalf("Held: %+v", a.rpg.g.S.Hero)
 	}
+	if a.rpg.g.Tale() != game.TaleWinter || a.rpg.g.S.Hard != game.HardHard {
+		t.Fatalf("Geschichte nicht übernommen: %s %d", a.rpg.g.Tale(), a.rpg.g.S.Hard)
+	}
 	if a.rpg.g.S.Seed.Text(false) != "moos-rabe-137-mond" {
 		t.Fatalf("Seed: %s", a.rpg.g.S.Seed.Text(false))
 	}
@@ -294,7 +310,7 @@ func TestRPGNewWorld(t *testing.T) {
 		t.Fatal("Strg+N")
 	}
 	_, cmd = a.update(keyMsg("enter"))
-	a.rpgPress(t, "esc") // Erschaffung → zurück zu Seed und Größe
+	a.rpgPress(t, "esc") // Geschichtenwahl → zurück zu Seed und Größe
 	if a.rpg.create != nil || a.rpg.setup == nil || a.rpg.setup.Busy {
 		t.Fatal("Esc aus der Erschaffung")
 	}
@@ -331,12 +347,66 @@ func TestRPGOldWorldGetsHero(t *testing.T) {
 	if a.rpg.create == nil || a.rpg.pending == nil {
 		t.Fatal("keine Erschaffung")
 	}
-	a.rpgPress(t, "enter")
+	a.rpgPress(t, "enter", "enter")
 	if a.rpg.g == nil || a.rpg.g.NeedsHero() || a.rpg.g.S.Seed != g.S.Seed {
 		t.Fatal("Held nicht in der alten Welt")
 	}
 	a.rpgPress(t, "c", "t", "esc", "m", "esc")
 	if a.rpg.g.S.UI.Screen != "" {
 		t.Fatal("Bildschirme")
+	}
+}
+
+// TestRPGSecret: Easter Egg. Solange niemand Alt+R gedrückt hat, verrät die
+// Oberfläche nichts vom Spiel; danach findet es nur die Suche der Palette.
+func TestRPGSecret(t *testing.T) {
+	a := vulnTestApp(t)
+	a.scr = scrManager
+	a.w, a.h = 140, 50
+	t.Cleanup(func() { a.parkRPG() })
+	secret := func(where, s string) {
+		t.Helper()
+		if l := strings.ToLower(ansi.Strip(s)); strings.Contains(l, "deimelis") || strings.Contains(l, "rollenspiel") {
+			t.Errorf("%s verrät das Spiel", where)
+		}
+	}
+	palette := func() (listed, found bool) {
+		has := func(q string) bool {
+			a.openPalette()
+			defer func() { a.pal = nil }()
+			a.pal.in.SetValue(q)
+			return slices.ContainsFunc(a.paletteItems(), func(it palItem) bool { return strings.Contains(it.label, "Deimelis") })
+		}
+		return has(""), has("deimelis")
+	}
+	if listed, found := palette(); listed || found {
+		t.Error("Palette verrät das Spiel")
+	}
+	a.openKeys()
+	secret("Tastenliste", a.View().Content)
+	for _, sec := range helpSections {
+		for _, r := range sec.rows {
+			secret("F1-Hilfe", sec.title+r[0]+r[1])
+		}
+	}
+	a.scr = scrManager
+	for _, f := range a.freeAltKeys(26) {
+		if f == "Alt+R" {
+			t.Error("Alt+R wird als freie Taste angeboten")
+		}
+	}
+	a.rpgPress(t, "alt+r")
+	if a.scr != scrRPG {
+		t.Fatal("Alt+R öffnet das Spiel nicht")
+	}
+	if listed, found := palette(); listed || !found {
+		t.Errorf("nach dem Fund: gelistet=%v gefunden=%v", listed, found)
+	}
+	for _, p := range []string{"../../README.md", "../../README.de.md", "../../site/index.html", "../../site/de/index.html", "../../tools/handout/content.mjs"} {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		secret(p, string(b))
 	}
 }

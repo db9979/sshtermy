@@ -128,9 +128,9 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 		default:
 			s := i18n.T("Ganz unten wartet ein Wächter.")
 			if g.SealPlace(c.Place) {
-				s = i18n.T("Ganz unten wartet ein Herr mit Siegel.")
+				s = lordHint(g)
 			} else if b.Final {
-				s = i18n.T("Ganz unten wartet der König.")
+				s = fmt.Sprintf(i18n.T("Ganz unten wartet: %s."), b.Name.S())
 			}
 			for _, l := range wrap(s, w) {
 				out = append(out, st.muted.Render(l))
@@ -167,6 +167,17 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 		}
 	}
 	return st.withActions(g, out, w, h)
+}
+
+// lordHint: was der Herr dieser Gruft für die Geschichte hütet.
+func lordHint(g *game.Game) string {
+	switch g.Tale() {
+	case game.TaleWinter:
+		return i18n.T("Ganz unten wartet ein Herr mit einem Glutkern.")
+	case game.TaleCrime:
+		return i18n.T("Ganz unten wartet ein Herr, und bei ihm liegt eine Spur.")
+	}
+	return i18n.T("Ganz unten wartet ein Herr mit Siegel.")
 }
 
 // bossLine: „Herr: …, Stufe n“ bzw. Wächter.
@@ -249,7 +260,7 @@ func cryptEntry(e game.Entry) string {
 	case game.EvBossDown:
 		return fmt.Sprintf(i18n.T("%s ist gefallen. %s gehört wieder den Lebenden."), EnemyName(e.Arg), e.Arg2)
 	case game.EvGuardDown:
-		return fmt.Sprintf(i18n.T("Der Wächter von %s ist gefallen: %s. Ein Siegel trug er nicht."), e.Arg2, EnemyName(e.Arg))
+		return fmt.Sprintf(i18n.T("Der Wächter von %s ist gefallen: %s. Er hütete nichts, was der Geschichte hilft."), e.Arg2, EnemyName(e.Arg))
 	case game.EvSummon:
 		return fmt.Sprintf(i18n.T("%s ruft Hilfe herbei (%s)."), EnemyName(e.Arg), e.Arg2)
 	case game.EvVictoryRun:

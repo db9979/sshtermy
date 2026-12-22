@@ -283,8 +283,8 @@
     "en": "Wide Swing"
    },
    "desc": {
-    "de": "Ein Treffer trifft auch den Nachbarn.",
-    "en": "A hit also strikes the neighbour."
+    "de": "Ein Treffer im Nahkampf trifft auch einen Nachbarn (halber Schaden).",
+    "en": "A melee hit also strikes one neighbour (half damage)."
    },
    "effects": {
     "cleave": 1
@@ -315,8 +315,8 @@
     "en": "Wall of Blades"
    },
    "desc": {
-    "de": "Konter nach jedem verfehlten Angriff auf dich.",
-    "en": "Counter after every attack that misses you."
+    "de": "Verfehlt dich ein Gegner im Nahkampf, schlägst du zurück (einmal je Runde).",
+    "en": "When a melee attack misses you, you strike back (once per round)."
    },
    "effects": {
     "riposte": 1
@@ -363,8 +363,8 @@
     "en": "Steadfast"
    },
    "desc": {
-    "de": "Kann nicht umgestoßen werden.",
-    "en": "Cannot be knocked down."
+    "de": "Nichts kann dich betäuben.",
+    "en": "Nothing can stun you."
    },
    "effects": {
     "no_push": 1
@@ -379,12 +379,10 @@
     "en": "Second Wind"
    },
    "desc": {
-    "de": "Einmal je Rast ein Viertel der LP zurück.",
-    "en": "Once per rest regain a quarter of your HP."
+    "de": "Ein Viertel der LP zurück. Alle acht Stunden einmal.",
+    "en": "Restores a quarter of your HP. Once every eight hours."
    },
-   "effects": {
-    "second_wind": 1
-   }
+   "spell": "t_zweiter_atem"
   },
   {
    "id": "bollwerk.unerschuetterlich",
@@ -395,8 +393,8 @@
     "en": "Unshaken"
    },
    "desc": {
-    "de": "+2 auf Rettungswürfe.",
-    "en": "+2 to saving throws."
+    "de": "+2 auf Rettungswürfe, angesagte Schläge treffen dich 20 % schwächer.",
+    "en": "+2 to saving throws, telegraphed blows hit you 20% weaker."
    },
    "effects": {
     "save": 2
@@ -460,8 +458,8 @@
     "en": "Double Arrow"
    },
    "desc": {
-    "de": "Zwei Pfeile in einem Zug.",
-    "en": "Two arrows in one turn."
+    "de": "Ein zweiter Pfeil fliegt mit (eigener Wurf, halber Schaden).",
+    "en": "A second arrow follows (own roll, half damage)."
    },
    "effects": {
     "multishot": 1
@@ -476,8 +474,8 @@
     "en": "Mark Prey"
    },
    "desc": {
-    "de": "Markiertes Ziel nimmt +2 Schaden.",
-    "en": "Marked target takes +2 damage."
+    "de": "Ein Fernangriff markiert das Ziel: alle weiteren Treffer +2 Schaden.",
+    "en": "A ranged hit marks the target: every further hit deals +2 damage."
    },
    "effects": {
     "mark": 1
@@ -493,10 +491,10 @@
    },
    "desc": {
     "de": "+10 % kritische Fernangriffe.",
-    "en": "+10% ranged critical hits."
+    "en": "+10% critical ranged attacks."
    },
    "effects": {
-    "crit_ranged": 10
+    "crit_ranged": 2
    }
   },
   {
@@ -508,12 +506,10 @@
     "en": "Arrow Rain"
    },
    "desc": {
-    "de": "Trifft alle in einem kleinen Bereich.",
-    "en": "Hits everyone in a small area."
+    "de": "Trifft alle um das Ziel herum.",
+    "en": "Hits everyone around the target."
    },
-   "effects": {
-    "volley": 1
-   }
+   "spell": "t_pfeilregen"
   },
   {
    "id": "wildnis.pfadfinder",
@@ -540,8 +536,8 @@
     "en": "Trapper"
    },
    "desc": {
-    "de": "Kann Fallen legen.",
-    "en": "Can set traps."
+    "de": "Zu Kampfbeginn sitzt ein Gegner zwei Runden in deiner Falle. Hinterhalte sind halb so häufig.",
+    "en": "One enemy starts each fight stuck in your trap for two rounds. Ambushes are half as likely."
    },
    "effects": {
     "traps": 1
@@ -572,8 +568,8 @@
     "en": "Herb Lore"
    },
    "desc": {
-    "de": "Findet Heilkräuter unterwegs.",
-    "en": "Finds healing herbs on the way."
+    "de": "Findet beim Rasten im Grünen dreimal so oft Heilkräuter.",
+    "en": "Finds healing herbs three times as often when resting outdoors."
    },
    "effects": {
     "herbs": 1
@@ -588,8 +584,8 @@
     "en": "Camouflage"
    },
    "desc": {
-    "de": "+2 Schleichen in Wald und Moor.",
-    "en": "+2 stealth in forest and bog."
+    "de": "20 % weniger Begegnungen, Hinterhalte halb so häufig.",
+    "en": "20% fewer encounters, ambushes half as likely."
    },
    "effects": {
     "stealth": 2
@@ -604,12 +600,10 @@
     "en": "Call of the Wild"
    },
    "desc": {
-    "de": "Ein Tier hilft eine Runde lang.",
-    "en": "An animal helps for one round."
+    "de": "Ein Helfer greift fünf Runden mit an. Einmal je Kampf.",
+    "en": "A helper fights beside you for five rounds. Once per fight."
    },
-   "effects": {
-    "beast_ally": 1
-   }
+   "spell": "t_tiergefaehrte"
   },
   {
    "id": "meuchler.hinterhalt",
@@ -620,11 +614,11 @@
     "en": "Ambush"
    },
    "desc": {
-    "de": "+2 Schaden aus dem Verborgenen.",
-    "en": "+2 damage from hiding."
+    "de": "+3 Schaden in der ersten Runde, gegen Wehrlose und aus der Unsichtbarkeit.",
+    "en": "+3 damage in the first round, against helpless foes and from invisibility."
    },
    "effects": {
-    "sneak_dmg": 2
+    "sneak_dmg": 3
    }
   },
   {
@@ -636,8 +630,8 @@
     "en": "In the Shadows"
    },
    "desc": {
-    "de": "+2 Schleichen.",
-    "en": "+2 stealth."
+    "de": "20 % weniger Begegnungen, Hinterhalte halb so häufig.",
+    "en": "20% fewer encounters, ambushes half as likely."
    },
    "effects": {
     "stealth": 2
@@ -652,8 +646,8 @@
     "en": "Venom Blade"
    },
    "desc": {
-    "de": "Treffer vergiften.",
-    "en": "Hits poison."
+    "de": "Treffer im Nahkampf vergiften drei Runden lang.",
+    "en": "Melee hits poison for three rounds."
    },
    "effects": {
     "poison_hit": 1
@@ -684,12 +678,10 @@
     "en": "Vanish"
    },
    "desc": {
-    "de": "Einmal je Kampf unsichtbar werden.",
-    "en": "Turn invisible once per fight."
+    "de": "Zwei Runden unsichtbar: Gegner treffen dich kaum, du triffst besser. Einmal je Kampf.",
+    "en": "Invisible for two rounds: enemies hardly hit you, you hit better. Once per fight."
    },
-   "effects": {
-    "vanish": 1
-   }
+   "spell": "t_verschwinden"
   },
   {
    "id": "meuchler.klingentanz",
@@ -716,8 +708,8 @@
     "en": "Nimble Fingers"
    },
    "desc": {
-    "de": "+2 auf Schlösser und Fallen.",
-    "en": "+2 to locks and traps."
+    "de": "Truhen geben die Hälfte mehr Salz und immer einen Trank oder eine Rolle.",
+    "en": "Chests hold half as much salt again and always a potion or scroll."
    },
    "effects": {
     "locks": 2
@@ -732,8 +724,8 @@
     "en": "Silver Tongue"
    },
    "desc": {
-    "de": "Preise 5 % besser.",
-    "en": "Prices 5% better."
+    "de": "Preise 5 % besser, beim Kaufen und Verkaufen.",
+    "en": "Prices 5% better, buying and selling."
    },
    "effects": {
     "barter": 5
@@ -764,8 +756,8 @@
     "en": "Fencing Goods"
    },
    "desc": {
-    "de": "Hehler kaufen Diebesgut.",
-    "en": "Fences buy stolen goods."
+    "de": "Hehler zahlen die Hälfte mehr und verschweigen es der Salzgilde.",
+    "en": "Fences pay half as much again and keep it from the Salt Guild."
    },
    "effects": {
     "fence": 1
@@ -780,7 +772,7 @@
     "en": "Lucky Devil"
    },
    "desc": {
-    "de": "Eine 1 wird einmal neu gewürfelt.",
+    "de": "Eine gewürfelte 1 wird einmal neu gewürfelt.",
     "en": "A rolled 1 is rerolled once."
    },
    "effects": {
@@ -796,8 +788,8 @@
     "en": "Master Thief"
    },
    "desc": {
-    "de": "Taschendiebstahl ohne Nachteil.",
-    "en": "Pickpocketing without disadvantage."
+    "de": "Besiegte lassen die Hälfte mehr Salz zurück.",
+    "en": "The defeated leave half as much salt again."
    },
    "effects": {
     "pickpocket": 1
@@ -824,16 +816,14 @@
    "tree": "elementar",
    "tier": 1,
    "name": {
-    "de": "Frostnova",
-    "en": "Frost Nova"
+    "de": "Frostring",
+    "en": "Frost Ring"
    },
    "desc": {
-    "de": "Friert Gegner neben dir ein.",
-    "en": "Freezes enemies next to you."
+    "de": "Schaden rundum, friert Gegner neben dir eine Runde ein.",
+    "en": "Damage all around, freezes nearby enemies for a round."
    },
-   "effects": {
-    "frost_nova": 1
-   }
+   "spell": "t_frostnova"
   },
   {
    "id": "elementar.blitzkette",
@@ -844,8 +834,8 @@
     "en": "Chain Lightning"
    },
    "desc": {
-    "de": "Blitz springt auf ein zweites Ziel.",
-    "en": "Lightning jumps to a second target."
+    "de": "Blitzzauber auf ein Ziel springen auf ein zweites über (halber Schaden).",
+    "en": "Single-target lightning spells jump to a second target (half damage)."
    },
    "effects": {
     "chain": 1
@@ -860,12 +850,10 @@
     "en": "Wall of Fire"
    },
    "desc": {
-    "de": "Eine brennende Linie auf dem Feld.",
-    "en": "A burning line on the field."
+    "de": "Eine brennende Linie quer durch das Ziel.",
+    "en": "A burning line across the target."
    },
-   "effects": {
-    "fire_wall": 1
-   }
+   "spell": "t_feuerwand"
   },
   {
    "id": "elementar.elementarmeister",
@@ -880,7 +868,7 @@
     "en": "+10% critical spells."
    },
    "effects": {
-    "spell_crit": 10
+    "spell_crit": 2
    }
   },
   {
@@ -892,12 +880,10 @@
     "en": "Starfall"
    },
    "desc": {
-    "de": "Großer Flächenzauber, einmal je Rast.",
-    "en": "Great area spell, once per rest."
+    "de": "Trifft alle um das Ziel herum. Alle acht Stunden einmal.",
+    "en": "Hits everyone around the target. Once every eight hours."
    },
-   "effects": {
-    "starfall": 1
-   }
+   "spell": "t_sternenfall"
   },
   {
    "id": "arkan.manaquell",
@@ -924,8 +910,8 @@
     "en": "Arcane Shield"
    },
    "desc": {
-    "de": "Ein Schild fängt den nächsten Treffer ab.",
-    "en": "A shield absorbs the next hit."
+    "de": "Der erste Treffer jedes Kampfes prallt an dir ab.",
+    "en": "The first hit of every fight glances off you."
    },
    "effects": {
     "ward": 1
@@ -940,8 +926,8 @@
     "en": "Learned"
    },
    "desc": {
-    "de": "+2 auf Wissen und Inschriften.",
-    "en": "+2 to lore and inscriptions."
+    "de": "+2 beim Entziffern von Rollen, 4 % mehr Erfahrung.",
+    "en": "+2 to decipher scrolls, 4% more experience."
    },
    "effects": {
     "lore": 2
@@ -956,12 +942,10 @@
     "en": "Blink"
    },
    "desc": {
-    "de": "Kurzer Sprung auf ein freies Feld.",
-    "en": "Short jump to a free field."
+    "de": "Sprung auf ein freies Feld, weg von den Gegnern.",
+    "en": "Jump to a free field, away from the enemies."
    },
-   "effects": {
-    "blink": 1
-   }
+   "spell": "t_blinzeln"
   },
   {
    "id": "arkan.gegenzauber",
@@ -972,12 +956,10 @@
     "en": "Counterspell"
    },
    "desc": {
-    "de": "Bricht einen feindlichen Zauber.",
-    "en": "Breaks an enemy spell."
+    "de": "Bricht einen angesagten Schlag ab und betäubt den Gegner.",
+    "en": "Breaks a telegraphed blow and stuns the enemy."
    },
-   "effects": {
-    "counter": 1
-   }
+   "spell": "t_gegenzauber"
   },
   {
    "id": "arkan.zeitstille",
@@ -988,12 +970,10 @@
     "en": "Time Stop"
    },
    "desc": {
-    "de": "Eine zusätzliche Runde, einmal je Rast.",
-    "en": "One extra round, once per rest."
+    "de": "Zwei Züge, bevor sonst jemand dran ist. Alle acht Stunden einmal.",
+    "en": "Two turns before anyone else moves. Once every eight hours."
    },
-   "effects": {
-    "time_stop": 1
-   }
+   "spell": "t_zeitstille"
   },
   {
    "id": "licht.heilende_haende",
@@ -1020,12 +1000,10 @@
     "en": "Blessing"
    },
    "desc": {
-    "de": "+1 auf Würfe für drei Runden.",
-    "en": "+1 to rolls for three rounds."
+    "de": "Vier Runden +2 Treffer und +1 Rüstung.",
+    "en": "Four rounds of +2 to hit and +1 armour."
    },
-   "effects": {
-    "bless": 1
-   }
+   "spell": "t_segen"
   },
   {
    "id": "licht.bannkreis",
@@ -1036,8 +1014,8 @@
     "en": "Warding Circle"
    },
    "desc": {
-    "de": "Untote meiden dich.",
-    "en": "Undead avoid you."
+    "de": "Untote und Schatten greifen dich mit Nachteil an.",
+    "en": "Undead and shades attack you at a disadvantage."
    },
    "effects": {
     "ward_undead": 1
@@ -1052,12 +1030,10 @@
     "en": "Cleanse"
    },
    "desc": {
-    "de": "Hebt Gift und Fluch auf.",
-    "en": "Removes poison and curses."
+    "de": "Hebt Gift, Blutung, Furcht und Fluch auf und heilt.",
+    "en": "Lifts poison, bleeding, fear and curse, and heals."
    },
-   "effects": {
-    "cleanse": 1
-   }
+   "spell": "t_reinigung"
   },
   {
    "id": "licht.strahlen",
@@ -1068,8 +1044,8 @@
     "en": "Radiance"
    },
    "desc": {
-    "de": "+2 Lichtschaden.",
-    "en": "+2 radiant damage."
+    "de": "+2 Schaden mit Licht.",
+    "en": "+2 damage with light."
    },
    "effects": {
     "radiant": 2
@@ -1084,8 +1060,8 @@
     "en": "Return"
    },
    "desc": {
-    "de": "Einmal je Lauf dem Tod entkommen.",
-    "en": "Escape death once per run."
+    "de": "Einmal im Leben dem Tod entkommen: mit halben LP weiter.",
+    "en": "Escape death once in your life: carry on with half your HP."
    },
    "effects": {
     "revive": 1
@@ -1164,11 +1140,11 @@
     "en": "Martyr"
    },
    "desc": {
-    "de": "Unter halben LP +2 Schaden.",
-    "en": "Below half HP +2 damage."
+    "de": "Unter halben LP +3 Schaden.",
+    "en": "Below half HP +3 damage."
    },
    "effects": {
-    "martyr": 1
+    "martyr": 3
    }
   },
   {
@@ -1180,12 +1156,10 @@
     "en": "Wrath of Gods"
    },
    "desc": {
-    "de": "Blitz aus dem Himmel, einmal je Rast.",
-    "en": "Lightning from the sky, once per rest."
+    "de": "Trifft das Ziel ganz sicher. Alle acht Stunden einmal.",
+    "en": "Never misses its target. Once every eight hours."
    },
-   "effects": {
-    "smite": 1
-   }
+   "spell": "t_goetterzorn"
   },
   {
    "id": "gestalt.baerenhaut",
@@ -1212,12 +1186,10 @@
     "en": "Wolf Form"
    },
    "desc": {
-    "de": "Wird zum Wolf: schnell und bissig.",
-    "en": "Becomes a wolf: fast and biting."
+    "de": "Sechs Runden Wolf: zwei Bisse je Zug.",
+    "en": "Six rounds as a wolf: two bites per turn."
    },
-   "effects": {
-    "wolf": 1
-   }
+   "spell": "t_wolfsgestalt"
   },
   {
    "id": "gestalt.krallen",
@@ -1228,11 +1200,12 @@
     "en": "Claws"
    },
    "desc": {
-    "de": "+1 Schaden in Tiergestalt.",
-    "en": "+1 damage in beast form."
+    "de": "+1 Schaden, in Tiergestalt +3.",
+    "en": "+1 damage, +3 in beast form."
    },
    "effects": {
-    "dmg": 1
+    "dmg": 1,
+    "claws": 2
    }
   },
   {
@@ -1244,12 +1217,10 @@
     "en": "Bear Form"
    },
    "desc": {
-    "de": "Wird zum Bären: zäh und stark.",
-    "en": "Becomes a bear: tough and strong."
+    "de": "Sechs Runden Bär: +3 Rüstung, schwere Tatzen.",
+    "en": "Six rounds as a bear: +3 armour, heavy paws."
    },
-   "effects": {
-    "bear": 1
-   }
+   "spell": "t_baerengestalt"
   },
   {
    "id": "gestalt.rudel",
@@ -1276,12 +1247,10 @@
     "en": "Primal Form"
    },
    "desc": {
-    "de": "Eine alte, große Gestalt, einmal je Rast.",
-    "en": "An ancient great form, once per rest."
+    "de": "Sechs Runden: zwei Hiebe je Zug und +3 Rüstung. Alle acht Stunden einmal.",
+    "en": "Six rounds: two blows per turn and +3 armour. Once every eight hours."
    },
-   "effects": {
-    "primal": 1
-   }
+   "spell": "t_urgestalt"
   },
   {
    "id": "wetter.ranken",
@@ -1292,12 +1261,10 @@
     "en": "Vines"
    },
    "desc": {
-    "de": "Ranken halten Gegner fest.",
-    "en": "Vines hold enemies in place."
+    "de": "Hält einen Gegner fest.",
+    "en": "Holds one enemy in place."
    },
-   "effects": {
-    "entangle": 1
-   }
+   "spell": "t_ranken"
   },
   {
    "id": "wetter.regenruf",
@@ -1308,12 +1275,10 @@
     "en": "Call Rain"
    },
    "desc": {
-    "de": "Ruft Regen: löscht Feuer, macht Schlamm.",
-    "en": "Calls rain: puts out fire, makes mud."
+    "de": "Regen: löscht Feuer, macht Schlamm und Gegner langsam.",
+    "en": "Rain: puts out fire, makes mud and slows enemies."
    },
-   "effects": {
-    "rain": 1
-   }
+   "spell": "t_regenruf"
   },
   {
    "id": "wetter.dornen",
@@ -1324,8 +1289,8 @@
     "en": "Thornskin"
    },
    "desc": {
-    "de": "Angreifer nehmen 2 Schaden.",
-    "en": "Attackers take 2 damage."
+    "de": "Wer dich im Nahkampf trifft, nimmt 2 Schaden.",
+    "en": "Whoever hits you in melee takes 2 damage."
    },
    "effects": {
     "thorns": 2
@@ -1356,12 +1321,10 @@
     "en": "Thunderstorm"
    },
    "desc": {
-    "de": "Blitze schlagen in Wasser ein.",
-    "en": "Lightning strikes into water."
+    "de": "Blitze auf alle Gegner, doppelt in Wasser und Schlamm.",
+    "en": "Lightning on all enemies, double in water and mud."
    },
-   "effects": {
-    "storm": 1
-   }
+   "spell": "t_gewitter"
   },
   {
    "id": "wetter.erdbeben",
@@ -1372,12 +1335,10 @@
     "en": "Earthquake"
    },
    "desc": {
-    "de": "Alle stürzen, einmal je Rast.",
-    "en": "Everyone falls, once per rest."
+    "de": "Schaden rundum, betäubt eine Runde. Alle acht Stunden einmal.",
+    "en": "Damage all around, stuns for a round. Once every eight hours."
    },
-   "effects": {
-    "quake": 1
-   }
+   "spell": "t_erdbeben"
   },
   {
    "id": "lied.mutlied",
@@ -1388,12 +1349,10 @@
     "en": "Song of Courage"
    },
    "desc": {
-    "de": "+1 auf Würfe für drei Runden.",
-    "en": "+1 to rolls for three rounds."
+    "de": "Vier Runden +2 Treffer und +1 Rüstung.",
+    "en": "Four rounds of +2 to hit and +1 armour."
    },
-   "effects": {
-    "bless": 1
-   }
+   "spell": "t_mutlied"
   },
   {
    "id": "lied.schlaflied",
@@ -1404,12 +1363,10 @@
     "en": "Lullaby"
    },
    "desc": {
-    "de": "Schläfert einen Gegner ein.",
-    "en": "Puts an enemy to sleep."
+    "de": "Hält einen Gegner fest.",
+    "en": "Holds one enemy in place."
    },
-   "effects": {
-    "sleep": 1
-   }
+   "spell": "t_schlaflied"
   },
   {
    "id": "lied.spottvers",
@@ -1420,12 +1377,10 @@
     "en": "Mocking Verse"
    },
    "desc": {
-    "de": "Gegner wird wütend und unvorsichtig.",
-    "en": "Enemy becomes angry and careless."
+    "de": "Senkt die Rüstung des Ziels um 3.",
+    "en": "Lowers the target's armour by 3."
    },
-   "effects": {
-    "taunt": 1
-   }
+   "spell": "t_spottvers"
   },
   {
    "id": "lied.heldenlied",
@@ -1468,12 +1423,10 @@
     "en": "The Last Song"
    },
    "desc": {
-    "de": "Alle Gegner fliehen eine Runde, einmal je Rast.",
-    "en": "All enemies flee for a round, once per rest."
+    "de": "Gegner fliehen zwei Runden vor dir. Alle acht Stunden einmal.",
+    "en": "Enemies flee from you for two rounds. Once every eight hours."
    },
-   "effects": {
-    "rally": 1
-   }
+   "spell": "t_letztes_lied"
   },
   {
    "id": "kunde.weitgereist",
@@ -1484,8 +1437,8 @@
     "en": "Well Travelled"
    },
    "desc": {
-    "de": "+2 Wissen.",
-    "en": "+2 lore."
+    "de": "+2 beim Entziffern von Rollen, 4 % mehr Erfahrung.",
+    "en": "+2 to decipher scrolls, 4% more experience."
    },
    "effects": {
     "lore": 2
@@ -1500,8 +1453,8 @@
     "en": "Charming"
    },
    "desc": {
-    "de": "Preise 5 % besser.",
-    "en": "Prices 5% better."
+    "de": "Preise 5 % besser, beim Kaufen und Verkaufen.",
+    "en": "Prices 5% better, buying and selling."
    },
    "effects": {
     "barter": 5
@@ -1516,8 +1469,8 @@
     "en": "Rumour Mill"
    },
    "desc": {
-    "de": "Hört mehr Gerüchte in Dörfern.",
-    "en": "Hears more rumours in villages."
+    "de": "Fragen nach Gerüchten gelingen immer.",
+    "en": "Asking for rumours always works."
    },
    "effects": {
     "rumours": 1
@@ -1532,8 +1485,8 @@
     "en": "Jack of All Trades"
    },
    "desc": {
-    "de": "+1 auf alle Proben.",
-    "en": "+1 to all checks."
+    "de": "+1 auf alle Proben und Rettungswürfe.",
+    "en": "+1 to all checks and saving throws."
    },
    "effects": {
     "all_checks": 1
@@ -1548,8 +1501,8 @@
     "en": "Guest Right"
    },
    "desc": {
-    "de": "Herbergen kosten nichts.",
-    "en": "Inns are free."
+    "de": "Zimmer in Herbergen kosten nichts.",
+    "en": "Rooms at inns cost nothing."
    },
    "effects": {
     "guest": 1
@@ -1564,8 +1517,8 @@
     "en": "Living Legend"
    },
    "desc": {
-    "de": "Fraktionen beginnen freundlicher.",
-    "en": "Factions start friendlier."
+    "de": "Dein Name eilt dir voraus: +10 Ruf bei allen Fraktionen.",
+    "en": "Your name precedes you: +10 standing with every faction."
    },
    "effects": {
     "fame": 1
@@ -1580,11 +1533,11 @@
     "en": "Oath Strike"
    },
    "desc": {
-    "de": "+2 Schaden gegen Unholde.",
-    "en": "+2 damage against fiends."
+    "de": "+3 Schaden gegen Untote, Schatten und Herren.",
+    "en": "+3 damage against undead, shades and lords."
    },
    "effects": {
-    "smite_dmg": 2
+    "smite_dmg": 3
    }
   },
   {
@@ -1596,8 +1549,8 @@
     "en": "Lay on Hands"
    },
    "desc": {
-    "de": "Heilt sich selbst.",
-    "en": "Heals yourself."
+    "de": "+2 auf Heilzauber.",
+    "en": "+2 to healing spells."
    },
    "effects": {
     "heal": 2
@@ -1612,8 +1565,8 @@
     "en": "Aura of Protection"
    },
    "desc": {
-    "de": "+1 Rettungswürfe.",
-    "en": "+1 saving throws."
+    "de": "+1 auf Rettungswürfe, angesagte Schläge treffen dich 10 % schwächer.",
+    "en": "+1 to saving throws, telegraphed blows hit you 10% weaker."
    },
    "effects": {
     "save": 1
@@ -1660,12 +1613,10 @@
     "en": "Holy Fury"
    },
    "desc": {
-    "de": "Doppelter Schaden für eine Runde, einmal je Rast.",
-    "en": "Double damage for one round, once per rest."
+    "de": "Drei Runden doppelter Schaden. Alle acht Stunden einmal.",
+    "en": "Three rounds of double damage. Once every eight hours."
    },
-   "effects": {
-    "holy_fury": 1
-   }
+   "spell": "t_heiliger_zorn"
   },
   {
    "id": "schild.wache",
@@ -1692,11 +1643,11 @@
     "en": "Intercept"
    },
    "desc": {
-    "de": "+5 % Blocken.",
-    "en": "+5% block."
+    "de": "8 % der Treffer im Nahkampf fängst du ganz ab.",
+    "en": "You block 8% of melee hits completely."
    },
    "effects": {
-    "block": 5
+    "block": 8
    }
   },
   {
@@ -1724,12 +1675,10 @@
     "en": "Shield Bash"
    },
    "desc": {
-    "de": "Stößt Gegner zurück.",
-    "en": "Pushes enemies back."
+    "de": "Stößt einen Gegner zwei Felder zurück, Hindernisse betäuben ihn.",
+    "en": "Knocks an enemy back two fields, obstacles stun it."
    },
-   "effects": {
-    "bash": 1
-   }
+   "spell": "t_schildstoss"
   },
   {
    "id": "schild.bastion",
@@ -1757,8 +1706,8 @@
     "en": "Undefeated"
    },
    "desc": {
-    "de": "Einmal je Rast bei 0 LP stehen bleiben.",
-    "en": "Once per rest stay standing at 0 HP."
+    "de": "Alle acht Stunden einmal bei 1 LP stehen bleiben statt zu fallen.",
+    "en": "Once every eight hours stay standing at 1 HP instead of falling."
    },
    "effects": {
     "last_stand": 1
@@ -1789,8 +1738,8 @@
     "en": "Pressure Point"
    },
    "desc": {
-    "de": "Treffer können betäuben.",
-    "en": "Hits can stun."
+    "de": "Jeder fünfte Treffer im Nahkampf betäubt eine Runde (Herren jeder zehnte).",
+    "en": "Every fifth melee hit stuns for a round (lords every tenth)."
    },
    "effects": {
     "stun": 1
@@ -1821,12 +1770,10 @@
     "en": "Leaping Kick"
    },
    "desc": {
-    "de": "Springt zum Gegner und tritt.",
-    "en": "Leaps to the enemy and kicks."
+    "de": "Springt zu einem Gegner und trifft ihn.",
+    "en": "Leaps to an enemy and strikes."
    },
-   "effects": {
-    "leap": 1
-   }
+   "spell": "t_sprungtritt"
   },
   {
    "id": "faust.bebenschlag",
@@ -1853,12 +1800,10 @@
     "en": "Thousand Fists"
    },
    "desc": {
-    "de": "Sechs Schläge in einer Runde, einmal je Rast.",
-    "en": "Six blows in one round, once per rest."
+    "de": "Sechs Schläge in einem Zug. Alle acht Stunden einmal.",
+    "en": "Six blows in one turn. Once every eight hours."
    },
-   "effects": {
-    "thousand": 1
-   }
+   "spell": "t_tausend_faeuste"
   },
   {
    "id": "stille.atem",
@@ -1885,8 +1830,8 @@
     "en": "Catch Arrows"
    },
    "desc": {
-    "de": "Fängt einen Pfeil je Runde.",
-    "en": "Catches one arrow per round."
+    "de": "Der erste Fernangriff jeder Runde geht ins Leere.",
+    "en": "The first ranged attack each round finds only air."
    },
    "effects": {
     "arrow_catch": 1
@@ -1917,8 +1862,8 @@
     "en": "Inner Calm"
    },
    "desc": {
-    "de": "+2 Rettungswürfe.",
-    "en": "+2 saving throws."
+    "de": "+2 auf Rettungswürfe, angesagte Schläge treffen dich 20 % schwächer.",
+    "en": "+2 to saving throws, telegraphed blows hit you 20% weaker."
    },
    "effects": {
     "save": 2
@@ -1949,12 +1894,10 @@
     "en": "Empty Body"
    },
    "desc": {
-    "de": "Einmal je Kampf unangreifbar.",
-    "en": "Untouchable once per fight."
+    "de": "Zwei Runden unsichtbar: Gegner treffen dich kaum, du triffst besser. Einmal je Kampf.",
+    "en": "Invisible for two rounds: enemies hardly hit you, you hit better. Once per fight."
    },
-   "effects": {
-    "vanish": 1
-   }
+   "spell": "t_leerer_koerper"
   },
   {
    "id": "pakt.schattenblitz",
@@ -1981,12 +1924,10 @@
     "en": "Curse"
    },
    "desc": {
-    "de": "Verfluchtes Ziel würfelt mit Nachteil.",
-    "en": "Cursed target rolls with disadvantage."
+    "de": "Das Ziel greift mit Nachteil an und nimmt +2 Schaden.",
+    "en": "The target attacks at a disadvantage and takes +2 damage."
    },
-   "effects": {
-    "curse": 1
-   }
+   "spell": "t_fluch"
   },
   {
    "id": "pakt.blutpreis",
@@ -1997,8 +1938,8 @@
     "en": "Blood Price"
    },
    "desc": {
-    "de": "LP statt Mana zahlen.",
-    "en": "Pay HP instead of mana."
+    "de": "Fehlt Mana, zahlst du mit Lebenspunkten.",
+    "en": "When mana runs short, you pay with hit points."
    },
    "effects": {
     "blood_mana": 1
@@ -2013,8 +1954,8 @@
     "en": "Soul Harvest"
    },
    "desc": {
-    "de": "Besiegte geben LP zurück.",
-    "en": "Defeated foes return HP."
+    "de": "Jeder Treffer heilt dich um 1 LP.",
+    "en": "Every hit heals you for 1 HP."
    },
    "effects": {
     "leech": 1
@@ -2029,12 +1970,10 @@
     "en": "Call of the Patron"
    },
    "desc": {
-    "de": "Ein Diener hilft eine Runde.",
-    "en": "A servant helps for one round."
+    "de": "Ein Helfer greift fünf Runden mit an. Einmal je Kampf.",
+    "en": "A helper fights beside you for five rounds. Once per fight."
    },
-   "effects": {
-    "summon": 1
-   }
+   "spell": "t_ruf_des_patrons"
   },
   {
    "id": "pakt.schuld",
@@ -2045,11 +1984,13 @@
     "en": "The Debt"
    },
    "desc": {
-    "de": "Alles wird stärker, doch der Paktherr fordert.",
-    "en": "Everything gets stronger, but the patron demands."
+    "de": "+4 Zauberschaden und +6 Mana, doch jeder Kampf beginnt mit einem Zehntel weniger LP.",
+    "en": "+4 spell damage and +6 mana, but every fight starts with a tenth fewer HP."
    },
    "effects": {
-    "debt": 1
+    "debt": 1,
+    "spell_dmg": 4,
+    "mp": 6
    }
   },
   {
@@ -2077,8 +2018,8 @@
     "en": "Dread Form"
    },
    "desc": {
-    "de": "Gegner können fliehen.",
-    "en": "Enemies may flee."
+    "de": "Jeder sechste Treffer jagt dem Gegner zwei Runden Furcht ein.",
+    "en": "Every sixth hit frightens the enemy for two rounds."
    },
    "effects": {
     "fear": 1
@@ -2093,8 +2034,8 @@
     "en": "Cloak of Shadows"
    },
    "desc": {
-    "de": "+2 Schleichen.",
-    "en": "+2 stealth."
+    "de": "20 % weniger Begegnungen, Hinterhalte halb so häufig.",
+    "en": "20% fewer encounters, ambushes half as likely."
    },
    "effects": {
     "stealth": 2
@@ -2125,8 +2066,8 @@
     "en": "Blight"
    },
    "desc": {
-    "de": "Schaden über Zeit.",
-    "en": "Damage over time."
+    "de": "Zaubertreffer lassen das Ziel drei Runden dahinsiechen.",
+    "en": "Spell hits make the target wither for three rounds."
    },
    "effects": {
     "blight": 1
@@ -2141,12 +2082,10 @@
     "en": "Eternal Night"
    },
    "desc": {
-    "de": "Dunkelheit im ganzen Kampf, einmal je Rast.",
-    "en": "Darkness over the whole fight, once per rest."
+    "de": "Fünf Runden greifen alle Gegner mit Nachteil an. Alle acht Stunden einmal.",
+    "en": "For five rounds all enemies attack at a disadvantage. Once every eight hours."
    },
-   "effects": {
-    "darkness": 1
-   }
+   "spell": "t_finsternisse"
   },
   {
    "id": "chaos.wildfunke",
@@ -2173,8 +2112,8 @@
     "en": "Surge"
    },
    "desc": {
-    "de": "Zufällige Zusatzwirkung bei Zaubern.",
-    "en": "Random extra effect on spells."
+    "de": "Jeder vierte Kampfzauber bringt etwas dazu: Schaden, Heilung oder Mana.",
+    "en": "Every fourth battle spell adds something: damage, healing or mana."
    },
    "effects": {
     "surge": 1
@@ -2189,8 +2128,8 @@
     "en": "Chaos Luck"
    },
    "desc": {
-    "de": "Eine 1 wird neu gewürfelt.",
-    "en": "A 1 is rerolled."
+    "de": "Eine gewürfelte 1 wird einmal neu gewürfelt.",
+    "en": "A rolled 1 is rerolled once."
    },
    "effects": {
     "lucky": 1
@@ -2205,8 +2144,8 @@
     "en": "Twin"
    },
    "desc": {
-    "de": "Zauber trifft zwei Ziele.",
-    "en": "Spell strikes two targets."
+    "de": "Zauber auf ein Ziel treffen ein zweites in der Nähe (halber Schaden).",
+    "en": "Single-target spells hit a second one nearby (half damage)."
    },
    "effects": {
     "twin": 1
@@ -2225,7 +2164,7 @@
     "en": "+10% critical spells."
    },
    "effects": {
-    "spell_crit": 10
+    "spell_crit": 2
    }
   },
   {
@@ -2237,12 +2176,10 @@
     "en": "World Rift"
    },
    "desc": {
-    "de": "Reißt die Wirklichkeit auf, einmal je Rast.",
-    "en": "Tears reality open, once per rest."
+    "de": "Trifft alle um das Ziel herum. Alle acht Stunden einmal.",
+    "en": "Hits everyone around the target. Once every eight hours."
    },
-   "effects": {
-    "rift": 1
-   }
+   "spell": "t_weltriss"
   },
   {
    "id": "blut.drachenhaut",
@@ -2317,12 +2254,10 @@
     "en": "Wings"
    },
    "desc": {
-    "de": "Kurzer Flug über Hindernisse.",
-    "en": "Short flight over obstacles."
+    "de": "Sprung auf ein freies Feld, weg von den Gegnern.",
+    "en": "Jump to a free field, away from the enemies."
    },
-   "effects": {
-    "fly": 1
-   }
+   "spell": "t_schwingen"
   },
   {
    "id": "blut.erbe",
@@ -2333,8 +2268,8 @@
     "en": "Ancient Heritage"
    },
    "desc": {
-    "de": "+2 auf alle Proben.",
-    "en": "+2 to all checks."
+    "de": "+2 auf alle Proben und Rettungswürfe.",
+    "en": "+2 to all checks and saving throws."
    },
    "effects": {
     "all_checks": 2
@@ -2349,11 +2284,11 @@
     "en": "Frenzy"
    },
    "desc": {
-    "de": "+2 Schaden in Wut.",
-    "en": "+2 damage while raging."
+    "de": "Ein Treffer macht dich drei Runden wütend: +3 Schaden.",
+    "en": "Taking a hit enrages you for three rounds: +3 damage."
    },
    "effects": {
-    "rage_dmg": 2
+    "rage_dmg": 3
    }
   },
   {
@@ -2365,8 +2300,8 @@
     "en": "Bloodlust"
    },
    "desc": {
-    "de": "Treffer heilen ein wenig.",
-    "en": "Hits heal a little."
+    "de": "Jeder Treffer heilt dich um 1 LP.",
+    "en": "Every hit heals you for 1 HP."
    },
    "effects": {
     "leech": 1
@@ -2381,12 +2316,10 @@
     "en": "War Cry"
    },
    "desc": {
-    "de": "Gegner können fliehen.",
-    "en": "Enemies may flee."
+    "de": "Gegner fliehen zwei Runden vor dir.",
+    "en": "Enemies flee from you for two rounds."
    },
-   "effects": {
-    "fear": 1
-   }
+   "spell": "t_bruellen"
   },
   {
    "id": "wut.ruecksichtslos",
@@ -2397,8 +2330,8 @@
     "en": "Reckless"
    },
    "desc": {
-    "de": "Vorteil beim Angriff, Nachteil bei Abwehr.",
-    "en": "Advantage attacking, disadvantage defending."
+    "de": "Du greifst im Nahkampf mit Vorteil an, Gegner daneben dich auch.",
+    "en": "You attack with advantage in melee, and adjacent foes do so against you."
    },
    "effects": {
     "reckless": 1
@@ -2429,12 +2362,10 @@
     "en": "Blood Frenzy"
    },
    "desc": {
-    "de": "Jeder Sieg verlängert die Wut, einmal je Rast.",
-    "en": "Every kill extends the rage, once per rest."
+    "de": "Vier Runden +4 Schaden und +2 Treffer, jeder Sieg verlängert um zwei. Alle acht Stunden einmal.",
+    "en": "Four rounds of +4 damage and +2 to hit, each kill adds two. Once every eight hours."
    },
-   "effects": {
-    "blood_frenzy": 1
-   }
+   "spell": "t_blutrausch"
   },
   {
    "id": "fels.dickes_fell",
@@ -2477,8 +2408,8 @@
     "en": "Unstoppable"
    },
    "desc": {
-    "de": "Kann nicht umgestoßen werden.",
-    "en": "Cannot be knocked down."
+    "de": "Nichts kann dich betäuben.",
+    "en": "Nothing can stun you."
    },
    "effects": {
     "no_push": 1
@@ -2509,8 +2440,8 @@
     "en": "Defiance"
    },
    "desc": {
-    "de": "+2 Rettungswürfe.",
-    "en": "+2 saving throws."
+    "de": "+2 auf Rettungswürfe, angesagte Schläge treffen dich 20 % schwächer.",
+    "en": "+2 to saving throws, telegraphed blows hit you 20% weaker."
    },
    "effects": {
     "save": 2
@@ -2525,8 +2456,8 @@
     "en": "As if Immortal"
    },
    "desc": {
-    "de": "Einmal je Rast bei 0 LP stehen bleiben.",
-    "en": "Once per rest stay standing at 0 HP."
+    "de": "Alle acht Stunden einmal bei 1 LP stehen bleiben statt zu fallen.",
+    "en": "Once every eight hours stay standing at 1 HP instead of falling."
    },
    "effects": {
     "last_stand": 1
@@ -2541,8 +2472,8 @@
     "en": "Ember Rune"
    },
    "desc": {
-    "de": "+1 Feuerschaden auf der Waffe.",
-    "en": "+1 fire damage on the weapon."
+    "de": "+1 Schaden im Nahkampf.",
+    "en": "+1 melee damage."
    },
    "effects": {
     "dmg": 1
@@ -2589,12 +2520,10 @@
     "en": "Binding"
    },
    "desc": {
-    "de": "Rune hält Gegner fest.",
-    "en": "Rune holds enemies in place."
+    "de": "Hält einen Gegner fest.",
+    "en": "Holds one enemy in place."
    },
-   "effects": {
-    "entangle": 1
-   }
+   "spell": "t_bindung"
   },
   {
    "id": "rune.meisterrune",
@@ -2621,12 +2550,10 @@
     "en": "First Rune"
    },
    "desc": {
-    "de": "Eine Rune, die das Feld verändert, einmal je Rast.",
-    "en": "A rune that changes the field, once per rest."
+    "de": "Schaden rundum, betäubt eine Runde. Alle acht Stunden einmal.",
+    "en": "Damage all around, stuns for a round. Once every eight hours."
    },
-   "effects": {
-    "first_rune": 1
-   }
+   "spell": "t_urrune"
   },
   {
    "id": "esse.hammer",
@@ -2637,8 +2564,8 @@
     "en": "Hammer Hand"
    },
    "desc": {
-    "de": "+2 Handwerk.",
-    "en": "+2 crafting."
+    "de": "Selbst Geschmiedetes wird öfter selten, Tränke gelingen manchmal doppelt.",
+    "en": "Your forged gear is rare more often, potions sometimes come out double."
    },
    "effects": {
     "craft": 2
@@ -2653,8 +2580,8 @@
     "en": "Temper"
    },
    "desc": {
-    "de": "Ausrüstung hält 25 % länger.",
-    "en": "Gear lasts 25% longer."
+    "de": "Ausrüstung hält ein Viertel länger.",
+    "en": "Gear lasts a quarter longer."
    },
    "effects": {
     "durability": 25
@@ -2669,7 +2596,7 @@
     "en": "Ember Blood"
    },
    "desc": {
-    "de": "Viertel weniger Feuerschaden.",
+    "de": "Ein Viertel weniger Feuerschaden.",
     "en": "A quarter less fire damage."
    },
    "effects": {
@@ -2701,8 +2628,8 @@
     "en": "Socket Art"
    },
    "desc": {
-    "de": "Kann Sockel ohne Werkbank setzen.",
-    "en": "Can socket without a workbench."
+    "de": "Sockel bohren und Steine lösen geht überall, auch ohne Amboss.",
+    "en": "Drill sockets and remove gems anywhere, no anvil needed."
    },
    "effects": {
     "socket": 1
@@ -2717,8 +2644,8 @@
     "en": "Masterwork"
    },
    "desc": {
-    "de": "Einmal je Lauf ein Einzigartiges schmieden.",
-    "en": "Forge one unique once per run."
+    "de": "Das nächste Stück, das du schmiedest, wird episch. Einmal im Leben.",
+    "en": "The next piece you forge becomes epic. Once in a lifetime."
    },
    "effects": {
     "masterwork": 1
@@ -2749,11 +2676,11 @@
     "en": "Whirl"
    },
    "desc": {
-    "de": "Trifft alle Nachbarn.",
-    "en": "Hits all neighbours."
+    "de": "Ein Treffer im Nahkampf trifft alle Nachbarn (halber Schaden).",
+    "en": "A melee hit strikes every neighbour (half damage)."
    },
    "effects": {
-    "cleave": 1
+    "cleave": 2
    }
   },
   {
@@ -2781,8 +2708,8 @@
     "en": "Blood Blades"
    },
    "desc": {
-    "de": "Treffer lassen bluten.",
-    "en": "Hits cause bleeding."
+    "de": "Treffer im Nahkampf lassen drei Runden bluten, doppelt bei jedem Schritt.",
+    "en": "Melee hits cause three rounds of bleeding, doubled when the target moves."
    },
    "effects": {
     "bleed": 1
@@ -2813,12 +2740,10 @@
     "en": "Blade Wind"
    },
    "desc": {
-    "de": "Ein Angriff gegen jeden Gegner, einmal je Rast.",
-    "en": "One attack against every enemy, once per rest."
+    "de": "Ein Angriff gegen jeden Gegner auf dem Feld. Alle acht Stunden einmal.",
+    "en": "One attack against every enemy on the field. Once every eight hours."
    },
-   "effects": {
-    "blade_wind": 1
-   }
+   "spell": "t_klingenwind"
   },
   {
    "id": "tanz.schritt",
@@ -2861,8 +2786,8 @@
     "en": "Free Retreat"
    },
    "desc": {
-    "de": "Rückzug ohne Gelegenheitsangriff.",
-    "en": "Retreat without opportunity attacks."
+    "de": "Fliehen ohne Schläge in den Rücken.",
+    "en": "Flee without blows to your back."
    },
    "effects": {
     "disengage": 1
@@ -2877,11 +2802,11 @@
     "en": "Parry"
    },
    "desc": {
-    "de": "+5 % Blocken.",
-    "en": "+5% block."
+    "de": "8 % der Treffer im Nahkampf fängst du ganz ab.",
+    "en": "You block 8% of melee hits completely."
    },
    "effects": {
-    "block": 5
+    "block": 8
    }
   },
   {
@@ -2909,8 +2834,8 @@
     "en": "Dance of Death"
    },
    "desc": {
-    "de": "Konter nach jedem Fehlschlag gegen dich.",
-    "en": "Counter after every miss against you."
+    "de": "Verfehlt dich ein Gegner im Nahkampf, schlägst du zurück (einmal je Runde).",
+    "en": "When a melee attack misses you, you strike back (once per round)."
    },
    "effects": {
     "riposte": 1

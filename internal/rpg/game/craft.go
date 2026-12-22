@@ -239,6 +239,9 @@ func salvageYield(it Item, r *rand.PCG) map[string]int {
 	if rar >= content.RarUnique {
 		rar = content.RarLegendary
 	}
+	if it.Mythic() {
+		out["seelensplitter"] += 2
+	}
 	for i, m := range []string{"runenstaub", "essenz", "sternmetall", "seelensplitter"} {
 		if rar >= i+1 {
 			out[m]++
@@ -261,6 +264,9 @@ func (g *Game) Salvage(i int) bool {
 		return false
 	}
 	it := h.Inv[i]
+	if h.Locked(it) {
+		return g.lockedNote(it)
+	}
 	if len(content.Get().Craft.Salvage[it.Base]) == 0 {
 		g.log(EvCraftNo, "kind", it.Key())
 		return true
@@ -334,7 +340,11 @@ func (g *Game) gather() {
 	default:
 		return
 	}
-	if pick(g.craftRng(0x6a7), gatherOdds) != 0 {
+	odds := gatherOdds
+	if g.S.Hero.Effect("herbs") > 0 {
+		odds /= 3
+	}
+	if pick(g.craftRng(0x6a7), odds) != 0 {
 		return
 	}
 	g.S.Hero.addMat("kraut", 1)
@@ -384,7 +394,7 @@ func (g *Game) takeBattleMats(m map[string]int) {
 // ---------------------------------------------------------------- Werkbank
 
 // AtForge: Amboss erreichbar (in Dorf oder Stadt)?
-func (g *Game) AtForge() bool { return g.ShopHere() >= 0 }
+func (g *Game) AtForge() bool { return g.ShopHere() >= 0 && !g.FrozenPlace(g.ShopHere()) }
 
 // CraftBlock: warum ein Rezept gerade nicht geht ("" = geht).
 func (g *Game) CraftBlock(r content.Recipe) string {
@@ -418,6 +428,9 @@ func (g *Game) Craft(id string) bool {
 	case "make":
 		it := newItem(r.Out, 0, h.Level)
 		it.N = max(1, r.N)
+		if n := h.Effect("craft"); n > 0 && pick(g.craftRng(0x2b0), 8) < n {
+			it.N++ // geschickte Hände: eine Portion mehr
+		}
 		if !h.canTake(it) {
 			g.log(EvCraftNo, "full", id)
 			return true
@@ -431,6 +444,7 @@ func (g *Game) Craft(id string) bool {
 			return true
 		}
 		h.addItem(it)
+		h.Forged = h.Forged || h.Effect("masterwork") > 0
 		out = it.Key()
 	case "gem":
 		h.addMat(r.Out, 1)
@@ -465,8 +479,11 @@ func (g *Game) craftGear(r content.Recipe) (Item, bool) {
 	rng := g.craftRng(0x9e4)
 	b := bases[pick(rng, len(bases))]
 	rar := content.RarUncommon
-	if pick(rng, 4) == 0 {
+	if pick(rng, 8) < 2+h.Effect("craft") {
 		rar = content.RarRare
+	}
+	if h.Effect("masterwork") > 0 && !h.Forged {
+		rar = content.RarEpic // das Meisterwerk, einmal im Leben
 	}
 	it := newItem(b.ID, rar, h.Level)
 	for range c.Rarity(rar).Affixes {

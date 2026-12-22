@@ -124,17 +124,21 @@ func TestBosses(t *testing.T) {
 			t.Fatalf("Herr %s unvollständig", b.ID)
 		}
 	}
-	bosses := 0
+	bosses, finals := 0, 0 // sieben Herren und der König, dazu ein Endgegner je weiterer Geschichte
 	for _, e := range content.Get().Enemies {
 		if e.Boss {
-			bosses++
+			if e.Tale == "" {
+				bosses++
+			} else {
+				finals++
+			}
 			if _, ok := content.Get().Enemy(e.Summon); !ok {
 				t.Errorf("%s ruft Unbekannte", e.ID)
 			}
 		}
 	}
-	if bosses != 8 {
-		t.Fatalf("%d Bosse", bosses)
+	if bosses != 8 || finals != 2 {
+		t.Fatalf("%d Bosse, %d weitere Endgegner", bosses, finals)
 	}
 }
 

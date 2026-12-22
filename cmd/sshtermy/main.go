@@ -10,6 +10,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -92,8 +93,8 @@ func main() {
 	debug := flag.Bool("debug", false, i18n.T("Debug-Protokoll für diesen Start schreiben (debug.log im Datenordner)"))
 	forceWindow := flag.Bool("window", false, i18n.T("im eigenen Fenster starten statt im Terminal"))
 	forceTUI := flag.Bool("tui", false, i18n.T("im Terminal starten, auch ohne Terminal kein eigenes Fenster öffnen"))
-	rpg := flag.Bool("rpg", false, i18n.T("das Rollenspiel Deimelis nach dem Entsperren gleich öffnen"))
 	crashTest := flag.String("crash-test", "", i18n.T("nur zum Ausprobieren des Absturzberichts: ui, cmd oder fatal"))
+	rpg := takeArg("rpg") // steht nicht in -help: Easter Egg
 	flag.Parse()
 	fixMacApp() // auch bei -version: Icon, Version und Aufbau der .app (macicon_darwin.go)
 
@@ -101,7 +102,7 @@ func main() {
 		fmt.Println(version.Long())
 		return
 	}
-	if *rpg {
+	if rpg {
 		ui.EnableRPG() // auch für den Hintergrunddienst (erbt die Umgebung)
 	}
 	windowed := wantWindow(*forceWindow, *forceTUI)
@@ -159,7 +160,7 @@ func main() {
 	if *noIntro {
 		app.SkipIntro()
 	}
-	if *rpg {
+	if rpg {
 		app.StartRPG()
 	}
 	if restoreErr != nil {
@@ -233,4 +234,12 @@ func crashed(g *crash.Guard, st *store.Store) {
 func fail(err error) {
 	fmt.Fprintln(os.Stderr, version.Name+":", err)
 	os.Exit(1)
+}
+
+// takeArg nimmt den Schalter -name bzw. --name aus der Befehlszeile und meldet,
+// ob er da war (für Schalter, die -help nicht nennt).
+func takeArg(name string) bool {
+	n := len(os.Args)
+	os.Args = slices.DeleteFunc(os.Args, func(a string) bool { return a == "-"+name || a == "--"+name })
+	return len(os.Args) < n
 }

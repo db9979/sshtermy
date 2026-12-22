@@ -1,0 +1,197 @@
+package view
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/seed"
+	"github.com/db9979/sshtermy/internal/rpg/world"
+)
+
+func taleGame(tale string) *game.Game {
+	g, _ := game.New(context.Background(), seed.Seed{Nature: 5}, game.Normal, world.Medium, time.Unix(0, 0))
+	g.ChooseTale(tale, game.HardNormal)
+	h, _ := game.NewHero("Ilsa Sturmfels", "zwerg", "krieger", "koehlerkind", [6]int{15, 13, 14, 8, 12, 10}, false)
+	g.SetHero(h, game.Normal)
+	g.S.Calm = 1 << 30
+	return g
+}
+
+// goTo: Held an Ort i.
+func goTo(g *game.Game, i int) { g.S.Pos = world.Point{X: g.W.Places[i].X, Y: g.W.Places[i].Y} }
+
+// winterGame: Tag 24, zwei Glutkerne geholt, einer entzündet.
+func winterGame() *game.Game {
+	g := taleGame(game.TaleWinter)
+	for i := range g.W.Places {
+		if i%4 != 3 {
+			g.S.World.Found = append(g.S.World.Found, i)
+		}
+	}
+	slices.Sort(g.S.World.Found)
+	g.S.World.Found = slices.Compact(g.S.World.Found)
+	for range 3 {
+		g.S.World.Bosses = append(g.S.World.Bosses, g.StoryGoal())
+	}
+	goTo(g, g.FrostList()[1])
+	g.LightEmber()
+	goTo(g, g.FrostList()[0])
+	g.S.Minute = 20*24*60 + 12*60
+	for y := range g.W.H {
+		for x := range g.W.W {
+			i := y*g.W.W + x
+			g.S.World.Seen[i/8] |= 1 << (i % 8)
+		}
+	}
+	return g
+}
+
+// crimeGame: drei Verhöre, drei Spuren, ein Toter.
+func crimeGame() *game.Game {
+	g := taleGame(game.TaleCrime)
+	c := g.Crime()
+	g.S.World.Story.Asked = []int{0, 1, c.Culprit, 3}
+	slices.Sort(g.S.World.Story.Asked)
+	g.S.World.Story.Asked = slices.Compact(g.S.World.Story.Asked)
+	g.S.World.Story.Clues = 3
+	for i := range c.People {
+		if i != c.Culprit && i != 0 {
+			g.S.World.Story.Dead = []int{i}
+			break
+		}
+	}
+	goTo(g, c.People[c.Culprit].Home)
+	g.S.UI.Sel = c.Culprit
+	return g
+}
+
+var taleSizes = [][2]int{{80, 22}, {80, 24}, {100, 30}, {120, 40}, {200, 60}, {44, 12}, {19, 5}}
+
+func TestTaleScreens(t *testing.T) {
+	check := func(name string, g *game.Game) {
+		t.Helper()
+		for _, sz := range taleSizes {
+			var outs []string
+			for sel := range 6 {
+				g.S.UI.Sel = sel
+				for _, o := range []Options{{}, {Plain: true}, {Square: true, English: true}} {
+					checkFit(t, name, Render(g, sz[0], sz[1], pal, o), sz[0], sz[1], o)
+				}
+				outs = append(outs, outer(Render(g, sz[0], sz[1], pal, Options{})))
+			}
+			steadyCheck(t, fmt.Sprint(name, sz), outs)
+		}
+	}
+	want := func(g *game.Game, w, h int, ss ...string) {
+		t.Helper()
+		out := strings.Join(strings.Fields(ansi.Strip(Render(g, w, h, pal, Options{}))), " ")
+		for _, s := range ss {
+			if !strings.Contains(out, s) {
+				t.Errorf("%d×%d: %q fehlt\n%s", w, h, s, ansi.Strip(Render(g, w, h, pal, Options{})))
+			}
+		}
+		if strings.ContainsAny(out, "{}") {
+			t.Errorf("Platzhalter übrig\n%s", out)
+		}
+	}
+	g := winterGame()
+	g.Key("g")
+	want(g, 132, 40, "Der lange Winter", "Glut für die Lebenden", "gerettet", "verstummt", "Frostkönigin", "entzünden")
+	want(g, 80, 24, "Glutkerne in der Hand: 2", "noch")
+	check("winter", g)
+	g.S.UI.Screen = ""
+	want(g, 160, 50, "◎", "Glutkern")
+
+	g = crimeGame()
+	sel := g.S.UI.Sel
+	g.Key("g")
+	g.S.UI.Sel = sel
+	want(g, 132, 40, "Der Mörder von Eisbrück", "Sechs Lügen", "Motiv", "ermordet", "a anklagen", "passt zur Spur")
+	want(g, 80, 24, "Spuren", "Mantel")
+	g.Key("a")
+	want(g, 132, 40, "Noch einmal a")
+	check("mord", g)
+	g.S.UI.Sel = sel
+	g.Key("a")
+	g.Key("a")
+	want(g, 132, 40, "Die Maske fällt", "enttarnt und geflohen")
+	check("jagd", g)
+
+	// jeder Akt füllt seine Platzhalter
+	for _, id := range []string{game.TaleWinter, game.TaleCrime} {
+		tl, _ := content.Get().Tale(id)
+		for _, a := range tl.Acts {
+			if a.ID == "k_jagd" {
+				continue // der Name steht erst nach der Enttarnung fest
+			}
+			if s := taleFill(taleGame(id), a.Text.S()+a.Goal.S()+a.Talk.S()); strings.ContainsAny(s, "{}") {
+				t.Errorf("%s: %s", a.ID, s)
+			}
+		}
+	}
+	for _, e := range []game.Entry{{Kind: game.EvFrozen, Arg: "A"}, {Kind: game.EvEmber, Arg: "1"}, {Kind: game.EvEmberLit, Arg: "A"}, {Kind: game.EvSilent, Arg: "A"}, {Kind: game.EvCold},
+		{Kind: game.EvGateIce, Arg: "1", Arg2: "4"}, {Kind: game.EvClue, Arg: "1", Arg2: "2"}, {Kind: game.EvAsked, Arg: "A"}, {Kind: game.EvAskedNo, Arg: "A"}, {Kind: game.EvMurder, Arg: "A"},
+		{Kind: game.EvHanged, Arg: "A"}, {Kind: game.EvUnmasked, Arg: "A", Arg2: "B"}, {Kind: game.EvAccuseNo}} {
+		if s := entryText(e); s == "…" || s == "" || strings.Contains(s, "—") {
+			t.Errorf("kein Text für %+v: %q", e, s)
+		}
+	}
+}
+
+// TestTalesChoice: die Geschichtenwahl passt in jedes Fenster, springt nicht
+// und zeigt Schwierigkeit und erlebte Enden.
+func TestTalesChoice(t *testing.T) {
+	for _, sz := range taleSizes {
+		for _, o := range []Options{{}, {Plain: true}, {Square: true, English: true}} {
+			var outs []string
+			for sel := range NewTales(nil, 0, true).Count() {
+				for _, hd := range Hards {
+					c := Tales{Sel: sel, Hard: hd, Back: true, Seen: []string{"w_frueh", "w_still"}}
+					out := RenderTales(c, sz[0], sz[1], pal, o)
+					checkFit(t, "wahl", out, sz[0], sz[1], o)
+					outs = append(outs, out)
+				}
+			}
+			if !o.Plain {
+				steadyCheck(t, fmt.Sprint("Geschichtenwahl ", sz), outs)
+			}
+		}
+	}
+	c := NewTales([]string{"haintreue"}, game.HardHard, true)
+	if c.Sel != 1 {
+		t.Errorf("Vorauswahl %d, erwartet die erste ohne Ende", c.Sel)
+	}
+	c.Seen = append(c.Seen, "w_still")
+	for _, sz := range [][2]int{{132, 40}, {80, 24}} {
+		out := strings.Join(strings.Fields(ansi.Strip(RenderTales(*c, sz[0], sz[1], pal, Options{}))), " ")
+		for _, s := range []string{"Der lange Winter", "Überrasch mich", "● Schwer", "Esc zurück"} {
+			if !strings.Contains(out, s) {
+				t.Errorf("%v: %q fehlt\n%s", sz, s, ansi.Strip(RenderTales(*c, sz[0], sz[1], pal, Options{})))
+			}
+		}
+	}
+	c.Sel = c.Count() - 1
+	if id := c.Choice(func(int) int { return 0 }); id != "mord" {
+		t.Errorf("Überraschung %s, erwartet die einzige ohne Ende", id)
+	}
+}
+
+func BenchmarkFrostMap(b *testing.B) {
+	for _, id := range []string{game.TaleSalt, game.TaleWinter} {
+		b.Run(id, func(b *testing.B) {
+			g := winterGame()
+			g.S.World.Story.ID = id
+			for b.Loop() {
+				Render(g, 200, 60, pal, Options{})
+			}
+		})
+	}
+}

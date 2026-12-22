@@ -1,6 +1,7 @@
 package game
 
 import (
+	"cmp"
 	"math/rand/v2"
 	"slices"
 	"strconv"
@@ -106,7 +107,10 @@ func (g *Game) lordOf(i int) (content.Enemy, bool) {
 		if e.Boss && e.Home == kind && !e.Final {
 			pool = append(pool, e)
 		}
-		if e.Final && i == final {
+		if e.Final && i == final && cmp.Or(e.Tale, TaleSalt) == g.Tale() {
+			return e, true
+		}
+		if e.Final && e.Tale == TaleCrime && i == g.DenPlace() {
 			return e, true
 		}
 	}
@@ -171,7 +175,7 @@ func (g *Game) SealPlace(i int) bool {
 // etwas schwächer als der Herr, der dem Ort entspräche.
 func (g *Game) BossOf(i int) (content.Enemy, bool) {
 	lord, ok := g.lordOf(i)
-	if !ok || slices.Contains(g.lordPlaces(), i) {
+	if !ok || lord.Final || slices.Contains(g.lordPlaces(), i) {
 		return lord, ok
 	}
 	var pool []content.Enemy
@@ -519,10 +523,15 @@ func (g *Game) openChest() {
 	c.cells[c.Pos.Y*CryptW+c.Pos.X] = CFloor
 	lvl := g.S.Hero.Level + 1 + c.Floor
 	salt := 10 + 6*lvl
+	locks := g.S.Hero.Effect("locks") > 0 // flinke Finger finden das Geheimfach
+	if locks {
+		salt += salt / 2
+	}
 	g.S.Hero.Salt += salt
 	g.log(EvCryptChest, strconv.Itoa(salt), "")
 	g.gain(rollItem(g.rng, lvl, content.RarUncommon, content.RarSet))
-	if pick(g.rng, 2) == 0 {
+	g.gainMythic(mythCrypt)
+	if pick(g.rng, 2) == 0 || locks {
 		g.gain(rollUse(g.rng, lvl))
 	}
 	if pick(g.rng, 3) == 0 {
@@ -609,6 +618,7 @@ func (g *Game) cryptBattleOver(won bool) {
 		g.S.World.Guards = append(g.S.World.Guards, c.Place)
 		g.log(EvGuardDown, e.ID, g.W.Places[c.Place].Name)
 		g.gain(rollItem(g.rng, g.S.Hero.Level+1, content.RarRare, content.RarEpic))
+		g.gainMythic(mythGuard)
 		g.gain(scrollItem(g.rng, g.S.Hero.Level+1, false, g.S.Hero.Class))
 		return
 	}
@@ -618,10 +628,15 @@ func (g *Game) cryptBattleOver(won bool) {
 	g.chronicle(EvBossDown, e.ID, g.S.Hero.Name)
 	lvl := g.S.Hero.Level + 2
 	g.gain(rollItem(g.rng, lvl, content.RarLegendary, content.RarSet))
+	if e.Final {
+		g.gainMythic(mythKing)
+	} else {
+		g.gainMythic(mythLord)
+	}
 	g.gain(scrollItem(g.rng, lvl+2, true, g.S.Hero.Class)) // jeder Herr hütet ein Zauberbuch
 	if !e.Final {
 		g.findPage()
-		g.log(EvSeal, strconv.Itoa(g.Seals()), strconv.Itoa(g.NeedSeals()))
+		g.gotSeal()
 	}
 	g.storyCheck()
 	if e.Final {
@@ -633,7 +648,7 @@ func (g *Game) cryptBattleOver(won bool) {
 func (g *Game) victory(e content.Enemy) {
 	h := &g.S.Hero
 	g.log(EvVictoryRun, h.Name, e.ID)
-	r := g.report(EndVictory, e.ID, g.S.World.Story.Side, 0, 0)
+	r := g.report(EndVictory, e.ID, g.ending(), 0, 0)
 	g.S.Crypt = nil
 	g.endRun(r)
 	g.S.Death = &r

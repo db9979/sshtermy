@@ -63,6 +63,9 @@ func main() {
 	if *notes != "" && len(rels) > 0 {
 		var b strings.Builder
 		b.WriteString("## Was ist neu\n\n")
+		if len(rels[0].items) == 0 {
+			rels[0].items = []string{nothingNew}
+		}
 		for _, it := range rels[0].items {
 			b.WriteString("- " + it + "\n")
 		}
@@ -157,7 +160,24 @@ func noRelease(f string) bool {
 	return strings.HasSuffix(f, ".md")
 }
 
+// secret: Easter Eggs stehen nicht im Changelog.
+var secret = regexp.MustCompile(`(?i)deimelis`)
+
+// itemsFor: Punkte eines Commits ohne die versteckten.
 func itemsFor(c commit, gh *github) []string {
+	if secret.MatchString(c.subject) || strings.HasPrefix(c.subject, "Merge ") && secret.MatchString(strings.SplitN(c.body, "\n", 2)[0]) {
+		return nil
+	}
+	var out []string
+	for _, it := range rawItems(c, gh) {
+		if !secret.MatchString(it) {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+func rawItems(c commit, gh *github) []string {
 	m := mergeRe.FindStringSubmatch(c.subject)
 	if m == nil {
 		if strings.HasPrefix(c.subject, "Merge ") {
@@ -236,6 +256,9 @@ func dedupe(in []string) []string {
 	return out
 }
 
+// nothingNew: Zeile für Versionen ohne eigene Punkte.
+const nothingNew = "Kleine Verbesserungen und Fehlerbehebungen"
+
 func render(rels []release) string {
 	var b strings.Builder
 	b.WriteString("# Was ist neu in sshTermy\n\n")
@@ -243,7 +266,7 @@ func render(rels []release) string {
 	b.WriteString("     Neuerungen gehören in den Abschnitt „## Was ist neu“ der PR-Beschreibung. -->\n")
 	for _, r := range rels {
 		if len(r.items) == 0 {
-			r.items = []string{"Kleine Verbesserungen und Fehlerbehebungen"}
+			r.items = []string{nothingNew}
 		}
 		fmt.Fprintf(&b, "\n## v%s · %s\n", r.version, r.date)
 		for _, it := range r.items {

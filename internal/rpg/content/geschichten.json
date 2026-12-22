@@ -1,0 +1,513 @@
+{
+ "tales": [
+  {
+   "id": "salz",
+   "title": {
+    "de": "Das verlorene Salz",
+    "en": "The Lost Salt"
+   },
+   "hard": 1,
+   "lead": {
+    "de": "Die Gräber halten nicht mehr, weil ein König ohne Gesicht ihr Salz trinkt. Nimm den Herren der Grüfte ihre Siegel und entscheide, wem sie gehören.",
+    "en": "The graves no longer hold because a faceless king drinks their salt. Take the seals from the lords of the crypts and decide whom they belong to."
+   },
+   "feel": {
+    "de": "Der klassische Weg: erkunden, stärker werden, in Grüfte steigen.",
+    "en": "The classic path: explore, grow stronger, descend into crypts."
+   },
+   "length": {
+    "de": "mittel, etwa 8 bis 12 Stunden",
+    "en": "medium, about 8 to 12 hours"
+   },
+   "ask": {
+    "de": "Nach dem König fragen",
+    "en": "Ask about the king"
+   }
+  },
+  {
+   "id": "winter",
+   "title": {
+    "de": "Der lange Winter",
+    "en": "The Long Winter"
+   },
+   "hard": 2,
+   "lead": {
+    "de": "Von einem Turm aus kriecht der Frost über das Land, jede Woche ein Stück weiter. Du kannst nicht jedes Dorf retten, aber du entscheidest, welche.",
+    "en": "From a tower the frost creeps across the land, a little further every week. You cannot save every village, but you decide which."
+   },
+   "feel": {
+    "de": "Zeitdruck: Die Karte friert zu, während du unterwegs bist.",
+    "en": "Time pressure: the map freezes over while you travel."
+   },
+   "length": {
+    "de": "mittel, etwa 6 bis 10 Stunden",
+    "en": "medium, about 6 to 10 hours"
+   },
+   "ask": {
+    "de": "Nach dem Frost fragen",
+    "en": "Ask about the frost"
+   },
+   "acts": [
+    {
+     "id": "w_auftakt",
+     "title": {
+      "de": "Auftakt: Frost auf dem Korn",
+      "en": "Prologue: Frost on the Grain"
+     },
+     "text": {
+      "de": "Es ist Herbst, und das Korn steht noch, da fällt der erste Schnee. Er kommt aus {tower}, und er hört nicht auf. Die Alten sagen, unter den Ruinen glimmen noch Glutkerne aus der Zeit, als man Winter vertreiben konnte.",
+      "en": "It is autumn and the grain still stands when the first snow falls. It comes from {tower}, and it does not stop. The old ones say ember cores still glow beneath the ruins, from the days when winters could be driven off."
+     },
+     "goal": {
+      "de": "Hol den ersten Glutkern aus der Gruft unter {place}.",
+      "en": "Fetch the first ember core from the crypt beneath {place}."
+     },
+     "talk": {
+      "de": "Schnee im Herbst! Meine Großmutter hat davon erzählt. Sie sagte: Hol Glut aus der Tiefe, solange noch jemand da ist, der sich daran wärmt.",
+      "en": "Snow in autumn! My grandmother told of it. She said: fetch embers from the deep while someone is still there to warm themselves."
+     }
+    },
+    {
+     "id": "w_glut",
+     "title": {
+      "de": "Akt 1: Glut für die Lebenden",
+      "en": "Act 1: Embers for the Living"
+     },
+     "text": {
+      "de": "Der Glutkern brennt, ohne sich zu verzehren. In einer Siedlung entzündet, hält er den Frost für immer fern. Behältst du ihn, schwächt er die Frostkönigin. Beides geht nicht.",
+      "en": "The ember core burns without burning out. Lit in a settlement, it keeps the frost away forever. If you keep it, it weakens the Frost Queen. You cannot have both."
+     },
+     "goal": {
+      "de": "Noch {left} bis zum Tor des Frostturms. Der nächste Glutkern liegt unter {place}. In einer Siedlung entzündest du einen (g).",
+      "en": "{left} to go until the Frost Tower opens. The next ember core lies beneath {place}. Light one in a settlement (g)."
+     },
+     "talk": {
+      "de": "Wenn du Glut hast, dann denk an uns. {frozen} Siedlungen sind schon verstummt.",
+      "en": "If you have embers, think of us. {frozen} settlements have already fallen silent."
+     }
+    },
+    {
+     "id": "w_finale",
+     "title": {
+      "de": "Finale: Die Frostkönigin",
+      "en": "Finale: The Frost Queen"
+     },
+     "text": {
+      "de": "Vier Kerne genügen, um das Eis vor dem Turm zu schmelzen. Die Königin friert, seit man sie hier vergessen hat, und jedes stumme Dorf macht sie stärker. Je länger du wartest, desto kälter wird es.",
+      "en": "Four cores are enough to melt the ice before the tower. The queen has been freezing since she was forgotten here, and every silent village makes her stronger. The longer you wait, the colder it gets."
+     },
+     "goal": {
+      "de": "Steig in {tower} hinab und beende den Winter.",
+      "en": "Descend into {tower} and end the winter."
+     },
+     "talk": {
+      "de": "Das Eis am Turm ist gerissen, man hat es bis hierher gehört. Beeil dich.",
+      "en": "The ice at the tower has cracked, we heard it all the way here. Hurry."
+     }
+    },
+    {
+     "id": "w_ende",
+     "title": {
+      "de": "Nachklang",
+      "en": "Aftermath"
+     },
+     "text": {
+      "de": "Der Winter ist vorbei. Was übrig ist, blüht.",
+      "en": "The winter is over. What is left is blooming."
+     },
+     "goal": {
+      "de": "Die Geschichte dieser Welt ist erzählt.",
+      "en": "The story of this world is told."
+     },
+     "talk": {
+      "de": "Hörst du? Es tropft. Überall tropft es!",
+      "en": "Do you hear? It is dripping. It is dripping everywhere!"
+     }
+    }
+   ],
+   "endings": [
+    {
+     "id": "w_frueh",
+     "title": {
+      "de": "Ein früher Frühling",
+      "en": "An Early Spring"
+     },
+     "text": {
+      "de": "Als die Königin schmolz, waren die meisten Dörfer noch warm. Man feierte drei Tage lang, und am vierten säte man wieder. In den Herdfeuern brennt deine Glut noch heute.",
+      "en": "When the queen melted, most villages were still warm. They celebrated for three days and on the fourth they sowed again. Your embers still burn in the hearths today."
+     }
+    },
+    {
+     "id": "w_halb",
+     "title": {
+      "de": "Ein halber Frühling",
+      "en": "Half a Spring"
+     },
+     "text": {
+      "de": "Der Schnee ging, und unter ihm lagen Dörfer, in denen niemand mehr aufmachte. Die anderen teilten ihr Brot mit denen, die noch kamen. Es reichte gerade so.",
+      "en": "The snow went, and beneath it lay villages where nobody opened any more. The others shared their bread with those who still came. It was just enough."
+     }
+    },
+    {
+     "id": "w_still",
+     "title": {
+      "de": "Der stille Frühling",
+      "en": "The Silent Spring"
+     },
+     "text": {
+      "de": "Die Königin ist fort, und die Wiesen blühen wie nie. Nur hört man nirgends jemanden lachen. Du gehst von Tür zu Tür und klopfst trotzdem.",
+      "en": "The queen is gone and the meadows bloom as never before. Only you hear nobody laughing anywhere. You go from door to door and knock all the same."
+     }
+    }
+   ]
+  },
+  {
+   "id": "mord",
+   "title": {
+    "de": "Der Mörder von Eisbrück",
+    "en": "The Murderer of Icebridge"
+   },
+   "hard": 1,
+   "lead": {
+    "de": "In Eisbrück liegt ein Toter im Schnee, und sechs Leute lügen. Sammle Spuren, verhöre, kombiniere, und klage an, bevor es wieder geschieht.",
+    "en": "In Icebridge a dead man lies in the snow, and six people are lying. Gather clues, question, deduce, and accuse before it happens again."
+   },
+   "feel": {
+    "de": "Ermittlung: Jede Welt hat einen anderen Täter. Wer falsch anklagt, trägt es mit.",
+    "en": "Investigation: every world has a different culprit. Whoever accuses wrongly has to live with it."
+   },
+   "length": {
+    "de": "kurz, etwa 3 bis 5 Stunden",
+    "en": "short, about 3 to 5 hours"
+   },
+   "ask": {
+    "de": "Nach dem Mord fragen",
+    "en": "Ask about the murder"
+   },
+   "acts": [
+    {
+     "id": "k_tat",
+     "title": {
+      "de": "Auftakt: Der Tote im Schnee",
+      "en": "Prologue: The Dead Man in the Snow"
+     },
+     "text": {
+      "de": "Man hat {victim} am Morgen gefunden, unter einem Laken aus Schnee. Der Büttel zuckt mit den Schultern. Sechs Leute waren in dieser Nacht unterwegs, und jeder hat einen Grund, darüber zu schweigen.",
+      "en": "They found {victim} in the morning beneath a sheet of snow. The bailiff shrugs. Six people were out that night, and each has a reason to keep quiet about it."
+     },
+     "goal": {
+      "de": "Verhöre die Verdächtigen (g). Als Nächstes: {suspect} in {place}.",
+      "en": "Question the suspects (g). Next: {suspect} in {place}."
+     },
+     "talk": {
+      "de": "Schlimme Sache. Frag die sechs, die in der Nacht draußen waren. Und schau in den Ruinen nach, da verstecken Leute Dinge.",
+      "en": "Bad business. Ask the six who were out that night. And look in the ruins, people hide things there."
+     }
+    },
+    {
+     "id": "k_spuren",
+     "title": {
+      "de": "Akt 1: Sechs Lügen",
+      "en": "Act 1: Six Lies"
+     },
+     "text": {
+      "de": "Jede Spur schließt jemanden aus. Der Täter hat seine Sachen in den Grüften versteckt, in Truhen und bei dem, was dort haust. Wartest du zu lange, gibt es den nächsten Toten.",
+      "en": "Every clue rules someone out. The culprit hid things in the crypts, in chests and with whatever dwells there. Wait too long and there will be another body."
+     },
+     "goal": {
+      "de": "Spuren {have} von {all}. Die nächste liegt unter {place}. Wer es war, klagst du in der Geschichte an (g).",
+      "en": "Clues {have} of {all}. The next lies beneath {place}. Accuse the culprit in the story (g)."
+     },
+     "talk": {
+      "de": "Hast du schon jemanden im Verdacht? Sag nichts Falsches. In Eisbrück hängt man schnell.",
+      "en": "Do you suspect someone yet? Do not say the wrong name. In Icebridge they are quick with the rope."
+     }
+    },
+    {
+     "id": "k_jagd",
+     "title": {
+      "de": "Finale: Die Maske fällt",
+      "en": "Finale: The Mask Falls"
+     },
+     "text": {
+      "de": "{culprit} hat gelacht, als du den Namen gesagt hast. Dann ging das Licht aus. Jetzt führt eine Spur aus dem Ort hinaus, zu einem Versteck, das lange vorbereitet war.",
+      "en": "{culprit} laughed when you spoke the name. Then the light went out. Now a trail leads out of town, to a hideout long prepared."
+     },
+     "goal": {
+      "de": "Stelle {culprit} in der Gruft unter {place}.",
+      "en": "Corner {culprit} in the crypt beneath {place}."
+     },
+     "talk": {
+      "de": "Also doch! Und ich habe noch Brot dort gekauft. Hol diese Person zurück, lebendig oder nicht.",
+      "en": "So it was! And I bought bread there. Bring that person back, alive or not."
+     }
+    },
+    {
+     "id": "k_ende",
+     "title": {
+      "de": "Nachklang",
+      "en": "Aftermath"
+     },
+     "text": {
+      "de": "Eisbrück schläft wieder bei offener Tür. Fast.",
+      "en": "Icebridge sleeps with open doors again. Almost."
+     },
+     "goal": {
+      "de": "Die Geschichte dieser Welt ist erzählt.",
+      "en": "The story of this world is told."
+     },
+     "talk": {
+      "de": "Man grüßt sich wieder. Es klingt nur noch etwas vorsichtig.",
+      "en": "People greet each other again. It just sounds a little careful."
+     }
+    }
+   ],
+   "endings": [
+    {
+     "id": "k_recht",
+     "title": {
+      "de": "Gerechtigkeit",
+      "en": "Justice"
+     },
+     "text": {
+      "de": "Du hast nur einen Namen genannt, und es war der richtige. In Eisbrück steht seitdem eine Laterne an der Stelle, und sie brennt jede Nacht.",
+      "en": "You named only one name, and it was the right one. A lantern has stood on that spot in Icebridge ever since, and it burns every night."
+     }
+    },
+    {
+     "id": "k_spaet",
+     "title": {
+      "de": "Späte Gerechtigkeit",
+      "en": "Late Justice"
+     },
+     "text": {
+      "de": "Der Täter ist gefasst, aber der Friedhof hat neue Steine. Man dankt dir. Nur die Angehörigen fragen leise, ob es nicht schneller gegangen wäre.",
+      "en": "The culprit is caught, but the graveyard has new stones. They thank you. Only the families ask quietly whether it could not have gone faster."
+     }
+    },
+    {
+     "id": "k_blut",
+     "title": {
+      "de": "Blut an den Händen",
+      "en": "Blood on Your Hands"
+     },
+     "text": {
+      "de": "Der Mörder ist tot. Unschuldig hängte man trotzdem jemanden, auf dein Wort hin. In Eisbrück grüßt man dich, aber niemand setzt sich zu dir.",
+      "en": "The murderer is dead. Yet an innocent was hanged, on your word. In Icebridge they greet you, but nobody sits down with you."
+     }
+    }
+   ]
+  }
+ ],
+ "crime": {
+  "traits": [
+   {
+    "id": "hand",
+    "name": {
+     "de": "Hand",
+     "en": "Hand"
+    },
+    "values": [
+     {
+      "de": "links",
+      "en": "left"
+     },
+     {
+      "de": "rechts",
+      "en": "right"
+     }
+    ],
+    "clues": [
+     {
+      "de": "Der Schnitt läuft von rechts nach links. Geführt hat ihn eine linke Hand.",
+      "en": "The cut runs right to left. A left hand guided it."
+     },
+     {
+      "de": "Der Schnitt läuft von links nach rechts. Geführt hat ihn eine rechte Hand.",
+      "en": "The cut runs left to right. A right hand guided it."
+     }
+    ]
+   },
+   {
+    "id": "geruch",
+    "name": {
+     "de": "Geruch",
+     "en": "Scent"
+    },
+    "values": [
+     {
+      "de": "Weihrauch",
+      "en": "incense"
+     },
+     {
+      "de": "Teer",
+      "en": "tar"
+     },
+     {
+      "de": "Kräuter",
+      "en": "herbs"
+     }
+    ],
+    "clues": [
+     {
+      "de": "Ein Handschuh. Er riecht nach Weihrauch.",
+      "en": "A glove. It smells of incense."
+     },
+     {
+      "de": "Ein Handschuh. Er riecht nach Teer.",
+      "en": "A glove. It smells of tar."
+     },
+     {
+      "de": "Ein Handschuh. Er riecht nach Kräutern.",
+      "en": "A glove. It smells of herbs."
+     }
+    ]
+   },
+   {
+    "id": "schuh",
+    "name": {
+     "de": "Schuhe",
+     "en": "Shoes"
+    },
+    "values": [
+     {
+      "de": "genagelt",
+      "en": "hobnailed"
+     },
+     {
+      "de": "Filz",
+      "en": "felt"
+     }
+    ],
+    "clues": [
+     {
+      "de": "Ein Abdruck im gefrorenen Schlamm, mit Nägeln in der Sohle.",
+      "en": "A print in the frozen mud, with nails in the sole."
+     },
+     {
+      "de": "Ein Abdruck im Staub, weich und ohne Profil: Filzschuhe.",
+      "en": "A print in the dust, soft and without a pattern: felt shoes."
+     }
+    ]
+   },
+   {
+    "id": "mantel",
+    "name": {
+     "de": "Mantel",
+     "en": "Coat"
+    },
+    "values": [
+     {
+      "de": "grau",
+      "en": "grey"
+     },
+     {
+      "de": "blau",
+      "en": "blue"
+     },
+     {
+      "de": "braun",
+      "en": "brown"
+     }
+    ],
+    "clues": [
+     {
+      "de": "Ein Fetzen Stoff an einem Nagel, grau.",
+      "en": "A scrap of cloth on a nail, grey."
+     },
+     {
+      "de": "Ein Fetzen Stoff an einem Nagel, blau.",
+      "en": "A scrap of cloth on a nail, blue."
+     },
+     {
+      "de": "Ein Fetzen Stoff an einem Nagel, braun.",
+      "en": "A scrap of cloth on a nail, brown."
+     }
+    ]
+   },
+   {
+    "id": "motiv",
+    "name": {
+     "de": "Motiv",
+     "en": "Motive"
+    },
+    "values": [
+     {
+      "de": "Schulden",
+      "en": "debts"
+     },
+     {
+      "de": "Rache",
+      "en": "revenge"
+     },
+     {
+      "de": "Eifersucht",
+      "en": "jealousy"
+     }
+    ],
+    "clues": [
+     {
+      "de": "Ein zerrissener Schuldschein, ausgestellt vom Toten.",
+      "en": "A torn promissory note, issued by the dead man."
+     },
+     {
+      "de": "Ein alter Brief: „Ich vergesse nicht, was du getan hast.“",
+      "en": "An old letter: “I do not forget what you did.”"
+     },
+     {
+      "de": "Ein Liebesbrief, dreimal gefaltet und einmal zerknüllt.",
+      "en": "A love letter, folded three times and crumpled once."
+     }
+    ]
+   }
+  ],
+  "alibis": [
+   {
+    "de": "„Ich? Ich war im Bett. Fragt mein Kissen.“",
+    "en": "“Me? I was in bed. Ask my pillow.”"
+   },
+   {
+    "de": "„Ich habe Holz geholt. Um Mitternacht, ja. Mir war kalt.“",
+    "en": "“I was fetching wood. At midnight, yes. I was cold.”"
+   },
+   {
+    "de": "„Das geht Euch nichts an, und dem Büttel auch nicht.“",
+    "en": "“That is none of your business, nor the bailiff's.”"
+   },
+   {
+    "de": "„Wir haben gestritten, aber wer hat das nicht mit ihm?“",
+    "en": "“We quarrelled, but who did not with him?”"
+   },
+   {
+    "de": "„Ich habe Schritte gehört und nicht nachgesehen. Das ist alles.“",
+    "en": "“I heard steps and did not look. That is all.”"
+   },
+   {
+    "de": "„Fragt lieber die anderen. Ich sage nur, was man mir beweist.“",
+    "en": "“Better ask the others. I only say what can be proven.”"
+   }
+  ],
+  "victims": [
+   {
+    "de": "den Müller Harm",
+    "en": "Harm the miller"
+   },
+   {
+    "de": "den Fährmann Tjark",
+    "en": "Tjark the ferryman"
+   },
+   {
+    "de": "die Zöllnerin Wiebke",
+    "en": "Wiebke the toll collector"
+   },
+   {
+    "de": "den Pfandleiher Osse",
+    "en": "Osse the pawnbroker"
+   },
+   {
+    "de": "die Glöcknerin Ebba",
+    "en": "Ebba the bell ringer"
+   }
+  ]
+ }
+}

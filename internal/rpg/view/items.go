@@ -68,7 +68,7 @@ func rarityStyle(r int, st sty) lipgloss.Style {
 		return st.accent
 	case content.RarEpic:
 		return lipgloss.NewStyle().Foreground(epicFg).Bold(true)
-	case content.RarLegendary, content.RarUnique:
+	case content.RarLegendary, content.RarUnique, content.RarMythic:
 		return st.gold
 	case content.RarSet:
 		return lipgloss.NewStyle().Foreground(setFg).Bold(true)
@@ -87,10 +87,18 @@ func RarityColor(r int) color.Color {
 	return nil
 }
 
+// itemStyled: Text in der Farbe der Seltenheit.
+func itemStyled(it game.Item, s string, st sty) string {
+	if it.Mythic() {
+		return rainbow(s, st.base)
+	}
+	return rarityStyle(it.Rar, st).Render(s)
+}
+
 // itemLabel: Zeichen + Name in Farbe der Seltenheit.
 func itemLabel(it game.Item, st sty) string {
 	r := content.Get().Rarity(it.Rar)
-	s := rarityStyle(it.Rar, st).Render(r.Glyph + " " + ItemName(it))
+	s := itemStyled(it, r.Glyph+" "+ItemName(it), st)
 	if it.Broken() {
 		s += st.danger.Render(i18n.T(" (zerbrochen)"))
 	}
@@ -214,12 +222,15 @@ func itemDetail(it game.Item, w int, st sty) []string {
 	b := it.BaseOf()
 	r := c.Rarity(it.Rar)
 	t := func(s string) string { return ansi.Truncate(s, w, "…") }
-	out := []string{rarityStyle(it.Rar, st).Render(t(r.Glyph + " " + ItemName(it)))}
+	out := []string{itemStyled(it, t(r.Glyph+" "+ItemName(it)), st)}
 	head := r.Name.S() + " · " + kindName(b)
 	if !b.IsUse() {
 		head += fmt.Sprintf(i18n.T(" · Stufe %d"), it.Lvl)
 	}
 	out = append(out, st.muted.Render(t(head)))
+	if it.Need > 1 {
+		out = append(out, st.gold.Render(t(fmt.Sprintf(i18n.T("Erbstück: tragbar ab Stufe %d"), it.Need))))
+	}
 	if b.Die > 0 {
 		a := strings.ToUpper(b.Attr)
 		switch b.Attr {
@@ -271,8 +282,16 @@ func itemDetail(it game.Item, w int, st sty) []string {
 		out = append(out, st.muted.Render(t(i18n.T("? Weitere Kräfte unbekannt: Rolle des Erkennens, Händler oder einen Sieg lang tragen."))))
 	}
 	if u, ok := c.Unique(it.Uniq); ok && !it.Unknown {
+		if p, ok := c.Items.Powers[u.Power]; ok {
+			for _, l := range wrap(p.S(), w) {
+				out = append(out, st.gold.Render(l))
+			}
+			out = append(out, st.text.Render(t(i18n.T("Wächst mit deiner Stufe."))))
+		}
 		if d := u.Desc.S(); d != "" {
-			out = append(out, st.muted.Render(t("„"+d+"“")))
+			for _, l := range wrap("„"+d+"“", w) {
+				out = append(out, st.muted.Render(l))
+			}
 		}
 		if set, ok := c.ItemSet(u.Set); ok {
 			out = append(out, rarityStyle(content.RarSet, st).Render(t(fmt.Sprintf(i18n.T("Set: %s (%d Teile)"), set.Name.S(), len(c.SetPieces(set.ID))))))
@@ -332,7 +351,7 @@ func compareLines(g *game.Game, it game.Item, w int, st sty) []string {
 	} else {
 		cur = i18n.T("nichts")
 	}
-	out := []string{st.accent.Render(t(fmt.Sprintf(i18n.T("Angelegt statt %s:"), cur)))}
+	out := append([]string{st.accent.Render(t(fmt.Sprintf(i18n.T("Angelegt statt %s:"), cur)))}, verdictLines(g, it, w, st)...)
 	for _, x := range stats {
 		d := x.After - x.Before
 		mark, sty := "=", st.muted
@@ -403,12 +422,17 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	iw := min(w-4, 116)
 	leftW := min(46, max(28, iw/2-2))
 	rightW := max(20, iw-leftW-3)
+	wide := w-4 >= 46+48+dollW+6 && h >= 30 && !g.InBattle()
+	if wide {
+		iw = min(w-4, 46+64+dollW+6)
+		rightW = iw - leftW - dollW - 6
+	}
 	var tabs []string
 	for f := range game.NumFilters {
 		if f == g.S.UI.Filter {
-			tabs = append(tabs, st.accent.Render("["+filterName(f)+"]"))
+			tabs = append(tabs, o.tab(st.accent.Render("["+filterName(f)+"]"), f))
 		} else {
-			tabs = append(tabs, st.muted.Render(filterName(f)))
+			tabs = append(tabs, o.tab(st.muted.Render(filterName(f)), f))
 		}
 	}
 	head := strings.Join(tabs, "  ")
@@ -441,16 +465,29 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 				left = append(left, st.border.Render(strings.Repeat(hz, leftW-2)))
 			}
 		}
-		left = append(left, ansi.Truncate(mark+line, leftW, "…"))
+		tag := ""
+		if r.Idx >= 0 && !g.InBattle() {
+			tag = verdictTag(g, hero.Inv[r.Idx], st)
+		}
+		left = append(left, st.pick(i == sel, tagged(mark+line, tag, leftW), leftW, NoTab, i))
 	}
 	if len(rows) == 0 {
 		left = append(left, st.muted.Render(i18n.T("Nichts dabei.")))
 	}
 	var right []string
 	it, r := g.SelItem()
-	if it != nil {
+	// Figur mit allen Plätzen: neben der Liste, solange etwas Getragenes (oder
+	// ein leerer Platz) gewählt ist, auf breiten Bildschirmen immer
+	target := r.Slot
+	if it != nil && r.Slot < 0 {
+		target = hero.SlotFor(*it)
+	}
+	doll := h >= 30 && !g.InBattle() && (wide || rightW >= dollW && r.Slot >= 0)
+	if it != nil && doll && !wide {
 		right = itemDetail(*it, rightW, st)
-		if p := spriteLines("i/"+it.Base, st.base); p != nil && h >= 34 && rightW >= SpriteCols {
+	} else if it != nil {
+		right = itemDetail(*it, rightW, st)
+		if p := itemPic(*it, st.base); p != nil && h >= 34 && rightW >= SpriteCols {
 			right = append(append(right[:1:1], p...), right[1:]...)
 		}
 		right = append(right, scrollFacts(g, *it, rightW, st)...)
@@ -459,8 +496,18 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 			right = append(right, compareLines(g, hero.Inv[r.Idx], rightW, st)...)
 		}
 	}
+	if doll && !wide {
+		right = append(append(dollLines(g, target, st, o), ""), right...)
+	}
 	lines := []string{head, ""}
-	lines = append(lines, joinH(left, right, 3)...)
+	body := joinH(steady(left, []string{strings.Repeat(" ", leftW)}, listH), right, 3)
+	if wide {
+		for i := range body { // mittlere Spalte gleich breit, damit die Figur steht
+			body[i] += strings.Repeat(" ", max(0, iw-dollW-3-lipgloss.Width(body[i])))
+		}
+		body = joinH(body, dollLines(g, target, st, o), 3)
+	}
+	lines = append(lines, body...)
 	// Überblick umbrechen statt abschneiden; immer zwei Zeilen, damit das
 	// Fenster beim Wechsel der Ausrüstung nicht springt
 	bl := wrap(buildLine(g), iw)
@@ -492,6 +539,9 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 
 // ---------------------------------------------------------------- Händler
 
+// shopDetail: Zeilen für Angaben und Vergleich unter den beiden Listen.
+const shopDetail = 9
+
 func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	hero := &g.S.Hero
 	s := g.S.Shop
@@ -502,11 +552,11 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	colW := max(24, (iw-3)/2)
 	t := func(x string, n int) string { return ansi.Truncate(x, n, "…") }
 	list := func(items []game.Item, side int, price func(game.Item) int, title string) []string {
-		out := []string{st.accent.Render(t(title, colW))}
+		out := []string{o.tab(st.accent.Render(t(title, colW)), side)}
 		if g.S.UI.Side != side {
-			out[0] = st.muted.Render(t(title, colW))
+			out[0] = o.tab(st.muted.Render(t(title, colW)), side)
 		}
-		listH := max(3, h-12)
+		listH := max(3, h-shopDetail-6)
 		sel := g.S.UI.Sel
 		first := 0
 		if g.S.UI.Side == side {
@@ -518,9 +568,11 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 				mark = st.accent.Render("▶ ")
 			}
 			p := fmt.Sprintf(" %d", price(items[i]))
-			name := ansi.Truncate(itemLabel(items[i], st), max(4, colW-2-len(p)-1), "…")
-			gap := max(1, colW-2-lipgloss.Width(name)-len(p))
-			out = append(out, mark+name+strings.Repeat(" ", gap)+st.gold.Render(p))
+			tag := st.gold.Render(fmt.Sprintf("%5s", p))
+			if v := verdictTag(g, items[i], st); v != "" {
+				tag = v + "  " + tag
+			}
+			out = append(out, st.pick(g.S.UI.Side == side && i == sel, tagged(mark+itemLabel(items[i], st), tag, colW), colW, side, i))
 		}
 		if len(items) == 0 {
 			out = append(out, st.muted.Render(i18n.T("  leer")))
@@ -549,16 +601,26 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	if sel != nil {
 		lines = append(lines, "")
-		if p := spriteLines("i/"+sel.Base, st.base); p != nil && h >= 34 && iw >= SpriteCols+30 {
-			d := itemDetail(*sel, iw-SpriteCols-3, st)
-			lines = append(lines, joinH(p, d[:min(len(d), SpriteRows)], 3)...)
-		} else {
-			d := itemDetail(*sel, iw, st)
-			lines = append(lines, d[:min(len(d), 5)]...)
+		// links Angaben (mit Bild), rechts der Vergleich mit dem Getragenen
+		var d, cmp []string
+		pic := itemPic(*sel, st.base)
+		if h < 34 || colW < SpriteCols+30 {
+			pic = nil
 		}
-		if sel.Spell != "" {
-			lines = append(lines, scrollStatus(g, *sel, iw, st))
+		dw := colW
+		if pic != nil {
+			dw -= SpriteCols + 2
 		}
+		d = itemDetail(*sel, dw, st)
+		cmp = compareLines(g, *sel, iw-colW-3, st)
+		if sp, ok := content.Get().Spell(sel.Spell); ok {
+			cmp = append([]string{scrollStatus(g, *sel, iw-colW-3, st)}, spellCompare(g, sp, iw-colW-3, st)...)
+		}
+		if pic != nil {
+			d = joinH(pic, d, 2)
+		}
+		d = append(steady(d, nil, shopDetail)[:shopDetail:shopDetail], strings.Repeat(" ", colW))
+		lines = append(lines, joinH(d, cmp[:min(len(cmp), shopDetail)], 3)...)
 	}
 	extra := []string{}
 	if c := g.RepairCost(); c > 0 {
@@ -584,10 +646,37 @@ func itemArg(s string) string {
 	return "?"
 }
 
+// powerText: eine mythische Kraft hat gewirkt.
+func powerText(k, v string) string {
+	switch k {
+	case "sprung":
+		return i18n.T("Der Treffer springt weiter.")
+	case "ernte":
+		return fmt.Sprintf(i18n.T("Die Ernte gibt dir %s Lebenspunkte."), v)
+	case "phoenix":
+		return fmt.Sprintf(i18n.T("Du fällst und stehst aus der Asche wieder auf: %s Lebenspunkte!"), v)
+	case "spiegel":
+		return fmt.Sprintf(i18n.T("Der Spiegel wirft %s Schaden zurück."), v)
+	case "erstschlag":
+		return i18n.T("Erstschlag: der Treffer ist kritisch.")
+	case "quell":
+		return i18n.T("Die Quelle sprudelt: dieser Zauber kostet nichts.")
+	case "wind":
+		return i18n.T("Der Wind trägt dich: gleich noch ein Zug.")
+	}
+	return ""
+}
+
 func lootEntry(e game.Entry) string {
 	switch e.Kind {
 	case game.EvLoot:
 		return fmt.Sprintf(i18n.T("Beute: %s."), itemArg(e.Arg))
+	case game.EvMythic:
+		return fmt.Sprintf(i18n.T("Mythischer Fund: %s!"), itemArg(e.Arg))
+	case game.EvFind:
+		return fmt.Sprintf(i18n.T("Neu im Fundbuch (F): %s."), itemArg(e.Arg))
+	case game.EvPower:
+		return powerText(e.Arg, e.Arg2)
 	case game.EvLeftLoot:
 		if e.Arg == "1" {
 			return i18n.T("Ein Stück Beute bleibt liegen.")
@@ -601,6 +690,14 @@ func lootEntry(e game.Entry) string {
 		return fmt.Sprintf(i18n.T("Erkannt: %s."), itemArg(e.Arg))
 	case game.EvBroken:
 		return fmt.Sprintf(i18n.T("%s ist zerbrochen. Ein Händler kann es reparieren."), itemArg(e.Arg))
+	case game.EvGift:
+		return fmt.Sprintf(i18n.T("Aus der Erbtruhe genommen: %s."), itemArg(e.Arg))
+	case game.EvInherit:
+		return fmt.Sprintf(i18n.T("Erbstück von %s: %s."), e.Arg2, itemArg(e.Arg))
+	case game.EvBequest:
+		return fmt.Sprintf(i18n.T("In die Erbtruhe gelegt: %s. Wer nach dir kommt, wird es brauchen."), itemArg(e.Arg))
+	case game.EvNeedLvl:
+		return fmt.Sprintf(i18n.T("%s ist ein Erbstück und erst ab Stufe %s zu gebrauchen."), itemArg(e.Arg), e.Arg2)
 	case game.EvDrop:
 		return fmt.Sprintf(i18n.T("Weggeworfen: %s."), itemArg(e.Arg))
 	case game.EvEquip:

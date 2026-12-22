@@ -160,9 +160,9 @@ func craftScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	var tabs []string
 	for i, name := range []string{i18n.T("Rezepte"), i18n.T("Sockel und Amboss"), i18n.T("Beutel")} {
 		if i == ui.Side {
-			tabs = append(tabs, st.accent.Render("["+name+"]"))
+			tabs = append(tabs, o.tab(st.accent.Render("["+name+"]"), i))
 		} else {
-			tabs = append(tabs, st.muted.Render(name))
+			tabs = append(tabs, o.tab(st.muted.Render(name), i))
 		}
 	}
 	forge := st.muted.Render(i18n.T("Amboss: nur in Dorf oder Stadt"))
@@ -229,7 +229,7 @@ func recipePage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 		default:
 			s = st.muted
 		}
-		left = append(left, ansi.Truncate(mark+s.Render(RecipeName(r))+tag, leftW, "…"))
+		left = append(left, st.pick(i == sel, mark+s.Render(RecipeName(r))+tag, leftW, NoTab, i))
 	}
 	if len(rs) == 0 {
 		return []string{st.muted.Render(i18n.T("Noch keine Rezepte."))}, nil
@@ -285,15 +285,15 @@ func socketPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 		if sl := socketLine(*it); sl != "" {
 			s = st.gold.Render(sl) + " "
 		}
-		left = append(left, ansi.Truncate(mark+lab+s+itemLabel(*it, st), leftW, "…"))
+		left = append(left, st.pick(i == sel, mark+lab+s+itemLabel(*it, st), leftW, NoTab, i))
 	}
 	if len(rows) == 0 {
 		return []string{st.muted.Render(i18n.T("Nichts zum Sockeln dabei."))}, nil
 	}
 	it := g.GearAt(rows[sel])
 	t := func(s string) string { return ansi.Truncate(s, rightW, "…") }
-	right = append(right, rarityStyle(it.Rar, st).Render(t(ItemName(*it))))
-	if p := spriteLines("i/"+it.Base, st.base); p != nil && pic && rightW >= SpriteCols {
+	right = append(right, itemStyled(*it, t(ItemName(*it)), st))
+	if p := itemPic(*it, st.base); p != nil && pic && rightW >= SpriteCols {
 		right = append(right, p...)
 	}
 	mx := game.MaxSockets(it.BaseOf())
@@ -333,7 +333,7 @@ func pouchPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left, 
 		if i == sel {
 			mark = st.accent.Render("▶ ")
 		}
-		left = append(left, ansi.Truncate(mark+st.text.Render(fmt.Sprintf("%2d  %s", hero.Mats[rows[i]], MatName(rows[i]))), leftW, "…"))
+		left = append(left, st.pick(i == sel, mark+st.text.Render(fmt.Sprintf("%2d  %s", hero.Mats[rows[i]], MatName(rows[i]))), leftW, NoTab, i))
 	}
 	if len(rows) == 0 {
 		var out []string

@@ -27,3 +27,17 @@ func TestNoRelease(t *testing.T) {
 		}
 	}
 }
+
+// TestSecretItems: Deimelis ist ein Easter Egg und taucht im Changelog nie auf.
+func TestSecretItems(t *testing.T) {
+	gh := &github{}
+	if got := itemsFor(commit{subject: "Deimelis: neue Beute (#252)"}, gh); len(got) != 0 {
+		t.Errorf("verraten: %v", got)
+	}
+	if got := itemsFor(commit{subject: "Merge pull request #1 from x", body: "Deimelis M3"}, gh); len(got) != 0 {
+		t.Errorf("verraten: %v", got)
+	}
+	if got := itemsFor(commit{subject: "Fenster ruhiger (#2)"}, gh); len(got) != 1 {
+		t.Errorf("fehlt: %v", got)
+	}
+}

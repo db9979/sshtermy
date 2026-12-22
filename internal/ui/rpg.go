@@ -13,6 +13,7 @@ import (
 	"errors"
 	"math/rand/v2"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -33,7 +34,7 @@ import (
 	"github.com/db9979/sshtermy/internal/ui/clickzone"
 )
 
-// rpgReleased: Deimelis ist für alle sichtbar (ab Meilenstein 5).
+// rpgReleased: Deimelis ist in jedem Build dabei, aber versteckt (rpgKnown).
 const rpgReleased = true
 
 // rpgDoubleF10: zweites F10 so schnell nach dem Parken schließt das Spiel.
@@ -61,23 +62,27 @@ func rpgAvailable() bool {
 // Sperre; beim Fortsetzen wird der Stand neu von der Platte gelesen, damit
 // ein anderes Fenster dazwischen weiterspielen konnte.
 type rpgState struct {
-	g        *game.Game   // nil, solange noch keine Welt existiert
-	setup    *view.Setup  // Bildschirm „Neue Welt“ offen
+	g        *game.Game  // nil, solange noch keine Welt existiert
+	setup    *view.Setup // Bildschirm „Neue Welt“ offen
+	tales    *view.Tales // Geschichte wählen (Vorrang vor create)
+	tale     string      // gewählte Geschichte und Schwierigkeit
+	hard     int
 	create   *view.Create // Held erschaffen (Vorrang vor setup)
 	pending  *game.Game   // fertige Welt, wartet auf den Helden
 	genStop  context.CancelFunc
 	genSeq   int
 	st       *save.Store
-	w        *save.Writer // nil, solange geparkt
-	back     screen       // Ansicht vor dem Öffnen
-	active   bool         // gerade zu sehen
-	parkedAt time.Time    // für F10 zweimal schnell
-	lastAct  time.Time    // letzte Eingabe (Spielzeit)
-	touched  time.Time    // letztes Lebenszeichen der Sperre
-	conflict bool         // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
-	halls    *view.Halls  // Hallen der Gefallenen offen
-	rewind   *view.Rewind // Rückblick-Auswahl offen
-	walk     []string     // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
+	w        *save.Writer         // nil, solange geparkt
+	back     screen               // Ansicht vor dem Öffnen
+	active   bool                 // gerade zu sehen
+	parkedAt time.Time            // für F10 zweimal schnell
+	lastAct  time.Time            // letzte Eingabe (Spielzeit)
+	touched  time.Time            // letztes Lebenszeichen der Sperre
+	conflict bool                 // zwei Stände nach dem Sync: Auswahl zeigen (rpgsync.go)
+	finds    map[string]game.Find // Fundbuch der vorigen Welt, kommt in die neue mit
+	halls    *view.Halls          // Hallen der Gefallenen offen
+	rewind   *view.Rewind         // Rückblick-Auswahl offen
+	walk     []string             // Weg per Mausklick, Schritt für Schritt (rpgmouse.go)
 	walkSeq  int
 	pulse    bool // Phase des Pulsierens (freie Punkte)
 	pulsing  bool // Takt läuft
@@ -91,6 +96,20 @@ func (a *App) StartRPG() { a.rpgPending = rpgAvailable() }
 // rpgOn: Deimelis ist da und auf diesem Rechner nicht ausgeblendet.
 func (a *App) rpgOn() bool {
 	return rpgAvailable() && (a.st == nil || !a.st.Settings().NoRPG)
+}
+
+// rpgKnown: auf diesem Rechner wurde Deimelis schon entdeckt. Erst dann
+// finden es die Suche der Palette und der Sync-Assistent; vorher verrät die
+// Oberfläche nichts (Easter Egg, Dominik 2026-12-22).
+func (a *App) rpgKnown() bool {
+	if !rpgAvailable() || a.st == nil {
+		return false
+	}
+	if a.rpg != nil || a.st.Settings().NoRPG {
+		return true
+	}
+	_, err := os.Stat(filepath.Join(a.st.Dir, save.SubDir, save.File))
+	return err == nil
 }
 
 // toggleRPG: Deimelis in den Einstellungen ein- oder ausblenden.
@@ -113,7 +132,7 @@ func (a *App) toggleRPG() tea.Cmd {
 
 // rpgOpenKey: Taste zum Öffnen gedrückt (und Deimelis an)?
 func (a *App) rpgOpenKey(key string) bool {
-	return a.keys.is(actRPG, key) && a.rpgOn()
+	return a.keys.hiddenKey(actRPG, key) && a.rpgOn()
 }
 
 func rpgErrText(err error) string {
@@ -187,12 +206,13 @@ func (a *App) openRPG(force bool) tea.Cmd {
 // Erschaffung; ein offener Bericht wird zuerst gezeigt).
 func (a *App) rpgUse(g *game.Game) {
 	r := a.rpg
-	r.g, r.setup, r.create, r.pending = g, nil, nil, nil
+	r.g, r.setup, r.tales, r.create, r.pending = g, nil, nil, nil, nil
 	switch {
 	case g == nil:
 		r.setup = newSetup(false) // noch keine Welt: zuerst „Neue Welt“
 	case g.NeedsHero() && g.S.Death == nil:
-		r.g, r.pending, r.create = nil, g, newCreate(r.st) // Welt ohne Held
+		r.g, r.pending = nil, g // Welt ohne Held
+		a.rpgNewHero(false)
 	}
 }
 
@@ -340,6 +360,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 	if r.conflict && a.rpgIn != nil && !a.keys.is(actManager, key) {
 		return a.rpgConflictKey(key)
 	}
+	if r.tales != nil && !a.keys.is(actManager, key) {
+		return a.rpgTalesKey(key)
+	}
 	if r.create != nil && !a.keys.is(actManager, key) {
 		return a.rpgCreateKey(k)
 	}
@@ -409,7 +432,8 @@ func (a *App) rpgGameKey(key string) bool {
 	}
 	if r.g.NeedsHero() && r.g.S.Death == nil {
 		// Lauf zu Ende und Bericht gelesen: neuer Held in derselben Welt
-		r.pending, r.g, r.create = r.g, nil, newCreate(r.st)
+		r.pending, r.g = r.g, nil
+		a.rpgNewHero(false)
 	}
 	return true
 }
@@ -512,7 +536,7 @@ func (a *App) viewRPG() string {
 	p := view.Palette{Bg: t.Bg, Surface: t.Surface, Text: t.Text, Muted: t.Muted, Accent: t.Accent,
 		Gold: t.Warn, Danger: t.Danger, OK: t.OK, Border: t.Border}
 	o := view.Options{Square: framesSetting != framesRund, English: i18n.English(), Cell: a.rpgCellZone,
-		Press: func(s, key string) string { return a.keyZone(key, s) }, Pulse: a.rpg.pulse, Flash: a.rpg.flash}
+		Press: a.rpgPressZone, Pick: a.rpgPickZone, Pulse: a.rpg.pulse, Flash: a.rpg.flash}
 	img := view.MarkChips(a.viewRPG0(p, o), p, func(s, label string) string { return a.keyZone(label, s) })
 	if gfx.On() {
 		img = view.MarkPixels(img, func(s string) string { return a.z.Mark(s, clickzone.Action{Raw: true}) })
@@ -529,6 +553,9 @@ func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 	}
 	if rw := a.rpg.rewind; rw != nil {
 		return view.RenderRewind(*rw, a.w, max(1, a.h-2), p, o)
+	}
+	if c := a.rpg.tales; c != nil {
+		return view.RenderTales(*c, a.w, max(1, a.h-2), p, o)
 	}
 	if c := a.rpg.create; c != nil {
 		return view.RenderCreate(*c, a.w, max(1, a.h-2), p, o)
@@ -580,6 +607,9 @@ func (a *App) rpgKeys() [][2]string {
 			}
 			return append(keys, [2]string{a.keys.label(actManager), i18n.T("parken")})
 		}
+	}
+	if a.rpg != nil && a.rpg.tales != nil {
+		return [][2]string{{"⏎", i18n.T("weiter")}, {"↑/↓", i18n.T("Geschichte")}, {"←/→", i18n.T("Schwierigkeit")}, {a.keys.label(actManager), i18n.T("parken")}}
 	}
 	if a.rpg != nil && a.rpg.create != nil {
 		return [][2]string{{"⏎", i18n.T("aufbrechen")}, {"↑/↓", i18n.T("Feld")}, {"←/→", i18n.T("ändern")}, {a.keys.label(actManager), i18n.T("parken")}}
@@ -671,9 +701,12 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 		r.genSeq++
 		seq, size, mode := r.genSeq, s.Size, game.Normal
 		s.Busy, s.Err = true, ""
+		if r.pending != nil {
+			r.finds = r.pending.S.Finds // Fundbuch einer Welt, deren Held gefallen ist
+		}
 		r.pending = nil
 		if r.create == nil {
-			r.create = newCreate(r.st) // Held erschaffen, während die Welt entsteht
+			a.rpgNewHero(true) // Geschichte und Held wählen, während die Welt entsteht
 		}
 		return func() tea.Msg {
 			g, err := game.New(ctx, sd, mode, size, time.Now())
@@ -712,7 +745,7 @@ func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case m.err != nil:
 		r.setup.Err = rpgErrText(m.err)
-		r.create = nil
+		r.tales, r.create = nil, nil
 		return nil, true
 	}
 	r.pending = m.g
@@ -754,6 +787,62 @@ func autoBase(cl content.Class) [6]int {
 	return b
 }
 
+// rpgNewHero: erst die Geschichte wählen, dann den Helden. back: es gibt den
+// Bildschirm „Neue Welt“ dahinter.
+func (a *App) rpgNewHero(back bool) {
+	r := a.rpg
+	var seen []string
+	for _, rep := range rpgHalls(r.st) {
+		if rep.End == game.EndVictory {
+			seen = append(seen, rep.CauseArg)
+		}
+	}
+	hard := r.hard
+	for _, g := range []*game.Game{r.pending, r.g} {
+		if g != nil {
+			hard = g.S.Hard // wie beim letzten Helden
+		}
+	}
+	r.tales, r.create = view.NewTales(seen, hard, back), newCreate(r.st)
+}
+
+// rpgTalesKey: ↑↓ Geschichte, ←→ Schwierigkeit, Enter weiter, Esc zurück.
+func (a *App) rpgTalesKey(key string) tea.Cmd {
+	r := a.rpg
+	t := r.tales
+	switch key {
+	case "up", "k", "shift+tab":
+		t.Sel = cycle(t.Sel, -1, t.Count())
+	case "down", "j", "tab":
+		t.Sel = cycle(t.Sel, 1, t.Count())
+	case "left", "h", "right", "l":
+		d := 1
+		if key == "left" || key == "h" {
+			d = -1
+		}
+		i := slices.Index(view.Hards, t.Hard)
+		t.Hard = view.Hards[min(max(i+d, 0), len(view.Hards)-1)]
+	case "enter", "space":
+		r.tale, r.hard, r.tales = t.Choice(rand.IntN), t.Hard, nil
+	case "esc":
+		a.rpgBackToSetup()
+	}
+	return nil
+}
+
+// rpgBackToSetup: zurück zu Seed und Größe; die Welt entsteht dann neu.
+func (a *App) rpgBackToSetup() {
+	r := a.rpg
+	if r.setup == nil {
+		return
+	}
+	if r.genStop != nil {
+		r.genStop()
+		r.genStop = nil
+	}
+	r.setup.Busy, r.tales, r.create, r.pending = false, nil, nil, nil
+}
+
 func cycle(v, d, n int) int { return ((v+d)%n + n) % n }
 
 func (a *App) rpgCreateKey(k tea.KeyPressMsg) tea.Cmd {
@@ -780,13 +869,12 @@ func (a *App) rpgCreateKey(k tea.KeyPressMsg) tea.Cmd {
 		c.Name = game.SuggestName(rand.Uint64(), rand.Uint64())
 		return nil
 	case "esc":
-		if r.setup != nil { // zurück zu Seed und Größe
-			if r.genStop != nil {
-				r.genStop()
-				r.genStop = nil
-			}
-			r.setup.Busy, r.create, r.pending = false, nil, nil
-		}
+		// zurück zur Geschichte
+		tale, hard := r.tale, r.hard
+		c.Err, c.IronWarned = "", false
+		a.rpgNewHero(r.setup != nil)
+		r.create, r.tales.Hard = c, hard
+		r.tales.Select(tale)
 		return nil
 	case "enter":
 		hero, err := c.Hero()
@@ -852,11 +940,17 @@ func (a *App) rpgFinish() {
 	r := a.rpg
 	c := r.create
 	hero, err := c.Hero()
-	if err != nil || r.pending == nil || !r.pending.SetHero(hero, view.Modes[c.Mode]) {
+	if err != nil || r.pending == nil || !r.pending.ChooseTale(r.tale, r.hard) || !r.pending.SetHero(hero, view.Modes[c.Mode]) {
 		c.Waiting, c.Err = false, i18n.T("Der Held passt nicht zu dieser Welt.")
 		return
 	}
+	r.pending.KeepFinds(r.finds)
+	r.finds = nil
+	if r.g != nil { // Fundbuch gehört dem Spieler, nicht der Welt
+		r.pending.KeepFinds(r.g.S.Finds)
+	}
 	r.g, r.pending, r.create, r.setup = r.pending, nil, nil, nil
+	r.g.GiveChest()
 	r.lastAct = time.Now()
 	a.rpgSubmit()
 }

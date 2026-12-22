@@ -62,13 +62,13 @@ func TestLevelsAndTalents(t *testing.T) {
 		t.Fatal("Lernen")
 	}
 	if h.CanLearn("waffenmeister.kampfrausch") != TalentNeedsLevel {
-		t.Fatal("Stufe 10 nötig")
+		t.Fatal("Stufe 3 nötig")
 	}
 	hp := h.MaxHP()
 	for h.Level < MaxLevel {
 		h.GainXP(XPToNext(h.Level))
 	}
-	if h.MaxHP() <= hp*10 || h.AttrPts != 15 || h.TalentPts != 1+12 {
+	if h.MaxHP() <= hp*10 || h.AttrPts != 15 || h.TalentPts != 11 {
 		t.Fatalf("Stufe 60: LP %d Attr %d Talent %d", h.MaxHP(), h.AttrPts, h.TalentPts)
 	}
 	n := 0
@@ -79,7 +79,7 @@ func TestLevelsAndTalents(t *testing.T) {
 			}
 		}
 	}
-	if n != 11 || h.TalentPts != 2 {
+	if n != 11 || h.TalentPts != 0 {
 		t.Fatalf("gelernt %d, übrig %d", n, h.TalentPts)
 	}
 	if h.GainXP(1000) != 0 {

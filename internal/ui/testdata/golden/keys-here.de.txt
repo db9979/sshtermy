@@ -9,7 +9,6 @@
 ▸Tastenzeile erklären an/aus                    Alt+M  ◆ nur hier Standard:  Shift+F9
  Beenden                                        Strg+Q
  Lokale Shell öffnen                            Alt+L
- Deimelis (Rollenspiel) öffnen / fortsetzen     Alt+R
  TERMINAL
  Ziel-Modus (Agent)                             F2
  KI fragen                                      F3
@@ -26,6 +25,7 @@
  Tab vor                                        F8
  Neuer Tab                                      Alt+N
  Tab schließen                                  Alt+W
+ Alle Tabs (Liste)                              Alt+T
  ↓ mehr
 
   Alt+⏎  ist gesperrt: Windows Terminal schaltet damit auf Vollbild.

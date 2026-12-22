@@ -11,31 +11,39 @@ import (
 // Hero: der eine Held dieses Laufs. Gespeichert werden nur Kennungen und
 // Zahlen; Namen und Texte kommen aus content in der eingestellten Sprache.
 type Hero struct {
-	Name       string          `json:"name"`
-	Race       string          `json:"race"`
-	Class      string          `json:"class"`
-	Background string          `json:"background"`
-	Base       [6]int          `json:"base"`  // Punktekauf (8 … 15)
-	Spent      [6]int          `json:"spent"` // Attributpunkte aus Stufenaufstiegen
-	Level      int             `json:"level"`
-	XP         int64           `json:"xp"`
-	HP         int             `json:"hp"`
-	MP         int             `json:"mp"`
-	SP         int             `json:"sp"`
-	Talents    []string        `json:"talents,omitempty"`
-	TalentPts  int             `json:"talent_pts"`
-	AttrPts    int             `json:"attr_pts"`
-	Salt       int             `json:"salt"`
-	Run        string          `json:"run,omitempty"`   // Kennung dieses Laufs (Hallen, Sync)
-	Scars      int             `json:"scars,omitempty"` // überlebte Tode (nachsichtig/normal)
-	Stats      Stats           `json:"stats"`
-	Equip      [NumEquip]*Item `json:"equip"`
-	Inv        []Item          `json:"inv,omitempty"`
-	Kit        bool            `json:"kit,omitempty"`     // Startausrüstung bekommen
-	Spells     []string        `json:"spells,omitempty"`  // bekannte Zauber bzw. Kniffe
-	Active     string          `json:"active,omitempty"`  // Zauber auf f
-	Mats       map[string]int  `json:"mats,omitempty"`    // Beutel: Werkstoffe und Steine
-	Recipes    []string        `json:"recipes,omitempty"` // gelernte Rezepte (ohne Grundrezepte)
+	Name       string           `json:"name"`
+	Race       string           `json:"race"`
+	Class      string           `json:"class"`
+	Background string           `json:"background"`
+	Base       [6]int           `json:"base"`  // Punktekauf (8 … 15)
+	Spent      [6]int           `json:"spent"` // Attributpunkte aus Stufenaufstiegen
+	Level      int              `json:"level"`
+	XP         int64            `json:"xp"`
+	HP         int              `json:"hp"`
+	MP         int              `json:"mp"`
+	SP         int              `json:"sp"`
+	Talents    []string         `json:"talents,omitempty"`
+	TalentPts  int              `json:"talent_pts"`
+	AttrPts    int              `json:"attr_pts"`
+	Salt       int              `json:"salt"`
+	Run        string           `json:"run,omitempty"`   // Kennung dieses Laufs (Hallen, Sync)
+	Scars      int              `json:"scars,omitempty"` // überlebte Tode (nachsichtig/normal)
+	Stats      Stats            `json:"stats"`
+	Equip      [NumEquip]*Item  `json:"equip"`
+	Inv        []Item           `json:"inv,omitempty"`
+	Luck       int              `json:"luck,omitempty"`      // aufgelaufenes Glück für mythische Funde
+	Kit        bool             `json:"kit,omitempty"`       // Startausrüstung bekommen
+	Rests      map[string]int64 `json:"rests,omitempty"`     // große Kniffe: Weltzeit, ab der sie wieder gehen
+	Revived    bool             `json:"revived,omitempty"`   // Wiederkehr verbraucht
+	Forged     bool             `json:"forged,omitempty"`    // Meisterwerk geschmiedet
+	OnF        bool             `json:"on_f,omitempty"`      // Kniff liegt auf f (sonst die Waffe; nur ohne Mana)
+	Chest      bool             `json:"chest,omitempty"`     // Erbtruhe schon geöffnet
+	Gifts      []Item           `json:"gifts,omitempty"`     // Startstücke, eins davon darf er nehmen
+	Inherited  bool             `json:"inherited,omitempty"` // Erbstück eines früheren Helden genommen
+	Spells     []string         `json:"spells,omitempty"`    // bekannte Zauber bzw. Kniffe
+	Active     string           `json:"active,omitempty"`    // Zauber auf f
+	Mats       map[string]int   `json:"mats,omitempty"`      // Beutel: Werkstoffe und Steine
+	Recipes    []string         `json:"recipes,omitempty"`   // gelernte Rezepte (ohne Grundrezepte)
 }
 
 // Stats: Taten des Helden, für Todesbericht und Hallen.
@@ -200,7 +208,7 @@ func (h *Hero) GainXP(n int64) int {
 		h.XP -= XPToNext(h.Level)
 		h.Level++
 		ups++
-		if h.Level%5 == 0 {
+		if h.Level%2 == 1 && h.talentDue(h.Level) > h.talentDue(h.Level-1) {
 			h.TalentPts++
 		}
 		if h.Level%4 == 0 {
@@ -216,8 +224,24 @@ func (h *Hero) GainXP(n int64) int {
 	return ups
 }
 
-// TalentLevel: Mindeststufe für eine Talentstufe (0, 10, 20 … 50; Stufe 0 ab 1).
-func TalentLevel(tier int) int { return max(1, tier*10) }
+// TalentLevel: Mindeststufe für eine Talentstufe (1, 3, 5 … 11).
+func TalentLevel(tier int) int { return 1 + 2*tier }
+
+// talentDue: so viele Talentpunkte gibt es bis zur Stufe lvl insgesamt: einen
+// zu Beginn und einen auf jeder ungeraden Stufe, bis alle Talente gelernt sind.
+func (h *Hero) talentDue(lvl int) int {
+	return min(6*len(h.class().Trees), 1+(lvl-1)/2+h.raceEffect("talent_pts"))
+}
+
+// NextTalent: Stufe des nächsten Talentpunkts (0: es kommt keiner mehr).
+func (h *Hero) NextTalent() int {
+	for l := h.Level + 1; l <= min(MaxLevel, h.Level+2); l++ {
+		if h.talentDue(l) > h.talentDue(h.Level) {
+			return l
+		}
+	}
+	return 0
+}
 
 // HasTalent: gelernt?
 func (h *Hero) HasTalent(id string) bool {
@@ -276,6 +300,7 @@ func (h *Hero) Learn(id string) bool {
 	hp, mp, sp := h.MaxHP(), h.MaxMP(), h.MaxSP()
 	h.Talents = append(h.Talents, id)
 	h.TalentPts--
+	h.grantSpells()
 	// mehr Höchstwert: der Zuwachs kommt sofort dazu
 	h.HP += h.MaxHP() - hp
 	h.MP += h.MaxMP() - mp
@@ -303,6 +328,7 @@ func (h *Hero) sanitize() {
 	h.AttrPts = max(h.AttrPts, 0)
 	h.Salt = max(h.Salt, 0)
 	h.Scars = max(h.Scars, 0)
+	h.Luck = max(h.Luck, 0)
 	for i := range h.Spent {
 		h.Spent[i] = min(max(h.Spent[i], 0), 30)
 	}
@@ -313,6 +339,9 @@ func (h *Hero) sanitize() {
 		}
 	}
 	h.Talents = kept
+	if len(h.class().Trees) > 0 { // ältere Stände bekamen nur alle fünf Stufen einen Punkt
+		h.TalentPts = max(h.TalentPts, h.talentDue(h.Level)-len(h.Talents))
+	}
 	h.sanitizeGear()
 	h.sanitizeSpells()
 	h.sanitizeCraft()

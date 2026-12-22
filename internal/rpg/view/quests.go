@@ -223,9 +223,9 @@ func quests(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 		return st.muted.Render(s)
 	}
-	head := tab(fmt.Sprintf(i18n.T("Angenommen %d/%d"), len(g.S.Quests), game.MaxQuests), side == 0)
+	head := o.tab(tab(fmt.Sprintf(i18n.T("Angenommen %d/%d"), len(g.S.Quests), game.MaxQuests), side == 0), 0)
 	if b != nil {
-		head += "  " + tab(fmt.Sprintf(i18n.T("Anschlag in %s"), placeName(g, b.Place)), side == 1)
+		head += "  " + o.tab(tab(fmt.Sprintf(i18n.T("Anschlag in %s"), placeName(g, b.Place)), side == 1), 1)
 	}
 	list := g.S.Quests
 	if side == 1 {
@@ -246,7 +246,7 @@ func quests(g *game.Game, w, h int, st sty, o Options) []string {
 		if q.Stage == 1 {
 			badge = st.ok.Render("✓ ")
 		}
-		left = append(left, ansi.Truncate(mark+badge+style.Render(QuestName(g, q)), leftW, "…"))
+		left = append(left, st.pick(i == sel, mark+badge+style.Render(QuestName(g, q)), leftW, NoTab, i))
 	}
 	if len(list) == 0 {
 		msg := i18n.T("Keine Aufträge. Anschläge gibt es in Dörfern und Städten.")
@@ -317,8 +317,8 @@ func repScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			mark, ns = st.accent.Render("▶ "), st.accent
 		}
 		tier := RepTierOf(v)
-		lines = append(lines, mark+ns.Render(fmt.Sprintf("%-*s", nameW, ansi.Truncate(f.Name.S(), nameW, "…")))+
-			repBar(v, barW, st, o)+" "+tierStyle(tier, st).Render(fmt.Sprintf("%4s  %s", strconv.Itoa(v), TierName(tier))))
+		lines = append(lines, st.pick(i == sel, mark+ns.Render(fmt.Sprintf("%-*s", nameW, ansi.Truncate(f.Name.S(), nameW, "…")))+
+			repBar(v, barW, st, o)+" "+tierStyle(tier, st).Render(fmt.Sprintf("%4s  %s", strconv.Itoa(v), TierName(tier))), iw, NoTab, i))
 	}
 	lines = append(lines, "")
 	if sel < len(facs) {

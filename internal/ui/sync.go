@@ -418,7 +418,7 @@ func (a *App) openSyncWith(cfg domain.SyncConfig, paired bool) tea.Cmd {
 	}
 	f.toggle("profile", i18n.T("Rechnerprofil"), !cfg.NoProfile, i18n.T("Werte „nur hier“, Panel-Lage, Key-Pfade und offene Tabs dieses Rechners ablegen: nach Neuinstallation zurück, Tabs am anderen Rechner öffnen")).hidden = off
 	f.toggle("cmdstats", i18n.T("Befehlsverlauf"), cfg.ShareCmdStats(), i18n.T("Zählung der Befehle je Verbindung mitnehmen: Favoriten-Vorschläge (F9) kommen dann von allen Rechnern")).hidden = off
-	f.toggle("game", "Deimelis", cfg.SyncGame(), i18n.T("Spielstand und Hallen des Rollenspiels mitnehmen (verschlüsselt, nie im Team-Paket)")).hidden = func(f *form) bool { return off(f) || !rpgAvailable() }
+	f.toggle("game", "Deimelis", cfg.SyncGame(), i18n.T("Spielstand und Hallen des Rollenspiels mitnehmen (verschlüsselt, nie im Team-Paket)")).hidden = func(f *form) bool { return off(f) || !a.rpgKnown() }
 	f.toggle("auto", i18n.T("Automatisch"), cfg.Auto || !cfg.Enabled(), i18n.T("beim Start, nach Änderungen und alle 5 Minuten")).hidden = off
 	w.f = f
 	a.wiz, a.form, a.scr = w, f, scrSync

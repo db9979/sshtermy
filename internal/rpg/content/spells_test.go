@@ -11,7 +11,10 @@ func TestSpells(t *testing.T) {
 		t.Errorf("nur %d Zauber", n)
 	}
 	kinds := map[string]bool{"bolt": true, "area": true, "chain": true, "drain": true, "heal": true, "shield": true,
-		"hold": true, "weaken": true, "light": true, "reveal": true, "home": true, "calm": true}
+		"hold": true, "weaken": true, "light": true, "reveal": true, "home": true, "calm": true,
+		// nur aus Talenten und Volk
+		"buff": true, "ally": true, "cleanse": true, "rain": true, "nova": true, "wall": true, "blink": true,
+		"counter": true, "curse": true, "push": true, "leap": true, "flurry": true}
 	seen := map[string]bool{}
 	for _, sp := range c.Spells.List {
 		if seen[sp.ID] {
@@ -29,7 +32,7 @@ func TestSpells(t *testing.T) {
 		if sp.Cost < 1 || sp.Level < 1 {
 			t.Errorf("%s: Kosten %d, Stufe %d", sp.ID, sp.Cost, sp.Level)
 		}
-		if sp.Targeted() && sp.Range < 3 {
+		if sp.Targeted() && sp.Range < 3 && !(sp.Granted() && sp.Range == 1) {
 			t.Errorf("%s: Reichweite %d", sp.ID, sp.Range)
 		}
 		if _, ok := c.Sprite("z/" + sp.ID); !ok {
@@ -82,6 +85,12 @@ func TestSpellBalance(t *testing.T) {
 		case "drain":
 			f, targets = 0.8, 1.5
 		case "heal":
+			if sp.Pct > 0 {
+				if !sp.Rest || sp.Pct > 30 {
+					t.Errorf("%s: heilt %d %% ohne lange Pause", sp.ID, sp.Pct)
+				}
+				continue
+			}
 			if r := avg / (6 + 2*float64(sp.Level-1)); r < 0.6 || r > 1.3 {
 				t.Errorf("%s: Heilung %.1f bei Stufe %d (%.2f)", sp.ID, avg, sp.Level, r)
 			}
@@ -92,23 +101,27 @@ func TestSpellBalance(t *testing.T) {
 			}
 			continue
 		case "hold":
-			if sp.Turns > 1+sp.Level/8 || sp.Cool < 2 {
+			long := sp.Granted() && sp.Turns == 2 && sp.Cool >= 5 // Talent: länger, dafür selten
+			if !long && (sp.Turns > 1+sp.Level/8 || sp.Cool < 2) {
 				t.Errorf("%s: hält %d Runden, Abklingzeit %d", sp.ID, sp.Turns, sp.Cool)
 			}
 			continue
 		default:
 			continue
 		}
-		lo := 0.6
+		lo, hi, effHi := 0.6, 1.3, 1.7
+		if sp.Rest { // einmal in acht Stunden: der große Auftritt
+			hi, effHi = 3.2, 2.5
+		}
 		if sp.Level == 1 {
 			lo = 0.5 // Grundzauber halber Kämpfer (Eidritter, Runenschmied, Barde)
 		}
-		if r := avg / (budget(sp.Level) * f); r < lo || r > 1.3 {
+		if r := avg / (budget(sp.Level) * f); r < lo || r > hi {
 			t.Errorf("%s: Ø %.1f bei Stufe %d, Budget %.1f (%.2f)", sp.ID, avg, sp.Level, budget(sp.Level)*f, r)
 		}
 		eff := avg * targets / float64(sp.Cost)
 		ref := budget(sp.Level) / cost(sp.Level)
-		if r := eff / ref; r < 0.5 || r > 1.7 || math.IsNaN(r) {
+		if r := eff / ref; r < 0.5 || r > effHi || math.IsNaN(r) {
 			t.Errorf("%s: %.2f Schaden je Punkt, Bezug %.2f (%.2f)", sp.ID, eff, ref, r)
 		}
 	}
