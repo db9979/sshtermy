@@ -1046,8 +1046,10 @@ heißt wieder gleich, kommt sein Profil beim ersten Abgleich automatisch zurück
 nimmt das Profil eines anderen Rechners als Vorlage (ohne Key-Pfade, Schnittstellen, gemerkte Ordner und Syslog).
 **Neuen Rechner per Code koppeln:** Am Rechner mit Sync Palette „Neuen Rechner koppeln (Code zeigen) …“, am neuen
 Rechner „Diesen Rechner mit dem Sync koppeln …“ und den Code (z. B. `42-taube-kompass-ofen`) eintippen. Beide finden
-sich im lokalen Netz; aus dem Code leiten sie mit CPace (PAKE) einen Schlüssel ab, über den Ort, Zugang und
-Sync-Schlüssel verschlüsselt hinüber gehen. Der Code gilt 10 Minuten und für genau einen Versuch. Der neue Rechner
+sich im lokalen Netz; aus dem Code leiten sie mit CPace (PAKE) und zusätzlich ML-KEM-768 (quantensicher: ein
+heutiger Mitschnitt lässt sich auch später mit einem Quantenrechner nicht entschlüsseln) einen Schlüssel ab, über den
+Ort, Zugang und Sync-Schlüssel verschlüsselt hinüber gehen. Beide Rechner brauchen dafür sshTermy ab Dezember 2026.
+Der Code gilt 10 Minuten und für genau einen Versuch. Der neue Rechner
 öffnet damit den Sync-Assistenten: Ort prüfen (anderes Betriebssystem, anderer Cloud-Pfad), Strg+S, fertig, ohne
 Sync-Passwort.
 **Weiter am anderen Rechner:** Palette „Tabs von anderem Rechner öffnen …“ öffnet hier die Verbindungen, die dort

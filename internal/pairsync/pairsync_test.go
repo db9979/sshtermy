@@ -9,7 +9,10 @@ import (
 	"testing"
 	"time"
 
+	"filippo.io/cpace"
+
 	"github.com/db9979/sshtermy/internal/domain"
+	"github.com/db9979/sshtermy/internal/sharewire"
 )
 
 func startHost(t *testing.T, c Code) (*Host, string) {
@@ -127,5 +130,46 @@ func TestPairFindLocal(t *testing.T) {
 	}
 	if o.From != "pc" {
 		t.Fatalf("%+v", o)
+	}
+}
+
+// Version 1 (nur CPace, nicht quantensicher) wird abgelehnt, statt auf sie
+// herunterzuhandeln.
+func TestPairRejectsV1(t *testing.T) {
+	c := NewCode()
+	h, addr := startHost(t, c)
+	res := make(chan error, 1)
+	go func() {
+		_, err := h.Serve(context.Background(), Offer{Cfg: domain.SyncConfig{Backend: domain.SyncFolder, Key: "K"}})
+		res <- err
+	}()
+	conn, err := net.Dial("tcp", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	msgA, _, err := cpace.Start(password(c), pakeCtx(c.N))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = writeMsg(conn, msgA) // erste Nachricht wie Version 1
+	select {
+	case err := <-res:
+		if !errors.Is(err, ErrOldPeer) {
+			t.Fatalf("%v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Host wartet noch")
+	}
+}
+
+// Der Sitzungsschlüssel hängt vom ML-KEM-Geheimnis ab: mit gleichem
+// CPace-Geheimnis, aber anderem KEM-Teil kommt etwas anderes heraus.
+func TestHybridSecretUsesKEM(t *testing.T) {
+	a, _ := sharewire.HybridSecret(ctxName, []byte("cpace"), []byte("kem-1"), []byte("x"))
+	b, _ := sharewire.HybridSecret(ctxName, []byte("cpace"), []byte("kem-2"), []byte("x"))
+	c, _ := sharewire.HybridSecret(ctxName, []byte("cpace"), []byte("kem-1"), []byte("y"))
+	if string(a) == string(b) || string(a) == string(c) || len(a) != 32 {
+		t.Fatal("Hybridgeheimnis ignoriert KEM oder Verlauf")
 	}
 }

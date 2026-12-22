@@ -251,7 +251,7 @@ func Broadcasts() []string {
 
 // memCert: selbst signiertes Zertifikat nur im Speicher (gilt einen Tag).
 func memCert(ip string) (tls.Certificate, error) {
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	key, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		return tls.Certificate{}, err
 	}

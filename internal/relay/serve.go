@@ -137,14 +137,17 @@ func Line(dir, kind string) (string, error) {
 	return PairLine{Base: st.URL, Code: code, FP: st.FP}.String(), nil
 }
 
-// selfSigned lädt oder erzeugt ein Zertifikat (ECDSA P-256, 10 Jahre).
+// selfSigned lädt oder erzeugt ein Zertifikat (ECDSA P-384, 10 Jahre; BSI rät
+// seit Dezember 2026 zu Kurven ab 384 Bit, wo noch kein PQ-Verfahren geht).
+// Vorhandene Zertifikate (früher P-256) bleiben, damit gekoppelte Geräte ihren
+// Pin behalten; neu erzeugen: cert.pem und key.pem löschen, neu koppeln.
 // sshTermy pinnt seinen Fingerabdruck, Name und Aussteller spielen keine Rolle.
 func selfSigned(dir, base string) (tls.Certificate, error) {
 	cp, kp := filepath.Join(dir, "cert.pem"), filepath.Join(dir, "key.pem")
 	if c, err := tls.LoadX509KeyPair(cp, kp); err == nil {
 		return c, nil
 	}
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	key, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		return tls.Certificate{}, err
 	}

@@ -38,7 +38,10 @@ sshtermy vermittler start --url https://vermittler.example.org:8022
 ```
 
 - Ohne eigenes Zertifikat legt der Vermittler ein selbst signiertes an. sshTermy und der Anker pinnen dessen
-  SHA-256 (steht in jeder Kopplungszeile), daher braucht es keine Zertifizierungsstelle.
+  SHA-256 (steht in jeder Kopplungszeile), daher braucht es keine Zertifizierungsstelle. Neue Zertifikate nutzen
+  ECDSA P-384 (BSI-Empfehlung seit 18.12.2026), der Schlüsseltausch ist hybrid quantensicher (TLS 1.3 mit
+  X25519MLKEM768). Ein älteres P-256-Zertifikat bleibt, damit gekoppelte Geräte ihren Pin behalten. Wer es erneuern
+  will: `cert.pem` und `key.pem` im Datenordner löschen, Vermittler neu starten, Geräte und Anker neu koppeln.
 - Mit Let's Encrypt o. Ä.: `--cert fullchain.pem --key privkey.pem`. Hinter einem Reverse-Proxy (Caddy, nginx):
   `--hinter-proxy --listen 127.0.0.1:8022`, der Proxy macht TLS und reicht WebSockets durch.
 - Daten liegen in `/var/lib/sshtermy-vermittler` (als root) bzw. `~/.config/sshtermy/vermittler` (`--dir` ändert das).
