@@ -1,6 +1,9 @@
 package content
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // TestTownContent: jede Rolle mit Bild, Begrüßungen und Handlung, alle
 // Gerüchte und Akte in beiden Sprachen.
@@ -65,6 +68,23 @@ func TestTownContent(t *testing.T) {
 	for _, k := range []string{"o/dorf", "o/stadt"} {
 		if _, ok := s.Sprite(k); !ok {
 			t.Errorf("%s fehlt", k)
+		}
+	}
+}
+
+// TestNamesFitRole: der Vorname passt zur Rolle (Priesterin, Wirt).
+func TestNamesFitRole(t *testing.T) {
+	c := &Get().Towns
+	for _, n := range c.Women {
+		if !slices.Contains(c.First, n) {
+			t.Errorf("%s fehlt in den Vornamen", n)
+		}
+	}
+	for _, r := range c.Roles {
+		for i := range c.First {
+			if n := c.FirstFor(i, r.Sex); r.Sex != "" && slices.Contains(c.Women, n) != (r.Sex == "f") {
+				t.Errorf("%s: %s", r.ID, n)
+			}
 		}
 	}
 }

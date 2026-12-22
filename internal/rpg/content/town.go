@@ -1,5 +1,7 @@
 package content
 
+import "slices"
+
 // Lebendige Welt (Meilenstein 10a): Leute in den Siedlungen, ihre
 // Gespräche, Gerüchte und die Eigenheiten der Dörfer (orte.json).
 
@@ -7,6 +9,7 @@ package content
 type Role struct {
 	ID       string `json:"id"`
 	Name     Text   `json:"name"`
+	Sex      string `json:"sex,omitempty"` // m, f, leer = offen (bestimmt den Vornamen)
 	Glyph    string `json:"glyph"`
 	Building string `json:"building,omitempty"` // steht vor diesem Gebäude
 	Town     bool   `json:"town,omitempty"`     // nur in Städten
@@ -18,6 +21,7 @@ type Role struct {
 // Towns: Inhalt von orte.json.
 type Towns struct {
 	First     []string          `json:"first"`
+	Women     []string          `json:"women"` // Frauennamen aus First
 	Last      []string          `json:"last"`
 	Roles     []Role            `json:"roles"`
 	Buildings map[string]Text   `json:"buildings"`
@@ -28,6 +32,17 @@ type Towns struct {
 	King      map[string]Text   `json:"king"`
 	Acts      map[string]Text   `json:"acts"`
 	Titles    []Text            `json:"titles"` // Beinamen der Erzfeinde
+}
+
+// FirstFor: Vorname an Stelle i, oder der nächste danach, der zu sex passt.
+func (t *Towns) FirstFor(i int, sex string) string {
+	for k := range t.First {
+		n := t.First[(i+k)%len(t.First)]
+		if sex == "" || slices.Contains(t.Women, n) == (sex == "f") {
+			return n
+		}
+	}
+	return t.First[i]
 }
 
 // Role: nach Kennung.

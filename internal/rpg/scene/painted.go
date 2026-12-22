@@ -54,6 +54,10 @@ const facePart = 0.40
 // trägt den Schein seiner Seltenheit.
 func (s *Still) painted(f *frame, name string, now time.Time) {
 	w, h := max(int(f.W), 1), max(int(f.H), 1)
+	if free := "frei/" + name; s.Shadow && paint.Has(free) {
+		s.outline(f, free, now)
+		return
+	}
 	p := s.lib.get(stillKey{"bild:" + name + faceKey(s.Face), w, h}, 0, now, func() (*image.NRGBA, float64, float64) {
 		if s.Face { // Kopf und Schultern: oberer Teil, auf Breite gezogen
 			big := paint.Cover(name, int(float64(w)/faceZoom), int(float64(h)/facePart), 0)
@@ -95,6 +99,22 @@ func (s *Still) painted(f *frame, name string, now time.Time) {
 		}
 		f.air(moodFor(name))
 	}
+}
+
+// outline: noch unbekannt, also nur der dunkle Umriss vor einem fahlen Schein.
+func (s *Still) outline(f *frame, name string, now time.Time) {
+	w, h := int(f.W*0.9), int(f.H*0.88)
+	p := s.lib.get(stillKey{"umriss:" + name, w, h}, 0, now, func() (*image.NRGBA, float64, float64) {
+		return paint.Fit(name, w, h), 0, 0
+	})
+	if p == nil || p.img == nil {
+		f.Next = 60 * time.Millisecond
+		return
+	}
+	m := min(f.W, f.H)
+	f.base(f.st.soft, f.W/2, f.H*0.52, m*1.5, m*1.25, 0, hx("#8a7f6c"), 0.55)
+	b := p.img.Bounds()
+	f.base(p.img, f.W/2, f.H/2, float64(b.Dx()), float64(b.Dy()), 0, col{0.03, 0.03, 0.05}, 1)
 }
 
 const faceZoom = 0.62
