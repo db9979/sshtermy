@@ -26,6 +26,7 @@ type Story struct {
 	Tpl     string `json:"tpl"`
 	Target  string `json:"target"` // Gegner (Jagd)
 	N       int    `json:"n"`
+	Needs   string `json:"needs,omitempty"` // „Auftrag:Wahl“, erst nach dieser Folge
 	Name    Text   `json:"name"`
 	Intro   Text   `json:"intro"`
 	Done    Text   `json:"done"`

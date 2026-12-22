@@ -16,7 +16,7 @@ const (
 
 // lifeKinds: was im Lebenslauf steht.
 var lifeKinds = []string{EvHero, EvLevel, EvBossDown, EvGuardDown, EvNemesisDown, EvLeadDown, EvFind, EvWord, EvQuestDone,
-	EvAct, EvSide, EvShrine, EvWake, EvInherit, EvTaken, EvEmberLit, EvHanged, EvUnmasked, EvDuel, EvDuelWon, EvDeepLord, EvFirst, EvMaster, EvMutate, EvMutCure, EvVictoryRun, EvAbyssOpen, EvAbyssLord, EvAbyssBest, EvPalJoin, EvPalDead}
+	EvAct, EvSide, EvShrine, EvWake, EvInherit, EvTaken, EvEmberLit, EvHanged, EvUnmasked, EvDuel, EvDuelWon, EvDeepLord, EvFirst, EvMaster, EvMutate, EvMutCure, EvVictoryRun, EvAbyssOpen, EvAbyssLord, EvAbyssBest, EvPalJoin, EvPalDead, EvFate, EvFateLater}
 
 // remember: Augenblick merken. Ist das Leben zu lang, verblasst das Älteste
 // nach dem Aufbruch.

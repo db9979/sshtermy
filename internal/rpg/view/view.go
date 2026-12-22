@@ -125,6 +125,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(gambleScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrRiddle && !g.NeedsHero():
 		lines = append(lines, place(riddleScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case (g.S.UI.Screen == game.ScrFate || g.S.UI.Screen == game.ScrEcho) && !g.NeedsHero():
+		lines = append(lines, place(fateScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrShrine && !g.NeedsHero():
 		lines = append(lines, place(shrineScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrChest && !g.NeedsHero():
@@ -874,6 +876,9 @@ func hereParts(g *game.Game, w int, st sty) (core, info, legend, acts []string) 
 			}
 		}
 	}
+	if _, open := g.PendingFate(); open {
+		out = append(out, st.keyRows(st.gold, i18n.T("q Entscheidung offen"), w)...)
+	}
 	if !g.NeedsHero() && len(g.S.Quests) > 0 {
 		q := g.S.Quests[0]
 		out = append(out, wr(st.accent, "! "+QuestName(g, q))...)
@@ -1421,6 +1426,9 @@ func entryText(e game.Entry) string {
 		return s
 	}
 	if s := riddleEntry(e); s != "" {
+		return s
+	}
+	if s := fateEntry(e); s != "" {
 		return s
 	}
 	if s := roamEntry(e); s != "" {

@@ -9076,5 +9076,295 @@
    ".11222255522211.",
    ".11222232222211."
   ]
+ },
+ "n/w_salz_der_toten": {
+  "pal": {
+   "a": "#3b3550",
+   "b": "#5a5078",
+   "c": "#d8b08c",
+   "d": "#1a1b26",
+   "e": "#8a8fa8",
+   "f": "#f2f2f2"
+  },
+  "px": [
+   "......bbbb......",
+   ".....bbbbbb.....",
+   "....bbaaaabb....",
+   "....baccccab....",
+   ".cc.badccdab.cc.",
+   ".cc.baccccab.cc.",
+   ".bb.bbaaaabb.bb.",
+   ".bbbbbbbbbbbbbb.",
+   "...bbbbbbbbbb...",
+   "ee..bbbbbbbb..ee",
+   "eee.bbbbbbbb.eee",
+   "efe.bb.ff.bb.efe"
+  ]
+ },
+ "n/w_brief_an_die_schwester": {
+  "pal": {
+   "a": "#e8dcc0",
+   "b": "#c9b88c",
+   "c": "#c94f4f",
+   "d": "#f2f2f2",
+   "e": "#5a4a3a",
+   "f": "#7dcfff"
+  },
+  "px": [
+   "................",
+   ".aaaaaaaaaaaaaa.",
+   ".abaaaaaaaaaaba.",
+   ".aabaaaaaaaabaa.",
+   ".aaabaaaaaabaaa.",
+   ".aaaabaccabaaaa.",
+   ".aaaaaccccaaaaa.",
+   ".aaaaacdccaaaaa.",
+   ".aaaaaaccaaaaaa.",
+   ".aaeeeaaaaeeaaa.",
+   ".aaaaaaaaaaaaaa.",
+   ".bbbbbbbbbbbbbb."
+  ]
+ },
+ "n/w_stille_warte": {
+  "pal": {
+   "a": "#6b5a48",
+   "b": "#4a3d30",
+   "c": "#d8b08c",
+   "d": "#e0af68",
+   "e": "#8a8fa8",
+   "f": "#f2f2f2",
+   "g": "#26222e"
+  },
+  "px": [
+   "aaaa............",
+   "bbbbaaa....f.f..",
+   "ggggbbbaaa..f...",
+   "ggggggggbbbaaa..",
+   "ggggggggggbbbbaa",
+   "gggccgggggg.eeee",
+   "gggccgggggg.eefe",
+   "ggeeeeggggg.eeee",
+   "ggeeeeggggaaaaaa",
+   "ggeeeegggg.a..a.",
+   "ggegegggg..a..a.",
+   "bbbbbbbbbbbbbbbb"
+  ]
+ },
+ "n/w_grossmutters_ring": {
+  "pal": {
+   "a": "#e0af68",
+   "b": "#c99a4a",
+   "c": "#7dcfff",
+   "d": "#f2f2f2",
+   "e": "#4a8fb0"
+  },
+  "px": [
+   "......cccc......",
+   ".....cdccce.....",
+   ".....ccccee.....",
+   "......ceee......",
+   "....aaaaaaaa....",
+   "...aab....baa...",
+   "..aab......baa..",
+   "..aa........ab..",
+   "..aa........ab..",
+   "..aab......bab..",
+   "...aaab..baab...",
+   ".....aaaabb....."
+  ]
+ },
+ "n/w_irrlichter": {
+  "pal": {
+   "a": "#2f5a4a",
+   "b": "#1f3d35",
+   "c": "#e0af68",
+   "d": "#fff2b0",
+   "e": "#5a5078",
+   "f": "#d8b08c",
+   "g": "#8a7a58"
+  },
+  "px": [
+   "....eee.........",
+   "...eeeee........",
+   "...effe..gggg...",
+   "...effe..g..g...",
+   "..eeeeeeffgg....",
+   "..eeeeee.gccg...",
+   "..eeeeee.cddc...",
+   "..eeeeee.cddc...",
+   "..eeeeee.gccg...",
+   ".eeeeeeee.......",
+   "aaaabaaaabaaaaba",
+   "babbbbabbbbabbbb"
+  ]
+ },
+ "n/w_kraeuter": {
+  "pal": {
+   "a": "#e8dcc0",
+   "b": "#c9b88c",
+   "c": "#9ece6a",
+   "d": "#4f8a3a",
+   "e": "#6b4a35",
+   "f": "#bb9af7"
+  },
+  "px": [
+   "................",
+   ".eeeeeeeeeeeeee.",
+   ".eaaaaabaaaaaae.",
+   ".eaccaabaaffaae.",
+   ".eccdcabaaffaae.",
+   ".eacdaabaaacaae.",
+   ".eaadaabaadcaae.",
+   ".eaddaabaaacdae.",
+   ".eaadaabaaacaae.",
+   ".eaaaaabaaaaaae.",
+   ".eeeeeeeeeeeeee.",
+   "................"
+  ]
+ },
+ "n/w_faehrmann": {
+  "pal": {
+   "a": "#6b4a35",
+   "b": "#8a6248",
+   "c": "#3a6fa0",
+   "d": "#5a9fd0",
+   "e": "#d8b08c",
+   "f": "#e0af68",
+   "g": "#f2f2f2",
+   "h": "#444b6a"
+  },
+  "px": [
+   "....hhh.........",
+   "...hhhhh.....b..",
+   "....eee......b..",
+   "....eee.....b...",
+   "...hhhhh....b...",
+   "..hhhhhhheeb....",
+   "..hhhhhh..b..ff.",
+   "..hhhhhh.b..ffff",
+   "aabbbbbbbbbbbbaa",
+   ".aaaaaaaaaaaaaa.",
+   "cdccaaaaaaaacdcc",
+   "dccdccdcccdccdcc"
+  ]
+ },
+ "n/w_raubritter": {
+  "pal": {
+   "a": "#6b4a35",
+   "b": "#8a6248",
+   "c": "#e0af68",
+   "d": "#f2f2f2",
+   "e": "#8a8fa8",
+   "f": "#fff2b0"
+  },
+  "px": [
+   "...bbbbbbbbbb...",
+   "..bbbbbbbbbbbb..",
+   ".ebbbbbbbbbbbbe.",
+   ".eaaaaaaaaaaaae.",
+   "..cfccdccfccdc..",
+   ".dcccfccccdcccc.",
+   ".ebbbbbeebbbbbe.",
+   ".ebbbbeccebbbbe.",
+   ".ebbbbeccebbbbe.",
+   ".ebbbbbeebbbbbe.",
+   ".ebbbbbbbbbbbbe.",
+   ".eaaaaaaaaaaaae."
+  ]
+ },
+ "n/w_vollmond": {
+  "pal": {
+   "a": "#f2f2f2",
+   "b": "#c0caf5",
+   "c": "#1f2335",
+   "d": "#e0af68",
+   "e": "#6b4a35",
+   "f": "#3b3550"
+  },
+  "px": [
+   "..........aaaa..",
+   ".........aabaaa.",
+   ".........aaaaba.",
+   ".....f...abaaaa.",
+   "....fff...aaaa..",
+   "...fffff........",
+   "..fffffff.......",
+   ".eeeeeeeee......",
+   ".eeddeeeee...f..",
+   ".eeddeeffe..fff.",
+   ".eeeeeeffe.fffff",
+   "cccccccccccccccc"
+  ]
+ },
+ "n/w_weisser_waechter": {
+  "pal": {
+   "a": "#f2f2f2",
+   "b": "#c0caf5",
+   "c": "#f7768e",
+   "d": "#ff9e64",
+   "e": "#8a8fa8"
+  },
+  "px": [
+   "................",
+   "...aab....aab...",
+   "..aaaab..aaaab..",
+   ".aaaaaabaaaaaab.",
+   ".aaaccaaaaccaab.",
+   ".aaacddccddcaab.",
+   "..aaacddddcaab..",
+   "...aaacddcaab...",
+   "....aaaccaab....",
+   ".....aaaaab.....",
+   "..e...aaab...e..",
+   ".eee...ab...eee."
+  ]
+ },
+ "n/w_wurmfeuer": {
+  "pal": {
+   "a": "#9ece6a",
+   "b": "#4f8a3a",
+   "c": "#e8f0c0",
+   "d": "#8a6248",
+   "e": "#6b4a35",
+   "f": "#ff9e64"
+  },
+  "px": [
+   "......aaaa......",
+   ".....acaaaa.....",
+   "....accabaaa....",
+   "....acaaaaab....",
+   "...aaabaaaaab...",
+   "...aaaaaabaab...",
+   "...abaaaaaaab...",
+   "...aaaabaaabb...",
+   "..d.aaaaaabb.d..",
+   ".dedeabbbbeded..",
+   "f.dededededede.f",
+   ".fededededededf."
+  ]
+ },
+ "n/w_klingen_ohne_ehre": {
+  "pal": {
+   "a": "#8a8fa8",
+   "b": "#f2f2f2",
+   "c": "#e0af68",
+   "d": "#6b4a35",
+   "e": "#d8b08c",
+   "f": "#444b6a"
+  },
+  "px": [
+   "................",
+   "............bb..",
+   "...........bba..",
+   "..........bba...",
+   ".........bba....",
+   "........bba.....",
+   "...c...bba......",
+   "....c.bba.......",
+   "..eeecca........",
+   ".eeeedcc........",
+   "feeedd..c.......",
+   "ffee............"
+  ]
  }
 }

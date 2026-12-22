@@ -237,6 +237,8 @@ type State struct {
 	QuestsDone  []Quest         `json:"quests_done,omitempty"` // zuletzt erledigt oder aufgegeben
 	Board       *Board          `json:"board,omitempty"`
 	StoryDone   []string        `json:"story_done,omitempty"` // erzählte Aufträge dieser Welt
+	Picks       []string        `json:"picks,omitempty"`      // offene Entscheidungen (Auftrag)
+	Fates       []Fate          `json:"fates,omitempty"`      // getroffene Entscheidungen
 	UI          UIState         `json:"ui"`
 	Town        *TownVisit      `json:"town,omitempty"` // im Ortsplan einer Siedlung
 	// Desecrated: Datei wurde einmal von außen verändert. Bleibt für immer.
@@ -385,7 +387,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal, ScrRiddle:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal, ScrRiddle, ScrFate, ScrEcho:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -406,6 +408,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeCrypt()
 	g.sanitizeShrine()
 	g.sanitizeRiddles()
+	g.sanitizeFates()
 	g.sanitizeMutations()
 	g.sanitizeFood()
 	g.sanitizeSecrets()
@@ -472,6 +475,7 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	// vorn. Gefundene Chronikseiten bleiben der Welt erhalten.
 	g.S.World.Bosses, g.S.World.BossSeen, g.S.World.Guards, g.S.World.Chests, g.S.StoryDone = nil, nil, nil, nil, nil
 	g.S.World.Riddles = nil
+	g.S.Picks, g.S.Fates = nil, nil
 	g.S.World.Abyss = nil
 	g.lords = nil
 	g.beginTale()
@@ -669,6 +673,9 @@ func (g *Game) Key(k string) (changed bool) {
 	case "e":
 		return g.openShop()
 	case "q":
+		if g.openFate() {
+			return true // erst die offene Entscheidung
+		}
 		g.S.UI.Screen, g.S.UI.Sel, g.S.UI.Side = ScrQuests, 0, 0
 		if g.CurrentBoard() != nil && len(g.S.Quests) == 0 {
 			g.S.UI.Side = 1 // in der Siedlung ohne Aufträge gleich den Anschlag
@@ -844,6 +851,9 @@ func (g *Game) step(d Point, confirmed bool) bool {
 	}
 	g.zoneStep(from)
 	if g.W.PlaceAt(n.X, n.Y) < 0 {
+		if g.echo() {
+			return true
+		}
 		if i := g.RoamAt(n.X, n.Y); i >= 0 {
 			g.roamMeet(i, false)
 			return true
@@ -1023,6 +1033,10 @@ func (g *Game) screenKey(k string) bool {
 		return g.riddleKey(k)
 	case ScrShrine:
 		return g.shrineKey(k)
+	case ScrFate:
+		return g.fateKey(k)
+	case ScrEcho:
+		return g.echoKey(k)
 	case ScrRep:
 		switch k {
 		case "esc", "q", "r":

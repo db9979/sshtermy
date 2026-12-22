@@ -214,7 +214,7 @@ func quests(g *game.Game, w, h int, st sty, o Options) []string {
 	rightW := max(20, iw-leftW-3)
 	b := g.CurrentBoard()
 	side := g.S.UI.Side
-	if b == nil {
+	if b == nil && side == 1 || side == 2 && len(g.S.Fates) == 0 {
 		side = 0
 	}
 	tab := func(s string, on bool) string {
@@ -227,9 +227,15 @@ func quests(g *game.Game, w, h int, st sty, o Options) []string {
 	if b != nil {
 		head += "  " + o.tab(tab(fmt.Sprintf(i18n.T("Anschlag in %s"), placeName(g, b.Place)), side == 1), 1)
 	}
+	if n := len(g.S.Fates); n > 0 {
+		head += "  " + o.tab(tab(fmt.Sprintf(i18n.T("Folgen %d"), n), side == 2), 2)
+	}
 	list := g.S.Quests
-	if side == 1 {
+	switch side {
+	case 1:
 		list = b.Offers
+	case 2:
+		return fateList(g, head, leftW, rightW, iw, h, st, o)
 	}
 	sel := min(max(g.S.UI.Sel, 0), max(0, len(list)-1))
 	var left []string
@@ -270,8 +276,35 @@ func quests(g *game.Game, w, h int, st sty, o Options) []string {
 		keys = i18n.T("↑↓ wählen · Enter annehmen · Tab angenommene · Esc zurück")
 	case b != nil:
 		keys = i18n.T("↑↓ wählen · Tab Anschlag · d d aufgeben · Esc zurück")
+	case len(g.S.Fates) > 0:
+		keys = i18n.T("↑↓ wählen · Tab Folgen · d d aufgeben · Esc zurück")
 	}
 	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
+	return frame(steady(lines, foot, h-2), iw, i18n.T("Aufträge · q"), st, o)
+}
+
+// fateList: Reiter „Folgen“, die jüngste Entscheidung zuerst.
+func fateList(g *game.Game, head string, leftW, rightW, iw, h int, st sty, o Options) []string {
+	fs := g.S.Fates
+	sel := min(max(g.S.UI.Sel, 0), len(fs)-1)
+	foot := append([]string{""}, st.keyRows(st.muted, i18n.T("↑↓ wählen · Tab angenommene · Esc zurück"), iw)...)
+	room := max(1, h-4-len(foot))
+	first := max(0, min(sel-room/2, len(fs)-room))
+	var left []string
+	for i := first; i < min(len(fs), first+room); i++ {
+		f := fs[len(fs)-1-i]
+		mark, style := "  ", st.text
+		if i == sel {
+			mark, style = st.accent.Render("▶ "), st.accent
+		}
+		badge := st.muted.Render("○ ")
+		if f.Told {
+			badge = st.ok.Render("● ")
+		}
+		left = append(left, st.pick(i == sel, mark+badge+style.Render(fateRow(f)), leftW, NoTab, i))
+	}
+	right := fateDetail(g, fs[len(fs)-1-sel], rightW, st)
+	lines := append([]string{head, ""}, joinH(left, right, 3)...)
 	return frame(steady(lines, foot, h-2), iw, i18n.T("Aufträge · q"), st, o)
 }
 

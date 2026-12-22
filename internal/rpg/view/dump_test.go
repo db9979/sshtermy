@@ -403,6 +403,13 @@ func shots(t *testing.T) []shot {
 		}
 		put("raetsel-"+kind, Render(rg, 132, 40, pal, Options{}))
 	}
+	for _, x := range []struct {
+		name, story string
+		opt         int
+	}{{"weiche-gift", "kraeuter", -1}, {"weiche-ritter", "raubritter", -1}, {"weiche-gewaehlt", "vollmond", 1}, {"weiche-folge", "salz_der_toten", 1}, {"weiche-kampf", "weisser_waechter", 0}} {
+		put(x.name, Render(fateGame(x.story, x.opt, x.name == "weiche-folge" || x.name == "weiche-kampf"), 132, 40, pal, Options{}))
+	}
+	put("weiche-liste", Render(fateListGame(), 132, 40, pal, Options{}))
 	put("runenworte", Render(wordGame(), 132, 40, pal, Options{}))
 	gb := shopGame()
 	put("haendler", Render(gb, 132, 40, pal, Options{}))
