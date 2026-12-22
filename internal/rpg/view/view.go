@@ -142,6 +142,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(trekScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case (g.S.UI.Screen == game.ScrFate || g.S.UI.Screen == game.ScrEcho) && !g.NeedsHero():
 		lines = append(lines, place(fateScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case (g.S.UI.Screen == game.ScrWay || g.S.UI.Screen == game.ScrWayEcho) && !g.NeedsHero():
+		lines = append(lines, place(wayScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrShrine && !g.NeedsHero():
 		lines = append(lines, place(shrineScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrChest && !g.NeedsHero():
@@ -1437,6 +1439,9 @@ func entryText(e game.Entry) string {
 		if e.Arg2 == "riddle" {
 			return fmt.Sprintf(i18n.T("+%s Erfahrung (%s)."), e.Arg, i18n.T("Rätsel"))
 		}
+		if e.Arg2 == game.EvWay {
+			return fmt.Sprintf(i18n.T("+%s Erfahrung (%s)."), e.Arg, i18n.T("unterwegs"))
+		}
 		return fmt.Sprintf(i18n.T("+%s Erfahrung (%s)."), e.Arg, KindName(world.PlaceKind(e.Arg2)))
 	case game.EvLevel:
 		return fmt.Sprintf(i18n.T("Stufe %s erreicht! Lebenspunkte voll, vielleicht ein neuer Punkt (c, t)."), e.Arg)
@@ -1512,6 +1517,9 @@ func entryText(e game.Entry) string {
 		return s
 	}
 	if s := trekEntry(e); s != "" {
+		return s
+	}
+	if s := wayEntry(e); s != "" {
 		return s
 	}
 	if s := fateEntry(e); s != "" {

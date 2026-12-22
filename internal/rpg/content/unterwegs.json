@@ -1,0 +1,3309 @@
+[
+ {
+  "id": "radbruch",
+  "pic": "wagen",
+  "name": {
+   "de": "Das gebrochene Rad",
+   "en": "The broken wheel"
+  },
+  "text": {
+   "de": "Ein Händler steht bis zu den Knöcheln im Matsch, neben ihm ein Wagen auf drei Rädern. „Bis zum Abend ist die Ladung nass“, sagt er. „Und ich ruiniert.“",
+   "en": "A trader stands ankle deep in mud beside a cart on three wheels. “By evening the load is soaked”, the trader says. “And I am ruined.”"
+  },
+  "opts": [
+   {
+    "id": "heben",
+    "name": {
+     "de": "Den Wagen anheben",
+     "en": "Lift the cart"
+    },
+    "good": {
+     "say": {
+      "de": "Das Holz ächzt, das Rad sitzt. Der Händler drückt dir die Hand und einen Beutel hinein.",
+      "en": "The wood groans, the wheel sits. The trader shakes your hand and leaves a pouch in it."
+     },
+     "salt": 3,
+     "xp": 1,
+     "rep": [
+      {
+       "f": "salzgilde",
+       "n": 2
+      }
+     ]
+    },
+    "test": {
+     "attr": "str",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Der Wagen kippt zurück und erwischt dich an der Schulter. Der Händler zahlt trotzdem eine Kleinigkeit.",
+      "en": "The cart tips back and catches your shoulder. The trader still pays you a little."
+     },
+     "salt": 1,
+     "hp": -15
+    }
+   },
+   {
+    "id": "bote",
+    "name": {
+     "de": "Hilfe aus dem nächsten Ort schicken",
+     "en": "Send help from the next village"
+    },
+    "good": {
+     "say": {
+      "de": "Du versprichst, Bescheid zu geben, und hältst Wort.",
+      "en": "You promise to pass the word, and you keep it."
+     },
+     "rep": [
+      {
+       "f": "salzgilde",
+       "n": 2
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "Der Händler von der Straße hat dich gesucht. Sein Wagen rollt wieder, und er hat dir etwas zurückgelegt.",
+      "en": "The trader from the road has been looking for you. The cart rolls again, and something was set aside for you."
+     },
+     "salt": 3
+    }
+   },
+   {
+    "id": "nehmen",
+    "name": {
+     "de": "Dir etwas von der Ladung nehmen",
+     "en": "Help yourself to the load"
+    },
+    "good": {
+     "say": {
+      "de": "Er schaut dir nur zu. Geschrieben wird es trotzdem.",
+      "en": "The trader only watches. It is written down all the same."
+     },
+     "salt": 6,
+     "rep": [
+      {
+       "f": "salzgilde",
+       "n": -6
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "salzwagen",
+  "pic": "wagen",
+  "name": {
+   "de": "Der leere Wagen",
+   "en": "The empty cart"
+  },
+  "text": {
+   "de": "Ein Wagen der Salzgilde steht quer über dem Weg. Die Pferde sind fort, die Fässer noch da. Aus dem Gebüsch kommt kein Laut, und das ist zu wenig.",
+   "en": "A Salt Guild cart stands across the road. The horses are gone, the barrels are not. No sound comes from the bushes, and that is too little."
+  },
+  "opts": [
+   {
+    "id": "spaehen",
+    "name": {
+     "de": "Erst das Gebüsch absuchen",
+     "en": "Search the bushes first"
+    },
+    "good": {
+     "say": {
+      "de": "Drei Mulden im Gras, noch warm. Sie sind vor dir weggelaufen und haben ihre Beute vergessen.",
+      "en": "Three hollows in the grass, still warm. They ran from you and forgot their loot."
+     },
+     "salt": 3,
+     "xp": 2
+    },
+    "test": {
+     "attr": "wis",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Du siehst sie. Sie sehen dich auch.",
+      "en": "You see them. They see you as well."
+     },
+     "xp": 1,
+     "foes": "freie_klingen"
+    }
+   },
+   {
+    "id": "fass",
+    "name": {
+     "de": "Ein Fass anschlagen und gehen",
+     "en": "Tap a barrel and leave"
+    },
+    "good": {
+     "say": {
+      "de": "Eine Kapuze voll Salz, und kein Mensch hat es gesehen. Fast keiner.",
+      "en": "A hood full of salt, and nobody saw it. Almost nobody."
+     },
+     "salt": 5
+    },
+    "later": {
+     "say": {
+      "de": "An einem Baum hängt dein Bild, schlecht gezeichnet, darunter das Siegel der Gilde.",
+      "en": "Your portrait hangs on a tree, badly drawn, above the seal of the Guild."
+     },
+     "rep": [
+      {
+       "f": "salzgilde",
+       "n": -6
+      }
+     ]
+    }
+   },
+   {
+    "id": "melden",
+    "name": {
+     "de": "Den Wagen bei der Gilde melden",
+     "en": "Report the cart to the Guild"
+    },
+    "good": {
+     "say": {
+      "de": "Du merkst dir die Nummer am Kutschbock.",
+      "en": "You remember the number on the driver's seat."
+     },
+     "rep": [
+      {
+       "f": "salzgilde",
+       "n": 3
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "Die Gilde hat ihren Wagen wieder. Der Bote zählt dir den Finderlohn einzeln in die Hand.",
+      "en": "The Guild has its cart back. The messenger counts the reward into your hand, coin by coin."
+     },
+     "salt": 2
+    }
+   }
+  ],
+  "at": [
+   "wiese",
+   "heide",
+   "wald",
+   "sand"
+  ]
+ },
+ {
+  "id": "kaefig",
+  "pic": "galgen",
+  "name": {
+   "de": "Der Käfig an der Kreuzung",
+   "en": "The cage at the crossroads"
+  },
+  "text": {
+   "de": "In einem Eisenkäfig sitzt eine Gestalt und hält sich an den Stäben fest. „Ich habe Brot gestohlen. Brot!“ Auf dem Schild steht etwas anderes.",
+   "en": "A figure sits in an iron cage and holds on to the bars. “I stole bread. Bread!” The sign says something else."
+  },
+  "opts": [
+   {
+    "id": "schloss",
+    "name": {
+     "de": "Das Schloss öffnen",
+     "en": "Open the lock"
+    },
+    "good": {
+     "say": {
+      "de": "Es klickt. „Das vergesse ich dir nicht“, und schon ist der Käfig leer.",
+      "en": "It clicks. “I will not forget this”, and the cage is already empty."
+     },
+     "xp": 1,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": -5
+      }
+     ]
+    },
+    "test": {
+     "attr": "dex",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Der Dietrich bricht ab, und aus dem Wachhaus ruft jemand. Du nimmst die Beine in die Hand.",
+      "en": "The pick breaks, and someone shouts from the guardhouse. You run."
+     },
+     "hp": -10,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": -5
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "Eine vertraute Stimme aus dem Dunkeln: „Ich zahle meine Schulden.“ Auf dem Stein neben dir liegt ein Bündel.",
+      "en": "A familiar voice from the dark: “I pay my debts.” A bundle lies on the stone beside you."
+     },
+     "item": 1
+    }
+   },
+   {
+    "id": "wasser",
+    "name": {
+     "de": "Wasser und Brot durch die Stäbe reichen",
+     "en": "Pass water and bread through the bars"
+    },
+    "good": {
+     "say": {
+      "de": "Die Hände zittern beim Trinken. „Unter der Brücke im Süden“, flüstert die Gestalt, „da habe ich etwas versteckt.“",
+      "en": "The hands shake while drinking. “Beneath the southern bridge”, the figure whispers, “I hid something there.”"
+     },
+     "secret": true
+    }
+   },
+   {
+    "id": "lesen",
+    "name": {
+     "de": "Das Schild lesen und dem Orden recht geben",
+     "en": "Read the sign and agree with the Order"
+    },
+    "good": {
+     "say": {
+      "de": "„Brandstifter“, steht da, und darunter vier Namen. Der Wächter nickt dir zu und schenkt dir einen Schluck ein.",
+      "en": "It says “arsonist”, and four names below. The guard nods and pours you a drink."
+     },
+     "hp": 15,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 4
+      }
+     ],
+     "xp": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "zoll",
+  "pic": "bruecke",
+  "name": {
+   "de": "Brückenzoll",
+   "en": "Bridge toll"
+  },
+  "text": {
+   "de": "Auf der Brücke steht ein Kerl mit Hellebarde und Schemel. „Zoll“, sagt er. „Für die Brücke.“ Die Brücke gehört ihm so wenig wie dir.",
+   "en": "A brute with a halberd and a stool stands on the bridge. “Toll”, he says. “For the bridge.” It belongs to him as little as it does to you."
+  },
+  "opts": [
+   {
+    "id": "zahlen",
+    "name": {
+     "de": "Den Zoll zahlen",
+     "en": "Pay the toll"
+    },
+    "good": {
+     "say": {
+      "de": "Er macht Platz und warnt dich vor der Senke hinter dem Hügel. Der Rat war sein Geld wert.",
+      "en": "He steps aside and warns you of the hollow behind the hill. The advice was worth the coin."
+     },
+     "secret": true,
+     "xp": 1
+    },
+    "cost": 2
+   },
+   {
+    "id": "reden",
+    "name": {
+     "de": "Ihm erklären, wem die Brücke gehört",
+     "en": "Explain who owns the bridge"
+    },
+    "good": {
+     "say": {
+      "de": "Du redest von Siegeln, Vögten und Strafen, bis er dir den Tagesverdienst in die Hand drückt, damit du aufhörst.",
+      "en": "You talk of seals, bailiffs and fines until he hands you the day's takings to make you stop."
+     },
+     "salt": 4,
+     "xp": 1
+    },
+    "test": {
+     "attr": "cha",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Er hört dir bis zum Ende zu. Dann pfeift er.",
+      "en": "He hears you out. Then he whistles."
+     },
+     "foes": "freie_klingen"
+    }
+   },
+   {
+    "id": "furt",
+    "name": {
+     "de": "Durch die Furt daneben waten",
+     "en": "Wade through the ford beside it"
+    },
+    "good": {
+     "say": {
+      "de": "Kalt, aber umsonst. Zwischen den Steinen glänzt es sogar.",
+      "en": "Cold, but free. Something even glitters between the stones."
+     },
+     "salt": 2,
+     "xp": 1
+    },
+    "test": {
+     "attr": "con",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Die Strömung nimmt dir die Füße weg. Der Kerl lacht noch, als du drüben ankommst.",
+      "en": "The current takes your feet away. He is still laughing when you reach the other side."
+     },
+     "hp": -20
+    }
+   }
+  ],
+  "at": [
+   "wiese",
+   "heide",
+   "sand",
+   "moor"
+  ]
+ },
+ {
+  "id": "bruecke_alt",
+  "pic": "bruecke",
+  "name": {
+   "de": "Die morsche Brücke",
+   "en": "The rotten bridge"
+  },
+  "text": {
+   "de": "Zwei Seile, ein paar Bretter, darunter viel Luft. Auf der anderen Seite liegt ein Rucksack, und seine Riemen bewegen sich im Wind.",
+   "en": "Two ropes, a few planks, a lot of air beneath. A pack lies on the far side, its straps moving in the wind."
+  },
+  "opts": [
+   {
+    "id": "hinueber",
+    "name": {
+     "de": "Hinübergehen und den Rucksack holen",
+     "en": "Cross and fetch the pack"
+    },
+    "good": {
+     "say": {
+      "de": "Jedes Brett ächzt anders. Der Rucksack ist schwer, und du bist schneller zurück als hin.",
+      "en": "Every plank groans differently. The pack is heavy, and you come back faster than you went."
+     },
+     "item": 1,
+     "xp": 1
+    },
+    "test": {
+     "attr": "dex",
+     "dc": 14
+    },
+    "bad": {
+     "say": {
+      "de": "Ein Brett gibt nach. Du hängst am Seil und ziehst dich hoch, der Rucksack fällt an dir vorbei.",
+      "en": "A plank gives way. You hang from the rope and pull yourself up while the pack falls past you."
+     },
+     "hp": -25,
+     "xp": 1
+    }
+   },
+   {
+    "id": "flicken",
+    "name": {
+     "de": "Die Bretter flicken",
+     "en": "Mend the planks"
+    },
+    "good": {
+     "say": {
+      "de": "Es dauert den halben Nachmittag, aber die nächsten Reisenden werden es dir danken.",
+      "en": "It takes half the afternoon, but the next travellers will thank you."
+     },
+     "xp": 2,
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 2
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "„Du hast die Brücke geflickt“, sagt eine Fremde und gibt dir, was sie entbehren kann. „Mein Bruder ist darübergegangen.“",
+      "en": "“You mended the bridge”, says a stranger, and gives you what she can spare. “My brother crossed it.”"
+     },
+     "salt": 2
+    }
+   }
+  ],
+  "at": [
+   "fels",
+   "huegel",
+   "wald",
+   "schnee"
+  ]
+ },
+ {
+  "id": "brunnen",
+  "pic": "brunnen",
+  "name": {
+   "de": "Licht im Brunnen",
+   "en": "Light in the well"
+  },
+  "text": {
+   "de": "Der Brunnen ist seit Jahren trocken. Trotzdem schimmert es unten, langsam, wie Atem.",
+   "en": "The well has been dry for years. Still something glimmers below, slowly, like breath."
+  },
+  "opts": [
+   {
+    "id": "hinab",
+    "name": {
+     "de": "Am Seil hinabsteigen",
+     "en": "Climb down the rope"
+    },
+    "good": {
+     "say": {
+      "de": "Unten wächst Salz in Blüten, so schön, dass du erst nach einer Weile daran denkst, es zu brechen.",
+      "en": "Salt grows in blossoms down there, so beautiful that it takes a while before you think of breaking it."
+     },
+     "salt": 4,
+     "xp": 1
+    },
+    "test": {
+     "attr": "str",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Das Seil war so alt wie der Brunnen.",
+      "en": "The rope was as old as the well."
+     },
+     "hp": -25,
+     "salt": 1
+    }
+   },
+   {
+    "id": "muenze",
+    "name": {
+     "de": "Eine Münze hineinwerfen",
+     "en": "Throw in a coin"
+    },
+    "good": {
+     "say": {
+      "de": "Du hörst sie nicht aufschlagen. Dafür ist dir plötzlich warm, und alles tut ein bisschen weniger weh.",
+      "en": "You never hear it land. But you suddenly feel warm, and everything hurts a little less."
+     },
+     "hp": 40,
+     "mp": 40,
+     "xp": 2
+    },
+    "cost": 1
+   },
+   {
+    "id": "lauschen",
+    "name": {
+     "de": "Den Atem zählen",
+     "en": "Count the breaths"
+    },
+    "good": {
+     "say": {
+      "de": "Zwölf, Pause, zwölf. Jetzt weißt du, welcher Ort im Takt dazu atmet.",
+      "en": "Twelve, pause, twelve. Now you know which place breathes in time with it."
+     },
+     "secret": true
+    },
+    "test": {
+     "attr": "wis",
+     "dc": 11
+    },
+    "bad": {
+     "say": {
+      "de": "Du zählst mit, bis du selbst vergisst zu atmen. Mit einem Ruck kommst du zu dir.",
+      "en": "You count along until you forget to breathe yourself. You come to with a jolt."
+     },
+     "hp": -10,
+     "xp": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "brunnenkind",
+  "pic": "brunnen",
+  "name": {
+   "de": "Die Stimme im Brunnen",
+   "en": "The voice in the well"
+  },
+  "text": {
+   "de": "„Ist da jemand?“ Die Stimme kommt aus dem Brunnen und klingt müde. „Ich bin schon so lange hier unten.“",
+   "en": "“Is anyone there?” The voice comes from the well and sounds tired. “I have been down here so long.”"
+  },
+  "opts": [
+   {
+    "id": "seil",
+    "name": {
+     "de": "Ein Seil hinablassen",
+     "en": "Lower a rope"
+    },
+    "good": {
+     "say": {
+      "de": "Am Seil hängt kein Mensch, sondern ein Kästchen. „Danke“, sagt die Stimme, jetzt sehr leise. „Mehr war es nicht.“",
+      "en": "No person hangs on the rope, but a small box. “Thank you”, the voice says, very quietly now. “It was nothing more.”"
+     },
+     "item": 1
+    },
+    "test": {
+     "attr": "wis",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Etwas zieht am anderen Ende, viel zu stark. Du lässt los, aber es hat dich schon gerochen.",
+      "en": "Something pulls at the other end, far too hard. You let go, but it has caught your scent."
+     },
+     "foes": "wildnis"
+    }
+   },
+   {
+    "id": "deckel",
+    "name": {
+     "de": "Den Deckel auflegen und beten",
+     "en": "Close the lid and pray"
+    },
+    "good": {
+     "say": {
+      "de": "Unter dem Holz wird es still. Der Orden hört gern von solchen Dingen.",
+      "en": "It falls silent under the wood. The Order likes to hear of such things."
+     },
+     "xp": 2,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 2
+      }
+     ]
+    }
+   }
+  ],
+  "when": "nacht"
+ },
+ {
+  "id": "wegschrein",
+  "pic": "schrein",
+  "name": {
+   "de": "Der vergessene Schrein",
+   "en": "The forgotten shrine"
+  },
+  "text": {
+   "de": "Moos hat das Gesicht der Heiligen überwachsen. Die Blumen davor sind seit Jahren tot, die Schale ist leer.",
+   "en": "Moss has grown over the saint's face. The flowers before it have been dead for years, the bowl is empty."
+  },
+  "opts": [
+   {
+    "id": "putzen",
+    "name": {
+     "de": "Den Stein vom Moos befreien",
+     "en": "Clean the moss from the stone"
+    },
+    "good": {
+     "say": {
+      "de": "Darunter lächelt sie. Du fühlst dich beobachtet, aber freundlich.",
+      "en": "Beneath it she smiles. You feel watched, but kindly."
+     },
+     "hp": 20,
+     "mp": 20
+    },
+    "later": {
+     "say": {
+      "de": "Im Traum steht die Heilige mit dem Moos im Haar vor dir. Am Morgen liegt etwas neben deinem Lager.",
+      "en": "In a dream the saint with moss in her hair stands before you. In the morning something lies beside your camp."
+     },
+     "give": "heiltrank",
+     "n": 1
+    }
+   },
+   {
+    "id": "opfern",
+    "name": {
+     "de": "Salz in die Schale legen",
+     "en": "Put salt in the bowl"
+    },
+    "good": {
+     "say": {
+      "de": "Das Salz ist fort, bevor du die Hand zurückziehst.",
+      "en": "The salt is gone before you pull your hand back."
+     },
+     "xp": 4,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 4
+      }
+     ],
+     "hp": 30
+    },
+    "cost": 2
+   },
+   {
+    "id": "sockel",
+    "name": {
+     "de": "Den Sockel untersuchen",
+     "en": "Examine the base"
+    },
+    "good": {
+     "say": {
+      "de": "Ein loser Stein, dahinter die Opfergaben von hundert Jahren.",
+      "en": "A loose stone, and behind it the offerings of a hundred years."
+     },
+     "salt": 5
+    },
+    "test": {
+     "attr": "int",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Der Stein ist nicht lose. Er schnappt.",
+      "en": "The stone is not loose. It snaps."
+     },
+     "hp": -20
+    }
+   }
+  ]
+ },
+ {
+  "id": "rabenschrein",
+  "pic": "schrein",
+  "name": {
+   "de": "Federn am Schrein",
+   "en": "Feathers at the shrine"
+  },
+  "text": {
+   "de": "Jemand hat den Schrein mit Federn und Knochen behängt. Die Kerzen brennen noch.",
+   "en": "Someone has hung the shrine with feathers and bones. The candles still burn."
+  },
+  "opts": [
+   {
+    "id": "reissen",
+    "name": {
+     "de": "Alles herunterreißen",
+     "en": "Tear it all down"
+    },
+    "good": {
+     "say": {
+      "de": "Es wird sofort heller. Irgendwo krächzt ein Rabe sehr laut deinen Namen.",
+      "en": "It grows lighter at once. Somewhere a raven croaks your name, very loudly."
+     },
+     "xp": 2,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 4
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "„Du warst das am Schrein“, sagt die Kapuze. Es sind mehrere Kapuzen.",
+      "en": "“It was you at the shrine”, says the hood. There are several hoods."
+     },
+     "foes": "rabenkult"
+    }
+   },
+   {
+    "id": "lesen",
+    "name": {
+     "de": "Die Zeichen entziffern",
+     "en": "Decipher the signs"
+    },
+    "good": {
+     "say": {
+      "de": "Es ist eine Einladung. Ort und Stunde stehen dabei.",
+      "en": "It is an invitation. Place and hour are given."
+     },
+     "secret": true,
+     "xp": 1
+    },
+    "test": {
+     "attr": "int",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Je länger du liest, desto kälter wird dir. Du kommst erst zu dir, als die Kerzen aus sind.",
+      "en": "The longer you read, the colder you get. You only come to when the candles are out."
+     },
+     "hp": -15
+    }
+   }
+  ]
+ },
+ {
+  "id": "hirsch",
+  "pic": "jaeger",
+  "name": {
+   "de": "Der verletzte Hirsch",
+   "en": "The wounded stag"
+  },
+  "text": {
+   "de": "Eine Jägerin kniet neben einem Hirsch, das Messer in der Hand, und kann nicht. „Er sieht mich an“, sagt sie.",
+   "en": "A hunter kneels beside a stag, knife in hand, and cannot do it. “It looks at me”, she says."
+  },
+  "opts": [
+   {
+    "id": "heilen",
+    "name": {
+     "de": "Die Wunde verbinden",
+     "en": "Dress the wound"
+    },
+    "good": {
+     "say": {
+      "de": "Er steht auf, schwankt, und geht. An der Waldkante dreht er sich noch einmal um.",
+      "en": "It rises, sways, and goes. At the edge of the wood it turns once more."
+     },
+     "xp": 2,
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 4
+      }
+     ]
+    },
+    "test": {
+     "attr": "wis",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Er schlägt aus, bevor er flieht. Die Jägerin hilft dir auf.",
+      "en": "It kicks before it flees. The hunter helps you up."
+     },
+     "hp": -20,
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 3
+      }
+     ],
+     "xp": 1
+    }
+   },
+   {
+    "id": "messer",
+    "name": {
+     "de": "Ihr das Messer abnehmen",
+     "en": "Take the knife from her"
+    },
+    "good": {
+     "say": {
+      "de": "Es geht schnell. Sie teilt das Fleisch und die Decke mit dir, und keiner von euch redet dabei.",
+      "en": "It is quick. She shares the meat and the hide with you, and neither of you speaks."
+     },
+     "salt": 2,
+     "hp": 20
+    }
+   },
+   {
+    "id": "troesten",
+    "name": {
+     "de": "Dich zu ihr setzen",
+     "en": "Sit down with her"
+    },
+    "good": {
+     "say": {
+      "de": "Ihr wartet, bis es vorbei ist. Danach zeigt sie dir einen Pfad, den sonst niemand kennt.",
+      "en": "You wait until it is over. Then she shows you a path no one else knows."
+     },
+     "secret": true
+    }
+   }
+  ],
+  "at": [
+   "wald",
+   "heide",
+   "huegel"
+  ]
+ },
+ {
+  "id": "wilderer",
+  "pic": "jaeger",
+  "name": {
+   "de": "Schlingen im Unterholz",
+   "en": "Snares in the undergrowth"
+  },
+  "text": {
+   "de": "Alle zehn Schritte eine Drahtschlinge. In der letzten zappelt ein Fuchs, und ein Mann mit Sack kommt pfeifend den Pfad herauf.",
+   "en": "A wire snare every ten steps. A fox struggles in the last one, and a man with a sack comes whistling up the path."
+  },
+  "opts": [
+   {
+    "id": "frei",
+    "name": {
+     "de": "Den Fuchs befreien und verschwinden",
+     "en": "Free the fox and vanish"
+    },
+    "good": {
+     "say": {
+      "de": "Der Fuchs ist weg, du auch. Nur das Pfeifen hört auf.",
+      "en": "The fox is gone, and so are you. Only the whistling stops."
+     },
+     "xp": 1,
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 4
+      }
+     ]
+    },
+    "test": {
+     "attr": "dex",
+     "dc": 11
+    },
+    "bad": {
+     "say": {
+      "de": "Er sieht dich noch. Sein Knüppel trifft, der Fuchs entkommt.",
+      "en": "He still sees you. His club lands, the fox escapes."
+     },
+     "hp": -20,
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 4
+      }
+     ]
+    }
+   },
+   {
+    "id": "drohen",
+    "name": {
+     "de": "Den Mann zur Rede stellen",
+     "en": "Confront the man"
+    },
+    "good": {
+     "say": {
+      "de": "Er lässt den Sack fallen und rennt. Im Sack sind Felle für einen ganzen Winter.",
+      "en": "He drops the sack and runs. It holds furs for a whole winter."
+     },
+     "salt": 4,
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 1
+      }
+     ]
+    },
+    "test": {
+     "attr": "cha",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "„Allein?“, fragt er und lächelt an dir vorbei.",
+      "en": "“Alone?” he asks, and smiles past you."
+     },
+     "foes": "freie_klingen"
+    }
+   }
+  ],
+  "at": [
+   "wald",
+   "heide"
+  ]
+ },
+ {
+  "id": "verirrte",
+  "pic": "kinder",
+  "name": {
+   "de": "Zwei Verirrte",
+   "en": "Two lost travellers"
+  },
+  "text": {
+   "de": "Unter einer Buche sitzen zwei Reisende im Regen, Rücken an Rücken. „Wir gehen seit gestern im Kreis“, sagt der eine. „Seit vorgestern“, sagt die andere.",
+   "en": "Two travellers sit under a beech in the rain, back to back. “We have been walking in circles since yesterday”, says one. “Since the day before”, says the other."
+  },
+  "opts": [
+   {
+    "id": "fuehren",
+    "name": {
+     "de": "Sie zum Weg bringen",
+     "en": "Lead them to the road"
+    },
+    "good": {
+     "say": {
+      "de": "Zwei Stunden, dann stehen sie auf der Straße. Sie wollen deinen Namen wissen, für ihre Lieder.",
+      "en": "Two hours later they stand on the road. They want to know your name, for their songs."
+     },
+     "xp": 2,
+     "rep": [
+      {
+       "f": "kuestenvolk",
+       "n": 2
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "In der Schenke am Weg singt jemand ein Lied über dich. Zu zweit, und beide falsch. Der Hut geht trotzdem für dich herum.",
+      "en": "Someone sings a song about you in the roadside tavern. Two voices, both off key. The hat goes round for you all the same."
+     },
+     "salt": 1
+    }
+   },
+   {
+    "id": "karte",
+    "name": {
+     "de": "Ihnen den Weg aufzeichnen",
+     "en": "Draw them a map"
+    },
+    "good": {
+     "say": {
+      "de": "Als Dank zeigen sie dir, was sie auf ihren Kreisen dreimal gesehen haben.",
+      "en": "In return they show you what they passed three times on their circles."
+     },
+     "secret": true
+    },
+    "test": {
+     "attr": "int",
+     "dc": 11
+    },
+    "bad": {
+     "say": {
+      "de": "Du zeichnest Norden nach unten. Das merkst du erst, als sie fort sind.",
+      "en": "You draw north at the bottom. You only notice once they are gone."
+     },
+     "xp": 2
+    }
+   },
+   {
+    "id": "feuer",
+    "name": {
+     "de": "Feuer machen und teilen, was da ist",
+     "en": "Light a fire and share what there is"
+    },
+    "good": {
+     "say": {
+      "de": "Es wird ein guter Abend. Du schläfst besser als seit Wochen.",
+      "en": "It turns into a good evening. You sleep better than you have in weeks."
+     },
+     "hp": 50,
+     "mp": 50,
+     "xp": 1
+    }
+   }
+  ],
+  "at": [
+   "wald",
+   "heide",
+   "moor",
+   "huegel"
+  ]
+ },
+ {
+  "id": "irrlichter",
+  "pic": "kinder",
+  "name": {
+   "de": "Lichter im Regen",
+   "en": "Lights in the rain"
+  },
+  "text": {
+   "de": "Zwei Gestalten unter einem Baum winken dir zu. Als du näher kommst, ist der Boden unter ihnen trocken, und sie werfen keinen Schatten.",
+   "en": "Two figures under a tree wave at you. When you come closer, the ground beneath them is dry, and they cast no shadow."
+  },
+  "opts": [
+   {
+    "id": "namen",
+    "name": {
+     "de": "Nach ihren Namen fragen",
+     "en": "Ask for their names"
+    },
+    "good": {
+     "say": {
+      "de": "Sie sagen sie dir, beide, und werden mit jedem Buchstaben heller. Dann steht da nur noch der Baum.",
+      "en": "They tell you, both of them, and grow brighter with every letter. Then only the tree is left."
+     },
+     "xp": 3,
+     "mp": 40
+    },
+    "test": {
+     "attr": "cha",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Sie sagen deinen.",
+      "en": "They say yours."
+     },
+     "hp": -20,
+     "mp": -20
+    }
+   },
+   {
+    "id": "graben",
+    "name": {
+     "de": "Unter dem Baum graben",
+     "en": "Dig beneath the tree"
+    },
+    "good": {
+     "say": {
+      "de": "Nicht tief, und nicht viel. Du legst die Knochen zurück und behältst den Rest.",
+      "en": "Not deep, and not much. You put the bones back and keep the rest."
+     },
+     "salt": 4
+    },
+    "later": {
+     "say": {
+      "de": "Nachts winken wieder zwei Gestalten. Diesmal kommen sie näher.",
+      "en": "At night two figures wave again. This time they come closer."
+     },
+     "hp": -15,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": -1
+      }
+     ]
+    }
+   }
+  ],
+  "when": "nacht"
+ },
+ {
+  "id": "lagerfeuer",
+  "pic": "feuer",
+  "name": {
+   "de": "Das verlassene Feuer",
+   "en": "The deserted fire"
+  },
+  "text": {
+   "de": "Ein Feuer, eine Decke, ein dampfender Becher. Weit und breit niemand.",
+   "en": "A fire, a blanket, a steaming cup. No one for miles."
+  },
+  "opts": [
+   {
+    "id": "rufen",
+    "name": {
+     "de": "Rufen und warten",
+     "en": "Call out and wait"
+    },
+    "good": {
+     "say": {
+      "de": "Eine Frau kommt mit Brennholz aus dem Wald. „Endlich jemand, der fragt“, sagt sie und stellt einen zweiten Becher hin.",
+      "en": "A woman comes out of the wood with kindling. “Finally someone who asks”, she says, and puts out a second cup."
+     },
+     "hp": 40,
+     "mp": 40,
+     "xp": 1
+    }
+   },
+   {
+    "id": "trinken",
+    "name": {
+     "de": "Den Becher austrinken",
+     "en": "Drain the cup"
+    },
+    "good": {
+     "say": {
+      "de": "Kräuter, Honig und etwas, das bis in die Zehen brennt.",
+      "en": "Herbs, honey and something that burns down to your toes."
+     },
+     "hp": 50,
+     "xp": 2
+    },
+    "test": {
+     "attr": "con",
+     "dc": 11
+    },
+    "bad": {
+     "say": {
+      "de": "Kräuter, Honig und etwas, das nicht für Menschen gedacht war.",
+      "en": "Herbs, honey and something not meant for people."
+     },
+     "hp": -20,
+     "xp": 2
+    }
+   },
+   {
+    "id": "einpacken",
+    "name": {
+     "de": "Die Decke und den Becher einpacken",
+     "en": "Pack up the blanket and the cup"
+    },
+    "good": {
+     "say": {
+      "de": "Gute Wolle, gutes Zinn. Beim Weggehen hörst du jemanden leise lachen.",
+      "en": "Good wool, good pewter. As you leave you hear someone laugh softly."
+     },
+     "salt": 4
+    },
+    "later": {
+     "say": {
+      "de": "Heute Nacht war jemand an deinem Gepäck. Er hat eine Decke mitgenommen und als Quittung einen Knoten dagelassen.",
+      "en": "Someone was at your pack last night. They took a blanket and left a knot as a receipt."
+     },
+     "salt": -2
+    }
+   }
+  ]
+ },
+ {
+  "id": "waechterfeuer",
+  "pic": "feuer",
+  "name": {
+   "de": "Drei Becher",
+   "en": "Three cups"
+  },
+  "text": {
+   "de": "Am Feuer stehen drei Becher und zwei Männer. „Setz dich“, sagen sie. „Der dritte kommt nicht mehr.“",
+   "en": "Three cups and two men at the fire. “Sit”, they say. “The third is not coming any more.”"
+  },
+  "opts": [
+   {
+    "id": "wuerfeln",
+    "name": {
+     "de": "Um den dritten Anteil würfeln",
+     "en": "Dice for the third share"
+    },
+    "good": {
+     "say": {
+      "de": "Sie zahlen, ohne zu murren. Vielleicht wollten sie verlieren.",
+      "en": "They pay without grumbling. Perhaps they wanted to lose."
+     },
+     "salt": 7,
+     "xp": 1
+    },
+    "test": {
+     "attr": "int",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Sie gewinnen und entschuldigen sich dafür.",
+      "en": "They win and apologise for it."
+     },
+     "salt": -1
+    },
+    "cost": 2
+   },
+   {
+    "id": "trinken",
+    "name": {
+     "de": "Auf den dritten trinken",
+     "en": "Drink to the third"
+    },
+    "good": {
+     "say": {
+      "de": "Ihr sitzt, bis das Feuer unten ist. Sie nennen dir die Stelle, an der es geschah, und raten dir, sie zu meiden.",
+      "en": "You sit until the fire is low. They tell you where it happened and advise you to avoid it."
+     },
+     "secret": true
+    }
+   },
+   {
+    "id": "fragen",
+    "name": {
+     "de": "Fragen, wie er starb",
+     "en": "Ask how he died"
+    },
+    "good": {
+     "say": {
+      "de": "Eine lange Geschichte, und eine lehrreiche. Du merkst dir jeden Fehler.",
+      "en": "A long story, and an instructive one. You remember every mistake."
+     },
+     "xp": 5
+    },
+    "test": {
+     "attr": "wis",
+     "dc": 11
+    },
+    "bad": {
+     "say": {
+      "de": "Falsche Frage. Zu spät fällt dir auf, dass am dritten Becher Blut klebt.",
+      "en": "Wrong question. Too late you notice the blood on the third cup."
+     },
+     "foes": "freie_klingen",
+     "xp": 2
+    }
+   }
+  ]
+ },
+ {
+  "id": "ritter",
+  "pic": "leiche",
+  "name": {
+   "de": "Der Ritter am Baum",
+   "en": "The knight by the tree"
+  },
+  "text": {
+   "de": "Ein Ritter des Ordens lehnt an einem Baum, das Schwert in der Hand, seit Tagen tot. In seinem Handschuh steckt ein Brief.",
+   "en": "A knight of the Order leans against a tree, sword in hand, dead for days. A letter is tucked in his glove."
+  },
+  "opts": [
+   {
+    "id": "begraben",
+    "name": {
+     "de": "Ihn begraben",
+     "en": "Bury him"
+    },
+    "good": {
+     "say": {
+      "de": "Der Boden ist hart. Als du fertig bist, ist es still, und zwar freundlich still.",
+      "en": "The ground is hard. When you are done it is quiet, and kindly so."
+     },
+     "xp": 2,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 4
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "Der Orden hat das Grab gefunden. „Er war mein Bruder“, sagt die Ritterin und reicht dir seinen Reisebeutel.",
+      "en": "The Order has found the grave. “He was my brother”, says the knight, and hands you his travelling pouch."
+     },
+     "salt": 2
+    }
+   },
+   {
+    "id": "schwert",
+    "name": {
+     "de": "Sein Schwert und seinen Beutel nehmen",
+     "en": "Take his sword and pouch"
+    },
+    "good": {
+     "say": {
+      "de": "Die Finger lösen sich erst beim dritten Versuch.",
+      "en": "The fingers only let go at the third try."
+     },
+     "item": 1,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": -4
+      }
+     ]
+    }
+   },
+   {
+    "id": "brief",
+    "name": {
+     "de": "Den Brief lesen und überbringen",
+     "en": "Read the letter and deliver it"
+    },
+    "good": {
+     "say": {
+      "de": "Er beginnt mit „Falls ich nicht zurückkomme“. Den Rest liest du nicht.",
+      "en": "It begins “Should I not return”. You do not read the rest."
+     }
+    },
+    "later": {
+     "say": {
+      "de": "Die Frau liest den Brief zweimal. Dann öffnet sie eine Truhe, die wohl für ihn gedacht war.",
+      "en": "The woman reads the letter twice. Then she opens a chest that was probably meant for him."
+     },
+     "salt": 4
+    }
+   }
+  ]
+ },
+ {
+  "id": "toter_bote",
+  "pic": "leiche",
+  "name": {
+   "de": "Der Bote ohne Stiefel",
+   "en": "The messenger without boots"
+  },
+  "text": {
+   "de": "Ein Bote liegt am Weg, die Stiefel hat schon jemand mitgenommen. Die Tasche nicht: Ein Siegel mit Raben hält sie zu.",
+   "en": "A messenger lies by the road, someone has already taken the boots. Not the bag: a seal with ravens keeps it shut."
+  },
+  "opts": [
+   {
+    "id": "brechen",
+    "name": {
+     "de": "Das Siegel brechen",
+     "en": "Break the seal"
+    },
+    "good": {
+     "say": {
+      "de": "Das Wachs schreit nicht, obwohl du damit gerechnet hast. Innen liegt eine Liste mit Orten.",
+      "en": "The wax does not scream, though you expected it to. Inside is a list of places."
+     },
+     "secret": true,
+     "xp": 2
+    },
+    "test": {
+     "attr": "int",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Die Tinte kriecht dir den Arm hinauf, bis zum Ellenbogen.",
+      "en": "The ink crawls up your arm to the elbow."
+     },
+     "hp": -10,
+     "xp": 1
+    }
+   },
+   {
+    "id": "orden",
+    "name": {
+     "de": "Die Tasche dem Orden bringen",
+     "en": "Take the bag to the Order"
+    },
+    "good": {
+     "say": {
+      "de": "Du trägst sie mit spitzen Fingern.",
+      "en": "You carry it with your fingertips."
+     },
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 4
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "Der Orden hat die Tasche geöffnet, mit Zange und Gebet. Man ist dir dankbar.",
+      "en": "The Order has opened the bag, with tongs and prayer. They are grateful."
+     },
+     "salt": 3
+    }
+   },
+   {
+    "id": "kult",
+    "name": {
+     "de": "Auf die warten, die sie suchen",
+     "en": "Wait for those who seek it"
+    },
+    "good": {
+     "say": {
+      "de": "Drei Kapuzen kommen, zahlen und gehen. Niemand sagt ein Wort.",
+      "en": "Three hoods come, pay and leave. No one says a word."
+     },
+     "salt": 6,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": -5
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "erntefest",
+  "pic": "fest",
+  "name": {
+   "de": "Tanz ums Feuer",
+   "en": "Dance around the fire"
+  },
+  "text": {
+   "de": "Hinter dem Hügel tanzt ein ganzes Dorf um ein Feuer. Jemand hat dich gesehen und winkt, jemand anders bringt schon einen Krug.",
+   "en": "Behind the hill a whole village dances around a fire. Someone has seen you and waves, someone else is already bringing a jug."
+  },
+  "opts": [
+   {
+    "id": "tanzen",
+    "name": {
+     "de": "Mittanzen",
+     "en": "Join the dance"
+    },
+    "good": {
+     "say": {
+      "de": "Du kennst die Schritte nicht, aber die Schritte kennen dich. Man wird davon erzählen.",
+      "en": "You do not know the steps, but the steps know you. People will talk about it."
+     },
+     "hp": 30,
+     "xp": 2,
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 2
+      }
+     ]
+    },
+    "test": {
+     "attr": "dex",
+     "dc": 11
+    },
+    "bad": {
+     "say": {
+      "de": "Du trittst dem Schulzen auf den Fuß, zweimal. Gelacht wird trotzdem.",
+      "en": "You step on the mayor's foot, twice. They laugh all the same."
+     },
+     "hp": 20,
+     "xp": 1
+    }
+   },
+   {
+    "id": "wetttrinken",
+    "name": {
+     "de": "Beim Wetttrinken mithalten",
+     "en": "Join the drinking contest"
+    },
+    "good": {
+     "say": {
+      "de": "Der Schmied kippt um, du nicht. Der Topf gehört dir.",
+      "en": "The smith keels over, you do not. The pot is yours."
+     },
+     "salt": 4,
+     "xp": 1
+    },
+    "test": {
+     "attr": "con",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Der Schmied steht noch. Du liegst schon.",
+      "en": "The smith is still standing. You are not."
+     },
+     "hp": -10,
+     "xp": 1
+    }
+   },
+   {
+    "id": "geschichte",
+    "name": {
+     "de": "Von deinen Reisen erzählen",
+     "en": "Tell of your travels"
+    },
+    "good": {
+     "say": {
+      "de": "Es wird so still, dass man das Feuer hört. Danach will jeder dir etwas zustecken.",
+      "en": "It gets so quiet that you hear the fire. Afterwards everyone wants to slip you something."
+     },
+     "salt": 3,
+     "rep": [
+      {
+       "f": "salzgilde",
+       "n": 2
+      }
+     ]
+    },
+    "test": {
+     "attr": "cha",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Bei der dritten Abschweifung setzt die Musik wieder ein.",
+      "en": "At the third digression the music starts again."
+     },
+     "xp": 1
+    }
+   }
+  ],
+  "at": [
+   "wiese",
+   "heide",
+   "huegel",
+   "sand"
+  ],
+  "when": "tag"
+ },
+ {
+  "id": "hochzeit",
+  "pic": "fest",
+  "name": {
+   "de": "Eine Hochzeit ohne Trauzeugen",
+   "en": "A wedding without a witness"
+  },
+  "text": {
+   "de": "„Du da! Kannst du deinen Namen schreiben?“ Eine Braut im Gras, ein Bräutigam auf einem Fass, und der Trauzeuge liegt betrunken darunter.",
+   "en": "“You there! Can you write your name?” A bride in the grass, a groom on a barrel, and the witness drunk beneath it."
+  },
+  "opts": [
+   {
+    "id": "zeuge",
+    "name": {
+     "de": "Als Trauzeuge unterschreiben",
+     "en": "Sign as the witness"
+    },
+    "good": {
+     "say": {
+      "de": "Deine Unterschrift ist die schönste auf dem Blatt. Sie nennen ihr erstes Kalb nach dir.",
+      "en": "Yours is the finest signature on the sheet. They will name their first calf after you."
+     },
+     "hp": 20,
+     "xp": 1,
+     "rep": [
+      {
+       "f": "kuestenvolk",
+       "n": 1
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "Ein Paket, in ein Tischtuch gewickelt: „Für den besten Trauzeugen, den wir je von der Straße geholt haben.“",
+      "en": "A parcel wrapped in a tablecloth: “For the best witness we ever picked off the road.”"
+     },
+     "give": "heiltrank",
+     "n": 1
+    }
+   },
+   {
+    "id": "geschenk",
+    "name": {
+     "de": "Ein Geschenk dalassen",
+     "en": "Leave a gift"
+    },
+    "good": {
+     "say": {
+      "de": "Die Braut weint, der Bräutigam auch, und dann fängt der ganze Tisch an.",
+      "en": "The bride cries, so does the groom, and then the whole table starts."
+     },
+     "xp": 3,
+     "rep": [
+      {
+       "f": "kuestenvolk",
+       "n": 4
+      },
+      {
+       "f": "salzgilde",
+       "n": 2
+      }
+     ]
+    },
+    "cost": 2
+   },
+   {
+    "id": "rede",
+    "name": {
+     "de": "Eine Rede halten",
+     "en": "Give a speech"
+    },
+    "good": {
+     "say": {
+      "de": "Du redest von Salz, das bleibt, wenn das Wasser geht. Man sammelt für dich.",
+      "en": "You speak of the salt that stays when the water goes. They take up a collection for you."
+     },
+     "salt": 4,
+     "xp": 1
+    },
+    "test": {
+     "attr": "cha",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Du verwechselst die Namen. Beide.",
+      "en": "You mix up the names. Both of them."
+     },
+     "xp": 2
+    }
+   }
+  ],
+  "at": [
+   "wiese",
+   "heide",
+   "huegel",
+   "sand"
+  ],
+  "when": "tag"
+ },
+ {
+  "id": "baerenfalle",
+  "pic": "baer",
+  "name": {
+   "de": "Der Bär in der Falle",
+   "en": "The bear in the trap"
+  },
+  "text": {
+   "de": "Der Bär brüllt nicht mehr. Er sitzt nur da, die Tatze im Eisen, und sieht zu, wie du näher kommst.",
+   "en": "The bear no longer roars. It just sits there, its paw in the iron, and watches you come closer."
+  },
+  "opts": [
+   {
+    "id": "oeffnen",
+    "name": {
+     "de": "Die Falle aufbiegen",
+     "en": "Pry the trap open"
+    },
+    "good": {
+     "say": {
+      "de": "Er schüttelt die Tatze, schnaubt dir ins Gesicht und trottet davon.",
+      "en": "It shakes its paw, snorts in your face and trots away."
+     },
+     "xp": 2,
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 4
+      }
+     ]
+    },
+    "test": {
+     "attr": "str",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Das Eisen schnappt noch einmal, diesmal nach dir. Der Bär ist wenigstens frei.",
+      "en": "The iron snaps once more, at you this time. At least the bear is free."
+     },
+     "hp": -30,
+     "xp": 2,
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 4
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "Nachts knackt es ums Lager, die ganze Nacht. Am Morgen liegen Spuren im Kreis, und daneben ein Wolf, der dir nichts mehr tut.",
+      "en": "Something prowls around the camp all night. In the morning there are tracks in a circle, and beside them a wolf that will not harm you any more."
+     },
+     "salt": 1
+    }
+   },
+   {
+    "id": "honig",
+    "name": {
+     "de": "Ihm etwas hinwerfen und warten",
+     "en": "Throw it some food and wait"
+    },
+    "good": {
+     "say": {
+      "de": "Er frisst, beruhigt sich, und unter ihm liegt, was der Letzte verlor, der es versucht hat.",
+      "en": "It eats and calms down, and beneath it lies what the last one lost who tried."
+     },
+     "salt": 4
+    },
+    "test": {
+     "attr": "wis",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Er frisst es und sieht dich weiter an. Dann reißt die Kette.",
+      "en": "It eats and keeps watching you. Then the chain breaks."
+     },
+     "foes": "wildnis"
+    }
+   }
+  ],
+  "at": [
+   "wald",
+   "heide",
+   "huegel",
+   "fels"
+  ]
+ },
+ {
+  "id": "honigbaum",
+  "pic": "baer",
+  "name": {
+   "de": "Der Honigbaum",
+   "en": "The honey tree"
+  },
+  "text": {
+   "de": "Oben im Stamm summt es. Unten im Gras schnarcht es. Es ist ein sehr großes Schnarchen.",
+   "en": "It hums high up in the trunk. It snores down in the grass. It is a very big snore."
+  },
+  "opts": [
+   {
+    "id": "klettern",
+    "name": {
+     "de": "Leise hinaufklettern",
+     "en": "Climb up quietly"
+    },
+    "good": {
+     "say": {
+      "de": "Drei Waben, zwei Stiche, und unten wird weitergeschnarcht.",
+      "en": "Three combs, two stings, and the snoring below goes on."
+     },
+     "hp": 35,
+     "salt": 2,
+     "xp": 1
+    },
+    "test": {
+     "attr": "dex",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Ein Ast knackt. Das Schnarchen hört auf.",
+      "en": "A branch cracks. The snoring stops."
+     },
+     "foes": "wildnis",
+     "hp": 10
+    }
+   },
+   {
+    "id": "rauch",
+    "name": {
+     "de": "Die Bienen mit Rauch vertreiben",
+     "en": "Smoke the bees out"
+    },
+    "good": {
+     "say": {
+      "de": "Der Wind steht richtig. Bienen, Bär und Honig verschwinden in drei verschiedene Richtungen, und den Honig holst du ein.",
+      "en": "The wind is right. Bees, bear and honey leave in three directions, and you catch up with the honey."
+     },
+     "salt": 3,
+     "xp": 1
+    },
+    "test": {
+     "attr": "int",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Der Wind dreht. Du riechst noch tagelang nach Feuer und siehst aus wie ein Kissen.",
+      "en": "The wind turns. You smell of fire for days and look like a pillow."
+     },
+     "hp": -15,
+     "xp": 1
+    }
+   }
+  ],
+  "at": [
+   "wald",
+   "heide"
+  ]
+ },
+ {
+  "id": "gewitter",
+  "pic": "sturm",
+  "name": {
+   "de": "Schutz vor dem Gewitter",
+   "en": "Shelter from the storm"
+  },
+  "text": {
+   "de": "Der Himmel reißt auf. Unter einem Felsen ist eine Höhle, davor steht jemand, triefend nass, und zögert.",
+   "en": "The sky tears open. There is a cave beneath a rock, and someone stands before it, dripping wet, hesitating."
+  },
+  "opts": [
+   {
+    "id": "zusammen",
+    "name": {
+     "de": "Gemeinsam hineingehen",
+     "en": "Go in together"
+    },
+    "good": {
+     "say": {
+      "de": "Ihr teilt Mantel und Brot. Der Fremde kennt jede Geschichte der Gegend und die meisten davon sind wahr.",
+      "en": "You share cloak and bread. The stranger knows every story of the region, and most of them are true."
+     },
+     "secret": true
+    }
+   },
+   {
+    "id": "voraus",
+    "name": {
+     "de": "Allein vorausgehen und nachsehen",
+     "en": "Go ahead alone and check"
+    },
+    "good": {
+     "say": {
+      "de": "Leer, trocken, und hinten liegt das Gepäck von jemandem, der auch einmal gezögert hat.",
+      "en": "Empty, dry, and in the back lies the pack of someone who hesitated once as well."
+     },
+     "salt": 5,
+     "xp": 1
+    },
+    "test": {
+     "attr": "wis",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Die Höhle hat schon einen Bewohner.",
+      "en": "The cave already has a resident."
+     },
+     "foes": "wildnis",
+     "xp": 2
+    }
+   },
+   {
+    "id": "weiter",
+    "name": {
+     "de": "Durch den Sturm weitergehen",
+     "en": "Walk on through the storm"
+    },
+    "good": {
+     "say": {
+      "de": "Nass bis auf die Knochen, aber du lernst, wo der Blitz nicht hinschlägt.",
+      "en": "Wet to the bone, but you learn where lightning does not strike."
+     },
+     "xp": 3
+    },
+    "test": {
+     "attr": "con",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Ein Blitz schlägt in den Baum neben dir. Zum Glück nur in den Baum.",
+      "en": "Lightning hits the tree beside you. Luckily only the tree."
+     },
+     "hp": -25,
+     "xp": 2
+    }
+   }
+  ]
+ },
+ {
+  "id": "blitzbaum",
+  "pic": "sturm",
+  "name": {
+   "de": "Der getroffene Baum",
+   "en": "The struck tree"
+  },
+  "text": {
+   "de": "Der Blitz hat eine Eiche gespalten. Im Holz glüht noch etwas, blau und viel zu gleichmäßig.",
+   "en": "Lightning has split an oak. Something still glows in the wood, blue and far too steady."
+  },
+  "opts": [
+   {
+    "id": "greifen",
+    "name": {
+     "de": "Hineingreifen",
+     "en": "Reach in"
+    },
+    "good": {
+     "say": {
+      "de": "Es kribbelt bis in die Zähne. Danach ist alles ein wenig schärfer als vorher.",
+      "en": "It tingles down to your teeth. Afterwards everything is a little sharper than before."
+     },
+     "mp": 60,
+     "xp": 3
+    },
+    "test": {
+     "attr": "con",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Du liegst fünf Schritte weiter und riechst verbrannt.",
+      "en": "You lie five steps away and smell burnt."
+     },
+     "hp": -25,
+     "mp": 30
+    }
+   },
+   {
+    "id": "schneiden",
+    "name": {
+     "de": "Das glühende Holz herausschneiden",
+     "en": "Cut the glowing wood out"
+    },
+    "good": {
+     "say": {
+      "de": "Mit Leder um die Hand geht es. Die Gilde zahlt für so etwas.",
+      "en": "With leather around your hand it works. The Guild pays for such things."
+     },
+     "salt": 5
+    },
+    "test": {
+     "attr": "dex",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Beim Schneiden erlischt es. Übrig bleibt Holz.",
+      "en": "It goes out as you cut. What remains is wood."
+     },
+     "salt": 1
+    }
+   }
+  ],
+  "at": [
+   "wald",
+   "heide",
+   "huegel",
+   "wiese"
+  ]
+ },
+ {
+  "id": "wahrsagerin",
+  "pic": "wahrsagerin",
+  "name": {
+   "de": "Knochen und Kerzen",
+   "en": "Bones and candles"
+  },
+  "text": {
+   "de": "Mitten auf dem Weg steht ein Tischchen, dahinter eine sehr alte Frau. „Du kommst spät“, sagt sie. „Setz dich.“",
+   "en": "A small table stands in the middle of the road, and behind it a very old woman. “You are late”, she says. “Sit.”"
+  },
+  "opts": [
+   {
+    "id": "knochen",
+    "name": {
+     "de": "Die Knochen werfen lassen",
+     "en": "Have the bones cast"
+    },
+    "good": {
+     "say": {
+      "de": "Sie sieht hin, sieht dich an und schreibt dir einen Ort auf. „Geh vorbereitet“, sagt sie.",
+      "en": "She looks at them, looks at you, and writes down a place. “Go prepared”, she says."
+     },
+     "secret": true,
+     "xp": 1
+    },
+    "cost": 2
+   },
+   {
+    "id": "wahrheit",
+    "name": {
+     "de": "Ihr etwas Wahres erzählen",
+     "en": "Tell her something true"
+    },
+    "good": {
+     "say": {
+      "de": "Sie hört zu, ohne zu blinzeln. „Das war mehr wert als Salz“, sagt sie und gibt dir ein Fläschchen.",
+      "en": "She listens without blinking. “That was worth more than salt”, she says, and gives you a small bottle."
+     },
+     "give": "heiltrank",
+     "n": 1
+    },
+    "test": {
+     "attr": "cha",
+     "dc": 11
+    },
+    "bad": {
+     "say": {
+      "de": "„Das war gelogen“, sagt sie freundlich. „Aber hübsch.“",
+      "en": "“That was a lie”, she says kindly. “But a pretty one.”"
+     },
+     "xp": 1
+    }
+   },
+   {
+    "id": "deuten",
+    "name": {
+     "de": "Die Knochen selbst deuten",
+     "en": "Read the bones yourself"
+    },
+    "good": {
+     "say": {
+      "de": "Du siehst, was sie dir verschwiegen hätte. Sie zieht den Hut.",
+      "en": "You see what she would have kept from you. She raises her hat."
+     },
+     "xp": 6
+    },
+    "test": {
+     "attr": "int",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Du siehst dich selbst, von hinten, und etwas, das dir nachgeht.",
+      "en": "You see yourself from behind, and something following you."
+     },
+     "foes": "rabenkult",
+     "xp": 3
+    }
+   }
+  ]
+ },
+ {
+  "id": "kraeuterfrau",
+  "pic": "wahrsagerin",
+  "name": {
+   "de": "Die Moorschwester am Weg",
+   "en": "The Bog Sister by the road"
+  },
+  "text": {
+   "de": "Sie hat ihren Tisch voller Gläser und einen sehr genauen Blick. „Du hast noch alle Zähne“, stellt sie fest. „Verkaufst du einen?“",
+   "en": "Her table is full of jars, and her gaze is very precise. “You still have all your teeth”, she observes. “Would you sell one?”"
+  },
+  "opts": [
+   {
+    "id": "zahn",
+    "name": {
+     "de": "Einen Zahn verkaufen",
+     "en": "Sell a tooth"
+    },
+    "good": {
+     "say": {
+      "de": "Es dauert einen Augenblick und tut den ganzen Tag weh. Sie zahlt gut.",
+      "en": "It takes a moment and hurts all day. She pays well."
+     },
+     "salt": 4,
+     "hp": -15,
+     "rep": [
+      {
+       "f": "moorschwestern",
+       "n": 2
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "Dir träumt, jemand kaut mit deinem Zahn. Am Morgen ist er wieder da, aus Silber.",
+      "en": "You dream that someone is chewing with your tooth. In the morning it is back, made of silver."
+     },
+     "salt": 1
+    }
+   },
+   {
+    "id": "kaufen",
+    "name": {
+     "de": "Ihr etwas abkaufen",
+     "en": "Buy something from her"
+    },
+    "good": {
+     "say": {
+      "de": "Sie sucht lange nach dem richtigen Glas und wirkt dabei beinahe besorgt.",
+      "en": "She looks for the right jar for a long time and seems almost worried."
+     },
+     "give": "heiltrank",
+     "n": 2,
+     "rep": [
+      {
+       "f": "moorschwestern",
+       "n": 2
+      }
+     ]
+    },
+    "cost": 3
+   },
+   {
+    "id": "helfen",
+    "name": {
+     "de": "Ihr beim Sammeln helfen",
+     "en": "Help her gather herbs"
+    },
+    "good": {
+     "say": {
+      "de": "Bis zu den Hüften im Wasser lernst du, was heilt und was nur so aussieht.",
+      "en": "Up to your hips in water you learn what heals and what only looks like it."
+     },
+     "xp": 4,
+     "rep": [
+      {
+       "f": "moorschwestern",
+       "n": 4
+      }
+     ]
+    },
+    "test": {
+     "attr": "wis",
+     "dc": 11
+    },
+    "bad": {
+     "say": {
+      "de": "Du pflückst das Falsche. Sie lacht, bis sie sich setzen muss.",
+      "en": "You pick the wrong thing. She laughs until she has to sit down."
+     },
+     "hp": -15,
+     "rep": [
+      {
+       "f": "moorschwestern",
+       "n": 2
+      }
+     ]
+    }
+   }
+  ],
+  "at": [
+   "moor",
+   "wiese",
+   "wald",
+   "heide"
+  ]
+ },
+ {
+  "id": "steinkreis",
+  "pic": "steinkreis",
+  "name": {
+   "de": "Der Steinkreis",
+   "en": "The stone circle"
+  },
+  "text": {
+   "de": "Zwischen den Steinen steht Licht, senkrecht, wie Wasser in einem Glas. Dein Schatten fällt in die falsche Richtung.",
+   "en": "Light stands between the stones, upright, like water in a glass. Your shadow falls the wrong way."
+  },
+  "opts": [
+   {
+    "id": "treten",
+    "name": {
+     "de": "In den Kreis treten",
+     "en": "Step into the circle"
+    },
+    "good": {
+     "say": {
+      "de": "Für einen Atemzug bist du überall, wo du je warst. Dann nur noch hier, aber wacher.",
+      "en": "For one breath you are everywhere you have ever been. Then only here, but more awake."
+     },
+     "hp": 40,
+     "mp": 60,
+     "xp": 2
+    },
+    "test": {
+     "attr": "wis",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Der Kreis hält dich fest, bis der Mond weiterrückt. Als er dich loslässt, bist du müde wie nach drei Tagen.",
+      "en": "The circle holds you until the moon moves on. When it lets go you are as tired as after three days."
+     },
+     "hp": -15,
+     "mp": -40,
+     "xp": 2
+    }
+   },
+   {
+    "id": "zaehlen",
+    "name": {
+     "de": "Die Steine zählen",
+     "en": "Count the stones"
+    },
+    "good": {
+     "say": {
+      "de": "Zwölf. Dann dreizehn. Der dreizehnte ist ein Wegweiser.",
+      "en": "Twelve. Then thirteen. The thirteenth is a signpost."
+     },
+     "secret": true,
+     "xp": 1
+    },
+    "test": {
+     "attr": "int",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Zwölf. Elf. Dreizehn. Dir wird schlecht.",
+      "en": "Twelve. Eleven. Thirteen. You feel sick."
+     },
+     "xp": 1
+    }
+   },
+   {
+    "id": "gabe",
+    "name": {
+     "de": "Salz in die Mitte streuen",
+     "en": "Scatter salt in the centre"
+    },
+    "good": {
+     "say": {
+      "de": "Das Licht verneigt sich. Du weißt nicht, wie du das sonst nennen sollst.",
+      "en": "The light bows. You do not know what else to call it."
+     },
+     "xp": 3,
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 4
+      }
+     ]
+    },
+    "cost": 2
+   }
+  ],
+  "when": "nacht"
+ },
+ {
+  "id": "steinwache",
+  "pic": "steinkreis",
+  "name": {
+   "de": "Der dreizehnte Stein",
+   "en": "The thirteenth stone"
+  },
+  "text": {
+   "de": "Zwölf Steine stehen im Kreis, der dreizehnte liegt daneben. Frisch umgestoßen, und zwar von innen.",
+   "en": "Twelve stones stand in a circle, the thirteenth lies beside it. Freshly toppled, and from the inside."
+  },
+  "opts": [
+   {
+    "id": "aufrichten",
+    "name": {
+     "de": "Ihn wieder aufrichten",
+     "en": "Raise it again"
+    },
+    "good": {
+     "say": {
+      "de": "Er rastet ein wie ein Schlüssel. Der Boden seufzt.",
+      "en": "It locks in place like a key. The ground sighs."
+     },
+     "xp": 4,
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 3
+      }
+     ]
+    },
+    "test": {
+     "attr": "str",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Zu schwer für eine Person. Dein Rücken weiß das jetzt auch.",
+      "en": "Too heavy for one person. Now your back knows it too."
+     },
+     "hp": -15,
+     "xp": 2
+    }
+   },
+   {
+    "id": "hohlraum",
+    "name": {
+     "de": "In die Grube darunter sehen",
+     "en": "Look into the pit beneath"
+    },
+    "good": {
+     "say": {
+      "de": "Grabbeigaben, sauber sortiert. Wer hier lag, war ordentlich.",
+      "en": "Grave goods, neatly sorted. Whoever lay here was tidy."
+     },
+     "item": 1
+    },
+    "later": {
+     "say": {
+      "de": "Es klopft an deinem Schild. Von der anderen Seite, dreizehn Mal.",
+      "en": "Something knocks on your shield. From the other side, thirteen times."
+     },
+     "foes": "rabenkult"
+    }
+   }
+  ],
+  "at": [
+   "wiese",
+   "huegel",
+   "schnee",
+   "heide"
+  ]
+ },
+ {
+  "id": "hochwasser",
+  "pic": "fluss",
+  "name": {
+   "de": "Die fortgespülte Furt",
+   "en": "The washed out ford"
+  },
+  "text": {
+   "de": "Der Fluss ist über Nacht gewachsen. Ein Seil hängt noch, daran klammert sich ein Fährmann, und sein Boot dreht sich ohne ihn.",
+   "en": "The river has grown overnight. A rope still hangs there, a ferryman clings to it, and his boat turns without him."
+  },
+  "opts": [
+   {
+    "id": "holen",
+    "name": {
+     "de": "Hineinspringen und ihn holen",
+     "en": "Jump in and get him"
+    },
+    "good": {
+     "say": {
+      "de": "Ihr landet beide auf den Steinen, prustend. „Freie Überfahrt“, keucht er. „Ein Leben lang.“",
+      "en": "You both land on the stones, spluttering. “Free passage”, he gasps. “For life.”"
+     },
+     "xp": 2,
+     "rep": [
+      {
+       "f": "kuestenvolk",
+       "n": 5
+      }
+     ]
+    },
+    "test": {
+     "attr": "con",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Am Ende zieht er dich heraus. Er erzählt es überall, freundlicherweise falsch.",
+      "en": "In the end he pulls you out. He tells everyone, and kindly gets it wrong."
+     },
+     "hp": -25,
+     "xp": 1,
+     "rep": [
+      {
+       "f": "kuestenvolk",
+       "n": 3
+      }
+     ]
+    }
+   },
+   {
+    "id": "boot",
+    "name": {
+     "de": "Das Boot einfangen",
+     "en": "Catch the boat"
+    },
+    "good": {
+     "say": {
+      "de": "Du erwischst die Leine, bevor die Stromschnelle es tut. Er belohnt dich, sobald er wieder Luft hat.",
+      "en": "You catch the line before the rapids do. He rewards you as soon as he has his breath back."
+     },
+     "salt": 4,
+     "rep": [
+      {
+       "f": "kuestenvolk",
+       "n": 2
+      }
+     ]
+    },
+    "test": {
+     "attr": "dex",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Die Leine reißt. Das Boot ist fort, ein nasser Fährmann bleibt.",
+      "en": "The line snaps. The boat is gone, a wet ferryman remains."
+     },
+     "xp": 1,
+     "hp": -10
+    }
+   }
+  ],
+  "at": [
+   "wiese",
+   "sand",
+   "moor",
+   "heide"
+  ]
+ },
+ {
+  "id": "flaschen",
+  "pic": "fluss",
+  "name": {
+   "de": "Eine Flasche im Schilf",
+   "en": "A bottle in the reeds"
+  },
+  "text": {
+   "de": "Zwischen den Halmen klemmt eine Flasche mit einem Zettel darin. Der Korken ist mit rotem Wachs verschlossen.",
+   "en": "A bottle is stuck between the reeds with a note inside. The cork is sealed with red wax."
+  },
+  "opts": [
+   {
+    "id": "lesen",
+    "name": {
+     "de": "Den Zettel lesen",
+     "en": "Read the note"
+    },
+    "good": {
+     "say": {
+      "de": "Eine Karte, von zitternder Hand gezeichnet, und darunter: „Holt mich.“ Das Datum ist hundert Jahre alt.",
+      "en": "A map drawn by a shaking hand, and below it: “Come for me.” The date is a hundred years old."
+     },
+     "secret": true,
+     "xp": 1
+    }
+   },
+   {
+    "id": "trinken",
+    "name": {
+     "de": "Am Rest in der Flasche riechen",
+     "en": "Smell what is left in the bottle"
+    },
+    "good": {
+     "say": {
+      "de": "Branntwein, sehr alt, sehr gut. Du verkorkst sie wieder und findest einen Käufer.",
+      "en": "Brandy, very old, very good. You cork it again and find a buyer."
+     },
+     "salt": 5
+    },
+    "test": {
+     "attr": "con",
+     "dc": 11
+    },
+    "bad": {
+     "say": {
+      "de": "Nicht Branntwein.",
+      "en": "Not brandy."
+     },
+     "hp": -10,
+     "xp": 1
+    }
+   },
+   {
+    "id": "zurueck",
+    "name": {
+     "de": "Eine Antwort schreiben und sie weiterschicken",
+     "en": "Write an answer and send it on"
+    },
+    "good": {
+     "say": {
+      "de": "„Ich habe es gelesen“, schreibst du. Mehr fällt dir nicht ein, und es scheint zu genügen.",
+      "en": "“I have read it”, you write. Nothing else comes to mind, and it seems to be enough."
+     },
+     "xp": 1
+    },
+    "later": {
+     "say": {
+      "de": "In einer Pfütze liegt dieselbe Flasche. „Danke“, steht auf dem Zettel, und etwas klimpert.",
+      "en": "The same bottle lies in a puddle. “Thank you”, says the note, and something clinks."
+     },
+     "salt": 3
+    }
+   }
+  ],
+  "at": [
+   "wiese",
+   "sand",
+   "moor",
+   "heide"
+  ]
+ },
+ {
+  "id": "deserteur",
+  "pic": "deserteur",
+  "name": {
+   "de": "Der Mann in der Scheune",
+   "en": "The man in the barn"
+  },
+  "text": {
+   "de": "Hinter dem Stroh sitzt ein Soldat ohne Abzeichen. „Sag ihnen, ich war nie hier“, bittet er. Draußen nähern sich Pferde.",
+   "en": "A soldier without insignia sits behind the straw. “Tell them I was never here”, he begs. Outside, horses are drawing near."
+  },
+  "opts": [
+   {
+    "id": "luegen",
+    "name": {
+     "de": "Für ihn lügen",
+     "en": "Lie for him"
+    },
+    "good": {
+     "say": {
+      "de": "„Niemand“, sagst du, und der Hauptmann glaubt dir. Es ist auch fast wahr.",
+      "en": "“No one”, you say, and the captain believes you. It is almost true, too."
+     },
+     "xp": 2,
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": 2
+      }
+     ]
+    },
+    "test": {
+     "attr": "cha",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Er glaubt dir nicht. Du bekommst den Schaft zu spüren, der Soldat ist schon durch die Hintertür.",
+      "en": "He does not believe you. You feel the butt of a spear while the soldier slips out the back."
+     },
+     "hp": -20,
+     "xp": 1
+    },
+    "later": {
+     "say": {
+      "de": "Ein Mann ohne Abzeichen setzt sich zu dir. „Ich habe jetzt einen Hof“, sagt er. „Und du hast etwas gut.“",
+      "en": "A man without insignia sits down beside you. “I have a farm now”, he says. “And I owe you.”"
+     },
+     "salt": 3
+    }
+   },
+   {
+    "id": "melden",
+    "name": {
+     "de": "Ihn melden",
+     "en": "Report him"
+    },
+    "good": {
+     "say": {
+      "de": "Sie nehmen ihn mit. Er sieht dich nicht einmal an. Der Hauptmann zahlt sofort.",
+      "en": "They take him away. He does not even look at you. The captain pays at once."
+     },
+     "salt": 4,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 3
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "Jemand hat „Verräter“ in den Staub vor deinem Lager geschrieben.",
+      "en": "Someone has written “traitor” in the dust before your camp."
+     },
+     "rep": [
+      {
+       "f": "haintreue",
+       "n": -3
+      }
+     ]
+    }
+   },
+   {
+    "id": "mantel",
+    "name": {
+     "de": "Ihm deinen Reisemantel geben",
+     "en": "Give him your travelling cloak"
+    },
+    "good": {
+     "say": {
+      "de": "Er reitet als Bauer davon. In der alten Uniform findest du seinen Sold, den er vergessen hat, oder auch nicht.",
+      "en": "He rides off as a farmer. In the old uniform you find his pay, which he forgot, or did not."
+     },
+     "salt": 4
+    },
+    "cost": 1
+   }
+  ],
+  "at": [
+   "wiese",
+   "heide",
+   "huegel",
+   "wald"
+  ]
+ },
+ {
+  "id": "soldner",
+  "pic": "deserteur",
+  "name": {
+   "de": "Ein Söldner sucht Arbeit",
+   "en": "A mercenary looks for work"
+  },
+  "text": {
+   "de": "„Ich bewache dich bis zum nächsten Ort“, sagt sie, „oder ich überfalle dich. Heute ist mir beides recht.“",
+   "en": "“I guard you to the next village”, she says, “or I rob you. Either is fine with me today.”"
+  },
+  "opts": [
+   {
+    "id": "anheuern",
+    "name": {
+     "de": "Sie anheuern",
+     "en": "Hire her"
+    },
+    "good": {
+     "say": {
+      "de": "Sie geht zehn Schritte vor dir und redet ununterbrochen. Du lernst drei Griffe und siebzehn Flüche.",
+      "en": "She walks ten steps ahead and never stops talking. You learn three holds and seventeen curses."
+     },
+     "xp": 5
+    },
+    "cost": 2
+   },
+   {
+    "id": "messen",
+    "name": {
+     "de": "Sie im Armdrücken schlagen",
+     "en": "Beat her at arm wrestling"
+    },
+    "good": {
+     "say": {
+      "de": "Ihre Hand liegt auf dem Baumstumpf, und sie strahlt. „Endlich!“ Sie zahlt.",
+      "en": "Her hand is on the stump, and she beams. “Finally!” She pays up."
+     },
+     "salt": 4,
+     "xp": 1
+    },
+    "test": {
+     "attr": "str",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Dein Handgelenk sagt noch abends, was es davon hält.",
+      "en": "Your wrist is still telling you in the evening what it thinks of that."
+     },
+     "hp": -10,
+     "salt": -1
+    }
+   },
+   {
+    "id": "weg",
+    "name": {
+     "de": "Ihr eine bessere Stelle nennen",
+     "en": "Point her to a better job"
+    },
+    "good": {
+     "say": {
+      "de": "Du nennst ihr die Gilde. Sie pfeift durch die Zähne und geht los.",
+      "en": "You mention the Guild. She whistles through her teeth and sets off."
+     },
+     "rep": [
+      {
+       "f": "salzgilde",
+       "n": 2
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "„Die Gilde zahlt pünktlich!“, ruft jemand von einem Wagen herab und wirft dir einen Beutel zu.",
+      "en": "“The Guild pays on time!” someone calls from a cart and throws you a pouch."
+     },
+     "salt": 3
+    }
+   }
+  ]
+ },
+ {
+  "id": "rabe",
+  "pic": "rabe",
+  "name": {
+   "de": "Der sprechende Rabe",
+   "en": "The talking raven"
+  },
+  "text": {
+   "de": "Auf einem alten Wagenrad sitzt ein Rabe. „Ich weiß etwas, das du nicht weißt“, sagt er. „Und ich habe Hunger.“",
+   "en": "A raven sits on an old cart wheel. “I know something you do not”, it says. “And I am hungry.”"
+  },
+  "opts": [
+   {
+    "id": "fuettern",
+    "name": {
+     "de": "Ihn füttern",
+     "en": "Feed it"
+    },
+    "good": {
+     "say": {
+      "de": "Er schluckt, putzt sich und nennt dir einen Ort. „Aber nicht nachts“, fügt er hinzu.",
+      "en": "It swallows, preens and names a place. “But not at night”, it adds."
+     },
+     "secret": true
+    },
+    "later": {
+     "say": {
+      "de": "Der Rabe sitzt auf deinem Gepäck. „Ich habe jemandem etwas gestohlen“, sagt er. „Du siehst aus, als könntest du es brauchen.“",
+      "en": "The raven sits on your pack. “I stole something from someone”, it says. “You look as if you could use it.”"
+     },
+     "salt": 1
+    }
+   },
+   {
+    "id": "raetsel",
+    "name": {
+     "de": "Ihm ein Rätsel stellen",
+     "en": "Ask it a riddle"
+    },
+    "good": {
+     "say": {
+      "de": "Er denkt so lange nach, dass er vom Rad fällt. „Das behalte ich“, sagt er und bringt dir etwas Glänzendes.",
+      "en": "It thinks so long that it falls off the wheel. “I am keeping that one”, it says, and brings you something shiny."
+     },
+     "salt": 4,
+     "xp": 1
+    },
+    "test": {
+     "attr": "int",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "„Der Schatten“, sagt er sofort. „Es ist immer der Schatten.“",
+      "en": "“The shadow”, it says at once. “It is always the shadow.”"
+     },
+     "xp": 1
+    }
+   },
+   {
+    "id": "fangen",
+    "name": {
+     "de": "Ihn fangen",
+     "en": "Catch it"
+    },
+    "good": {
+     "say": {
+      "de": "Der Orden zahlt für sprechende Raben. Er schimpft den ganzen Weg.",
+      "en": "The Order pays for talking ravens. It complains all the way."
+     },
+     "salt": 4,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 2
+      }
+     ]
+    },
+    "test": {
+     "attr": "dex",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Du hast drei Federn in der Hand und einen Hieb über dem Auge.",
+      "en": "You hold three feathers in your hand and have a gash above your eye."
+     },
+     "hp": -15,
+     "xp": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "rabenpost",
+  "pic": "rabe",
+  "name": {
+   "de": "Eine Nachricht im Gefieder",
+   "en": "A message in the feathers"
+  },
+  "text": {
+   "de": "Dem Raben steckt ein Röllchen am Bein. Er hält still, als wärst du der Richtige. Du bist es nicht.",
+   "en": "The raven has a tiny scroll on its leg. It holds still, as if you were the right one. You are not."
+  },
+  "opts": [
+   {
+    "id": "abschreiben",
+    "name": {
+     "de": "Lesen, abschreiben, zurückstecken",
+     "en": "Read it, copy it, put it back"
+    },
+    "good": {
+     "say": {
+      "de": "Niemand wird es merken. Du kennst jetzt ihren Treffpunkt.",
+      "en": "No one will notice. You now know their meeting place."
+     },
+     "secret": true,
+     "xp": 1
+    },
+    "test": {
+     "attr": "dex",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Der Rabe hackt zu, bevor du fertig bist.",
+      "en": "The raven pecks before you are done."
+     },
+     "hp": -10,
+     "xp": 2
+    }
+   },
+   {
+    "id": "faelschen",
+    "name": {
+     "de": "Eine falsche Nachricht hineinstecken",
+     "en": "Put in a false message"
+    },
+    "good": {
+     "say": {
+      "de": "Du schreibst: „Trefft euch woanders.“ Die Handschrift sitzt.",
+      "en": "You write: “Meet elsewhere.” The handwriting is right."
+     },
+     "xp": 2,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 2
+      }
+     ]
+    },
+    "test": {
+     "attr": "int",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Schwarze Tinte trocknet blau. Das fällt jemandem auf.",
+      "en": "Black ink dries blue. Someone notices."
+     },
+     "foes": "rabenkult",
+     "xp": 1
+    },
+    "later": {
+     "say": {
+      "de": "Am Treffpunkt des Kults hat niemand jemanden getroffen. Zurück blieb ihre Kasse.",
+      "en": "At the cult's meeting place, no one met anyone. Their purse was left behind."
+     },
+     "salt": 3
+    }
+   },
+   {
+    "id": "fliegen",
+    "name": {
+     "de": "Ihn fliegen lassen",
+     "en": "Let it fly"
+    },
+    "good": {
+     "say": {
+      "de": "Er kreist einmal über dir. Dann lässt er etwas fallen.",
+      "en": "It circles above you once. Then it drops something."
+     },
+     "salt": 2
+    }
+   }
+  ]
+ },
+ {
+  "id": "salzader",
+  "pic": "salz",
+  "name": {
+   "de": "Die Salzader",
+   "en": "The salt vein"
+  },
+  "text": {
+   "de": "Im Fels glitzert es, eine Ader so breit wie deine Hand. Eine Hacke steckt noch darin, der Stiel ist abgebrochen.",
+   "en": "The rock glitters, a vein as wide as your hand. A pickaxe is still stuck in it, its handle broken off."
+  },
+  "opts": [
+   {
+    "id": "schlagen",
+    "name": {
+     "de": "Mit aller Kraft schlagen",
+     "en": "Strike with all your might"
+    },
+    "good": {
+     "say": {
+      "de": "Beim vierten Schlag kommt die Hälfte der Wand mit.",
+      "en": "At the fourth blow half the wall comes along."
+     },
+     "salt": 7
+    },
+    "test": {
+     "attr": "str",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Beim vierten Schlag kommt die andere Hälfte der Wand mit.",
+      "en": "At the fourth blow the other half of the wall comes along."
+     },
+     "salt": 2,
+     "hp": -25
+    }
+   },
+   {
+    "id": "vorsichtig",
+    "name": {
+     "de": "Vorsichtig ausbrechen, was locker ist",
+     "en": "Carefully break off what is loose"
+    },
+    "good": {
+     "say": {
+      "de": "Es ist nicht viel, aber es ist rein.",
+      "en": "It is not much, but it is pure."
+     },
+     "salt": 3
+    }
+   },
+   {
+    "id": "melden",
+    "name": {
+     "de": "Der Gilde die Stelle verkaufen",
+     "en": "Sell the location to the Guild"
+    },
+    "good": {
+     "say": {
+      "de": "Der Schreiber lässt dich zweimal unterschreiben.",
+      "en": "The clerk makes you sign twice."
+     },
+     "rep": [
+      {
+       "f": "salzgilde",
+       "n": 3
+      }
+     ]
+    },
+    "later": {
+     "say": {
+      "de": "Die Ader trägt. Die Gilde schickt deinen Anteil, mit einer sehr langen Abrechnung.",
+      "en": "The vein yields. The Guild sends your share, with a very long statement."
+     },
+     "salt": 3
+    }
+   }
+  ],
+  "at": [
+   "huegel",
+   "fels",
+   "schnee",
+   "sand"
+  ]
+ },
+ {
+  "id": "salzfigur",
+  "pic": "salz",
+  "name": {
+   "de": "Die Gestalt im Salz",
+   "en": "The figure in the salt"
+  },
+  "text": {
+   "de": "In der Salzwand steckt ein Mensch, ganz und gar weiß. Die Augen bewegen sich.",
+   "en": "A person is stuck in the salt wall, white all over. The eyes move."
+  },
+  "opts": [
+   {
+    "id": "befreien",
+    "name": {
+     "de": "Die Gestalt herausschlagen",
+     "en": "Chip the figure free"
+    },
+    "good": {
+     "say": {
+      "de": "Sie atmet ein, zum ersten Mal seit langem. „Welches Jahr?“, fragt sie, und dann lieber nicht.",
+      "en": "It breathes in, for the first time in a long while. “What year?” it asks, and then decides not to."
+     },
+     "xp": 2,
+     "rep": [
+      {
+       "f": "grauer_orden",
+       "n": 2
+      }
+     ]
+    },
+    "test": {
+     "attr": "dex",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Ein Schlag zu viel. Es rieselt, und du stehst lange davor.",
+      "en": "One blow too many. It trickles down, and you stand there for a long time."
+     },
+     "salt": 2,
+     "xp": 1
+    },
+    "later": {
+     "say": {
+      "de": "Jemand mit weißen Wimpern hat für dich in der Herberge gezahlt und ist weitergezogen.",
+      "en": "Someone with white eyelashes has paid for you at the inn and moved on."
+     },
+     "salt": 1
+    }
+   },
+   {
+    "id": "fragen",
+    "name": {
+     "de": "Ihr Fragen stellen",
+     "en": "Ask it questions"
+    },
+    "good": {
+     "say": {
+      "de": "Einmal blinzeln heißt ja. Nach einer Stunde weißt du, wovor sie geflohen ist, und wo es liegt.",
+      "en": "One blink means yes. After an hour you know what it fled from, and where that is."
+     },
+     "secret": true,
+     "xp": 1
+    },
+    "test": {
+     "attr": "wis",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Du verstehst jedes Blinzeln falsch. Die Augen schließen sich.",
+      "en": "You misread every blink. The eyes close."
+     },
+     "xp": 2
+    }
+   }
+  ],
+  "at": [
+   "huegel",
+   "fels",
+   "schnee",
+   "sand",
+   "moor"
+  ]
+ },
+ {
+  "id": "waage",
+  "pic": "wagen",
+  "name": {
+   "de": "Der Mann mit der Waage",
+   "en": "The man with the scales"
+  },
+  "text": {
+   "de": "Er hat eine Waage auf seinen Karren geschraubt und wiegt alles, was vorbeikommt. „Dich auch“, sagt er. „Nicht dein Gewicht. Deine Entscheidungen.“",
+   "en": "He has bolted a pair of scales to his cart and weighs everything that passes. “You too”, he says. “Not your weight. Your choices.”"
+  },
+  "opts": [
+   {
+    "id": "wiegen",
+    "name": {
+     "de": "Dich wiegen lassen",
+     "en": "Be weighed"
+    },
+    "good": {
+     "say": {
+      "de": "Die Schale sinkt auf der guten Seite, sehr langsam. „Knapp“, sagt er. „Aber die meisten sind knapp.“",
+      "en": "The pan sinks on the good side, very slowly. “Close”, he says. “But most are.”"
+     },
+     "xp": 3,
+     "hp": 20
+    },
+    "test": {
+     "attr": "wis",
+     "dc": 11
+    },
+    "bad": {
+     "say": {
+      "de": "Die Schale sinkt. Er sagt nichts und packt zusammen.",
+      "en": "The pan sinks. He says nothing and packs up."
+     },
+     "xp": 1,
+     "mp": -20
+    }
+   },
+   {
+    "id": "beschweren",
+    "name": {
+     "de": "Heimlich den Daumen darauflegen",
+     "en": "Secretly put your thumb on it"
+    },
+    "good": {
+     "say": {
+      "de": "Er merkt es und zahlt dir trotzdem den Gewinn. „Mut wiegt auch etwas.“",
+      "en": "He notices and still pays you the winnings. “Nerve weighs something too.”"
+     },
+     "salt": 5
+    },
+    "test": {
+     "attr": "dex",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Er merkt es. Die Waage auch, und die schnappt zu.",
+      "en": "He notices. So do the scales, and they snap shut."
+     },
+     "hp": -20
+    }
+   },
+   {
+    "id": "kaufen",
+    "name": {
+     "de": "Ihm ein geeichtes Gewicht abkaufen",
+     "en": "Buy a true weight from him"
+    },
+    "good": {
+     "say": {
+      "de": "„Damit betrügt dich keiner mehr“, sagt er. Du verkaufst es noch am selben Tag mit Gewinn.",
+      "en": "“No one will cheat you again”, he says. You sell it the same day at a profit."
+     },
+     "salt": 5
+    },
+    "cost": 2
+   }
+  ],
+  "when": "tag"
+ },
+ {
+  "id": "schneespur",
+  "pic": "sturm",
+  "name": {
+   "de": "Spuren, die enden",
+   "en": "Tracks that end"
+  },
+  "text": {
+   "de": "Eine Fährte im Schnee, tief und gleichmäßig. Mitten auf der Fläche hört sie auf, als wäre jemand abgeholt worden.",
+   "en": "A trail in the snow, deep and even. It ends in the middle of the plain, as if someone had been picked up."
+  },
+  "opts": [
+   {
+    "id": "graben",
+    "name": {
+     "de": "An der letzten Spur graben",
+     "en": "Dig at the last print"
+    },
+    "good": {
+     "say": {
+      "de": "Eine Elle tief liegt ein Bündel, gefroren und ordentlich verschnürt.",
+      "en": "An arm's length down lies a bundle, frozen and neatly tied."
+     },
+     "item": 1
+    },
+    "test": {
+     "attr": "con",
+     "dc": 13
+    },
+    "bad": {
+     "say": {
+      "de": "Unter dem Schnee ist kein Boden. Du kommst gerade noch zurück an den Rand.",
+      "en": "There is no ground under the snow. You just make it back to the edge."
+     },
+     "hp": -25,
+     "xp": 2
+    }
+   },
+   {
+    "id": "himmel",
+    "name": {
+     "de": "Nach oben sehen",
+     "en": "Look up"
+    },
+    "good": {
+     "say": {
+      "de": "Sehr hoch kreist etwas Großes. Du merkst dir, wohin es fliegt.",
+      "en": "Something large circles very high up. You note where it flies."
+     },
+     "secret": true
+    }
+   }
+  ],
+  "at": [
+   "schnee",
+   "fels"
+  ]
+ },
+ {
+  "id": "eisfischer",
+  "pic": "fluss",
+  "name": {
+   "de": "Die Eisfischerin",
+   "en": "The ice fisher"
+  },
+  "text": {
+   "de": "Sie sitzt vor einem Loch im Eis und angelt, ohne Schnur. „Pst“, sagt sie. „Er überlegt noch.“",
+   "en": "She sits before a hole in the ice, fishing without a line. “Hush”, she says. “It is still thinking.”"
+  },
+  "opts": [
+   {
+    "id": "warten",
+    "name": {
+     "de": "Mit ihr warten",
+     "en": "Wait with her"
+    },
+    "good": {
+     "say": {
+      "de": "Nach einer Stunde springt der Fisch von selbst heraus. Er schmeckt nach Sommer.",
+      "en": "After an hour the fish jumps out by itself. It tastes of summer."
+     },
+     "hp": 50,
+     "xp": 2
+    },
+    "test": {
+     "attr": "con",
+     "dc": 11
+    },
+    "bad": {
+     "say": {
+      "de": "Nach einer Stunde spürst du deine Füße nicht mehr. Nach zweien ist es dir gleich.",
+      "en": "After an hour you no longer feel your feet. After two you no longer mind."
+     },
+     "hp": -15,
+     "xp": 3
+    }
+   },
+   {
+    "id": "schnur",
+    "name": {
+     "de": "Ihr eine Schnur schenken",
+     "en": "Give her a line"
+    },
+    "good": {
+     "say": {
+      "de": "Sie sieht die Schnur an, dann dich, dann lacht sie so laut, dass das Eis knackt. Der Eimer neben ihr war voll.",
+      "en": "She looks at the line, then at you, then laughs so loudly that the ice cracks. The bucket beside her was full."
+     },
+     "salt": 4,
+     "rep": [
+      {
+       "f": "kuestenvolk",
+       "n": 2
+      }
+     ]
+    },
+    "cost": 1
+   }
+  ],
+  "at": [
+   "schnee",
+   "sand"
+  ]
+ },
+ {
+  "id": "moorlicht",
+  "pic": "brunnen",
+  "name": {
+   "de": "Ein Licht über dem Moor",
+   "en": "A light above the bog"
+  },
+  "text": {
+   "de": "Es schwebt kniehoch, geht ein Stück, wartet. Wenn du stehen bleibst, kommt es zurück und tut, als wäre nichts.",
+   "en": "It hovers knee high, moves on a little, waits. When you stop it comes back and acts as if nothing happened."
+  },
+  "opts": [
+   {
+    "id": "folgen",
+    "name": {
+     "de": "Ihm folgen",
+     "en": "Follow it"
+    },
+    "good": {
+     "say": {
+      "de": "Es führt dich trockenen Fußes durch das Moor zu einem Stein, den niemand mehr besucht.",
+      "en": "It leads you through the bog with dry feet to a stone no one visits any more."
+     },
+     "secret": true,
+     "xp": 1
+    },
+    "test": {
+     "attr": "wis",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Es führt dich trockenen Fußes bis zur tiefsten Stelle.",
+      "en": "It leads you with dry feet to the deepest spot."
+     },
+     "hp": -25,
+     "xp": 1
+    }
+   },
+   {
+    "id": "glas",
+    "name": {
+     "de": "Es in ein Glas locken",
+     "en": "Lure it into a jar"
+    },
+    "good": {
+     "say": {
+      "de": "Es leuchtet beleidigt, aber es leuchtet. Die Moorschwestern lösen es gern aus.",
+      "en": "It glows sulkily, but it glows. The Bog Sisters are glad to ransom it."
+     },
+     "salt": 4,
+     "rep": [
+      {
+       "f": "moorschwestern",
+       "n": 2
+      }
+     ]
+    },
+    "test": {
+     "attr": "dex",
+     "dc": 12
+    },
+    "bad": {
+     "say": {
+      "de": "Es war nicht allein.",
+      "en": "It was not alone."
+     },
+     "foes": "wildnis"
+    }
+   },
+   {
+    "id": "singen",
+    "name": {
+     "de": "Ihm etwas vorsingen",
+     "en": "Sing to it"
+    },
+    "good": {
+     "say": {
+      "de": "Es wird größer und wärmer. Als du aufhörst, summt es weiter.",
+      "en": "It grows larger and warmer. When you stop it hums on."
+     },
+     "mp": 60,
+     "xp": 2
+    },
+    "test": {
+     "attr": "cha",
+     "dc": 11
+    },
+    "bad": {
+     "say": {
+      "de": "Es geht aus. Vielleicht war es das Lied.",
+      "en": "It goes out. Perhaps it was the song."
+     },
+     "xp": 1
+    }
+   }
+  ],
+  "at": [
+   "moor"
+  ],
+  "when": "nacht"
+ }
+]

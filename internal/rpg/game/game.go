@@ -247,6 +247,9 @@ type State struct {
 	Met         []string        `json:"met,omitempty"`        // besuchte Spuren der Mitspieler
 	Picks       []string        `json:"picks,omitempty"`      // offene Entscheidungen (Auftrag)
 	Fates       []Fate          `json:"fates,omitempty"`      // getroffene Entscheidungen
+	Way         string          `json:"way,omitempty"`        // offenes Ereignis unterwegs
+	Ways        []WayDone       `json:"ways,omitempty"`       // erlebte Ereignisse, das jüngste zuletzt
+	WayAt       int64           `json:"way_at,omitempty"`     // Schritte beim letzten Ereignis
 	UI          UIState         `json:"ui"`
 	Town        *TownVisit      `json:"town,omitempty"` // im Ortsplan einer Siedlung
 	// Desecrated: Datei wurde einmal von außen verändert. Bleibt für immer.
@@ -409,7 +412,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal, ScrRiddle, ScrFate, ScrEcho, ScrTrek, ScrTrophy:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal, ScrRiddle, ScrFate, ScrEcho, ScrWay, ScrWayEcho, ScrTrek, ScrTrophy:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -431,6 +434,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeShrine()
 	g.sanitizeRiddles()
 	g.sanitizeFates()
+	g.sanitizeWays()
 	g.sanitizeTrek()
 	g.sanitizeMutations()
 	g.sanitizeFood()
@@ -499,6 +503,7 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	g.S.World.Bosses, g.S.World.BossSeen, g.S.World.Guards, g.S.World.Chests, g.S.StoryDone = nil, nil, nil, nil, nil
 	g.S.World.Riddles = nil
 	g.S.Picks, g.S.Fates = nil, nil
+	g.S.Way, g.S.Ways, g.S.WayAt = "", nil, 0
 	g.S.World.Abyss = nil
 	g.lords = nil
 	g.beginTale()
@@ -897,7 +902,7 @@ func (g *Game) step(d Point, confirmed bool) bool {
 	}
 	g.zoneStep(from)
 	if g.W.PlaceAt(n.X, n.Y) < 0 {
-		if g.echo() || g.traceStep() {
+		if g.echo() || g.traceStep() || g.wayStep(c.Biome) {
 			return true
 		}
 		if i := g.RoamAt(n.X, n.Y); i >= 0 {
@@ -1088,6 +1093,8 @@ func (g *Game) screenKey(k string) bool {
 		return g.riddleKey(k)
 	case ScrShrine:
 		return g.shrineKey(k)
+	case ScrWay, ScrWayEcho:
+		return g.wayKey(k)
 	case ScrFate:
 		return g.fateKey(k)
 	case ScrEcho:
