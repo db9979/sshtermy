@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -152,7 +153,15 @@ func TestConnsView(t *testing.T) {
 	a.modal = nil
 	// rustnet: nur eingefügt, nicht ausgeführt
 	ncKey(a, "R")
-	if a.scr == scrConns || !strings.Contains(out.String(), "sudo rustnet") || strings.Contains(out.String(), "\r") {
+	want := "sudo rustnet"
+	if runtime.GOOS == "windows" {
+		want = "rustnet" // lokale Shell unter Windows: ohne sudo
+	}
+	if a.scr == scrConns {
+		t.Fatal("rustnet: Ansicht noch offen")
+	}
+	waitFor(t, func() bool { return strings.Contains(out.String(), want) }) // Terminal schreibt im Hintergrund
+	if strings.Contains(out.String(), "\r") {
 		t.Fatalf("rustnet: scr=%v out=%q", a.scr, out.String())
 	}
 	_ = s
@@ -169,7 +178,12 @@ func TestConnsOpenPeerAndCapture(t *testing.T) {
 	}
 	// lokal: Mitschnitt-Befehl nur eingefügt
 	ncKey(a, "m")
-	if !strings.Contains(out.String(), "tcpdump") || !strings.Contains(out.String(), "host 10.0.0.9") {
+	waitFor(t, func() bool { return strings.Contains(out.String(), "pktmon") || strings.Contains(out.String(), "tcpdump") })
+	if runtime.GOOS == "windows" {
+		if !strings.Contains(out.String(), "pktmon start") {
+			t.Fatalf("Mitschnitt-Befehl: %q", out.String())
+		}
+	} else if !strings.Contains(out.String(), "tcpdump") || !strings.Contains(out.String(), "host 10.0.0.9") {
 		t.Fatalf("Mitschnitt-Befehl: %q", out.String())
 	}
 	a2, _, _ := ncTestApp(t)
