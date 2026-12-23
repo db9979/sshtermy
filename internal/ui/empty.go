@@ -76,7 +76,7 @@ func (a *App) mgrLegend(w int) string {
 	s := a.s
 	t := s.T
 	var b strings.Builder
-	b.WriteString("\n " + s.PanelTitle.Render(i18n.T("So liest du die Liste")) + "\n")
+	b.WriteString("\n " + a.sectionHead(i18n.T("So liest du die Liste"), "", max(10, w-2), nil) + "\n")
 	item := func(g string, c color.Color, text string) {
 		b.WriteString("   " + glyph(g, c, nil) + "  " + s.Text.Render(trunc(text, max(6, w-7))) + "\n")
 	}

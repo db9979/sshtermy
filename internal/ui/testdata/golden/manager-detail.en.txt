@@ -1,19 +1,27 @@
  >_ sshTermy                                                                              ↕ sync off   ● AI qwen3-coder
  connections  6   / search   # Tags             │ web-01  ▲ PRODUCTION   Produktion / Web    ⏎ connect   e edit
                                                 │
- ▾ Netzwerk                                  1  │ connection
+ ▾ Netzwerk                                  1  │ CONNECTION ──────────────────────────────────────────────────────────
    ○ # switch-core      manager@192.168.1.2     │ Goal                deploy@10.0.0.11:22
  ▾ Produktion                                3  │ Status              ◌ checking …
    ▾ Web                                     2  │ Login               SSH agent
 ▌    ○   web-01         deploy@10.0.0.11        │ Tags                prod, nginx
 ▌    ○   web-02         deploy@10.0.0.12        │ Color               ▌ PRODUCTION
 ▌  ○   db-01            postgres@10.0.1.5       │
- ○   nas                admin@nas.local         │ System   p  create machine profile (read-only)
+ ○   nas                admin@nas.local         │ SYSTEM ───────────────────────  p  create machine profile (read-only)
  ○   spark              dominik@spark.lan       │ Detected            detected on the first connect
                                                 │
-                                                │ Tunnel   t  new tunnel · click = edit/delete
+                                                │ TUNNEL ───────────────────────────────────────────────  t  new tunnel
                                                 │  @ Grafana              -L 3000:localhost:3000
                                                 │
+                                                │ OVERVIEW ────────────────────────────────────────────── 6 connections
+                                                │ ┌─ NETZWERK ───────────────── 1 ─┐ ┌─ PRODUKTION ─────────────── 3 ─┐
+                                                │ │ ○ not checked                  │ │ ○ not checked                  │
+                                                │ └────────────────────────────────┘ └────────────────────────────────┘
+                                                │  +1 more folders
+                                                │
+                                                │ WARNINGS ────────────────────────────────────────────────────────── 0
+                                                │  No open warnings.
                                                 │
                                                 │
                                                 │
@@ -21,12 +29,4 @@
                                                 │
                                                 │
                                                 │
-                                                │
-                                                │
-                                                │
-                                                │
-                                                │
-                                                │
-                                                │
-                                                │
- Ctrl+Space Commands F1Help  ⏎ connect  n new  e edit  d delete  v move  Space mark  / search  Ctrl+Q quit
+ Ctrl+Space Commands  F1 Help  ⏎ connect  n new  e edit  d delete  v move  Space mark  / search  Ctrl+Q quit

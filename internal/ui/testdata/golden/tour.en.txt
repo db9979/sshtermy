@@ -4,27 +4,27 @@
  ▾ Netzwerk                          1  │ Path         Netzwerk
    ○ # switch-core      manager@192.1…  │ Content      1 connection
  ▾ Produktion                        3  │
-   ▾ Web                             2  │ In this folder
+   ▾ Web                             2  │ IN THIS FOLDER ──────────────────────────────────────── 1
 ▌    ○   web-01┌─ ◆ Welcome to sshTermy  1/5 ─────────────────────────────────── × ─┐g …
 ▌    ○   web-02│                                                                    │
 ▌  ○   db-01   │  ● ○ ○ ○ ○                                                         │the menu ·
  ○   nas       │                                                                    │eates profiles
  ○   spark     │  Here in the connection manager you add your servers and           │
                │  switches. Passwords and keys are stored encrypted on your         │
-               │  computer.                                                         │
-               │                                                                    │
-               │   F10          between manager and terminal                        │
-               │   n            new connection                                      │
+               │  computer.                                                         │ 6 connections
+               │                                                                    │───────── 3 ─┐
+               │   F10          between manager and terminal                        │d            │
+               │   n            new connection                                      │─────────────┘
                │   ⏎            connect                                             │
                │                                                                    │
                │   → next    Esc skip                                               │
                │                                                                    │
-               └────────────────────────────────────────────────────────────────────┘
+               └────────────────────────────────────────────────────────────────────┘──────────── 0
+                                        │  No open warnings.
                                         │
                                         │
                                         │
                                         │
                                         │
                                         │
-                                        │
- Ctrl+Space Commands 1Help  ⏎ collapse  n new here  e edit  d delete  v move  / search  Ctrl+Q quit
+ Ctrl+Space Commands  F1 Help  ⏎ collapse  n new here  e edit  d delete  v move  / search

@@ -4,27 +4,27 @@
  ▾ Netzwerk                          1  │ Pfad         Netzwerk
    ○ # switch-core      manager@192.1…  │ Inhalt       1 Verbindung
  ▾ Produktion                        3  │
-   ▾ Web                             2  │ In diesem Ordner
+   ▾ Web                             2  │ IN DIESEM ORDNER ────────────────────────────────────── 1
 ▌    ○   web-01         deploy@10.0.0…  │  ○ switch-core     manager@192.…  ◌ wird geprüft …
 ▌    ○   web-02         deploy@10.0.0…  │
 ▌  ○ ┌─ ◆ KI-Status ────────────────────────────────────────────────────────────────────── × ─┐·
  ○   │                                                                                        │ellt
  ○   │  ● noch nicht geprüft                                                                  │
      │                                                                                        │
-     │  Anbieter     Spark / kompatibel                                                       │
-     │  Endpunkt     http://spark.lan:8000/v1                                                 │
-     │  Modell       qwen3-coder                                                              │
-     │                                                                                        │
+     │  Anbieter     Spark / kompatibel                                                       │ngen
+     │  Endpunkt     http://spark.lan:8000/v1                                                 │3 ─┐
+     │  Modell       qwen3-coder                                                              │   │
+     │                                                                                        │───┘
      │   p jetzt prüfen    e Einstellungen    r Ersatz-Anbieter    Esc schließen              │
      │                                                                                        │
      └────────────────────────────────────────────────────────────────────────────────────────┘
                                         │
+                                        │ WARNUNGEN ───────────────────────────────────────────── 0
+                                        │  Keine offenen Warnungen.
                                         │
                                         │
                                         │
                                         │
                                         │
                                         │
-                                        │
-                                        │
- Strg+Space Befehle F1Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben
+ Strg+Space Befehle  F1 Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben

@@ -4,22 +4,22 @@
  ▾ Netzwerk                          1  │ Pfad         Netzwerk
    ○ ┌─ ◆ Über sshTermy ────────────────────────────────────────────────────────────────── × ─┐
  ▾ Pr│                                                                                        │
-   ▾ │   >_   sshTermy  dev                                                                   │
+   ▾ │   >_   sshTermy  dev                                                                   │── 1
 ▌    │        SSH-Terminal mit KI-Copilot                                                     │
 ▌    │        Idee: Dominik Bornhäußer · MIT-Lizenz                                           │
 ▌  ○ │                                                                                        │·
  ○   │  ── Version ─────────────────────────────────────────────────────────────────────────  │ellt
  ○   │  Build       none                                                                      │
      │  System      linux/amd64                                                               │
-     │  Quelle      github.com/db9979/sshtermy                                                │
-     │                                                                                        │
-     │  ── Sicherheit ──────────────────────────────────────────────────────────────────────  │
-     │  Tresor      AES-256-GCM · Argon2id · DPAPI (Windows)                                  │
+     │  Quelle      github.com/db9979/sshtermy                                                │ngen
+     │                                                                                        │3 ─┐
+     │  ── Sicherheit ──────────────────────────────────────────────────────────────────────  │   │
+     │  Tresor      AES-256-GCM · Argon2id · DPAPI (Windows)                                  │───┘
      │  Hosts       Host-Key-Prüfung beim ersten Verbinden (TOFU)                             │
      │  KI          ohne Werkzeuge: jeder Befehl braucht deine Bestätigung                    │
      │                                                                                        │
      │  ♥ Gefällt dir sshTermy? https://buymeacoffee.com/zquu1xu570                           │
-     │                                                                                        │
+     │                                                                                        │── 0
      │   c Updates suchen    w Neues    b ♥ Kaffee    l English    Esc schließen              │
      │                                                                                        │
      └────────────────────────────────────────────────────────────────────────────────────────┘
@@ -27,4 +27,4 @@
                                         │
                                         │
                                         │
- Strg+Space Befehle F1Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben
+ Strg+Space Befehle  F1 Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben

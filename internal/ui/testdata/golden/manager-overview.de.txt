@@ -1,0 +1,40 @@
+ >_ sshTermy                                                                                                  ↕ Sync aus   ● KI qwen3-coder
+ Verbindungen  6   / suchen   # Tags                    │ ▾ Netzwerk
+                                                        │
+ ▾ Netzwerk                                          1  │ Pfad                Netzwerk
+   ○ # switch-core      manager@192.168.1.2             │ Inhalt              1 Verbindung
+ ▾ Produktion                                        3  │
+   ▾ Web                                             2  │ IN DIESEM ORDNER ────────────────────────────────────────────────────────────── 1
+▌    ●   web-01         deploy@10.0.0.11                │  ○ switch-core           manager@192.168.1.2           ◌ wird geprüft …
+▌    ●   web-02         deploy@10.0.0.12                │
+▌  ●   db-01            postgres@10.0.1.5               │  Doppelklick verbindet · Rechtsklick öffnet das Menü · Zeilen links lassen sich
+ ●   nas                admin@nas.local                 │  auf Ordner ziehen.  p  erstellt Steckbriefe aller Maschinen im Ordner (nur
+ ○   spark              dominik@spark.lan               │  lesend).
+                                                        │
+                                                        │ ÜBERBLICK ──────────────────────────────────────────────────────── 6 Verbindungen
+                                                        │ ┌─ NETZWERK ───────── 1 ─┐ ┌─ PRODUKTION ─────── 3 ─┐ ┌─ OHNE ORDNER ────── 2 ─┐
+                                                        │ │ ○ nicht geprüft        │ │ ● 2 ok  ● 1 weg        │ │ ● 1 erreichbar         │
+                                                        │ └────────────────────────┘ └────────────────────────┘ └────────────────────────┘
+                                                        │
+                                                        │ WARNUNGEN ───────────────────────────────────────────────────────────────────── 1
+                                                        │  ● db-01 · nicht erreichbar
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+ Strg+Space Befehle  F1 Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben  / suchen  Strg+Q beenden

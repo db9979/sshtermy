@@ -33,4 +33,4 @@
  │  ↓ mehr   ↑↓ wählen    ←/→ Reiter    ⏎ ausführen    Esc schließen                                                  │
  │                                                                                                                    │
  └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Strg+Space Befehle F1Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben  / suchen  Strg+Q beenden
+ Strg+Space Befehle  F1 Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben  / suchen

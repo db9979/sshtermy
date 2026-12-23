@@ -6,7 +6,7 @@
 ▌    ○   web-01         deploy@10.0.0.11        │ Subfolders          1
 ▌    ○   web-02         deploy@10.0.0.12        │ Tags                #db #nginx #prod
                                                 │
-                                                │ In this folder
+                                                │ IN THIS FOLDER ──────────────────────────────────────────────────── 2
                                                 │  ▸ Web                2 connections
                                                 │ ▌○ db-01              postgres@10.0.1.5       ○ via jump host, not c…
                                                 │

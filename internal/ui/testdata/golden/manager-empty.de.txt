@@ -1,6 +1,6 @@
  >_ sshTermy                                                          ↕ Sync aus   ● KI qwen3-coder
  Verbindungen  0   / suchen   # Tags    │
-                                        │ So liest du die Liste
+                                        │ SO LIEST DU DIE LISTE ───────────────────────────────────
                                         │   ◉  verbunden
   ≈  Noch keine Verbindungen            │   ●  erreichbar
   Hier stehen gleich deine Server,      │   ●  nicht erreichbar
@@ -27,4 +27,4 @@
                                         │
                                         │
                                         │
- Strg+Space Befehle F1Hilfe  n neue Verbindung  i importieren  f Netz scannen  Strg+Q beenden
+ Strg+Space Befehle  F1 Hilfe  n neue Verbindung  i importieren  f Netz scannen  Strg+Q beenden

@@ -109,7 +109,7 @@ func TestHostPanelLive(t *testing.T) {
 		t.Fatal("z schaltet nicht auf groß")
 	}
 	v = ansi.Strip(a.View().Content)
-	if !strings.Contains(v, "Top-Prozesse") || !strings.Contains(v, "postgres") {
+	if !strings.Contains(v, "TOP-PROZESSE") || !strings.Contains(v, "postgres") {
 		t.Errorf("groß: Prozesse fehlen\n%s", v)
 	}
 	a.update(tea.KeyPressMsg{Code: 't', Text: "t"})

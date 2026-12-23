@@ -1,6 +1,6 @@
  >_ sshTermy                                                          ↕ sync off   ● AI qwen3-coder
  connections  0   / search   # Tags     │
-                                        │ How to read the list
+                                        │ HOW TO READ THE LIST ────────────────────────────────────
                                         │   ◉  connected
   ≈  No connections yet                 │   ●  reachable
   Your servers, switches and firewalls  │   ●  not reachable
@@ -27,4 +27,4 @@
                                         │
                                         │
                                         │
- Ctrl+Space Commands F1Help  n new connection  i import  f scan network  Ctrl+Q quit
+ Ctrl+Space Commands  F1 Help  n new connection  i import  f scan network  Ctrl+Q quit

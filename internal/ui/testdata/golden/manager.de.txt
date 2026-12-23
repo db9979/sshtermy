@@ -4,13 +4,23 @@
  ▾ Netzwerk                                  1  │ Pfad                Netzwerk
    ○ # switch-core      manager@192.168.1.2     │ Inhalt              1 Verbindung
  ▾ Produktion                                3  │
-   ▾ Web                                     2  │ In diesem Ordner
+   ▾ Web                                     2  │ IN DIESEM ORDNER ────────────────────────────────────────────────── 1
 ▌    ○   web-01         deploy@10.0.0.11        │  ○ switch-core        manager@192.168.1.2     ◌ wird geprüft …
 ▌    ○   web-02         deploy@10.0.0.12        │
 ▌  ○   db-01            postgres@10.0.1.5       │  Doppelklick verbindet · Rechtsklick öffnet das Menü · Zeilen links
  ○   nas                admin@nas.local         │  lassen sich auf Ordner ziehen.  p  erstellt Steckbriefe aller
  ○   spark              dominik@spark.lan       │  Maschinen im Ordner (nur lesend).
                                                 │
+                                                │ ÜBERBLICK ──────────────────────────────────────────── 6 Verbindungen
+                                                │ ┌─ NETZWERK ───────────────── 1 ─┐ ┌─ PRODUKTION ─────────────── 3 ─┐
+                                                │ │ ○ nicht geprüft                │ │ ○ nicht geprüft                │
+                                                │ └────────────────────────────────┘ └────────────────────────────────┘
+                                                │ ┌─ OHNE ORDNER ────────────── 2 ─┐
+                                                │ │ ○ nicht geprüft                │
+                                                │ └────────────────────────────────┘
+                                                │
+                                                │ WARNUNGEN ───────────────────────────────────────────────────────── 0
+                                                │  Keine offenen Warnungen.
                                                 │
                                                 │
                                                 │
@@ -19,14 +29,4 @@
                                                 │
                                                 │
                                                 │
-                                                │
-                                                │
-                                                │
-                                                │
-                                                │
-                                                │
-                                                │
-                                                │
-                                                │
-                                                │
- Strg+Space Befehle F1Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben  / suchen  Strg+Q beenden
+ Strg+Space Befehle  F1 Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben  / suchen

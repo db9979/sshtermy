@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"image/color"
 	"strings"
 	"time"
 
@@ -49,13 +50,27 @@ func fmtDuration(d time.Duration) string {
 // prodChip: „▲ PRODUKTIV“ als rote Marke auf dunkelrotem Grund. Früher war
 // die ganze Sitzungszeile rot; eine Marke warnt genauso, schreit aber nicht.
 func (a *App) prodChip(short bool) string {
-	st := a.s
 	txt := i18n.T("▲ PRODUKTIV")
 	if short {
 		txt = i18n.T("▲ PROD")
 	}
-	bg := mixColor(st.T.Surface, st.T.Danger, 0.22)
-	return lipgloss.NewStyle().Foreground(readableOn(st.T.Danger, bg, minText)).Background(bg).
+	return a.alertChip(a.s.T.Danger, txt)
+}
+
+// Kopfzeilen-Chips: nur zwei Formen. Früher hatte jede Anzeige ihren
+// eigenen Stil (volle Farbfläche, grauer Grund mit grüner Schrift, Punkt
+// außerhalb, rosa Grund …), das wirkte unruhig.
+//
+// infoChip: Zustand – grauer Grund, farbige Schrift.
+func (a *App) infoChip(fg color.Color, txt string) string {
+	return a.s.Badge.Foreground(fg).Render(txt)
+}
+
+// alertChip: Warnung – getönter Grund in der Warnfarbe, fette Schrift.
+func (a *App) alertChip(col color.Color, txt string) string {
+	st := a.s
+	bg := mixColor(st.T.Surface, col, 0.22)
+	return lipgloss.NewStyle().Foreground(readableOn(col, bg, minText)).Background(bg).
 		Bold(true).Padding(0, 1).Render(txt)
 }
 
@@ -78,20 +93,28 @@ func (a *App) termHeader(s *session) string {
 		if prod {
 			b.WriteString(a.prodChip(short))
 		}
+		add := func(c string) {
+			if b.Len() > 0 {
+				b.WriteString(" ")
+			}
+			b.WriteString(c)
+		}
 		if s.conn.GuardOff {
-			b.WriteString(lipgloss.NewStyle().Background(st.T.Warn).Foreground(st.T.Bg).Padding(0, 1).Render(i18n.T("Schutz aus")))
+			add(a.alertChip(st.T.Warn, i18n.T("Schutz aus")))
 		}
 		if col := a.accentOf(s.conn); col != nil && !prod {
-			b.WriteString(lipgloss.NewStyle().Background(col).Foreground(st.T.Bg).Bold(true).Padding(0, 1).Render(envLabel(envKind(s.conn))))
+			if lbl := envLabel(envKind(s.conn)); lbl != "" {
+				add(a.alertChip(col, lbl))
+			}
 		}
 		if s.state == stConnected && s.rootNow() {
-			b.WriteString(st.ChipDanger.Bold(true).Render(i18n.T("▲ root")))
+			add(a.alertChip(st.T.Danger, i18n.T("▲ root")))
 		}
 		if s.recording() {
-			b.WriteString(st.ChipDanger.Render(i18n.T("● REC")))
+			add(a.alertChip(st.T.Danger, i18n.T("● REC")))
 		}
 		if chip := a.shareChip(s); chip != "" {
-			b.WriteString(a.z.Click(chip, func(tea.Mouse, bool) tea.Cmd {
+			add(a.z.Click(chip, func(tea.Mouse, bool) tea.Cmd {
 				if o := s.share.Load(); o != nil {
 					return a.openShareManage(s, o)
 				}
@@ -99,10 +122,10 @@ func (a *App) termHeader(s *session) string {
 			}))
 		}
 		if r := s.trz.Load(); r != nil {
-			b.WriteString(st.Badge.Foreground(st.T.AI).Bold(true).Render(r.label()))
+			add(a.infoChip(st.T.AI, r.label()))
 		}
 		if s.state == stConnected && s.client == nil && s.conn.Protocol.Raw() {
-			b.WriteString(a.protoBadge(s)) // Konsole/Telnet: sagt, wo man tippt
+			add(a.protoBadge(s)) // Konsole/Telnet: sagt, wo man tippt
 		}
 		return b.String()
 	}
@@ -116,7 +139,7 @@ func (a *App) termHeader(s *session) string {
 	// Leitung
 	var line []string
 	if s.state == stConnected && s.client != nil {
-		line = append(line, st.Badge.Foreground(st.T.Text).Render("◷ "+fmtDuration(time.Since(s.connectedAt))))
+		line = append(line, a.infoChip(st.T.Muted, "◷ "+fmtDuration(time.Since(s.connectedAt))))
 		if l := s.client.Latency(); l > 0 {
 			c := st.T.OK
 			switch {
@@ -145,11 +168,11 @@ func (a *App) termHeader(s *session) string {
 			if enc != "UTF-8" {
 				c = st.T.Warn // Umlaute können falsch ankommen
 			}
-			line = append(line, st.Badge.Foreground(c).Render(enc))
+			line = append(line, a.infoChip(c, enc))
 		}
 	}
 	if s.state == stConnected && s.client == nil && s.conn.Protocol.Raw() {
-		line = append(line, st.Badge.Foreground(st.T.Text).Render("◷ "+fmtDuration(time.Since(s.connectedAt))))
+		line = append(line, a.infoChip(st.T.Muted, "◷ "+fmtDuration(time.Since(s.connectedAt))))
 	}
 
 	nT := 0
@@ -168,7 +191,6 @@ func (a *App) termHeader(s *session) string {
 		if t := h.badgeText(); t != "" && (full || short) {
 			txt += " · " + t
 		}
-		ai := st.BadgeAI.Render(txt)
 		if t := a.curTier(); t != tierFull { // keine KI bzw. Offline-KI (aitier.go)
 			lbl := i18n.T("◆ keine KI")
 			if t == tierSmall {
@@ -177,15 +199,18 @@ func (a *App) termHeader(s *session) string {
 			if !full {
 				lbl = "◆"
 			}
-			return a.z.Click(st.Badge.Foreground(st.T.Muted).Render(lbl), func(tea.Mouse, bool) tea.Cmd { return a.openLLMStatus() })
+			return a.z.Click(a.infoChip(st.T.Muted, lbl), func(tea.Mouse, bool) tea.Cmd { return a.openLLMStatus() })
 		}
+		fg := st.T.AI
 		if !cfg.SuggestEnabled {
-			ai = st.Badge.Foreground(st.T.Muted).Render(i18n.T("◆ Ghost aus"))
+			txt, fg = i18n.T("◆ Ghost aus"), st.T.Muted
 			if !full {
-				ai = st.Badge.Foreground(st.T.Muted).Render("◆")
+				txt = "◆"
 			}
 		}
-		ai = st.Badge.Foreground(a.llmColor(h.level)).PaddingRight(0).Render(h.dot(a.lh.probing)) + ai
+		// Zustandspunkt und Modell in einem Chip
+		dot := st.Badge.Foreground(a.llmColor(h.level)).PaddingRight(0).Render(h.dot(a.lh.probing))
+		ai := dot + st.Badge.Foreground(fg).Bold(fg == st.T.AI).Render(txt)
 		return a.z.Click(ai, func(tea.Mouse, bool) tea.Cmd { return a.openLLMStatus() })
 	}
 	tun := func(short bool) string {
@@ -193,19 +218,22 @@ func (a *App) termHeader(s *session) string {
 		if short {
 			txt = fmt.Sprintf("↔ %d", nT)
 		}
-		return a.keyZone(a.keys.label(actTunnels), st.Badge.Render(txt))
+		fg := st.T.Muted
+		if nT > 0 {
+			fg = st.T.OK
+		}
+		return a.keyZone(a.keys.label(actTunnels), a.infoChip(fg, txt))
 	}
 	goal := ""
 	if s.goal.active {
-		goal = a.keyZone(a.keys.label(actGoal), st.Badge.Foreground(st.T.AI).Render(i18n.T("◎ Ziel aktiv")))
+		goal = a.keyZone(a.keys.label(actGoal), a.infoChip(st.T.AI, i18n.T("◎ Ziel aktiv")))
 		if s.goal.planning || s.goal.fp != nil {
-			goal = a.keyZone(a.keys.label(actGoal), st.Badge.Foreground(st.T.AI).Bold(true).Render(i18n.T("◇ PLAN")))
+			goal = a.keyZone(a.keys.label(actGoal), a.infoChip(st.T.AI, i18n.T("◇ PLAN")))
 		} else if s.goal.auto {
-			label, fg := i18n.T("◆ AGENT LÄUFT"), st.T.AI
+			goal = a.keyZone(a.keys.label(actGoal), a.infoChip(st.T.AI, i18n.T("◆ AGENT LÄUFT")))
 			if s.goal.paused || (s.goal.cur != nil && s.goal.cur.Question != "") {
-				label, fg = i18n.T("◆ AGENT WARTET"), st.T.Warn
+				goal = a.keyZone(a.keys.label(actGoal), a.alertChip(st.T.Warn, i18n.T("◆ AGENT WARTET")))
 			}
-			goal = a.keyZone(a.keys.label(actGoal), st.Badge.Foreground(fg).Bold(true).Render(label))
 		}
 	}
 	if s.scroll > 0 {
@@ -213,7 +241,7 @@ func (a *App) termHeader(s *session) string {
 		if s.sbNew > 0 {
 			label += " · " + fmt.Sprintf(i18n.T("↓ %d neue Zeilen"), s.sbNew)
 		}
-		goal = a.z.Click(st.Badge.Foreground(st.T.Warn).Render(label),
+		goal = a.z.Click(a.alertChip(st.T.Warn, label),
 			func(tea.Mouse, bool) tea.Cmd { s.scroll, s.sel = 0, nil; return nil }) + " " + goal
 	}
 	if vc := a.vulnChip(); vc != "" { // Sicherheitscheck im Hintergrund (vuln_view.go)
@@ -222,7 +250,7 @@ func (a *App) termHeader(s *session) string {
 	hb := a.hostBadge(s)
 	extra := a.headerFields() // Uhrzeit, eigener Befehl (headerfields.go)
 	if s.copy != nil {
-		goal = st.Badge.Foreground(st.T.Warn).Bold(true).Render(i18n.T("■ MARKIEREN")) + " " + goal
+		goal = strings.TrimSpace(a.alertChip(st.T.Warn, i18n.T("■ MARKIEREN")) + " " + goal)
 	}
 
 	// rechte Hälfte in Stufen: erst wer@wo, dann Leitung, Host, Tunnel und

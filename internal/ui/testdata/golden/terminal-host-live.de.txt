@@ -1,0 +1,40 @@
+ >_ sshTermy  ▶ ● 1 spark ×   +                                LABOR  dominik@spark.lan:22  ▲ /srv/data 92 %   ↔ 0 Tunnel   ● ◆ qwen3-coder
+┃dominik@spark:~$ df -h /srv/data                                                          ┌──────────────────────────────────────────────┐┃
+┃Filesystem  Size  Used Avail Use% Mounted on                                              │ ▤ Host-Übersicht                             │┃
+┃/dev/sda1   7.3T  6.8T  0.5T  92% /srv/data                                               │                                              │┃
+┃dominik@spark:~$                                                                          │ ┌─ SPARK ───────────── läuft 1 Std 18 Min ─┐ │┃
+┃                                                                                          │ │ CPU        4 Kerne · Last 0.31 0.95 1.01 │ │┃
+┃                                                                                          │ │ RAM        1.0 GiB / 16.0 GiB            │ │┃
+┃                                                                                          │ └──────────────────────────────────────────┘ │┃
+┃                                                                                          │ ┌─ CPU ────── 10 % ─┐ ┌─ RAM ──────── 6 % ─┐ │┃
+┃                                                                                          │ │ ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀ │ │ ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀ │ │┃
+┃                                                                                          │ │ ⣀⣀⣤⣤⣴⣶⣶⣾⣿⣿⣶⣶⣶⣶⣀⣀⣀ │ │ ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │ │┃
+┃                                                                                          │ │ −68 s       jetzt │ │ bis 10 %     jetzt │ │┃
+┃                                                                                          │ └───────────────────┘ └────────────────────┘ │┃
+┃                                                                                          │ ┌─ NETZ ─ ↕ 57kB/s ─┐ ┌─ PLATTE ─ 320kB/s ─┐ │┃
+┃                                                                                          │ │ ⣠⣴⣾⣿⣿⣷⣶⣦⠀⠀⠀⠀⠀⠀⠀⢀⣠ │ │ ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀ │ │┃
+┃                                                                                          │ │ ⣿⣿⣿⣿⣿⣿⣿⣿⣶⣦⣤⣤⣤⣴⣾⣿⣿ │ │ ⣀⡀⣀⣀⣤⣴⣶⣶⣤⣀⣀⢀⣀⣠⣴⣶⣶⣦ │ │┃
+┃                                                                                          │ │ −68 s       jetzt │ │ −72 s        jetzt │ │┃
+┃                                                                                          │ └───────────────────┘ └────────────────────┘ │┃
+┃                                                                                          │ ┌─ PLATTEN ──────────────────────────── 3 ─┐ │┃
+┃                                                                                          │ │ /          ████████░░░░░░░░░░░░░░░ 35%   │ │┃
+┃                                                                                          │ │ /boot/efi  ░░░░░░░░░░░░░░░░░░░░░░░ 2%    │ │┃
+┃                                                                                          │ │ /srv/data  █████████████████████░░ 94%   │ │┃
+┃                                                                                          │ └──────────────────────────────────────────┘ │┃
+┃                                                                                          │ ┌─ ZUSTAND ────────────────────────────────┐ │┃
+┃                                                                                          │ │ Updates    aktuell · apt                 │ │┃
+┃                                                                                          │ │ Sicherheit noch nicht geprüft ·  s       │ │┃
+┃                                                                                          │ │            prüft gegen OSV               │ │┃
+┃                                                                                          │ │ Härtung    nicht geprüft ·  h  prüft     │ │┃
+┃                                                                                          │ │            (nur lesend)                  │ │┃
+┃                                                                                          │ │ Tunnel     nicht geprüft ·  u  sucht     │ │┃
+┃                                                                                          │ │            (nur lesend)                  │ │┃
+┃                                                                                          │ │ Inventar   nicht erfasst ·  i  erfasst   │ │┃
+┃                                                                                          │ │            (nur lesend)                  │ │┃
+┃                                                                                          │ │ ▲ Platte /srv/data 92 % (Grenze 90 %)    │ │┃
+┃                                                                                          │ └──────────────────────────────────────────┘ │┃
+┃                                                                                          │ ↓ 6 weitere Zeilen ·  Bild↓  oder Mausrad    │┃
+┃                                                                                          └──────────────────────────────────────────────┘┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+ r aktualisieren  t 1 h  z groß  l Logs  s Sicherheit  h Härtung  a Schlüssel  u Tunnel  i Inventar  p Steckbrief  Esc Terminal

@@ -33,4 +33,4 @@
  │  ↓ more   ↑↓ select    ←/→ tab    ⏎ run    Esc close                                                               │
  │                                                                                                                    │
  └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Ctrl+Space Commands F1Help  ⏎ collapse  n new here  e edit  d delete  v move  / search  Ctrl+Q quit
+ Ctrl+Space Commands  F1 Help  ⏎ collapse  n new here  e edit  d delete  v move  / search  Ctrl+Q quit

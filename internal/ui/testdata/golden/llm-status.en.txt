@@ -4,27 +4,27 @@
  ▾ Netzwerk                          1  │ Path         Netzwerk
    ○ # switch-core      manager@192.1…  │ Content      1 connection
  ▾ Produktion                        3  │
-   ▾ Web                             2  │ In this folder
+   ▾ Web                             2  │ IN THIS FOLDER ──────────────────────────────────────── 1
 ▌    ○   web-01         deploy@10.0.0…  │  ○ switch-core     manager@192.…  ◌ checking …
 ▌    ○   web-02         deploy@10.0.0…  │
 ▌  ○ ┌─ ◆ AI status ────────────────────────────────────────────────────────────────────── × ─┐
  ○   │                                                                                        │iles
  ○   │  ● not checked yet                                                                     │
      │                                                                                        │
-     │  Provider     Spark / compatible                                                       │
-     │  Endpoint     http://spark.lan:8000/v1                                                 │
-     │  Model        qwen3-coder                                                              │
-     │                                                                                        │
+     │  Provider     Spark / compatible                                                       │ions
+     │  Endpoint     http://spark.lan:8000/v1                                                 │3 ─┐
+     │  Model        qwen3-coder                                                              │   │
+     │                                                                                        │───┘
      │   p check now    e Settings    r Fallback providers    Esc close                       │
      │                                                                                        │
      └────────────────────────────────────────────────────────────────────────────────────────┘
                                         │
+                                        │ WARNINGS ────────────────────────────────────────────── 0
+                                        │  No open warnings.
                                         │
                                         │
                                         │
                                         │
                                         │
                                         │
-                                        │
-                                        │
- Ctrl+Space Commands 1Help  ⏎ collapse  n new here  e edit  d delete  v move  / search  Ctrl+Q quit
+ Ctrl+Space Commands  F1 Help  ⏎ collapse  n new here  e edit  d delete  v move  / search

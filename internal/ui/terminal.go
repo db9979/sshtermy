@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -663,9 +664,6 @@ func (a *App) viewTerminal() (string, *tea.Cursor) {
 	if s.search.open {
 		bottom = a.searchBar(s)
 	}
-	if line := a.companionLine(s); line != "" {
-		bottom = line + "\n" + bottom
-	}
 	if dock := a.viewVorgang(); dock != "" {
 		body += "\n" + dock // Vorgang über mehrere Fenster (vorgang_view.go)
 		if a.vg.focus {
@@ -769,11 +767,16 @@ func (a *App) paneBody(s *session, focused bool) (string, *tea.Cursor) {
 	return body, cur
 }
 
+// chipBar: eine Zeile über den Tasten. Vorrang: Ghost-Vorschlag, dann
+// Fehler („Warum? & Fix“), die Bemerkung des Begleiters und die Vorschläge
+// „Als Nächstes“; ist sonst nichts da, rechts der Zustand des Begleiters.
+// Nichts läuft rechts aus dem Bild: Vorschläge, die nicht ganz passen,
+// fallen weg („+2 · Alt+1…“), eine lange Bemerkung endet mit „… Alt+J“.
 func (a *App) chipBar(s *session) string {
 	st := a.s
 	var b strings.Builder
 	if g := a.visibleGhost(s); g != "" {
-		b.WriteString(a.z.Click(st.AI.Render(" ◆ ")+st.Muted.Render(i18n.T("Tab übernimmt: "))+st.Ghost.Render(trunc(g, 60)),
+		b.WriteString(a.z.Click(st.AI.Render(" ◆ ")+st.Muted.Render(i18n.T("Tab übernimmt: "))+st.Ghost.Render(trunc(g, max(10, a.w-20))),
 			func(tea.Mouse, bool) tea.Cmd { s.panelFocus = false; return a.pressKey("Tab") }) + "  ")
 	} else {
 		if f := s.fail; f != nil {
@@ -781,7 +784,26 @@ func (a *App) chipBar(s *session) string {
 			b.WriteString(a.z.Click(st.Danger.Render(" × "+trunc(why, 34))+" "+st.Key.Render("Alt+0")+st.AI.Render(i18n.T(" Warum? & Fix ")),
 				func(tea.Mouse, bool) tea.Cmd { s.panelFocus = false; return a.pressKey("alt+0") }) + " ")
 		}
-		a.chipList(s, &b)
+		used := lipgloss.Width(b.String())
+		chips := a.chipList(s, a.w-used, true)
+		if body, idle := a.companionBody(s); body != "" && !idle {
+			// Bemerkung vorn, Vorschläge dahinter, so viele wie passen
+			room := a.w - used
+			chips = a.chipList(s, max(0, room-min(room, 40)), false)
+			cw := lipgloss.Width(chips)
+			if cw > 0 {
+				cw++ // Leerzeichen davor
+			}
+			b.WriteString(a.companionLine(s, room-cw))
+			if chips != "" {
+				b.WriteString(" " + chips)
+			}
+		} else {
+			b.WriteString(chips)
+			if tail := a.companionTail(s, a.w-lipgloss.Width(b.String())-2); tail != "" {
+				b.WriteString(strings.Repeat(" ", max(1, a.w-lipgloss.Width(b.String())-lipgloss.Width(tail)-1)) + tail)
+			}
+		}
 	}
 	out := b.String()
 	if w := lipgloss.Width(out); w < a.w {
@@ -790,24 +812,57 @@ func (a *App) chipBar(s *session) string {
 	return ansi.Truncate(out, a.w, "")
 }
 
-func (a *App) chipList(s *session, b *strings.Builder) {
+// chipList: „◆ Als Nächstes: Alt+1 cmd  Alt+2 cmd …“ auf höchstens room
+// Spalten. Vorschläge, die nicht ganz passen, fallen weg statt abgeschnitten
+// zu werden; ihre Zahl steht am Ende. label = mit „Als Nächstes:“ davor.
+func (a *App) chipList(s *session, room int, label bool) string {
 	st := a.s
-	if len(s.chips) > 0 {
-		b.WriteString(st.AI.Render(i18n.T(" ◆ Als Nächstes: ")))
-		for i, c := range s.chips {
-			style := st.Chip
-			if len(c.Danger) > 0 {
-				style = st.ChipDanger
-			}
-			id := []action{actChip1, actChip2, actChip3, actChip4}[min(i, 3)]
-			lbl := a.keys.label(id)
-			b.WriteString(a.z.Click(st.Key.Render(lbl)+style.Render(trunc(c.Command, 34)),
-				func(tea.Mouse, bool) tea.Cmd { s.panelFocus = false; return a.pressKey(lbl) }) + " ")
-		}
-		if len(s.chips) > 0 && s.chips[0].Reason != "" {
-			b.WriteString(st.Muted.Render(trunc(s.chips[0].Reason, 40)))
+	if len(s.chips) == 0 || room < 12 {
+		return ""
+	}
+	var b strings.Builder
+	if label {
+		lbl := st.AI.Render(i18n.T(" ◆ Als Nächstes: "))
+		if lipgloss.Width(lbl)+24 <= room {
+			b.WriteString(lbl)
 		}
 	}
+	chip := func(i int, c agent.Suggestion, n int) string {
+		style := st.Chip
+		if len(c.Danger) > 0 {
+			style = st.ChipDanger
+		}
+		id := []action{actChip1, actChip2, actChip3, actChip4}[min(i, 3)]
+		lbl := a.keys.label(id)
+		return a.z.Click(st.Key.Render(lbl)+style.Render(trunc(c.Command, n)),
+			func(tea.Mouse, bool) tea.Cmd { s.panelFocus = false; return a.pressKey(lbl) })
+	}
+	shown := 0
+	for i, c := range s.chips {
+		rest := len(s.chips) - i - 1
+		more := 0
+		if rest > 0 {
+			more = 6 // Platz für „ +N“
+		}
+		x := chip(i, c, 48)
+		if lipgloss.Width(b.String())+lipgloss.Width(x)+1+more > room {
+			x = chip(i, c, 24) // lange Befehle kürzer, statt ganz zu fehlen
+		}
+		if lipgloss.Width(b.String())+lipgloss.Width(x)+1+more > room {
+			break
+		}
+		b.WriteString(x + " ")
+		shown++
+	}
+	if hidden := len(s.chips) - shown; hidden > 0 {
+		b.WriteString(st.Muted.Render(fmt.Sprintf("+%d", hidden)))
+	} else if r := s.chips[0].Reason; r != "" && lipgloss.Width(b.String())+lipgloss.Width(r) <= room {
+		b.WriteString(st.Muted.Render(r))
+	}
+	if shown == 0 && label {
+		return ""
+	}
+	return b.String()
 }
 
 func (a *App) terminalKeys(s *session) [][2]string {

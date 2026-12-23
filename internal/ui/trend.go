@@ -110,10 +110,29 @@ func fullText(mount string, days float64) string {
 
 // viewTrend: Kurven für CPU, RAM und Platten.
 func (a *App) viewTrend(b *strings.Builder, s *session, w int) {
+	head, body := a.trendParts(s, w)
+	if body != "" {
+		b.WriteString("\n" + head + "\n" + body)
+	}
+}
+
+// trendCard: der Verlauf als Karte in der Host-Übersicht ("" = keiner).
+func (a *App) trendCard(s *session, w int) string {
+	head, body := a.trendParts(s, max(10, w-4))
+	if body == "" {
+		return ""
+	}
+	return a.card(head, "", body, "", w, false)
+}
+
+// trendParts: Kopf („Verlauf 24 h · w: 7 Tage“) und Zeilen des Verlaufs.
+func (a *App) trendParts(s *session, w int) (string, string) {
 	h := a.metricsHistory(s.conn.ID)
 	if len(h.Samples) < 2 {
-		return
+		return "", ""
 	}
+	var bb strings.Builder
+	b := &bb
 	st := a.s
 	now := time.Now()
 	span, name, other := 24*time.Hour, i18n.T("24 h"), i18n.T("7 Tage")
@@ -122,15 +141,9 @@ func (a *App) viewTrend(b *strings.Builder, s *session, w int) {
 	}
 	buckets := min(48, w-11-18)
 	if buckets < 8 {
-		return
+		return "", ""
 	}
 	head := fmt.Sprintf(i18n.T("Verlauf %s · w: %s"), name, other)
-	if i := strings.Index(head, " · "); i > 0 {
-		head = st.Text.Bold(true).Render(head[:i]) + st.Muted.Render(head[i:])
-	} else {
-		head = st.Muted.Render(head)
-	}
-	b.WriteString("\n" + head + "\n")
 	line := func(label string, vals []float64, extra string, warn bool) {
 		if math.IsNaN(metrics.Max(vals)) {
 			return
@@ -164,6 +177,7 @@ func (a *App) viewTrend(b *strings.Builder, s *session, w int) {
 		warn = days < fullWarnDays
 		line(m, vals, extra, warn)
 	}
+	return head, bb.String()
 }
 
 // trendSpark: Verlauf in einer Zeile. Im Terminal Blockzeichen (▁▂▃), im
