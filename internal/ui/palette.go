@@ -426,6 +426,9 @@ func (a *App) palActsSession(add palAdd, s *session) {
 			return cmd
 		}},
 		palItem{icon: ic("ai"), label: i18n.T("KI fragen"), hint: a.keys.label(actAsk), small: true, run: func() tea.Cmd { withPanel(s, panelAsk); a.resize(s); return a.panelOpened(s) }},
+		palItem{icon: ic("goal"), label: i18n.T("Immer erlaubte Befehle (Agent) …"), pro: true, hint: fmt.Sprint(len(a.allowPatterns(s))),
+			hidden: s.netDevice() || s.conn.ID == "" || strings.HasPrefix(s.conn.ID, quickPrefix),
+			run:    func() tea.Cmd { return a.openAllowList(s.conn) }},
 		palItem{area: "session", icon: ic("open"), label: i18n.T("Dateien (SFTP)"), hint: a.keys.label(actFiles), run: func() tea.Cmd { return a.toggleFiles(s) }},
 		palItem{area: "session", icon: ic("host"), label: i18n.T("Host-Übersicht"), hint: a.keys.label(actHost), top: true, run: func() tea.Cmd {
 			withPanel(s, panelHost)
@@ -528,6 +531,7 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 	add("net",
 		palItem{icon: ic("broadcast"), label: i18n.T("Broadcast: Befehl auf mehreren Hosts"), hint: mk(a.keys.label(actBroadcast)), top: inMgr, run: func() tea.Cmd { return a.openBroadcast() }},
 		palItem{icon: ic("runbook"), label: i18n.T("Zeitpläne: Broadcast/Runbook nach Uhrzeit"), hint: mk(a.keys.label(actSchedule)), run: func() tea.Cmd { return a.openSchedules() }},
+		palItem{icon: ic("runbook"), label: i18n.T("Was ist heute Nacht passiert? (Zeitplan-Läufe)"), hint: "24 h", run: func() tea.Cmd { return a.openSchedRuns("") }},
 		palItem{icon: ic("scan"), label: i18n.T("Netzwerk-Scan: Server und Geräte finden"), hint: mk(a.keys.label(actScan)), top: inMgr, run: func() tea.Cmd { return a.openScan() }})
 	add("net",
 		palItem{icon: ic("scan"), label: i18n.T("Gerät finden: MAC/IP → Switch-Port …"), hint: i18n.T("Switches"),
@@ -786,6 +790,7 @@ func (a *App) palActsTerminal(add palAdd, s *session, inTerm bool) {
 		}
 		add("tabs",
 			palItem{icon: ic("tabs"), label: i18n.T("Alle Tabs zeigen"), hint: a.keys.label(actTabList), run: func() tea.Cmd { return a.openTabList() }},
+			palItem{icon: ic("tabs"), label: i18n.T("Übersicht: wartet, läuft, zuletzt"), hint: a.keys.label(actOverview), top: true, run: func() tea.Cmd { return a.openOverview() }},
 			palItem{icon: ic("new"), label: i18n.T("Neuer Tab"), hint: a.keys.label(actNewTab), top: true, run: func() tea.Cmd { return a.openNewTab() }},
 			palItem{icon: ic("command"), label: i18n.T("Lokale Shell in neuem Tab"), hint: a.keys.label(actLocal), keys: "local lokal shell terminal powershell pwsh cmd zsh bash", run: func() tea.Cmd { return a.openLocal("") }},
 			palItem{icon: ic("rename"), label: i18n.T("Tab umbenennen"), hint: trunc(s.tabName(), 16), run: func() tea.Cmd { return a.renameTab(s, nil) }},

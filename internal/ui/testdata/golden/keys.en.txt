@@ -9,6 +9,7 @@
  Explain key bar on/off                         Shift+F9 / F21
  Quit                                           Ctrl+Q
  Open local shell                               Alt+L
+ Overview: waiting, running, recent (all tabs)  Alt+B
  Open desktop (RDP/VNC)                         Alt+D
  Open in VS Code                                Alt+P
  TERMINAL
@@ -25,7 +26,6 @@
  Explain command (man page, no AI)              Alt+H
  previous tab                                   F7
  next tab                                       F8
- New tab                                        Alt+N
  ↓ more
 
   Alt+⏎  is blocked: Windows Terminal uses it for full screen.

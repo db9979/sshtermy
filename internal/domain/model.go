@@ -90,6 +90,11 @@ type Connection struct {
 	// Sitzung. Gefährliche Befehle lehnt das Formular ab; aus einem
 	// Team-Paket wird er nie übernommen.
 	StartCmd string `json:"start_cmd,omitempty"`
+	// AllowCmds: Befehlsmuster, die der Agent auf dieser Verbindung immer
+	// ohne Rückfrage ausführen darf („Immer erlauben“, z. B.
+	// „systemctl status *“). Gefahr, Geheimnisse und Netzwerkgeräte fragen
+	// trotzdem; aus einem Team-Paket wird nichts übernommen.
+	AllowCmds []string `json:"allow_cmds,omitempty"`
 	// FileMarks: gemerkte Server-Ordner im Dateien-Fenster (F5, Taste m),
 	// erscheinen unter „Orte“ (g).
 	FileMarks []string `json:"file_marks,omitempty"`
@@ -860,6 +865,9 @@ type PushConfig struct {
 	Kind  string `json:"kind,omitempty"` // "" = aus, ntfy, gotify, webhook
 	URL   string `json:"url,omitempty"`
 	Token Secret `json:"token,omitempty"`
+	// Approve: bei ntfy Knöpfe „Einmal erlauben / Ablehnen“, wenn ein Agent
+	// oder Ziel auf deine Freigabe wartet. Gefahrenbefehle nie.
+	Approve bool `json:"approve,omitempty"`
 	// From: Rechner, der die Meldungen schickt ("" = alle Rechner im Sync).
 	// Standard ist der Rechner, auf dem man sie eingerichtet hat; sonst
 	// meldet jeder Rechner dasselbe doppelt.
@@ -1139,6 +1147,22 @@ type Data struct {
 	// GoalRuns: Zielverlauf (frühere Ziele je Verbindung). Rein lokal wie
 	// TeamLinks: Befehle und Ergebnisse bleiben auf diesem Rechner.
 	GoalRuns []GoalRun `json:"goal_runs,omitempty"`
+
+	// SchedRuns: Laufverlauf der Zeitpläne (je Zeitplan die letzten Läufe).
+	// Rein lokal: ein Zeitplan läuft nur auf einem Rechner.
+	SchedRuns []SchedRun `json:"sched_runs,omitempty"`
+}
+
+// SchedRun: ein Lauf eines Zeitplans (Laufverlauf, store/schedruns.go).
+type SchedRun struct {
+	ID      string    `json:"id"`
+	SchedID string    `json:"sched"`
+	Name    string    `json:"name,omitempty"` // Name beim Lauf (falls der Zeitplan später gelöscht wird)
+	At      time.Time `json:"at"`             // Start
+	Took    int       `json:"took,omitempty"` // Sekunden
+	OK      int       `json:"ok,omitempty"`
+	Fail    int       `json:"fail,omitempty"`
+	Text    string    `json:"text,omitempty"` // Ergebnis je Host, gekürzt
 }
 
 // SyncSecret: ein Geheimnis aus dem Schlüsselbund im Sync; je Konto

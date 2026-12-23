@@ -7,7 +7,7 @@
 ┃     Active: active (running) since Mon 2026-11-02 08:15:00 UTC       │                                              │┃
 ┃deploy@web-01:~$                                                      │ Klick auf an/aus schaltet um.                │┃
 ┃                                                                      │ ◌ = startet mit der Verbindung ( a ).        │┃
-┃                                                                      │                                              │┃
+┃                                                                      │  l  Dienste, die am Server lauschen.         │┃
 ┃                                                                      │                                              │┃
 ┃                                                                      │                                              │┃
 ┃                                                                      │                                              │┃
@@ -29,4 +29,4 @@
 ┃                                                                      └──────────────────────────────────────────────┘┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
- ⏎ an/aus  a automatisch  n neu  e bearbeiten  d löschen  Esc zurück
+ ⏎ an/aus  a automatisch  n neu  e bearbeiten  d löschen  l Dienste  Esc zurück

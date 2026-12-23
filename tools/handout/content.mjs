@@ -63,7 +63,7 @@ export const de = {
       ['Alt+L / D / P', 'lokale Shell / Desktop (RDP, VNC) / VS Code'],
       ['Alt+T / G / A', 'Tabs · wartet (? ◆) · Aufgaben'],
       ['Strg+R / D', '(Liste) umbenennen / duplizieren'],
-      ['Alt+S', 'in allen Tabs suchen'],
+      ['Alt+S', 'suchen · Alt+B Übersicht'],
       ['Alt+O', 'Befehle des Tabs · Alt+Bild↑↓ springt'],
       ['⇧↑ / ⇧↓', '(Liste) Tab verschieben'],
       ['_Rechtsklick_', 'Tab-Menü: bearbeiten, daneben zeigen · Mittelklick schließt'],
@@ -111,7 +111,7 @@ export const de = {
     ]},
     { t: 'Agent-Modus', ic: '◆', key: 'F2 → Tab', ai: true, rows: [
       ['Esc', 'anhalten (auch: ins Terminal tippen)'],
-      ['?', 'Agent eine Anweisung geben'],
+      ['? / a', 'anweisen / immer erlauben'],
       ['v', 'Skript bzw. Datei ansehen (auch Ziel-Modus)'],
       ['⏎ ⏎', 'gefährlichen Schritt freigeben', 'warn'],
       ['s r c l', 'Ende: Runbook · Skripte weg · kopieren · lesen'],
@@ -160,7 +160,7 @@ export const de = {
     { t: 'Tunnel', ic: '↔', key: 'F4', rows: [
       ['⏎', 'starten / stoppen'],
       ['a', 'mit Verbindung starten'],
-      ['o', 'Web-Service im Browser'],
+      ['o / l', 'Browser / Dienste'],
       ['n / e / d', 'neu / bearbeiten / löschen'],
     ]},
     { t: 'Host-Übersicht', ic: '▣', key: 'F6', rows: [
@@ -254,7 +254,7 @@ export const en = {
       ['Alt+L / D / P', 'local shell / desktop (RDP, VNC) / VS Code'],
       ['Alt+T / G · A', 'tab list · waits (? ◆) · tasks'],
       ['Ctrl+R / D', '(list) rename / duplicate'],
-      ['Alt+S', 'search in all tabs'],
+      ['Alt+S / B', 'search in all tabs / overview'],
       ['Alt+O', 'tab commands · Alt+PgUp/Dn jumps'],
       ['⇧↑ / ⇧↓', '(list) move the tab'],
       ['_right-click_', 'tab menu: edit, show alongside · middle click closes'],
@@ -303,7 +303,7 @@ export const en = {
     ]},
     { t: 'Agent mode', ic: '◆', key: 'F2 → Tab', ai: true, rows: [
       ['Esc', 'pause (typing in the terminal too)'],
-      ['?', 'give the agent an instruction'],
+      ['? / a', 'instruct / always allow command'],
       ['v', 'view the script or file (goal mode too)'],
       ['⏎ ⏎', 'allow a dangerous step', 'warn'],
       ['s / r', '(at the end) save as runbook / delete scripts'],
@@ -353,7 +353,7 @@ export const en = {
     { t: 'Tunnels', ic: '↔', key: 'F4', rows: [
       ['⏎', 'start / stop (or click)'],
       ['a', 'start with the connection'],
-      ['o', 'open web service in browser'],
+      ['o / l', 'open web service / server services'],
       ['n / e / d', 'new / edit / delete'],
     ]},
     { t: 'Host overview', ic: '▣', key: 'F6', rows: [

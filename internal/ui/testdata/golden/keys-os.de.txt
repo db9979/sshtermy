@@ -9,6 +9,7 @@
  Tastenzeile erklären an/aus                    Shift+F9 / F21
  Beenden                                        Strg+Q
  Lokale Shell öffnen                            Alt+L
+ Übersicht: wartet, läuft, zuletzt (alle Tabs)  Alt+B
  Desktop öffnen (RDP/VNC)                       Alt+D
  In VS Code öffnen                              Alt+P
  TERMINAL
@@ -25,7 +26,6 @@
  Befehl erklären (man-Seite, ohne KI)           Alt+H
  Tab zurück                                     F7
  Tab vor                                        F8
- Neuer Tab                                      Alt+N
  ↓ mehr
 
  Achtung: F18 ist auch „Schnellbefehl 6“
