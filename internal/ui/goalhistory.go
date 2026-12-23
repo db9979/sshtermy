@@ -35,6 +35,11 @@ func (a *App) recordGoal(s *session, state string) {
 		return
 	}
 	g.recorded = true
+	if state == "done" {
+		a.noteRecent(s, i18n.T("Ziel erreicht: ")+trunc(g.goal, 50), false) // Übersicht (overview.go)
+	} else {
+		a.noteRecent(s, i18n.T("Ziel beendet: ")+trunc(g.goal, 50), true)
+	}
 	var steps []string
 	for _, d := range g.steps {
 		if d.Skipped || d.File != "" {

@@ -819,6 +819,8 @@ func (a *App) askKey(s *session, msg tea.Msg) tea.Cmd {
 func (a *App) tunnelKey(s *session, k tea.KeyPressMsg) tea.Cmd {
 	list := a.st.Tunnels(s.conn.ID)
 	switch k.String() {
+	case "l":
+		return a.openListening(s) // lauschende Dienste (localtunnel.go)
 	case "up", "k":
 		s.tunSel = max(0, s.tunSel-1)
 	case "down", "j":
@@ -965,7 +967,7 @@ func (a *App) panelKeys(s *session) [][2]string {
 	case panelTunnels:
 		list := a.st.Tunnels(s.conn.ID)
 		if len(list) == 0 {
-			return [][2]string{{"n", i18n.T("neuer Tunnel")}, {"Esc", i18n.T("zurück")}}
+			return [][2]string{{"n", i18n.T("neuer Tunnel")}, {"l", i18n.T("Dienste am Server")}, {"Esc", i18n.T("zurück")}}
 		}
 		k := [][2]string{{"⏎", i18n.T("an/aus")}, {"a", i18n.T("automatisch")}}
 		if s.tunSel < len(list) && s.tunnels != nil {
@@ -973,7 +975,7 @@ func (a *App) panelKeys(s *session) [][2]string {
 				k = append(k, [2]string{"o", "Browser"})
 			}
 		}
-		return append(k, [2]string{"n", i18n.T("neu")}, [2]string{"e", i18n.T("bearbeiten")}, [2]string{"d", i18n.T("löschen")}, [2]string{"Esc", i18n.T("zurück")})
+		return append(k, [2]string{"n", i18n.T("neu")}, [2]string{"e", i18n.T("bearbeiten")}, [2]string{"d", i18n.T("löschen")}, [2]string{"l", i18n.T("Dienste")}, [2]string{"Esc", i18n.T("zurück")})
 	case panelHost:
 		return a.hostPanelKeys(s)
 	case panelCompanion:
@@ -1300,9 +1302,10 @@ func (a *App) viewAsk(b *strings.Builder, s *session, w int) {
 func (a *App) viewTunnels(b *strings.Builder, s *session, w int) {
 	st := a.s
 	b.WriteString(st.PanelTitle.Foreground(st.T.Accent).Render(titled(i18n.T("↔ Tunnel & Web-Services"))) + "\n\n")
+	a.viewQuickTunnels(b, s, w) // Schnelltunnel aus localhost-Links (localtunnel.go)
 	list := a.st.Tunnels(s.conn.ID)
 	if len(list) == 0 {
-		b.WriteString(keyText(st.Muted, i18n.T("Noch keine Tunnel für diese Verbindung.\nn = neuer Tunnel (z. B. -L 3000:localhost:3000)")))
+		b.WriteString(keyText(st.Muted, i18n.T("Noch keine Tunnel für diese Verbindung.\nn = neuer Tunnel (z. B. -L 3000:localhost:3000)\nl = Dienste, die am Server lauschen\nStrg+Klick auf http://localhost:… im Terminal öffnet die Seite über einen Schnelltunnel.")))
 		return
 	}
 	via := ""
@@ -1358,7 +1361,7 @@ func (a *App) viewTunnels(b *strings.Builder, s *session, w int) {
 		}
 		b.WriteString("\n")
 	}
-	b.WriteString(keyText(st.Muted, i18n.T("Klick auf an/aus schaltet um.\n◌ = startet mit der Verbindung (a).")))
+	b.WriteString(keyText(st.Muted, i18n.T("Klick auf an/aus schaltet um.\n◌ = startet mit der Verbindung (a).\nl = Dienste, die am Server lauschen.")))
 }
 
 func human(n int64) string {

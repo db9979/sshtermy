@@ -492,7 +492,7 @@ func (a *App) schedLogsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if len(text) > 6000 {
 		text = text[:6000] + "\n…"
 	}
-	a.updateSchedule(m.id, func(x *domain.Schedule) { x.LastOK, x.LastFail, x.LastText = okN, failN, text })
+	a.schedFinish(m.id, okN, failN, text)
 	name := i18n.T("Ordner-Scan (Logs)")
 	if sc, ok := a.scheduleByID(m.id); ok {
 		name = sc.Name

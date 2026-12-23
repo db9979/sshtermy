@@ -233,14 +233,20 @@ type App struct {
 	jumpSID        int          // Tab der letzten Desktop-Meldung (notify.go)
 	jumpAt         time.Time    // … und wann sie kam
 	pushErrAt      time.Time    // letzte Fehlermeldung der Handy-Meldungen (pushnotify.go)
-	restoreArmed   bool         // Tabs vom letzten Mal angeboten, ab jetzt sichern (restore.go)
-	restoreAt      time.Time    // letzte Sicherung der offenen Tabs
-	restoreSig     string       // Inhalt der letzten Sicherung (nur bei Änderung schreiben)
-	closed         []restoreTab // zuletzt geschlossene Tabs (closedtabs.go)
-	closedLoaded   bool
-	restart        bool // nach dem Beenden neu starten (siehe Restart)
-	lastKey        time.Time
-	lastTickWall   time.Time // Wanduhr des letzten Takts (Ruhezustand erkennen, lock.go)
+	// Freigabe vom Handy (phoneapprove.go): offene Knöpfe, Abfrage-Stand
+	phoneAsks    []phoneAsk
+	phoneSince   string
+	phonePolling bool
+	phonePollAt  time.Time
+	recent       []recentItem // „Zuletzt“ in der Übersicht (overview.go)
+	restoreArmed bool         // Tabs vom letzten Mal angeboten, ab jetzt sichern (restore.go)
+	restoreAt    time.Time    // letzte Sicherung der offenen Tabs
+	restoreSig   string       // Inhalt der letzten Sicherung (nur bei Änderung schreiben)
+	closed       []restoreTab // zuletzt geschlossene Tabs (closedtabs.go)
+	closedLoaded bool
+	restart      bool // nach dem Beenden neu starten (siehe Restart)
+	lastKey      time.Time
+	lastTickWall time.Time // Wanduhr des letzten Takts (Ruhezustand erkennen, lock.go)
 
 	hl   hlState  // Farbregeln (highlight.go)
 	look struct { // Terminalfarben je Theme-Stand (termLook)
@@ -867,6 +873,9 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := a.pushMsg(msg); ok {
 		return cmd, true
 	}
+	if m, ok := msg.(listenMsg); ok {
+		return a.listenDone(m), true
+	}
 	if cmd, ok := a.schedVulnMsg(msg); ok {
 		return cmd, true
 	}
@@ -939,6 +948,9 @@ func (a *App) overlayMsg(msg tea.Msg) (tea.Cmd, bool) {
 		}
 		if a.keys.is(actLocal, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil {
 			return a.openLocal(""), true
+		}
+		if a.keys.is(actOverview, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil && a.modal == nil {
+			return a.openOverview(), true
 		}
 	}
 	if pm, ok := msg.(tea.PasteMsg); ok && a.modal != nil {
@@ -1065,6 +1077,9 @@ func (a *App) onTick() tea.Cmd {
 		cmds = append(cmds, a.lockScreen())
 	}
 	if c := a.scheduleTick(); c != nil {
+		cmds = append(cmds, c)
+	}
+	if c := a.phoneTick(time.Now()); c != nil {
 		cmds = append(cmds, c)
 	}
 	if c := a.editTick(); c != nil {

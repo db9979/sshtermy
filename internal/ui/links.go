@@ -259,7 +259,13 @@ func (a *App) linkMenu(s *session, l link, x, y int) *modal {
 	}
 	title := trunc(l.text, 40)
 	if l.kind == lkURL {
-		items = append(items, menuItem{label: i18n.T("Im Browser öffnen"), hint: i18n.T("Strg+Klick"), run: func() tea.Cmd { return a.openURL(l.text) }}, copyIt(l.text))
+		if _, port, local := quickTunnelURL(l.text); local && canQuickTunnel(s) {
+			items = append(items, menuItem{label: i18n.T("Über Tunnel öffnen"), hint: fmt.Sprintf(i18n.T("Strg+Klick · Port %d am Server"), port),
+				run: func() tea.Cmd { return a.openViaTunnel(s, l.text) }},
+				menuItem{label: i18n.T("Hier im Browser öffnen"), hint: i18n.T("ohne Tunnel"), run: func() tea.Cmd { return a.openURL(l.text) }}, copyIt(l.text))
+		} else {
+			items = append(items, menuItem{label: i18n.T("Im Browser öffnen"), hint: i18n.T("Strg+Klick"), run: func() tea.Cmd { return a.openURL(l.text) }}, copyIt(l.text))
+		}
 	} else {
 		target := l.host
 		if l.port != 0 {
@@ -497,6 +503,9 @@ func (a *App) termLinkClick(s *session, m tea.Mouse, tx, ty int, direct bool) (t
 		return nil, false
 	}
 	if direct && l.kind == lkURL {
+		if _, _, local := quickTunnelURL(l.text); local && canQuickTunnel(s) {
+			return a.openViaTunnel(s, l.text), true // localhost am Server: Schnelltunnel (localtunnel.go)
+		}
 		return a.openURL(l.text), true
 	}
 	a.modal = a.linkMenu(s, l, m.X, m.Y)

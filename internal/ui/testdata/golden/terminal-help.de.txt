@@ -11,18 +11,18 @@
 ┃│   F5             Dateien (SFTP)                            n           neuer Tunnel                                │┃
 ┃│   F6             Host-Übersicht                            e           bearbeiten                                  │┃
 ┃│   F7 / F8        Tab wechseln                              d           löschen                                     │┃
-┃│   F9             Schnellbefehle (Liste)                                                                            │┃
-┃│   F9 → a         häufigen Befehl übernehmen               ▣ Host-Übersicht  F6                                     │┃
-┃│   F10            zum Manager                               r / ⏎       abfragen                                    │┃
-┃│   ⇧F1…F8         Schnellbefehl ausführen                   b           Switch-Config sichern                       │┃
-┃│   ⇧F10           Tab in eigenes Fenster (Sitzung bleibt    c           Container (Docker, Podman, k8s)             │┃
-┃│                  offen)                                    l           Log-Blick                                   │┃
-┃│   Tab / →        Ghost-Text übernehmen (zuerst aus dem     s           Sicherheitscheck · Switch: Firmware         │┃
-┃│                  Verlauf)                                  h / a       Härtungs-Check / Schlüssel-Inventar         │┃
-┃│   Alt+1…4        Folgebefehl einfügen                      u           Tunnel: aufspüren, abschalten               │┃
-┃│   Alt+0          Fehler: Warum? & Fix                      i           Inventar & Änderungen ( e  CSV)             │┃
-┃│   Alt+K          KI-Begleiter:                             p           Steckbrief: was macht die Maschine?         │┃
-┃│                  Aus/Leise/Gesprächig/Coach                w           Verlauf 24 h / 7 Tage                       │┃
+┃│   F9             Schnellbefehle (Liste)                    l           Dienste, die am Server lauschen             │┃
+┃│   F9 → a         häufigen Befehl übernehmen                Strg+Klick localhost  Seite über Schnelltunnel öffnen   │┃
+┃│   F10            zum Manager                                                                                       │┃
+┃│   ⇧F1…F8         Schnellbefehl ausführen                  ▣ Host-Übersicht  F6                                     │┃
+┃│   ⇧F10           Tab in eigenes Fenster (Sitzung bleibt    r / ⏎       abfragen                                    │┃
+┃│                  offen)                                    b           Switch-Config sichern                       │┃
+┃│   Tab / →        Ghost-Text übernehmen (zuerst aus dem     c           Container (Docker, Podman, k8s)             │┃
+┃│                  Verlauf)                                  l           Log-Blick                                   │┃
+┃│   Alt+1…4        Folgebefehl einfügen                      s           Sicherheitscheck · Switch: Firmware         │┃
+┃│   Alt+0          Fehler: Warum? & Fix                      h / a       Härtungs-Check / Schlüssel-Inventar         │┃
+┃│   Alt+K          KI-Begleiter:                             u           Tunnel: aufspüren, abschalten               │┃
+┃│                  Aus/Leise/Gesprächig/Coach                i           Inventar & Änderungen ( e  CSV)             │┃
 ┃│                                                                                                                    │┃
 ┃│   ROT  Gefährliche Befehle brauchen zweimal  ⏎  bzw. zweimal Alt+1…4. KI-Vorschläge werden nur eingefügt, nie      │┃
 ┃│        ausgeführt.                                                                                                 │┃

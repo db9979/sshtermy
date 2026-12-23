@@ -149,7 +149,12 @@ func (a *App) viewAgentPauseKeys(b *strings.Builder, s *session, w int) {
 	case len(g.cur.Danger) > 0 && !g.armed:
 		enter = "⏎ ⏎"
 	}
-	b.WriteString("\n" + a.hintsIn(s, st.Muted, [2]string{enter, run}, [2]string{"s", i18n.T("weglassen")}, [2]string{"?", i18n.T("anweisen")}, [2]string{"x", i18n.T("beenden")}) + "\n")
+	keys := [][2]string{{enter, run}, {"s", i18n.T("weglassen")}}
+	if a.canAllowAlways(s) {
+		keys = append(keys, [2]string{"a", i18n.T("immer erlauben")})
+	}
+	keys = append(keys, [2]string{"?", i18n.T("anweisen")}, [2]string{"x", i18n.T("beenden")})
+	b.WriteString("\n" + a.hintsIn(s, st.Muted, keys...) + "\n")
 	if g.cur != nil && len(g.cur.Danger) > 0 {
 		b.WriteString(wrap(st.Muted.Render(i18n.T("Gefahrenbefehle laufen nie automatisch, auch nicht in Stufe Voll.")), w) + "\n")
 	}
@@ -208,6 +213,9 @@ func (a *App) agentPanelKeys(s *session) [][2]string {
 		k = append(k, [2]string{"s", i18n.T("weglassen")})
 		if g.cur.File == nil {
 			k = append(k, [2]string{"e", i18n.T("ändern")})
+			if a.canAllowAlways(s) {
+				k = append(k, [2]string{"a", i18n.T("immer erlauben")})
+			}
 		} else {
 			k = append(k, [2]string{"v", i18n.T("Skript ansehen")})
 		}

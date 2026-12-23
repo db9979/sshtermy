@@ -10,6 +10,7 @@ import (
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/notify"
+	"github.com/db9979/sshtermy/internal/push"
 )
 
 // Meldungen aus verdeckten Tabs
@@ -121,7 +122,12 @@ type notifyClickMsg struct{ sid int }
 
 // sendDesktopFor: Meldung zu Tab s; merkt ihn für den Sprung.
 func (a *App) sendDesktopFor(s *session, title, body string) {
-	a.pushSend(title, body)
+	a.sendDesktopForActs(s, title, body, nil)
+}
+
+// sendDesktopForActs: wie sendDesktopFor; die Handy-Meldung bekommt Knöpfe.
+func (a *App) sendDesktopForActs(s *session, title, body string, acts []push.Action) {
+	a.pushSendActs(title, body, acts)
 	if !a.desktopAway() {
 		return
 	}
@@ -196,6 +202,7 @@ func (a *App) noticeDone(s *session, cmd string, dur time.Duration, failed, inte
 	if interrupted || dur < notifyAfter || !a.notifyOn() {
 		return
 	}
+	a.noteRecent(s, trunc(cmd, 50)+" "+doneWord(failed)+" ("+fmtDur(dur)+")", failed) // Übersicht (overview.go)
 	seen := a.sessionVisible(s) && !a.blurred
 	if seen {
 		if a.pushAway() { // vor dem Bildschirm, aber lange keine Taste: nur aufs Handy
