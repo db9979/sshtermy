@@ -13,10 +13,10 @@
 ┃│   F7 / F8       switch tab                                   firmware                          │┃
 ┃│   F9            Quick commands (list)            h / a       hardening check / key inventory   │┃
 ┃│   F9 → a        adopt a frequent command         u           tunnels: find, switch off         │┃
-┃│   F10           to manager                       i           Inventory & changes ( e  CSV)     │┃
-┃│   ⇧F1…F8        run quick command                p           Machine profile: what does it     │┃
-┃│   ⇧F10          Tab to own window (session                   do?                               │┃
-┃│                 stays open)                      w           History 24 h / 7 days             │┃
+┃│   F10           to manager                       o           connections: who talks to whom    │┃
+┃│   ⇧F1…F8        run quick command                            (live)                            │┃
+┃│   ⇧F10          Tab to own window (session       i           Inventory & changes ( e  CSV)     │┃
+┃│                 stays open)                      p           Machine profile: what does it     │┃
 ┃│                                                                                                │┃
 ┃│   RED  Dangerous commands need  ⏎  twice or Alt+1…4 twice. AI suggestions are only inserted,   │┃
 ┃│        never run.                                                                              │┃
