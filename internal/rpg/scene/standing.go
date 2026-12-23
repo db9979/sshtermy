@@ -155,11 +155,44 @@ type Rug struct {
 	C    col
 }
 
+// rugArt: der gemalte Teppich, umgefärbt und bei Bedarf gedreht. Für sehr
+// schmale taugt er nicht.
+func rugArt(r Rug, w, h int) *image.NRGBA {
+	turn := h > w
+	if turn {
+		w, h = h, w
+	}
+	if w > h*5/2 {
+		return nil
+	}
+	art := paint.Stretch("frei/land/teppich_0", w, h)
+	if art == nil {
+		return nil
+	}
+	if r.C.r < 2*max(r.C.g, r.C.b) { // nicht rot: das Rot wird zur Farbe des Hauses
+		for i := 0; i < len(art.Pix); i += 4 {
+			p := col{float32(art.Pix[i]), float32(art.Pix[i+1]), float32(art.Pix[i+2])}
+			q := p.mix(r.C.mul(p.r*1.5), min(max((p.r-1.5*p.g)/max(p.r, 1)*2, 0), 1))
+			art.Pix[i], art.Pix[i+1], art.Pix[i+2] = uint8(min(q.r, 255)), uint8(min(q.g, 255)), uint8(min(q.b, 255))
+		}
+	}
+	if !turn {
+		return art
+	}
+	out := image.NewNRGBA(image.Rect(0, 0, h, w))
+	for y := range w {
+		for x := range h {
+			out.SetNRGBA(x, y, art.NRGBAAt(y, h-1-x))
+		}
+	}
+	return out
+}
+
 // paintRug: gemalter Teppich, sonst ein gewebter mit Bordüre, Rauten und
 // Fransen. px sind Bildpunkte je Feld.
 func paintRug(r Rug, px int) *image.NRGBA {
 	w, h := r.W*px*94/100, r.H*px*90/100
-	if art := paint.Stretch("frei/land/teppich_0", w, h); art != nil {
+	if art := rugArt(r, w, h); art != nil {
 		return art
 	}
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))

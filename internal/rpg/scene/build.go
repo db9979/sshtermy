@@ -795,12 +795,13 @@ func (m *Model) room(g *game.Game, p *game.TownPlan) {
 			t := p.At(x, y)
 			fx, fy := float64(x)+0.5, float64(y)+0.88
 			fig, ok := roomFigs[t]
+			n := (x*7 + y*3) % 6 // Spielart, bei der Theke ihre Länge
 			hang := t == game.IBanner && y == 1
 			if back := p.At(x, y-1) == game.OWall && y == 1; back && t != game.OFloor {
 				fy = float64(y) + 0.46 // steht an der Rückwand
 			}
 			if hang {
-				fy = float64(y) - 0.12
+				fy = float64(y) - 0.28
 			}
 			switch t {
 			case game.ODoor:
@@ -818,13 +819,29 @@ func (m *Model) room(g *game.Game, p *game.TownPlan) {
 				case p.At(x-1, y) == game.IBed: // quer: das linke Feld malt beide
 					ok = false
 				case p.At(x+1, y) == game.IBed:
+					fig = "bett_quer"
 					fx += 0.5
-				case p.At(x, y+1) == game.IBed:
+				case p.At(x, y+1) == game.IBed: // längs: das untere Feld malt beide
 					ok = false
+				}
+			case game.ICounter: // eine Theke aus einem Stück
+				n = 0
+				for p.At(x-1, y) != t && p.At(x+n, y) == t {
+					n++
+				}
+				ok = n > 0
+				fx += float64(n-1) / 2
+			}
+			if w := landSize[fig][0]; w > 1 && fig != "bett_quer" { // nicht in die Seitenwand
+				switch {
+				case p.At(x-1, y) == game.OWall:
+					fx += (w - 1) / 2
+				case p.At(x+1, y) == game.OWall:
+					fx -= (w - 1) / 2
 				}
 			}
 			if ok {
-				m.Props = append(m.Props, Prop{Fig: fig, V: (x*7 + y*3) % 6, X: fx, Y: fy, Size: 1, Hang: hang})
+				m.Props = append(m.Props, Prop{Fig: fig, V: n, X: fx, Y: fy, Size: 1, Hang: hang})
 			}
 		}
 	}

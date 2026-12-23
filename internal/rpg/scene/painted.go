@@ -195,25 +195,31 @@ func landPic(fig string, v int) string {
 
 // landSize: Breite und Höhe in Feldern für Dinge, die es nur gemalt gibt.
 var landSize = map[string][2]float64{
-	"tisch": {1.15, 0.95}, "bank": {1.05, 0.6}, "bett": {1.7, 1.25}, "theke": {1.1, 1.0}, "kamin": {1.35, 1.7}, "regal": {1.05, 1.6},
-	"buecher": {1.05, 1.6}, "stuhl": {0.7, 0.95}, "kiste": {0.95, 0.8}, "webstuhl": {1.2, 1.4}, "saecke": {1.0, 0.85},
-	"waffen": {1.05, 1.35}, "kerzen": {0.55, 1.35}, "banner": {0.75, 1.6}, "zaun": {1.12, 0.75}, "beet": {1.05, 0.8}, "heu": {1.15, 0.95},
-	"marktstand": {1.7, 1.75}, "karren": {1.4, 1.0}, "laterne": {0.6, 1.8}, "holz": {1.1, 0.8}, "pfosten": {0.4, 0.9}, "teppich": {3, 2},
+	"tisch": {1.25, 0.95}, "bett": {1.2, 1.85}, "bett_quer": {1.95, 1.1}, "kamin": {1.5, 1.6}, "regal": {1.0, 1.6},
+	"buecher": {1.02, 1.75}, "stuhl": {0.7, 0.95}, "kiste": {0.95, 0.75}, "webstuhl": {1.3, 1.55}, "saecke": {1.15, 0.85},
+	"waffen": {1.25, 1.5}, "kerzen": {0.6, 1.35}, "banner": {0.75, 1.3}, "altar": {1.35, 1.0}, "amboss": {0.95, 0.9}, "schmiede": {1.4, 1.65},
+	"kessel": {0.85, 1.1}, "fass": {0.8, 0.95}, "zaun": {1.12, 0.75}, "beet": {1.05, 0.8}, "heu": {1.15, 0.95},
+	"marktstand": {1.7, 1.75}, "karren": {1.4, 1.0}, "laterne": {0.6, 1.8}, "holz": {1.1, 0.8}, "pfosten": {0.4, 0.9},
 }
 
 // paintedThing passt das gemalte Ding in den Kasten des berechneten ein; px
 // sind Bildpunkte je Feld. Unten steht es auf derselben Stelle.
 func paintedThing(name, fig string, v int, px float64) (*image.NRGBA, float64, float64) {
+	if fig == "theke" || fig == "bank" { // v Felder in einem Stück, so hoch wie nötig
+		w, h := float64(max(v, 1)), 0.72
+		if fig == "bank" {
+			w, h = 1.05, 0.38
+		}
+		if img := paint.Stretch(name, int(w*px), int(h*px)); img != nil {
+			return img, float64(img.Bounds().Dx()) / 2, float64(img.Bounds().Dy()) * 0.95
+		}
+	}
 	if q, ok := landSize[fig]; ok {
 		img := paint.Fit(name, int(q[0]*px), int(q[1]*px))
 		if img == nil {
 			return image.NewNRGBA(image.Rect(0, 0, 1, 1)), 0, 0
 		}
-		foot := 0.95
-		if fig == "teppich" {
-			foot = 0 // liegt am Boden, wer darauf steht, ist davor
-		}
-		return img, float64(img.Bounds().Dx()) / 2, float64(img.Bounds().Dy()) * foot
+		return img, float64(img.Bounds().Dx()) / 2, float64(img.Bounds().Dy()) * 0.95
 	}
 	const probe = 32
 	p, ok := figure.Thing(fig, v, probe)
