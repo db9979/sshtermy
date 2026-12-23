@@ -132,6 +132,7 @@ sudo apt update && sudo apt install sshtermy</pre></div>
     <div class="card"><h3>Note, start command, Wake-on-LAN</h3><p>Per connection a note just for you, a command typed after login, and waking powered-off machines; sshTermy remembers the MAC address itself.</p></div>
     <div class="card"><h3>Telnet &amp; serial</h3><p>Telnet and USB console cables (e.g. Aruba switches), cable picked automatically, login typed for you.</p></div>
     <div class="card"><h3>Remote PowerShell</h3><p>Log into Windows servers like <code>Enter-PSSession</code> over WinRM (NTLM or Kerberos, encrypted, or HTTPS), with history, Tab completion from the server and AI that speaks PowerShell.</p></div>
+    <div class="card"><h3>Desktop &amp; VS Code</h3><p><kbd>Alt</kbd>+<kbd>D</kbd> opens Remote Desktop (RDP) or VNC with your computer's own program, encrypted through the SSH connection or the jump host; the tunnel closes when the window does. <kbd>Alt</kbd>+<kbd>P</kbd> opens the server in VS Code (Remote-SSH) in the terminal's folder, jump hosts included.</p></div>
     <div class="card"><h3>Local shell</h3><p>Your own PowerShell, cmd, zsh or bash as a tab (<kbd>Alt</kbd>+<kbd>L</kbd>), with AI, agent and plan mode, split view and session log; danger rules apply here too.</p></div>
     <div class="card"><h3>Pro SSH</h3><p>Agent forwarding, X11 forwarding, FIDO2 security keys, Kerberos/GSSAPI, SSH certificates, persistent tmux/screen sessions. Quantum-safe key exchange (ML-KEM) where the server supports it, and a clear notice when an old device only speaks SHA-1/CBC.</p></div>
     <div class="card"><h3>Look &amp; keys</h3><p>26 themes with live preview, from Polar night, Synthwave and Ink to Paper and Mint, plus high contrast and color blindness, your own colors, four icon styles, every shortcut can be changed. Server output stays readable in every theme: colors from programs that don't know the theme are lifted to good contrast.</p></div>
@@ -353,6 +354,7 @@ Unblock-File .\sshtermy_windows_amd64.exe</pre></div><p>The two hashes must matc
     <tr><td><kbd>F7</kbd> / <kbd>F8</kbd></td><td>Previous / next tab</td></tr>
     <tr><td><kbd>Alt</kbd>+<kbd>T</kbd> / <kbd>Alt</kbd>+<kbd>N</kbd> / <kbd>Alt</kbd>+<kbd>W</kbd></td><td>Tab list / new tab (connection manager, also <code>+</code> or the logo) / close tab (<code>exit</code> closes it too)</td></tr>
     <tr><td><kbd>Alt</kbd>+<kbd>L</kbd></td><td>Local shell in a new tab (PowerShell, zsh, bash)</td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>D</kbd> / <kbd>Alt</kbd>+<kbd>P</kbd></td><td>Open the desktop (RDP/VNC, through SSH) / open in VS Code (Remote-SSH)</td></tr>
     <tr><td><kbd>F9</kbd>, <kbd>⇧</kbd>+<kbd>F1</kbd>…<kbd>F8</kbd></td><td>Quick commands (<code>{{name}}</code> asks for a value); <kbd>F9</kbd> in the manager edits them</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>T</kbd></td><td>Split view: choose a layout (1…7)</td></tr>
     <tr><td><kbd>Alt</kbd>+<kbd>Z</kbd> / <kbd>Alt</kbd>+<kbd>I</kbd></td><td>Zoom a pane / type into all panes</td></tr>
@@ -370,7 +372,7 @@ Unblock-File .\sshtermy_windows_amd64.exe</pre></div><p>The two hashes must matc
     <tr><td><kbd>Alt</kbd>+<kbd>C</kbd> / <kbd>Alt</kbd>+<kbd>X</kbd></td><td>Select by keyboard (<kbd>v</kbd>, <kbd>V</kbd>, <kbd>y</kbd> copies, <kbd>Esc</kbd>) / clear screen and scrollback, input stays</td></tr>
     <tr><td><kbd>Alt</kbd>+<kbd>PgUp</kbd> / <kbd>PgDn</kbd> / <kbd>Alt</kbd>+<kbd>O</kbd></td><td>Jump to the previous / next command; list of the tab's commands (copy output, ask AI)</td></tr>
     <tr><td><kbd>Space</kbd> / <kbd>*</kbd></td><td>Manager: mark a connection / all visible; then <kbd>e</kbd>, <kbd>v</kbd>, <kbd>d</kbd> for all</td></tr>
-    <tr><td>Manager → right-click</td><td>Menu for a connection or folder: connect, edit, move, tunnel, SSH key, Wake-on-LAN, delete (groups with separator lines)</td></tr>
+    <tr><td>Manager → right-click</td><td>Menu for a connection or folder: connect, edit, move, tunnel, SSH key, desktop, VS Code, Wake-on-LAN, delete (groups with separator lines)</td></tr>
     <tr><td>Tab → right-click</td><td>Rename, duplicate, edit connection (color, note), show alongside (split), move, close, color scheme</td></tr>
     <tr><td><kbd>F6</kbd> → <kbd>c</kbd></td><td>Container center: ⏎ shell, <kbd>l</kbd> logs (project, marked), <kbd>d</kbd> details, <kbd>s</kbd> sort, <kbd>R</kbd>/<kbd>u</kbd> insert restart/update, <kbd>e</kbd> edit Compose file, <kbd>X</kbd> clean up, <kbd>E</kbd> events, <kbd>M</kbd> proxy map</td></tr>
     <tr><td><kbd>Alt</kbd>+<kbd>E</kbd> or <kbd>F6</kbd> → <kbd>l</kbd></td><td>Log view: <kbd>n</kbd> what's new, <kbd>t</kbd> timeline, <kbd>x</kbd>/<kbd>X</kbd> hide noise, <kbd>k</kbd> AI explains, <kbd>b</kbd> AI status report, <kbd>1</kbd>…<kbd>4</kbd> check command, <kbd>w</kbd> log watch alerts, <kbd>s</kbd> syslog setup (switch)</td></tr>

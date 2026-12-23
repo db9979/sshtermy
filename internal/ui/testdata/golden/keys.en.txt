@@ -9,6 +9,8 @@
  Explain key bar on/off                         Shift+F9 / F21
  Quit                                           Ctrl+Q
  Open local shell                               Alt+L
+ Open desktop (RDP/VNC)                         Alt+D
+ Open in VS Code                                Alt+P
  TERMINAL
  Goal mode (agent)                              F2
  Ask AI                                         F3
@@ -24,8 +26,6 @@
  previous tab                                   F7
  next tab                                       F8
  New tab                                        Alt+N
- close tab                                      Alt+W
- All tabs (list)                                Alt+T
  ↓ more
 
   Alt+⏎  is blocked: Windows Terminal uses it for full screen.
