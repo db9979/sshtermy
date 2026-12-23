@@ -127,16 +127,31 @@ func taleFill(g *game.Game, s string) string {
 	return fill(s, kv...)
 }
 
+// widePanel: Breite der gemalten Szene, wenn das Fenster groß genug ist.
+const widePanel = 58
+
+// taleAct: Name der Tafel zum jetzigen Akt.
+func taleAct(g *game.Game) string {
+	if g.Tale() == game.TaleOwn {
+		return ownPic(g)
+	}
+	return g.Act()
+}
+
 // taleHead: Tafel (wenn Platz ist), Akt und Ziel.
 func taleHead(g *game.Game, w int, pic, text bool, st sty) []string {
-	act, title := g.Act(), actTitle(g.Act())
+	act, title := taleAct(g), actTitle(g.Act())
 	if g.Tale() == game.TaleOwn {
-		act, title = ownPic(g), g.OwnTitle()
+		title = g.OwnTitle()
 	}
 	gold := lipgloss.NewStyle().Foreground(lipgloss.Color(storyFg.hex())).Bold(true)
 	var out []string
 	if pic {
-		if p := panelLines(act, st.base); p != nil && w >= content.PanelW {
+		p := panelLines(act, st.base)
+		if w >= widePanel {
+			p = sceneTop("t/"+act, w, sceneRows(w), st)
+		}
+		if p != nil && w >= content.PanelW {
 			out = append(out, p...)
 			out = append(out, "")
 		}
@@ -148,26 +163,45 @@ func taleHead(g *game.Game, w int, pic, text bool, st sty) []string {
 		}
 		out = append(out, "")
 	}
-	for i, l := range wrap(StoryGoalText(g), w-2) {
-		pre := "  "
-		if i == 0 {
-			pre = gold.Render("◎ ")
+	return append(out, goalLines(g, w, st)...)
+}
+
+// goalLines: Ziel der Geschichte, höchstens w breit. Tasten werden als Knöpfe
+// breiter als ihr Text, dann bricht die Zeile früher um.
+func goalLines(g *game.Game, w int, st sty) []string {
+	gold := lipgloss.NewStyle().Foreground(lipgloss.Color(storyFg.hex())).Bold(true)
+	for in := w - 2; ; in-- {
+		var out []string
+		fits := true
+		for i, l := range wrap(StoryGoalText(g), in) {
+			pre := "  "
+			if i == 0 {
+				pre = gold.Render("◎ ")
+			}
+			l = pre + st.keys(st.text, l)
+			fits = fits && lipgloss.Width(l) <= w
+			out = append(out, l)
 		}
-		out = append(out, pre+st.keys(st.text, l))
+		if fits || in <= w-10 || in <= 10 {
+			return out
+		}
 	}
-	return out
 }
 
 // taleScreen: Geschichte (g) mit Kopf und einem Teil body, der Breite und
 // Höhe bekommt. Breit stehen beide nebeneinander, schmal untereinander.
 func taleScreen(g *game.Game, w, h, need int, st sty, o Options, body func(w, h int) []string, keys string) []string {
-	iw := min(w-4, content.PanelW+4+need)
+	pw := content.PanelW
+	if act := taleAct(g); w-4 >= widePanel+4+need && h >= 38 && hasScene(act) {
+		pw = widePanel
+	}
+	iw := min(w-4, pw+4+need)
 	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
 	room := h - 2 - len(foot)
 	var lines []string
-	if iw >= content.PanelW+3+min(need, 48) {
-		left := taleHead(g, content.PanelW, room >= content.PanelH/2+14, true, st)
-		lines = joinH(steady(left, nil, room), body(iw-content.PanelW-4, room), 4)
+	if iw >= pw+3+min(need, 48) {
+		left := taleHead(g, pw, room >= content.PanelH/2+14, true, st)
+		lines = joinH(steady(left, nil, room), body(iw-pw-4, room), 4)
 	} else {
 		lines = append(taleHead(g, iw, false, room >= 26, st), "")
 		lines = append(lines, body(iw, max(1, room-len(lines)))...)

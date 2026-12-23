@@ -151,11 +151,12 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	gold := lipgloss.NewStyle().Foreground(lipgloss.Color(storyFg.hex())).Bold(true)
 	t := func(s string) string { return ansi.Truncate(s, leftW, "…") }
 	var left []string
-	if pic := st.pic("g/"+act, leftW-2-wreathW); pic != nil && h >= 30 {
+	wide := h >= 34 && hasScene("g_"+act)
+	if pic := st.pic("g/"+act, leftW-2-wreathW); pic != nil && h >= 30 && !wide {
 		left = append(left, pic...)
 		left = append(left, "")
 	}
-	if act != "wahl" && h >= 32 && leftW >= SpriteCols+2+wreathW {
+	if act != "wahl" && !wide && h >= 32 && leftW >= SpriteCols+2+wreathW {
 		left = joinH(left, sealWreath(g.Seals(), g.NeedSeals(), st), 2)
 		if len(left) == wreathH {
 			left = append(left, "")
@@ -166,13 +167,7 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		left = append(left, st.text.Render(l))
 	}
 	left = append(left, "")
-	for i, l := range wrap(StoryGoalText(g), leftW-2) {
-		pre := "  "
-		if i == 0 {
-			pre = gold.Render("◎ ")
-		}
-		left = append(left, pre+st.keys(st.text, l))
-	}
+	left = append(left, goalLines(g, leftW, st)...)
 	left = append(left, st.muted.Render(t(fmt.Sprintf(i18n.T("Siegel %s %d von %d · %d Herren in dieser Welt"), sealBar(g, o), g.Seals(), g.NeedSeals(), g.SealsTotal()))))
 	if sd, ok := content.Get().Side(g.S.World.Story.Side); ok {
 		left = append(left, st.ok.Render(t(fmt.Sprintf(i18n.T("Die Siegel gehören: %s · %s"), FactionName(sd.Faction), sd.Ending.S()))))
@@ -191,6 +186,11 @@ func storyScreen(g *game.Game, w, h int, st sty, o Options) []string {
 					left = append(left, "  "+st.muted.Render(l))
 				}
 			}
+		}
+	}
+	if wide { // das gemalte Bild so groß, wie der Text darunter Platz lässt
+		if pic := sceneTop("g/"+act, leftW, h-5-len(left), st); pic != nil {
+			left = append(append(pic, ""), left...)
 		}
 	}
 	// Chronik des Königs

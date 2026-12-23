@@ -7,6 +7,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/paint"
 )
 
 // Große Bilder: im eigenen Fenster stehen statt der Pixelbilder die
@@ -124,4 +125,23 @@ func shadeLook(g *game.Game, id string) *content.Look {
 		return &content.Look{Race: b.Race, Class: b.Class}
 	}
 	return nil
+}
+
+// hasScene: name ist gemalt und es gibt einen Maler, der es zeigt.
+func hasScene(name string) bool { return artFunc.Load() != nil && paint.Has("szene/"+name) }
+
+// sceneRows: Höhe einer gemalten Szene (16:9 in Zeichen) bei cols Breite.
+func sceneRows(cols int) int { return cols * 16 / 58 }
+
+// sceneTop: Szene mittig über einem Text, höchstens w breit und room hoch,
+// nil = kein Platz oder keine Grafik.
+func sceneTop(id string, w, room int, st sty) []string {
+	cols := w
+	for sceneRows(cols) > room {
+		cols--
+	}
+	if sceneRows(cols) < 8 {
+		return nil
+	}
+	return centeredIn(Art{ID: id, Cols: cols, Rows: sceneRows(cols)}.lines(st.base), w)
 }

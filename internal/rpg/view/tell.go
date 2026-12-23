@@ -375,7 +375,7 @@ func RenderSaga(d Saga, w, h int, p Palette, o Options) string {
 		head = head[:2]
 	}
 	head = append(head, "")
-	if p := eventPic(DeathPicKey(r.Run), st); p != nil && r.Run != "" && iw >= eventCols && room >= len(head)+eventRows+8 {
+	if p := eventPic(DeathPicKey(r.Run), deathScene(r), st); p != nil && r.Run != "" && iw >= eventCols && room >= len(head)+eventRows+8 {
 		head = append(append(head, centeredIn(p, iw)...), "")
 	}
 	var body []string

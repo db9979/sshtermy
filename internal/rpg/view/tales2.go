@@ -119,7 +119,10 @@ func bloodScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		var fig []string
 		iw := w
 		if w >= FigureCols+30 && h >= content.FigureH/2+8 {
-			fig = pixelRows(ghostly(content.Look{Race: b.Race, Class: b.Class}), 0, 0, content.FigureW, content.FigureH, st.base)
+			l := content.Look{Race: b.Race, Class: b.Class}
+			if fig = (Art{Look: &l, Ghost: true, Cols: FigureCols, Rows: FigureRows}).lines(st.base); fig == nil {
+				fig = pixelRows(ghostly(l), 0, 0, content.FigureW, content.FigureH, st.base)
+			}
 			iw = w - FigureCols - 2
 		}
 		var info []string

@@ -196,8 +196,14 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	iw := max(10, roomW(w, 76))
 	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
 	lines := reportLines(*r, iw, st, h >= 30)
-	if pic := spriteLines("x/grab", st.base); pic != nil && r.End == game.EndDeath && h >= 34 {
-		lines = append(append(centered(pic, iw), ""), lines...)
+	pic := spriteLines("x/grab", st.base)
+	if len(lines)+eventRows+14 <= h && iw >= eventCols { // Platz für das gemalte Bild
+		if p := eventPic(DeathPicKey(r.Run), deathScene(*r), st); p != nil {
+			pic = p
+		}
+	}
+	if pic != nil && r.End == game.EndDeath && h >= 34 {
+		lines = append(append(centeredIn(pic, iw), ""), lines...)
 	}
 	if r.End == game.EndVictory && h >= 38 { // Bildtafel der Geschichte zum Abschied
 		tl, _ := content.Get().Tale(r.Tale)
@@ -223,7 +229,7 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			lines = append(lines, st.ok.Render(l))
 		}
 	case r.End == game.EndRetire:
-		lines = append(lines, st.ok.Render(t(i18n.T("Der Lauf ist zu Ende und steht in den Hallen. Die Welt bleibt: ein neuer Held kann hier anfangen."))))
+		lines = append(lines, wrapStyled(st.ok, i18n.T("Der Lauf ist zu Ende und steht in den Hallen. Die Welt bleibt: ein neuer Held kann hier anfangen."), iw)...)
 	case r.End == game.EndVictory:
 		if e, _, ok := content.Get().EndingOf(r.CauseArg); ok {
 			lines = append(lines, st.accent.Render(t(e.Title.S())))
@@ -249,13 +255,13 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			}
 		}
 	case r.Mode == game.Iron:
-		lines = append(lines, st.danger.Render(t(i18n.T("Eisen: der Lauf ist zu Ende. Die Welt bleibt mit deinem Grab, ein neuer Held kann hier anfangen."))))
+		lines = append(lines, wrapStyled(st.danger, i18n.T("Eisen: der Lauf ist zu Ende. Die Welt bleibt mit deinem Grab, ein neuer Held kann hier anfangen."), iw)...)
 	case r.Mode == game.Lenient:
-		lines = append(lines, st.ok.Render(t(fmt.Sprintf(i18n.T("Du erwachst in %s. Verloren: %d Salz, %d Erfahrung."), orDash(r.Home), r.LostSalt, r.LostXP))))
+		lines = append(lines, wrapStyled(st.ok, fmt.Sprintf(i18n.T("Du erwachst in %s. Verloren: %d Salz, %d Erfahrung."), orDash(r.Home), r.LostSalt, r.LostXP), iw)...)
 	default:
-		lines = append(lines, st.ok.Render(t(fmt.Sprintf(i18n.T("Du erwachst in %s. Dein Salz (%d) liegt am Grab und wartet auf dich."), orDash(r.Home), r.LostSalt))))
+		lines = append(lines, wrapStyled(st.ok, fmt.Sprintf(i18n.T("Du erwachst in %s. Dein Salz (%d) liegt am Grab und wartet auf dich."), orDash(r.Home), r.LostSalt), iw)...)
 		if r.LostItems > 0 {
-			lines = append(lines, st.ok.Render(t(fmt.Sprintf(i18n.T("Auch deine Ausrüstung (%d Gegenstände) liegt dort. Hol sie, bevor sie rostet."), r.LostItems))))
+			lines = append(lines, wrapStyled(st.ok, fmt.Sprintf(i18n.T("Auch deine Ausrüstung (%d Gegenstände) liegt dort. Hol sie, bevor sie rostet."), r.LostItems), iw)...)
 		}
 	}
 	if r.Saga != "" {
