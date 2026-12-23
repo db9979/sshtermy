@@ -641,7 +641,20 @@ func (g *Game) sanitizeQuests() {
 // Anteil von Breite und Höhe. Oben beginnend, im Uhrzeigersinn.
 func FactionRing(i, n int) (x, y float64) {
 	a := 2*math.Pi*float64(i)/float64(max(n, 1)) - math.Pi/2
-	return 0.5 + 0.37*math.Cos(a), 0.455 + 0.37*math.Sin(a)
+	return 0.5 + 0.37*math.Cos(a), 0.475 + 0.36*math.Sin(a)
+}
+
+// CrestShare: Höhe eines Wappens im Netz (Anteil der kürzeren Seite). In
+// niedrigen Fenstern ist es kleiner, damit kein Name ein Wappen verdeckt.
+func CrestShare(rows int, chosen bool) float64 {
+	k := 0.175
+	if rows < 17 {
+		k = 0.145
+	}
+	if chosen {
+		k *= 1.23
+	}
+	return k
 }
 
 // NextTier: der nächste höhere Rufwert, ab dem eine neue Stufe gilt.

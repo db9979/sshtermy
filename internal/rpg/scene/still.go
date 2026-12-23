@@ -158,7 +158,7 @@ func (s *Still) Compose(v gfx.View, now time.Time) *gfx.Frame {
 		return s.crest(f, now)
 	}
 	if strings.HasPrefix(s.ID, "netz/") {
-		return s.ties(f, now)
+		return s.ties(f, int(v.H/max(v.CellH, 1)+0.5), now)
 	}
 	base := col{float32(s.Base[0]), float32(s.Base[1]), float32(s.Base[2])}.mul(1.0 / 255)
 	f.base(f.st.white, v.W/2, v.H/2, v.W+2, v.H+2, 0, base, 1)

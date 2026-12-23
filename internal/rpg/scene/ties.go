@@ -31,7 +31,7 @@ func (s *Still) shield(id string, m float64, now time.Time) *pic {
 	})
 }
 
-// stamp: Wappen um (x, y), k hellt auf oder dunkelt ab.
+// crest: Wappen um (x, y), k hellt auf oder dunkelt ab.
 func (f *frame) crest(p *pic, x, y float64, k float32) {
 	b := p.img.Bounds()
 	f.base(f.st.soft, x, y+float64(b.Dy())*0.06, float64(b.Dx())*1.25, float64(b.Dy())*1.2, 0, col{}, 0.55)
@@ -57,7 +57,7 @@ var tieAlly, tieFoe = hx("#7fd48a"), hx("#e8566a")
 
 // ties malt das Netz: grüne Bänder verbünden, rote gestrichelte verfeinden.
 // Was die gewählte Fraktion berührt, leuchtet. ID: netz/<Fraktion>.
-func (s *Still) ties(f *frame, now time.Time) *gfx.Frame {
+func (s *Still) ties(f *frame, rows int, now time.Time) *gfx.Frame {
 	f.Clear = true
 	facs := content.Get().Quests.Factions
 	sel := strings.TrimPrefix(s.ID, "netz/")
@@ -93,13 +93,13 @@ func (s *Still) ties(f *frame, now time.Time) *gfx.Frame {
 	}
 	for _, fc := range facs {
 		q := at[fc.ID]
-		size, k := m*0.175, float32(0.50)
+		size, k := m*game.CrestShare(rows, fc.ID == sel), float32(0.50)
 		if near[fc.ID] {
 			k = 0.95
 		}
 		if fc.ID == sel {
-			size, k = m*0.215, 1.08
-			f.base(f.st.halo, q[0], q[1], size*1.9, size*1.9, 0, hx("#f0c060"), 0.55)
+			k = 1.08
+			f.base(f.st.halo, q[0], q[1], size*1.45, size*1.45, 0, hx("#f0c060"), 0.55)
 		}
 		if p := s.shield(fc.ID, size, now); p != nil && p.img != nil {
 			f.crest(p, q[0], q[1], k)
@@ -119,7 +119,7 @@ func (s *Still) ties(f *frame, now time.Time) *gfx.Frame {
 // tie: ein Band von a nach b, zur Mitte hin gebogen.
 func (f *frame) tie(a, b [2]float64, m float64, foe, lit bool) {
 	cx, cy := (a[0]+b[0])/2, (a[1]+b[1])/2
-	cx, cy = cx+(f.W/2-cx)*0.35, cy+(f.H*0.46-cy)*0.35
+	cx, cy = cx+(f.W/2-cx)*0.35, cy+(f.H*0.475-cy)*0.35
 	pt := func(t float64) (float64, float64) {
 		u := 1 - t
 		return u*u*a[0] + 2*u*t*cx + t*t*b[0], u*u*a[1] + 2*u*t*cy + t*t*b[1]

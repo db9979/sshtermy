@@ -358,12 +358,9 @@ func factionNet(g *game.Game, sel, w, h int, st sty, o Options) []string {
 			m := float64(min(w, 2*h))
 			for i := range facs {
 				x, y := game.FactionRing(i, len(facs))
-				half := 0.0875 * m / 2
-				if i == sel {
-					half = 0.1075 * m / 2
-				}
+				half := game.CrestShare(h, i == sel) * m / 4
 				s, n := label(i)
-				tags = append(tags, canvasTag{min(max(0, int(math.Round(x*float64(w)))-n/2), w-n), min(int(math.Ceil(y*float64(h)+half)), h-1), n, s})
+				tags = append(tags, canvasTag{min(max(0, int(math.Round(x*float64(w)))-n/2), w-n), min(int(math.Ceil(y*float64(h)+half-0.4)), h-1), n, s})
 			}
 			return overlay(rows, tags, w)
 		}
