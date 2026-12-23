@@ -69,6 +69,7 @@ func rpgAvailable() bool {
 type rpgState struct {
 	g                     *game.Game  // nil, solange noch keine Welt existiert
 	setup                 *view.Setup // Bildschirm „Neue Welt“ offen
+	next                  *view.Next  // Lauf zu Ende: neues Spiel oder neuer Held? (rpgnext.go)
 	tales                 *view.Tales // Geschichte wählen (Vorrang vor create)
 	tale                  string      // gewählte Geschichte und Schwierigkeit
 	hard                  int
@@ -233,7 +234,7 @@ func (a *App) openRPG(force bool) tea.Cmd {
 // Erschaffung; ein offener Bericht wird zuerst gezeigt).
 func (a *App) rpgUse(g *game.Game) {
 	r := a.rpg
-	r.g, r.setup, r.tales, r.create, r.pending = g, nil, nil, nil, nil
+	r.g, r.setup, r.next, r.tales, r.create, r.pending = g, nil, nil, nil, nil, nil
 	switch {
 	case g == nil:
 		r.setup = newSetup(false) // noch keine Welt: zuerst „Neue Welt“
@@ -241,7 +242,7 @@ func (a *App) rpgUse(g *game.Game) {
 		a.rpgDailyOver() // Tageslauf vorbei: zurück in die eigene Welt
 	case g.NeedsHero() && g.S.Death == nil:
 		r.g, r.pending = nil, g // Welt ohne Held
-		a.rpgNewHero(false)
+		a.rpgOpenNext()
 	}
 }
 
@@ -438,6 +439,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 	if r.worlds != nil && !a.keys.is(actManager, key) {
 		return a.rpgWorldsKey(key)
 	}
+	if r.next != nil && r.halls == nil && !a.keys.is(actManager, key) {
+		return a.rpgNextKey(key)
+	}
 	if r.tales != nil && !a.keys.is(actManager, key) {
 		return a.rpgTalesKey(key)
 	}
@@ -506,6 +510,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 			return nil
 		case key == "N" && (r.g.S.UI.Screen == "" || r.g.S.UI.Screen == game.ScrDeath):
 			return a.rpgOpenRound()
+		case key == "n" && r.g.S.UI.Screen == game.ScrDeath && r.g.S.Daily == "":
+			r.setup = newSetup(true)
+			return nil
 		case key == "r" && r.g.S.UI.Screen == game.ScrDeath && r.g.S.Mode != game.Iron && !r.g.NeedsHero() && !rpgWonNow(r.g):
 			a.rpgOpenRewind()
 			return nil
@@ -540,9 +547,9 @@ func (a *App) rpgGameKey(key string) bool {
 		return true
 	}
 	if r.g.NeedsHero() && r.g.S.Death == nil {
-		// Lauf zu Ende und Bericht gelesen: neuer Held in derselben Welt
+		// Lauf zu Ende und Bericht gelesen: neues Spiel oder neuer Held?
 		r.pending, r.g = r.g, nil
-		a.rpgNewHero(false)
+		a.rpgOpenNext()
 	}
 	return true
 }
@@ -736,6 +743,9 @@ func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 	if c := a.rpg.worlds; c != nil {
 		return view.RenderWorlds(*c, a.w, max(1, a.h-2), p, o)
 	}
+	if c := a.rpg.next; c != nil {
+		return view.RenderNext(*c, a.w, max(1, a.h-2), p, o)
+	}
 	if c := a.rpg.tales; c != nil {
 		return view.RenderTales(*c, a.w, max(1, a.h-2), p, o)
 	}
@@ -836,12 +846,18 @@ func (a *App) rpgKeys() [][2]string {
 		case r.g != nil && r.g.S.UI.Screen == game.ScrRep && !r.g.S.UI.Help:
 			return [][2]string{{"↑/↓", i18n.T("wählen")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
 		case r.g != nil && r.g.S.UI.Screen == game.ScrDeath:
-			keys := [][2]string{{"⏎", i18n.T("weiter")}, {"H", i18n.T("Hallen")}}
+			keys := [][2]string{{"⏎", i18n.T("weiter")}, {"n", i18n.T("neues Spiel")}, {"H", i18n.T("Hallen")}}
+			if r.g.S.Daily != "" {
+				keys = append(keys[:1], keys[2:]...)
+			}
 			if r.g.S.Mode != game.Iron && !r.g.NeedsHero() && !rpgWonNow(r.g) {
 				keys = append(keys, [2]string{"r", i18n.T("zurückspulen")})
 			}
 			return append(keys, [2]string{a.keys.label(actManager), i18n.T("parken")})
 		}
+	}
+	if a.rpg != nil && a.rpg.next != nil {
+		return [][2]string{{"⏎", i18n.T("weiter")}, {"←/→", i18n.T("wählen")}, {a.keys.label(actManager), i18n.T("parken")}}
 	}
 	if a.rpg != nil && a.rpg.tales != nil {
 		return [][2]string{{"⏎", i18n.T("weiter")}, {"↑/↓", i18n.T("Geschichte")}, {"←/→", i18n.T("Schwierigkeit")}, {a.keys.label(actManager), i18n.T("parken")}}
@@ -915,6 +931,8 @@ func (a *App) rpgSetupKey(k tea.KeyPressMsg) tea.Cmd {
 			a.rpgOpenForge("")
 		case s.CanCancel && r.g != nil:
 			r.setup = nil
+		case s.CanCancel && r.pending != nil:
+			a.rpgOpenNext()
 		case s.CanCancel: // Welt ohne Held: wieder von der Platte
 			if g, err := rpgLoad(r.st); err == nil && g != nil {
 				a.rpgUse(g)
@@ -1125,8 +1143,8 @@ func (a *App) rpgTalesKey(key string) tea.Cmd {
 			a.rpgOpenForge(r.forged)
 			return nil
 		}
-		if r.setup == nil && a.rpgHasWorlds() {
-			a.rpgOpenWorlds() // Welt ohne Held: zu einer anderen wechseln
+		if r.setup == nil && r.pending != nil {
+			a.rpgOpenNext() // Welt ohne Held: zurück zur Auswahl
 			return nil
 		}
 		a.rpgBackToSetup()

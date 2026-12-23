@@ -106,6 +106,9 @@ func (g *Game) Beasts() (rows []BeastRow, known, total int) {
 
 func (g *Game) beastKey(k string) bool {
 	rows, _, _ := g.Beasts()
+	if c := g.S.UI.Cols; c > 0 && k != "pgup" && k != "pgdown" && k != "home" && k != "end" {
+		return g.colsKey(k, "B", len(rows), c)
+	}
 	return g.listKey(k, "B", len(rows))
 }
 

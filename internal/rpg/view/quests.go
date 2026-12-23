@@ -174,12 +174,100 @@ func questState(g *game.Game, q game.Quest) string {
 	return strings.Join(parts, " · ")
 }
 
-func rewardText(q game.Quest) string {
-	s := fmt.Sprintf(i18n.T("%d Erfahrung · %d Salz · +%d Ruf"), q.XP, q.Salt, q.Rep)
-	if q.Item {
-		s += i18n.T(" · ein Fundstück")
+// rewards: Lohn als Bild mit Zahl und Name, ohne leere Posten.
+func rewards(q game.Quest) []chip {
+	var cs []chip
+	if q.XP > 0 {
+		cs = append(cs, chip{"n/e_stufe5", fmt.Sprint(q.XP), i18n.T("Erfahrung")})
 	}
-	return s
+	if q.Salt > 0 {
+		cs = append(cs, chip{"n/e_salzgrad", fmt.Sprint(q.Salt), i18n.T("Salz")})
+	}
+	if q.Rep != 0 {
+		cs = append(cs, chip{"f/" + q.Faction, signed(q.Rep), i18n.T("Ruf")})
+	}
+	if q.Item {
+		cs = append(cs, chip{"n/t_truhe", "1", i18n.T("Fundstück")})
+	}
+	return cs
+}
+
+func rewardText(q game.Quest) string {
+	var s []string
+	for _, c := range rewards(q) {
+		s = append(s, c.top+" "+c.sub)
+	}
+	return strings.Join(s, " · ")
+}
+
+// questArt: Bild zum Auftrag: das Wild, die gesuchte Bande oder die Leute,
+// die ihn vergeben.
+func questArt(q game.Quest) Art {
+	switch q.Tpl {
+	case "hunt":
+		return Art{ID: q.Target}
+	case "bounty":
+		return Art{ID: "fs/" + q.Target}
+	}
+	return Art{ID: "fs/" + q.Faction}
+}
+
+// questFar: wie weit es zum nächsten Ziel ist, kurz für die Liste.
+func questFar(g *game.Game, q game.Quest) string {
+	if q.Stage == 0 && (q.Tpl == "bounty" || q.Tpl == "hunt") {
+		return fmt.Sprintf(i18n.T("%d von %d"), q.Have, q.N)
+	}
+	if p := q.QuestGoal(); p >= 0 && p < len(g.W.Places) {
+		pl := g.W.Places[p]
+		if d := game.Dist(g.S.Pos, game.Point{X: pl.X, Y: pl.Y}); d > 0 {
+			return fields(d) + " " + strings.ToUpper(i18n.T(game.DirKey(pl.X-g.S.Pos.X, pl.Y-g.S.Pos.Y)))
+		}
+		return i18n.T("hier")
+	}
+	return ""
+}
+
+// questWide: große Tafel mit Bild, Karte und Lohn, w × room Zeichen.
+func questWide(g *game.Game, q game.Quest, w, room int, st sty, o Options) []string {
+	const pw, ph = 28, 10
+	art := questArt(q)
+	art.Cols, art.Rows = pw, ph
+	pic := art.lines(st.base)
+	tw := w
+	if pic != nil {
+		tw = w - pw - 2
+	}
+	var text []string
+	add := func(s lipgloss.Style, x string) {
+		for _, l := range wrap(x, tw) {
+			text = append(text, s.Render(l))
+		}
+	}
+	add(st.gold, QuestName(g, q))
+	add(st.muted, fmt.Sprintf(i18n.T("für %s in %s"), FactionName(q.Faction), placeName(g, q.Giver)))
+	text = append(text, "")
+	add(st.accent, questGoal(g, q))
+	if s := questState(g, q); s != "" {
+		add(st.text, s)
+	}
+	out := text
+	if pic != nil {
+		out = joinH(pic, text, 2)
+	}
+	if s, ok := content.Get().Story(q.Story); ok && q.Story != "" {
+		out = append(out, "")
+		for _, l := range wrap(s.Intro.S(), w) {
+			out = append(out, st.text.Render(l))
+		}
+	}
+	pay := append([]string{"", st.accent.Render(i18n.T("Lohn"))}, chipRow(rewards(q), w, st, o)...)
+	if p := q.QuestGoal(); p >= 0 && p < len(g.W.Places) {
+		pl := g.W.Places[p]
+		if m := wayChart(g, game.Point{X: pl.X, Y: pl.Y}, pl.Name, w, min(room-len(out)-len(pay)-1, 18), st, o); m != nil {
+			out = append(append(out, ""), m...)
+		}
+	}
+	return append(out, pay...)
 }
 
 // questDetail: rechte Spalte zum gewählten Auftrag.
@@ -211,6 +299,10 @@ func questDetail(g *game.Game, q game.Quest, w int, st sty) []string {
 func quests(g *game.Game, w, h int, st sty, o Options) []string {
 	iw := roomW(w, 116)
 	leftW := min(44, max(24, iw/2-2))
+	wide := iw >= 104 && h >= 32
+	if wide {
+		leftW = 38
+	}
 	rightW := max(20, iw-leftW-3)
 	b := g.CurrentBoard()
 	side := g.S.UI.Side
@@ -252,7 +344,30 @@ func quests(g *game.Game, w, h int, st sty, o Options) []string {
 		if q.Stage == 1 {
 			badge = st.ok.Render("✓ ")
 		}
-		left = append(left, st.pick(i == sel, mark+badge+style.Render(QuestName(g, q)), leftW, NoTab, i))
+		if !wide {
+			left = append(left, st.pick(i == sel, mark+badge+style.Render(QuestName(g, q)), leftW, NoTab, i))
+			continue
+		}
+		// zwei Zeilen mit Wappen: Name, darunter Auftraggeber und Weg
+		one, two := mark+badge+style.Render(QuestName(g, q)), "  "+st.muted.Render(FactionName(q.Faction))
+		n := leftW
+		var crest []string
+		if o.Scene != nil {
+			crest = Art{ID: "f/" + q.Faction, Cols: chipCols, Rows: chipRows, Pale: i != sel}.lines(st.base)
+		}
+		if crest != nil {
+			n -= chipCols + 1
+		}
+		pair := []string{ansi.Truncate(one, n, "…"), tagged(two, st.muted.Render(questFar(g, q)), n)}
+		if crest != nil {
+			pair = joinH(crest, pair, 1)
+		}
+		for _, l := range pair {
+			left = append(left, st.pick(i == sel, l, leftW, NoTab, i))
+		}
+		if i < len(list)-1 {
+			left = append(left, "")
+		}
 	}
 	if len(list) == 0 {
 		msg := i18n.T("Keine Aufträge. Anschläge gibt es in Dörfern und Städten.")
@@ -264,8 +379,16 @@ func quests(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 	}
 	var right []string
-	if sel < len(list) {
+	switch {
+	case sel < len(list) && wide:
+		right = questWide(g, list[sel], rightW, h-7, st, o)
+	case sel < len(list):
 		right = questDetail(g, list[sel], rightW, st)
+	case wide:
+		right = append(Art{ID: "o/dorf"}.large(rightW, h-12, st.base, func() []string { return nil }), "")
+		for _, l := range wrap(i18n.T("Am Anschlag in jedem Dorf und jeder Stadt hängen Aufträge. Geh hinein und drück q."), rightW) {
+			right = append(right, st.muted.Render(l))
+		}
 	}
 	lines := append([]string{head, ""}, joinH(left, right, 3)...)
 	keys := i18n.T("↑↓ wählen · d d aufgeben · Esc zurück")

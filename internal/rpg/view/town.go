@@ -225,11 +225,21 @@ func townSide(g *game.Game, p *game.TownPlan, w, h int, st sty) []string {
 	if g.W.Places[p.Place].Kind == world.Town {
 		pic = "o/stadt"
 	}
-	var out []string
-	if sp := spriteLines(pic, st.base); sp != nil && h >= 22 {
-		out = append(out, sp...)
+	stations := townStations(g, w, st)
+	// mit Gesichtern zwei Zeilen je Kopf, wenn dafür Platz ist
+	rows := 1
+	if st.o.Scene != nil && w >= 34 && len(stations)+1+2*len(p.NPCs)+6 <= h {
+		rows = 2
 	}
-	out = append(out, townStations(g, w, st)...)
+	var out []string
+	if left := h - len(stations) - 1 - rows*len(p.NPCs) - 7; left >= SpriteRows && h >= 22 {
+		if sp := sceneTop(pic, w, left, st); sp != nil {
+			out = append(append(out, sp...), "")
+		} else {
+			out = append(out, spriteLines(pic, st.base)...)
+		}
+	}
+	out = append(out, stations...)
 	out = append(out, st.accent.Render(i18n.T("Leute")))
 	for i, n := range p.NPCs {
 		ro, _ := content.Get().Role(n.Role)
@@ -245,6 +255,17 @@ func townSide(g *game.Game, p *game.TownPlan, w, h int, st sty) []string {
 		key := "   "
 		if i < 10 {
 			key = st.key.Render(strconv.Itoa((i + 1) % 10))
+		}
+		if rows == 2 {
+			face := Art{ID: "p/" + n.Role, Face: true, Pale: !g.NPCOut(n), Cols: 4, Rows: 2}.lines(st.base)
+			if face != nil {
+				cell := joinH(face, []string{key + " " + s.Render(ansi.Truncate(n.Name, max(1, w-9), "…")),
+					"    " + st.muted.Render(ansi.Truncate(ro.Name.S()+" · "+where, max(1, w-9), "…"))}, 1)
+				for k := range cell {
+					out = append(out, st.o.pick(cell[k]+strings.Repeat(" ", max(0, w-ansi.StringWidth(cell[k]))), NoTab, i))
+				}
+				continue
+			}
 		}
 		where = " " + where
 		row := ansi.Truncate(key+" "+s.Render(n.Name+" · "+ro.Name.S()), max(1, w-ansi.StringWidth(where)), "…")

@@ -343,7 +343,7 @@ func TestRPGOldWorldGetsHero(t *testing.T) {
 	g, _ := game.New(context.Background(), seed.Seed{Nature: 5}, game.Normal, world.Small, time.Now())
 	data, _ := g.Marshal()
 	_ = st.Write(data, time.Now())
-	a.rpgPress(t, "alt+r")
+	a.rpgPress(t, "alt+r", "h")
 	if a.rpg.create == nil || a.rpg.pending == nil {
 		t.Fatal("keine Erschaffung")
 	}

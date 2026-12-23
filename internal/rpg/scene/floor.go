@@ -20,7 +20,7 @@ const floorN = 5
 var biomeFloor = [world.NumBiomes]string{world.Deep: "wasser", world.Water: "wasser", world.Sand: "sand", world.Plain: "wiese", world.Steppe: "heide", world.Forest: "waldboden",
 	world.Swamp: "moor", world.Hill: "huegel", world.Mount: "fels", world.Snow: "schnee"}
 
-var arenaFloor = [game.NumTerrain]string{game.TFloor: "weg", game.TGrass: "wiese", game.TTree: "waldboden", game.TRock: "fels",
+var arenaFloor = [game.NumTerrain]string{game.TFloor: "huegel", game.TGrass: "wiese", game.TTree: "waldboden", game.TRock: "fels",
 	game.TMud: "moor", game.TIce: "eis", game.TSand: "sand", game.TAsh: "asche", game.TWater: "wasser", game.TKeg: "weg", game.TSpore: "moor"}
 
 func init() {

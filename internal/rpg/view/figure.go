@@ -112,9 +112,76 @@ func faceRows(px [][]string, base rgb) []string {
 
 // slotW: Breite eines Platzes im Diagramm, dollW: das ganze Diagramm.
 const (
-	slotW = 18
-	dollW = 2*slotW + FigureCols
+	slotW    = 18
+	dollW    = 2*slotW + FigureCols
+	slotPicW = 6  // Bild eines Platzes, drei Zeilen hoch
+	slotArtW = 21 // Platz mit Bild, Luft zur Figur inbegriffen
 )
+
+// dollCols: Breite des Diagramms, mit Bildern etwas mehr.
+func dollCols(st sty, o Options) int {
+	if slotPics(st, o) {
+		return 2*slotArtW + FigureCols
+	}
+	return dollW
+}
+
+// slotGhost: was an einem leeren Platz blass zu sehen ist.
+var slotGhost = map[string]string{
+	content.SlotHead: "i/kapuze", content.SlotNeck: "i/amulett", content.SlotBody: "i/lederruestung", content.SlotHands: "i/lederhandschuhe",
+	content.SlotFeet: "i/lederstiefel", content.SlotWeapon: "i/langschwert", content.SlotOffhand: "i/holzschild", content.SlotRing: "i/siegelring",
+}
+
+func slotPics(st sty, o Options) bool {
+	return o.Scene != nil && Art{ID: slotGhost[content.SlotWeapon], Cols: slotPicW, Rows: 3, Pale: true}.lines(st.base) != nil
+}
+
+// slotArt: ein Platz als Bild, daneben der Name des Platzes und das Stück.
+func slotArt(g *game.Game, slot int, on, mirror bool, st sty) []string {
+	it := g.S.Hero.Equip[slot]
+	a := Art{ID: slotGhost[game.EquipSlot[slot]], Pale: true}
+	name, body, tone := st.muted, []string{i18n.T("leer")}, st.border
+	const w = slotArtW - slotPicW - 2
+	switch {
+	case it != nil:
+		a, name = itemArt(*it), st.text
+		body = wrap(ItemName(*it), w)
+		if len(body) > 2 || width(body) > w {
+			body = wrap(it.BaseOf().Name.S(), w)
+		}
+	case slot == game.EqOffhand && g.S.Hero.TwoHanded():
+		body = []string{i18n.T("beide Hände")}
+	}
+	if on {
+		name = st.accent
+	}
+	a.Cols, a.Rows = slotPicW, 3
+	text := []string{name.Render(ansi.Truncate(SlotName(slot), w, "…"))}
+	for i, l := range body {
+		if i == 2 {
+			break
+		}
+		l = ansi.Truncate(l, w, "…")
+		if it != nil {
+			text = append(text, itemStyled(*it, l, st))
+		} else {
+			text = append(text, tone.Render(l))
+		}
+	}
+	text = steady(text, nil, 3)
+	for i := range text {
+		text[i] += strings.Repeat(" ", max(0, w-lipgloss.Width(text[i])))
+	}
+	gap := []string{" ", " ", " "}
+	if on { // Rand zur Figur hin leuchtet
+		gap = []string{st.accent.Render("▌"), st.accent.Render("▌"), st.accent.Render("▌")}
+	}
+	pic := a.lines(st.base)
+	if mirror {
+		return joinH(joinH(gap, pic, 0), text, 1)
+	}
+	return joinH(joinH(text, pic, 1), gap, 0)
+}
 
 // dollSlots: Plätze links und rechts der Figur, von oben nach unten.
 var dollSlots = [2][]int{
@@ -160,9 +227,14 @@ func shortName(it game.Item, n int) string {
 // dollLines: Figur mit allen Plätzen; slot ist hervorgehoben (-1: keiner).
 func dollLines(g *game.Game, slot int, st sty, o Options) []string {
 	var cols [2][]string
+	pics := slotPics(st, o)
 	for i, slots := range dollSlots {
 		for _, s := range slots {
-			for _, l := range slotBox(g, s, s == slot, st, o) {
+			box := func() []string { return slotBox(g, s, s == slot, st, o) }
+			if pics {
+				box = func() []string { return slotArt(g, s, s == slot, i == 1, st) }
+			}
+			for _, l := range box() {
 				cols[i] = append(cols[i], o.pick(l, game.PickSlot, s))
 			}
 		}

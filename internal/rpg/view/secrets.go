@@ -37,8 +37,11 @@ func secretUse(g *game.Game, s game.Secret) string {
 }
 
 func secretScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	iw := roomW(w, 84)
+	iw, full := roomW(w, 84), h
 	h = min(h, 22)
+	if len(g.S.Hero.Secrets) == 0 {
+		h = min(full, 34)
+	}
 	ss := g.S.Hero.Secrets
 	sel := min(max(g.S.UI.Sel, 0), max(0, len(ss)-1))
 	buyer := g.SecretBuyer()
@@ -63,6 +66,11 @@ func secretScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		add(st.text.Render, i18n.T("Noch weißt du nichts, was andere nicht wissen dürften."))
 		out = append(out, "")
 		add(st.muted.Render, i18n.T("Geheimnisse verraten Gegner, die du zum Abzug überredest, Barden gegen Salz und manchmal ein Brunnen, ein Baum oder ein Schädel, wenn man nett fragt (a)."))
+		if p := sceneTop("t/v_brunnen", iw, room-len(out)-1, st); p != nil {
+			out = append(append(out, ""), p...)
+		} else {
+			h = min(h, 22)
+		}
 		return frame(steady(out, foot, h-2), iw, i18n.T("Geheimnisse · G"), st, o)
 	}
 	for i, s := range ss {

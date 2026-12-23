@@ -145,6 +145,9 @@ func loadStyle(h *game.Hero, st sty) (string, lipgloss.Style) {
 // scalePic: links das Gepäck, rechts die eigene Kraft. Je mehr man trägt,
 // desto tiefer hängt der Sack.
 func scalePic(h *game.Hero, st sty) []string {
+	if p := (Art{ID: "wg/waage", Cols: 2 * scaleH, Rows: scaleH}).lines(st.base); p != nil {
+		return p // gemalt; wie schwer man trägt, zeigt der Balken darunter
+	}
 	c := newCanvas(scaleW, scaleH)
 	ratio := float64(h.Load()) / float64(max(1, h.Carry()))
 	tilt := int(math.Round(min(max((ratio-0.75)*8, -3), 3)))

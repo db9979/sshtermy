@@ -19,8 +19,9 @@ import (
 // wenn es schmal ist) steht, was das gewählte Talent bringt.
 
 const (
-	talentBoxW  = 32 // Kasten samt Rahmen
+	talentBoxW  = 36 // Kasten samt Rahmen
 	talentSteps = 6
+	talentIconW = 6 // Bild links am Kasten
 	talentTreeH = 2 + talentSteps*3 + talentSteps - 1
 )
 
@@ -76,6 +77,33 @@ func talentPic(x content.Talent) string {
 	return talentPics[best]
 }
 
+// talentArt: das eigene Bild des Talents, solange es fehlt das seiner Wirkung;
+// was noch gesperrt ist, bleibt blass.
+func talentArt(x content.Talent, cols, rows int, pale bool, st sty) []string {
+	for _, id := range []string{"ta/" + x.ID, talentPic(x)} {
+		if l := (Art{ID: id, Cols: cols, Rows: rows, Pale: pale}).lines(st.base); l != nil {
+			return l
+		}
+	}
+	return nil
+}
+
+// talentShow: der eigene Held führt vor, was das Talent im Kampf bewirkt.
+func talentShow(g *game.Game, x content.Talent, w, room int, st sty) []string {
+	id := "probe/z/" + x.Spell
+	if x.Spell == "" {
+		best := ""
+		for k := range x.Effects {
+			if best == "" || k < best {
+				best = k
+			}
+		}
+		id = fmt.Sprintf("probe/%s/%d", best, x.Effects[best])
+	}
+	h := &g.S.Hero
+	return Art{ID: id, Look: &content.Look{Race: h.Race, Class: h.Class}}.wide(w, room, st.base)
+}
+
 // talentTree: ein Baum als Pfad.
 func talentTree(g *game.Game, ti int, tree string, st sty, o Options) []string {
 	hero, c := &g.S.Hero, content.Get()
@@ -85,9 +113,13 @@ func talentTree(g *game.Game, ti int, tree string, st sty, o Options) []string {
 	if o.Plain {
 		down, up, dots = "+", "+", ":"
 	}
-	iw := talentBoxW - 4
-	mid := (talentBoxW - 2) / 2
+	boxW, icon := talentBoxW, 0
 	list := c.TreeTalents(tree)
+	if o.Scene != nil && len(list) > 0 && talentArt(list[0], talentIconW, 3, false, st) != nil {
+		boxW, icon = talentBoxW-talentIconW, talentIconW
+	}
+	iw := boxW - 4
+	mid := (boxW - 2) / 2
 	got := 0
 	for _, x := range list {
 		if hero.HasTalent(x.ID) {
@@ -123,7 +155,7 @@ func talentTree(g *game.Game, ti int, tree string, st sty, o Options) []string {
 		label := style.Render(ansi.Truncate(mark+" "+x.Name.S(), iw-lipgloss.Width(tag)-1, "…"))
 		label += strings.Repeat(" ", max(0, iw-lipgloss.Width(label)-lipgloss.Width(tag))) + st.muted.Render(tag)
 		join := func(ch string) string {
-			return strings.Repeat(hz, mid) + ch + strings.Repeat(hz, talentBoxW-3-mid)
+			return strings.Repeat(hz, mid) + ch + strings.Repeat(hz, boxW-3-mid)
 		}
 		top, bottom := hz, hz
 		if i > 0 {
@@ -132,15 +164,24 @@ func talentTree(g *game.Game, ti int, tree string, st sty, o Options) []string {
 		if i < len(list)-1 {
 			bottom = down
 		}
-		out = append(out, o.pick(edge.Render(tl+join(top)+tr2), ti, i),
-			edge.Render(vt)+st.pick(sel, " "+label+" ", iw+2, ti, i)+edge.Render(vt),
-			o.pick(edge.Render(bl+join(bottom)+br), ti, i))
+		box := []string{o.pick(edge.Render(tl+join(top)+tr2), ti, i),
+			edge.Render(vt) + st.pick(sel, " "+label+" ", iw+2, ti, i) + edge.Render(vt),
+			o.pick(edge.Render(bl+join(bottom)+br), ti, i)}
+		if icon > 0 {
+			pale := s != game.TalentLearned && s != game.TalentOpen && !sel
+			if p := talentArt(x, icon, 3, pale, st); p != nil {
+				box = joinH(p, box, 0)
+			} else {
+				box = joinH(steady(nil, []string{strings.Repeat(" ", icon)}, 3), box, 0)
+			}
+		}
+		out = append(out, box...)
 		if i < len(list)-1 {
 			line, way := dots, st.border
 			if s == game.TalentLearned {
 				line, way = vt, st.ok
 			}
-			out = append(out, strings.Repeat(" ", mid+1)+way.Render(line))
+			out = append(out, strings.Repeat(" ", icon+mid+1)+way.Render(line))
 		}
 	}
 	return out
@@ -174,15 +215,10 @@ func talentPath(g *game.Game, ti int, tree string, w int, st sty, o Options) []s
 }
 
 // talentDetail: Bild, Wirkung und was sich an den Werten ändert.
-func talentDetail(g *game.Game, x content.Talent, w int, pic bool, st sty) []string {
+func talentDetail(g *game.Game, x content.Talent, w, room int, pic bool, st sty) []string {
 	hero := &g.S.Hero
 	s := hero.CanLearn(x.ID)
 	var out []string
-	if pic {
-		if l := st.pic(talentPic(x), w); l != nil {
-			out = append(append(out, centeredIn(l, w)...), "")
-		}
-	}
 	mark := st.muted
 	switch s {
 	case game.TalentLearned:
@@ -204,6 +240,22 @@ func talentDetail(g *game.Game, x content.Talent, w int, pic bool, st sty) []str
 	if sp, ok := content.Get().Spell(x.Spell); ok {
 		out = append(append(out, ""), spellFacts(g, sp, w, st)...)
 		out = append(out, st.keyRows(st.muted, i18n.T("z im Zauberbuch wählen · f wirkt im Kampf"), w)...)
+	}
+	if !pic {
+		return out
+	}
+	// darüber die Vorführung, ohne Kampfwirkung ein großes Bild
+	n := room - len(out) - 1
+	if show := talentShow(g, x, w, n, st); show != nil {
+		return append(append(centeredIn(show, w), ""), out...)
+	}
+	for _, id := range []string{"ta/" + x.ID, talentPic(x)} {
+		if l := (Art{ID: id}).large(min(w, 44), min(n, 22), st.base, func() []string { return nil }); l != nil {
+			return append(append(centeredIn(l, w), ""), out...)
+		}
+	}
+	if l := st.pic(talentPic(x), w); l != nil && len(l) <= n {
+		return append(append(centeredIn(l, w), ""), out...)
 	}
 	return out
 }
@@ -239,13 +291,10 @@ func talents(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 		left := joinH(cols[0], cols[1], 2)
 		dw := iw - 2*talentBoxW - 5
+		n := max(talentTreeH, dlgH(h)-2-len(foot))
 		var det []string
 		if ok {
-			det = talentDetail(g, x, dw, true, st)
-		}
-		n := talentTreeH
-		if len(det) > n { // langer Kniff: ohne Bild
-			det = talentDetail(g, x, dw, false, st)
+			det = talentDetail(g, x, dw, n, true, st)
 		}
 		return frame(steady(joinH(left, steady(det, nil, n), 3), foot, n+len(foot)), iw, title, st, o)
 	}
@@ -255,7 +304,7 @@ func talents(g *game.Game, w, h int, st sty, o Options) []string {
 	}
 	lines := append(joinH(padTo(cols[0], colW), cols[1], 3), "")
 	if ok {
-		lines = append(lines, talentDetail(g, x, iw, false, st)...)
+		lines = append(lines, talentDetail(g, x, iw, 0, false, st)...)
 	}
 	return frame(steady(lines, foot, h-2), iw, title, st, o)
 }

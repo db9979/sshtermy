@@ -833,6 +833,9 @@ func (g *Game) battleKey(k string) bool {
 		g.endHeroTurn()
 		return true
 	}
+	if ok, changed := g.quickKey(k); ok {
+		return changed
+	}
 	return false
 }
 

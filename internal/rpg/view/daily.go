@@ -155,6 +155,15 @@ func RenderDaily(d Daily, w, h int, p Palette, o Options) string {
 		for _, l := range wrap(s, rw) {
 			right = append(right, st.muted.Render(l))
 		}
+		if wide && !done {
+			if p := sceneTop("t/zufall", rw, room-len(right)-10, st); p != nil {
+				right = append(append(right, ""), p...)
+				right = append(right, "")
+				for _, l := range wrap(i18n.T("Der erste Lauf des Tages setzt die Marke. In der Runde siehst du hier auch die Punkte der anderen."), rw) {
+					right = append(right, st.text.Render(l))
+				}
+			}
+		}
 	}
 	if done {
 		right = append(right, "", st.muted.Render(ansi.Truncate(fmt.Sprintf(i18n.T("Dein Lauf: Stufe %d, %s"), mine.Level, orDash(mine.Place)), rw, "…")))

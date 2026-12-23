@@ -70,7 +70,7 @@ func TestRPGIronDeath(t *testing.T) {
 	if a.rpg.rewind != nil {
 		t.Fatal("Rückblick in Eisen")
 	}
-	a.rpgPress(t, "enter")
+	a.rpgPress(t, "enter", "right", "enter") // Auswahl: neuer Held, gleiche Welt
 	if a.rpg.create == nil || a.rpg.pending == nil {
 		t.Fatal("nach dem Bericht fehlt die Erschaffung")
 	}

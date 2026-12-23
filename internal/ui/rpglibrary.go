@@ -101,7 +101,7 @@ func (a *App) rpgOpenForge(id string) {
 	f := &view.Forge{List: a.rpgForgeList(r.st), Round: r.round != nil && r.round.Loc != ""}
 	f.Sel = max(0, slices.IndexFunc(f.List, func(x view.ForgeItem) bool { return x.A.ID == id }))
 	r.endTrial()
-	r.forge, r.edit, r.worlds, r.setup, r.tales, r.create, r.pending, r.forged = f, nil, nil, nil, nil, nil, nil, ""
+	r.forge, r.edit, r.worlds, r.setup, r.next, r.tales, r.create, r.pending, r.forged = f, nil, nil, nil, nil, nil, nil, nil, ""
 }
 
 // rpgForgeAgain liest die Liste neu und bleibt beim Abenteuer id.

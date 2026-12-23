@@ -178,6 +178,7 @@ func craftScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	head := ansi.Truncate(strings.Join(tabs, "  "), iw, "…")
 	listH := max(3, h-10)
 	pic := h >= 30
+	st.fill = h - 9 // so viele Zeilen haben Bild und Angaben zusammen
 	var left, right []string
 	var keys string
 	switch ui.Side {
@@ -252,10 +253,7 @@ func recipePage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 	}
 	r := rs[sel]
 	t := func(s string) string { return ansi.Truncate(s, rightW, "…") }
-	right = append(right, st.gold.Render(t(RecipeName(r))))
-	if p := st.pic(recipePic(r), rightW); p != nil && pic && rightW >= SpriteCols {
-		right = append(right, p...)
-	}
+	head := []string{st.gold.Render(t(RecipeName(r)))}
 	switch r.Kind {
 	case "make":
 		b, _ := content.Get().Base(r.Out)
@@ -279,7 +277,16 @@ func recipePage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 		}
 		right = append(right, s.Render(t(fmt.Sprintf(i18n.T("Braucht: %s"), stationName(r.Station)))))
 	}
-	return left, right
+	if pic {
+		var side []string
+		for _, m := range content.Get().Craft.Mats {
+			if r.In[m.ID] > 0 {
+				side = append(side, "m/"+m.ID)
+			}
+		}
+		return left, fillPic(recipePic(r), head, right, rightW, st.fill, st, side...)
+	}
+	return left, append(head, right...)
 }
 
 func socketPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left, right []string) {
@@ -308,10 +315,7 @@ func socketPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 	}
 	it := g.GearAt(rows[sel])
 	t := func(s string) string { return ansi.Truncate(s, rightW, "…") }
-	right = append(right, itemStyled(*it, t(ItemName(*it)), st))
-	if p := itemPic(*it, st.base); p != nil && pic && rightW >= SpriteCols {
-		right = append(right, p...)
-	}
+	head := []string{itemStyled(*it, t(ItemName(*it)), st)}
 	mx := game.MaxSockets(it.BaseOf())
 	if it.Sock == 0 {
 		right = append(right, st.muted.Render(t(fmt.Sprintf(i18n.T("Keine Sockel (bis %d möglich)"), mx))))
@@ -343,7 +347,10 @@ func socketPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 		}
 		right = append(right, st.keys(sty, t(fmt.Sprintf("%s %s · %s, %d %s", sv.key, s.Name.S(), matList(matsKey(s.In)), s.Salt, i18n.T("Salz")))))
 	}
-	return left, right
+	if pic {
+		return left, fillArt(itemArt(*it), func() []string { return itemPic(*it, st.base) }, head, right, rightW, st.fill, st, nil)
+	}
+	return left, append(head, right...)
 }
 
 func pouchPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left, right []string) {
@@ -366,10 +373,7 @@ func pouchPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left, 
 	}
 	id := rows[sel]
 	t := func(s string) string { return ansi.Truncate(s, rightW, "…") }
-	right = append(right, st.gold.Render(t(MatName(id))))
-	if p := st.pic("m/"+id, rightW); p != nil && pic && rightW >= SpriteCols {
-		right = append(right, p...)
-	}
+	head := []string{st.gold.Render(t(MatName(id)))}
 	if m, ok := content.Get().Mat(id); ok {
 		right = append(right, st.muted.Render(t(fmt.Sprintf(i18n.T("Werkstoff · Seltenheit %d von 5"), m.Tier))))
 		for _, l := range wrap(m.Desc.S(), rightW) {
@@ -383,7 +387,10 @@ func pouchPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left, 
 			right = append(right, st.muted.Render(t(i18n.T("Drei gleiche ergeben die nächste Güte."))))
 		}
 	}
-	return left, right
+	if pic {
+		return left, fillPic("m/"+id, head, right, rightW, st.fill, st)
+	}
+	return left, append(head, right...)
 }
 
 // craftEntry: Protokolltexte des Handwerks.
