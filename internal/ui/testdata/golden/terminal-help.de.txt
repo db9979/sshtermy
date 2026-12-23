@@ -4,25 +4,25 @@
 ┃│                                                                                                                    │┃
 ┃│   Terminal   KI   Manager   Logs   Überall    tippen filtert                                                       │┃
 ┃│                                                                                                                    │┃
-┃│  ▸ Terminal  hier                                         ↔ Tunnel  F4                                             │┃
-┃│   F2             Ziel-Modus (Agent)                        ⏎ / Klick   starten / stoppen                           │┃
-┃│   F3             KI fragen                                 a           mit Verbindung starten                      │┃
-┃│   F4             Tunnel                                    o           im Browser öffnen                           │┃
-┃│   F5             Dateien (SFTP)                            n           neuer Tunnel                                │┃
-┃│   F6             Host-Übersicht                            e           bearbeiten                                  │┃
-┃│   F7 / F8        Tab wechseln                              d           löschen                                     │┃
-┃│   F9             Schnellbefehle (Liste)                                                                            │┃
-┃│   F9 → a         häufigen Befehl übernehmen               ▣ Host-Übersicht  F6                                     │┃
-┃│   F10            zum Manager                               r / ⏎       abfragen                                    │┃
-┃│   ⇧F1…F8         Schnellbefehl ausführen                   b           Switch-Config sichern                       │┃
-┃│   ⇧F10           Tab in eigenes Fenster (Sitzung bleibt    c           Container (Docker, Podman, k8s)             │┃
-┃│                  offen)                                    l           Log-Blick                                   │┃
-┃│   Tab / →        Ghost-Text übernehmen (zuerst aus dem     s           Sicherheitscheck · Switch: Firmware         │┃
-┃│                  Verlauf)                                  h / a       Härtungs-Check / Schlüssel-Inventar         │┃
-┃│   Alt+1…4        Folgebefehl einfügen                      u           Tunnel: aufspüren, abschalten               │┃
-┃│   Alt+0          Fehler: Warum? & Fix                      i           Inventar & Änderungen ( e  CSV)             │┃
-┃│   Alt+K          KI-Begleiter:                             p           Steckbrief: was macht die Maschine?         │┃
-┃│                  Aus/Leise/Gesprächig/Coach                w           Verlauf 24 h / 7 Tage                       │┃
+┃│  ▸ Terminal  hier                                         ▣ Host-Übersicht  F6                                     │┃
+┃│   F2             Ziel-Modus (Agent)                        r / ⏎       abfragen                                    │┃
+┃│   F3             KI fragen                                 b           Switch-Config sichern                       │┃
+┃│   F4             Tunnel                                    c           Container (Docker, Podman, k8s)             │┃
+┃│   F5             Dateien (SFTP)                            K           Kubernetes: Workloads, Pods, Knoten         │┃
+┃│   F6             Host-Übersicht                            l           Log-Blick                                   │┃
+┃│   F7 / F8        Tab wechseln                              s           Sicherheitscheck · Switch: Firmware         │┃
+┃│   F9             Schnellbefehle (Liste)                    h / a       Härtungs-Check / Schlüssel-Inventar         │┃
+┃│   F9 → a         häufigen Befehl übernehmen                u           Tunnel: aufspüren, abschalten               │┃
+┃│   F10            zum Manager                               i           Inventar & Änderungen ( e  CSV)             │┃
+┃│   ⇧F1…F8         Schnellbefehl ausführen                   p           Steckbrief: was macht die Maschine?         │┃
+┃│   ⇧F10           Tab in eigenes Fenster (Sitzung bleibt    w           Verlauf 24 h / 7 Tage                       │┃
+┃│                  offen)                                    ↑ ↓         Sicherung wählen                            │┃
+┃│   Tab / →        Ghost-Text übernehmen (zuerst aus dem     d           Diff zur Vorversion                         │┃
+┃│                  Verlauf)                                  v           Sicherung ansehen                           │┃
+┃│   Alt+1…4        Folgebefehl einfügen                      g           Grenzwerte für Warnungen                    │┃
+┃│   Alt+0          Fehler: Warum? & Fix                      n           Netz-Helfer: TLS, Ports, Subnetz, Cron      │┃
+┃│   Alt+K          KI-Begleiter:                             t           Graphen: 5 min / 1 h                        │┃
+┃│                  Aus/Leise/Gesprächig/Coach                z           Graphen groß                                │┃
 ┃│                                                                                                                    │┃
 ┃│   ROT  Gefährliche Befehle brauchen zweimal  ⏎  bzw. zweimal Alt+1…4. KI-Vorschläge werden nur eingefügt, nie      │┃
 ┃│        ausgeführt.                                                                                                 │┃

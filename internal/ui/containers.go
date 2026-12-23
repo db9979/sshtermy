@@ -38,6 +38,9 @@ func (a *App) containerMsg(msg tea.Msg) (tea.Cmd, bool) {
 		}
 		return a.diagnoseWith(s, m.text, fmt.Sprintf(i18n.T("Logs von %s (%s)"), m.name, plural(countLines(m.text), i18n.T("Zeile"), i18n.T("Zeilen")))), true
 	}
+	if cmd, ok := a.kubeMsg(msg); ok {
+		return cmd, true
+	}
 	return a.dockerMsg(msg)
 }
 

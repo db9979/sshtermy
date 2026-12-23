@@ -34,9 +34,13 @@ func (a *App) dockerKeys() [][2]string {
 	if d.finding {
 		return [][2]string{{"⏎", i18n.T("fertig")}, {"Esc", i18n.T("Suche löschen")}}
 	}
-	return [][2]string{{"⏎", i18n.T("Shell / Projekt-Logs")}, {"l", i18n.T("Logs")}, {"d", i18n.T("Details")}, {"X", i18n.T("aufräumen")},
+	k := [][2]string{{"⏎", i18n.T("Shell / Projekt-Logs")}, {"l", i18n.T("Logs")}, {"d", i18n.T("Details")}, {"X", i18n.T("aufräumen")},
 		{"E", i18n.T("Ereignisse")}, {"M", i18n.T("Karte")}, {"s", i18n.T("sortieren")}, {"␣", i18n.T("markieren")}, {"R", i18n.T("Neustart")},
-		{"u", i18n.T("Update")}, {"e", i18n.T("Compose bearbeiten")}, {"/", i18n.T("suchen")}, {"Esc", i18n.T("zurück")}}
+		{"u", i18n.T("Update")}, {"e", i18n.T("Compose bearbeiten")}, {"/", i18n.T("suchen")}}
+	if containsStr(d.res.Runtimes, "kubectl") || containsStr(d.res.Runtimes, "k8s") {
+		k = append(k, [2]string{"K", "Kubernetes"})
+	}
+	return append(k, [2]string{"Esc", i18n.T("zurück")})
 }
 
 func (a *App) viewDocker() string {

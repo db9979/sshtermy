@@ -742,6 +742,9 @@ func (a *App) updateDocker(msg tea.Msg) tea.Cmd {
 		return a.dkOpenEvents(s)
 	case "M":
 		return a.dkOpenMap(s)
+	case "K":
+		a.stopDocker()
+		return a.openKube(s)
 	}
 	return nil
 }

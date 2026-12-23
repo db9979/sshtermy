@@ -1,0 +1,23 @@
+@tool  kubectl
+X|prod
+X|staging
+@ctx prod
+N|default|Active
+N|kube-node-lease|Active
+N|kube-public|Active
+N|kube-system|Active
+N|shop|Active
+W|Deployment|shop|api|2|1|2|1|ghcr.io/x/api:2|2026-12-23T20:47:27Z|{"app":"api"}
+W|Deployment|shop|web|3|3|3|3|nginx:1.27|2026-12-23T20:47:27Z|{"app":"web"}
+D|kube-system|agent|0|0|||agent:1|2026-12-23T20:47:28Z|{"app":"agent"}
+P|shop|api-5d4b8-xyz12|Running|false|7|node2|10.42.0.9|2026-12-23T20:47:28Z|ReplicaSet|api-5d4b8|CrashLoopBackOff|||api|
+P|shop|web-7f9c6d-abcde|Running|true true|0 1|node1|10.42.0.5|2026-12-23T20:47:28Z|ReplicaSet|web-7f9c6d||||nginx sidecar|
+S|default|kubernetes|ClusterIP|10.0.0.1|443:/TCP |
+S|shop|api|NodePort|10.0.0.42|8080:30080/TCP |
+S|shop|web|ClusterIP|10.0.0.156|80:/TCP |
+O|node1|True||v1.38.0|10.1.0.11|8|32012Mi|2026-12-23T20:47:28Z|Ubuntu 24.04 LTS
+O|node2|False|||10.1.0.12|4|16367484Ki|2026-12-23T20:47:28Z|
+R|node1|control-plane
+R|node2|<none>
+E|shop|BackOff|Pod/api-5d4b8-xyz12|2026-12-23T20:47:28Z|null|14|Back-off restarting failed container api in pod api-5d4b8-xyz12_shop | with pipe
+@done

@@ -8,22 +8,22 @@
 ┃│   F2             Goal mode (agent)                         r / ⏎       query                                       │┃
 ┃│   F3             Ask AI                                    b           back up switch config                       │┃
 ┃│   F4             Tunnel                                    c           Containers (Docker, Podman, k8s)            │┃
-┃│   F5             Files (SFTP)                              l           Log view                                    │┃
-┃│   F6             Host overview                             s           security check · switch: firmware           │┃
-┃│   F7 / F8        switch tab                                h / a       hardening check / key inventory             │┃
-┃│   F9             Quick commands (list)                     u           tunnels: find, switch off                   │┃
-┃│   F9 → a         adopt a frequent command                  i           Inventory & changes ( e  CSV)               │┃
-┃│   F10            to manager                                p           Machine profile: what does it do?           │┃
-┃│   ⇧F1…F8         run quick command                         w           History 24 h / 7 days                       │┃
-┃│   ⇧F10           Tab to own window (session stays open)    ↑ ↓         choose backup                               │┃
-┃│   Tab / →        accept ghost text (history first)         d           diff to previous                            │┃
-┃│   Alt+1…4        insert follow-up command                  v           view backup                                 │┃
-┃│   Alt+0          Error: Why? & Fix                         g           Warning limits                              │┃
-┃│   Alt+K          AI companion: off/quiet/chatty/coach      n           Network helpers: TLS, ports, subnet, cron   │┃
-┃│   Alt+J          Companion sidebar                         t           graphs: 5 min / 1 h                         │┃
-┃│   Alt+V          Task across several windows (AI sees      z           graphs large                                │┃
-┃│                  all)                                      x           cancel query                                │┃
-┃│   Ctrl+T         choose layout (1…7)                                                                               │┃
+┃│   F5             Files (SFTP)                              K           Kubernetes: workloads, pods, nodes          │┃
+┃│   F6             Host overview                             l           Log view                                    │┃
+┃│   F7 / F8        switch tab                                s           security check · switch: firmware           │┃
+┃│   F9             Quick commands (list)                     h / a       hardening check / key inventory             │┃
+┃│   F9 → a         adopt a frequent command                  u           tunnels: find, switch off                   │┃
+┃│   F10            to manager                                i           Inventory & changes ( e  CSV)               │┃
+┃│   ⇧F1…F8         run quick command                         p           Machine profile: what does it do?           │┃
+┃│   ⇧F10           Tab to own window (session stays open)    w           History 24 h / 7 days                       │┃
+┃│   Tab / →        accept ghost text (history first)         ↑ ↓         choose backup                               │┃
+┃│   Alt+1…4        insert follow-up command                  d           diff to previous                            │┃
+┃│   Alt+0          Error: Why? & Fix                         v           view backup                                 │┃
+┃│   Alt+K          AI companion: off/quiet/chatty/coach      g           Warning limits                              │┃
+┃│   Alt+J          Companion sidebar                         n           Network helpers: TLS, ports, subnet, cron   │┃
+┃│   Alt+V          Task across several windows (AI sees      t           graphs: 5 min / 1 h                         │┃
+┃│                  all)                                      z           graphs large                                │┃
+┃│   Ctrl+T         choose layout (1…7)                       x           cancel query                                │┃
 ┃│                                                                                                                    │┃
 ┃│   RED  Dangerous commands need  ⏎  twice or Alt+1…4 twice. AI suggestions are only inserted, never run.            │┃
 ┃│   Esc  leads back to the terminal from every panel.                                                                │┃

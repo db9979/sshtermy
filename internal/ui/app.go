@@ -91,6 +91,7 @@ const (
 	scrCmdSetForm    // eigener Befehlssatz bearbeiten
 	scrPlayer        // Aufnahme abspielen (player.go)
 	scrDocker        // Container-Zentrale (docker.go)
+	scrKube          // Kubernetes-Ansicht (kube.go)
 	scrRPG           // Deimelis, das Rollenspiel (rpg.go)
 )
 
@@ -134,6 +135,7 @@ type App struct {
 	lfold         folderScanState   // Ordner-Scan (logfolder.go)
 	vscan         vulnState         // Sicherheitscheck (vuln.go)
 	dk            dockerState       // Container-Zentrale (docker.go)
+	kb            kubeState         // Kubernetes-Ansicht (kube.go)
 	dwatch        dkWatchState      // Container-Meldungen (dockerwatch.go)
 	vfold         vulnFolderState   // Sicherheitscheck über einen Ordner (vulnfolder.go)
 	vsum          map[string]vulnSum
@@ -934,7 +936,7 @@ func (a *App) overlayMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if cmd, ok := a.rpgOverlay(k); ok {
 			return cmd, true
 		}
-		if a.keys.is(actPalette, k.String()) && (a.scr == scrTerminal || a.scr == scrManager || a.scr == scrLogs || a.scr == scrLogScan || a.scr == scrVuln || a.scr == scrDocker) {
+		if a.keys.is(actPalette, k.String()) && (a.scr == scrTerminal || a.scr == scrManager || a.scr == scrLogs || a.scr == scrLogScan || a.scr == scrVuln || a.scr == scrDocker || a.scr == scrKube) {
 			return a.openPalette(), true
 		}
 		if a.keys.is(actLocal, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil {
@@ -993,6 +995,8 @@ func (a *App) screenMsg(msg tea.Msg) tea.Cmd {
 		return a.updatePlayer(msg)
 	case scrDocker:
 		return a.updateDocker(msg)
+	case scrKube:
+		return a.updateKube(msg)
 	case scrRPG:
 		return a.updateRPG(msg)
 	case scrCmdSets:
@@ -1177,6 +1181,8 @@ func (a *App) viewFrame() tea.View {
 		body = a.frame(a.viewPlayer(), a.playerKeys())
 	case scrDocker:
 		body = a.frame(a.viewDocker(), a.dockerKeys())
+	case scrKube:
+		body = a.frame(a.viewKube(), a.kubeKeys())
 	case scrRPG:
 		body = a.frame(a.viewRPG(), a.rpgKeys())
 	case scrCmdSets:
