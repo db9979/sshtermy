@@ -270,7 +270,7 @@ func (g *Game) leaveWorld(r Report) {
 	g.S.World.Found, g.S.World.Visited, g.S.World.Pins = nil, nil, nil
 	g.S.Snap, g.S.Battle, g.S.Crypt, g.S.Town = false, nil, nil, nil
 	// Die Welt erinnert sich, aber nur halb; Aufträge gehen mit dem Helden
-	g.S.Quests, g.S.Board, g.S.Shop = nil, nil, nil
+	g.S.Quests, g.S.Board, g.S.Shop, g.S.Sold = nil, nil, nil, nil
 	for f, v := range g.S.World.Rep {
 		g.S.World.Rep[f] = v / 2
 	}

@@ -23,7 +23,6 @@ func init() {
 		"Runenwort: %s":                                                                "Rune word: %s",
 		"Runenworte":                                                                   "Rune words",
 		"Steintafeln in den Truhen der Grüfte verraten Worte. Du kannst sie auch selbst finden: Setze Steine in der richtigen Reihenfolge ein, bis alle Sockel voll sind.": "Stone tablets in crypt chests reveal words. You can also find them yourself: insert stones in the right order until every socket is filled.",
-		"Tab Seite · ↑↓ wählen · Enter kaufen bzw. verkaufen · G Glücksspiel":                                                                                              "Tab side · ↑↓ choose · Enter buy or sell · G gamble",
 		"Unbekanntes Runenwort": "Unknown rune word",
 		"Was unter dem Tuch liegt, siehst du erst nach dem Zahlen. Meist gewinnt der Tisch. Selten gewinnst du etwas, das kein Händler verkauft.": "You only see what lies under the cloth after paying. Usually the house wins. Rarely you win something no trader sells.",
 		"Ziehbare Kraft: ":     "Power to draw: ",

@@ -240,6 +240,7 @@ type State struct {
 	Calm        int             `json:"calm,omitempty"`  // Schritte ohne Begegnung
 	Roam        []Roamer        `json:"roam,omitempty"`  // Wesen auf der Karte in der Nähe
 	Shop        *Shop           `json:"shop,omitempty"`
+	Sold        []Sold          `json:"sold,omitempty"`  // zum Rückkauf (buyback.go)
 	Crypt       *Crypt          `json:"crypt,omitempty"` // Held in einer Gruft
 	Light       int             `json:"light,omitempty"` // Züge mit Fackellicht
 	Quests      []Quest         `json:"quests,omitempty"`
@@ -448,7 +449,8 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeLively()
 	g.sanitizeRoam()
 	g.S.UI.Filter = min(max(g.S.UI.Filter, 0), NumFilters-1)
-	g.S.UI.Side = min(max(g.S.UI.Side, 0), 1)
+	g.S.UI.Side = min(max(g.S.UI.Side, 0), 2)
+	g.pruneSold()
 	if b := g.S.Battle; b != nil && !b.valid() {
 		g.S.Battle = nil
 	}
