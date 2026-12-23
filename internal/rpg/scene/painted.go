@@ -18,7 +18,7 @@ import (
 
 // paintDirs: Ordner der gemalten Bilder je Vorsilbe der Bildkennung.
 var paintDirs = map[string]string{
-	"i": "ding/", "u": "einzig/", "m": "stoff/", "rw": "rune/", "z": "zauber/", "f": "wappen/", "t": "szene/",
+	"i": "ding/", "u": "einzig/", "m": "stoff/", "rw": "rune/", "z": "zauber/", "f": "wappen/", "fs": "szene/f_", "t": "szene/",
 	"kd": "kueche/kd_", "kf": "kueche/kf_", "p": "leute/p_", "c": "leute/c_", "v": "leute/v_",
 	"eigen": "eigen/", "n": "klein/n_", "w": "klein/w_",
 	"g": "szene/g_", "x": "szene/x_", "o": "szene/o_", "e": "szene/e_",

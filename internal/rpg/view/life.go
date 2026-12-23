@@ -6,7 +6,6 @@ import (
 	"strconv"
 
 	"github.com/db9979/sshtermy/internal/i18n"
-	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/game"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
@@ -143,53 +142,4 @@ func lifeScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			st.muted.Render(fmt.Sprintf(i18n.T("Stufe %s"), strconv.Itoa(hero.LifeLevel(i)))), iw), iw, NoTab, i))
 	}
 	return frame(steady(lines, foot, h-2), iw, i18n.T("Lebenslauf · L"), st, o)
-}
-
-// factionNet: Netz der Fraktionen. Volle Linien verbünden, gestrichelte
-// verfeinden; was die gewählte berührt, leuchtet.
-func factionNet(g *game.Game, sel, w, h int, st sty, o Options) []string {
-	facs := content.Get().Quests.Factions
-	c := newCanvas(w, h)
-	type pt struct{ x, y int }
-	ps := make([]pt, len(facs))
-	index := map[string]int{}
-	for i, f := range facs {
-		x, y := ringAt(i, len(facs), float64(w)/2, float64(h), float64(w)/2-8, float64(h)-2)
-		ps[i], index[f.ID] = pt{x, y}, i
-	}
-	ally, foe := toRGB(st.ok.GetForeground()), toRGB(st.danger.GetForeground())
-	for _, lit := range []bool{false, true} { // Leuchtendes zuletzt, obenauf
-		for i, f := range facs {
-			for k, ids := range [][]string{f.Allies, f.Foes} {
-				col := ally
-				if k == 1 {
-					col = foe
-				}
-				for _, id := range ids {
-					j := index[id]
-					if (i == sel || j == sel) != lit {
-						continue
-					}
-					cc := col
-					if !lit {
-						cc = st.base.mix(col, 0.3)
-					}
-					c.line(ps[i].x, ps[i].y, ps[j].x, ps[j].y, cc, k == 1)
-				}
-			}
-		}
-	}
-	for i, f := range facs {
-		name := f.Name.S()
-		style := tierStyle(RepTierOf(g.Rep(f.ID)), st)
-		if i == sel {
-			name = "▶ " + name
-			style = st.accent
-		} else {
-			name = " " + name + " "
-		}
-		n := len([]rune(name))
-		c.tag(ps[i].x-n/2, ps[i].y/2, n, o.pick(style.Render(name), NoTab, i))
-	}
-	return c.rows(st.base)
 }

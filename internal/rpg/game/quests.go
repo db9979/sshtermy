@@ -1,6 +1,7 @@
 package game
 
 import (
+	"math"
 	"math/rand/v2"
 	"slices"
 	"strconv"
@@ -135,7 +136,7 @@ func (g *Game) Shunned(i int) bool {
 func (g *Game) repDeal() int {
 	if s := g.S.Shop; s != nil {
 		f := g.PlaceFaction(s.Place)
-		return g.Rep(f)/5 + g.powerDeal(f)
+		return RepPrice(g.Rep(f)) + g.powerDeal(f)
 	}
 	return 0
 }
@@ -632,4 +633,47 @@ func (g *Game) sanitizeQuests() {
 		}
 		g.S.World.Rep[f] = min(max(v, RepMin), RepMax)
 	}
+}
+
+// ---------------------------------------------------------------- Ruf-Fenster
+
+// FactionRing: Platz der Fraktion i von n im Netz des Ruf-Fensters, als
+// Anteil von Breite und Höhe. Oben beginnend, im Uhrzeigersinn.
+func FactionRing(i, n int) (x, y float64) {
+	a := 2*math.Pi*float64(i)/float64(max(n, 1)) - math.Pi/2
+	return 0.5 + 0.37*math.Cos(a), 0.455 + 0.37*math.Sin(a)
+}
+
+// NextTier: der nächste höhere Rufwert, ab dem eine neue Stufe gilt.
+func NextTier(v int) (need int, ok bool) {
+	for _, s := range []int{-59, -19, 20, 50, 80} {
+		if v < s {
+			return s, true
+		}
+	}
+	return 0, false
+}
+
+// RepPrice: Preisvorteil in Prozent bei Rufwert v (wie beim Händler).
+func RepPrice(v int) int { return v / 5 }
+
+// FactionPlaces: bekannte Siedlungen einer Fraktion.
+func (g *Game) FactionPlaces(f string) (out []int) {
+	for i := range g.W.Places {
+		if g.Found(i) && g.PlaceFaction(i) == f {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// FactionFolk: schon begegnete Gegner, die zu einer Fraktion gehören.
+func (g *Game) FactionFolk(f string) (out []content.Enemy) {
+	rows, _, _ := g.Beasts()
+	for _, r := range rows {
+		if r.Known && content.Get().EnemyFaction(r.Enemy.ID) == f {
+			out = append(out, r.Enemy)
+		}
+	}
+	return out
 }

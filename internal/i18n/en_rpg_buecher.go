@@ -4,7 +4,7 @@ package i18n
 func init() {
 	for de, e := range map[string]string{
 		"c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · Z Lager · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · N Runde · I KI-Texte · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe": "c Hero · t Talents · i Inventory · z Spellbook · q Tasks · r Standing · g Story · w Workbench · K Cooking · G Secrets · C Companion · Z Camp · a Talk · F Finds · B Bestiary · L Life · E Trophies · T Heirlooms · H Halls · D Daily run · N Round · I AI texts · W Worlds · m Overview · . Rest · p Pin · + Closer · - Wider · o Legend · F1 Help",
-		"c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · N Runde · I KI-Texte · W Welten · m Übersicht · o Karte · . Rasten · F1 Hilfe":                                                         "c Hero · t Talents · i Inventory · z Spellbook · q Tasks · r Standing · g Story · w Workbench · K Cooking · G Secrets · C Companion · a Talk · F Finds · B Bestiary · L Life · E Trophies · T Heirlooms · H Halls · D Daily run · N Round · I AI texts · W Worlds · m Overview · o Map · . Rest · F1 Help",
+		"c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · N Runde · I KI-Texte · W Welten · m Übersicht · o Karte · . Rasten · F1 Hilfe":                                               "c Hero · t Talents · i Inventory · z Spellbook · q Tasks · r Standing · g Story · w Workbench · K Cooking · G Secrets · C Companion · a Talk · F Finds · B Bestiary · L Life · E Trophies · T Heirlooms · H Halls · D Daily run · N Round · I AI texts · W Worlds · m Overview · o Map · . Rest · F1 Help",
 		" · Kenner von %d Arten": " · expert on %d kinds",
 		"%dW%d":                  "%dd%d",
 		"%s · Tempo %d":          "%s · speed %d",
@@ -36,8 +36,6 @@ func init() {
 		"Stufe nach oben, Zeit nach rechts":    "level goes up, time to the right",
 		"Zuerst gesehen von %s, Tag %d":        "First seen by %s, day %d",
 		"Zum ersten Mal in %s (%s)":            "First time in %s (%s)",
-		"durchgezogen: verbündet":              "solid: allied",
-		"gestrichelt: verfeindet":              "dashed: hostile",
 		"gut beladen":                          "well loaded",
 		"im Gefolge der Fraktionen":            "in the service of the factions",
 		"jeder Schritt dauert doppelt so lang": "every step takes twice as long",

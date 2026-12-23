@@ -364,7 +364,10 @@ func TestTownFolk(t *testing.T) {
 		return
 	}
 	was := at()
-	g.Stroll += 9
+	if !slices.Equal(was, at()) {
+		t.Fatal("jemand geht ohne Zug")
+	}
+	g.pass(9)
 	if slices.Equal(was, at()) {
 		t.Fatal("niemand geht umher")
 	}

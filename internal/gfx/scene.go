@@ -49,6 +49,7 @@ type Frame struct {
 	Mask    *Op
 	Glow    []Op
 	Texts   []SceneText
+	Clear   bool          // Grund bleibt durchsichtig, das Bild leuchtet selbst (ohne Licht)
 	Next    time.Duration // nächstes Bild nach dieser Zeit, 0 = Bild steht
 }
 
