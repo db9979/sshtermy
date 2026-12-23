@@ -251,6 +251,9 @@ nicht als Beweis. Die Liste: Palette *Logwache: Meldungen* oder `w` im Log-Blick
   (OneDrive, Dropbox, iCloud, Syncthing) oder direkt über dein NAS (Synology, QNAP, Nextcloud, jeder WebDAV-Server)
 - **Import** bestehender Verbindungen aus `~/.ssh/config`, PuTTY (Registry oder `.reg`-Export), MobaXterm
   (`MobaXterm.ini`, `.mxtsessions`), Ansible-Inventaren (INI oder YAML) und CSV (auch der Geräte-Export von NetBox), mit Jump-Hosts und Ordnern, ein Tastendruck (i im Manager). `e` dort exportiert alle Verbindungen als CSV (ohne Passwörter)
+- **Server live aus Inventaren**: Proxmox VE (VMs, Container, Knoten), NetBox (Geräte und VMs), Hetzner Cloud und
+  AWS EC2 über ihre API, nur lesend (`l` im Import-Fenster oder Palette › Verbindungen & Daten). Jeder Abgleich zeigt, was neu,
+  geändert oder weg ist; die Automatik prüft beim Start und alle 6 Stunden oder legt neue Server gleich an. Gelöscht wird nie ohne Rückfrage
 - **Gesamtsicherung / Umzug auf einen neuen Rechner** (Palette › Verbindungen & Daten oder `sshtermy backup`): der
   ganze Datenordner (Verbindungen, Schlüssel, Protokolle, Switch-Sicherungen, known_hosts, Einstellungen) als eine
   mit dem Master-Passwort verschlüsselte Datei (Argon2id + AES-256-GCM). Einspielen ersetzt nach Rückfrage und
@@ -402,9 +405,10 @@ sshtermy doctor           # Selbstprüfung: Datenordner, Tresor, Schlüsselbund,
 | | Leertaste / * | Verbindung markieren / alle sichtbaren markieren; danach wirken e (Sammeländerung), v und d auf alle markierten, Esc hebt auf |
 | | Rechtsklick | Menü zu Verbindung oder Ordner: verbinden, bearbeiten, verschieben, Tunnel, SSH-Key, Schnellbefehle, Wake-on-LAN, markieren, löschen; bei Ordnern auf-/zuklappen, neue Verbindung hier, als Raster öffnen |
 | | Strg+Z | letztes Löschen rückgängig (Verbindung, Ordner, Runbook; 10 s, oder Klick auf den Hinweis) |
+| Inventar-Quellen | ⏎ / n / e / d / t | abgleichen (zeigt neu, geändert, weg; Space wählt, ⏎ übernimmt) / neue Quelle / bearbeiten / entfernen (zweimal, Verbindungen bleiben) / selbst signiertem Zertifikat vertrauen |
 | Verbindungsformular | Strg+T / Strg+S / Esc | Verbindung testen (erreichbar, Host-Key, Anmeldung) / speichern / schließen (fragt nach, wenn etwas geändert wurde; so in jedem Formular) |
 | Getrennter Tab | ⏎ / e / k / x / w | neu verbinden / Verbindung bearbeiten / geänderten Host-Key vergleichen und übernehmen / Tab schließen / aufwecken (Wake-on-LAN) |
-| | i / a / b | Verbindungen importieren / Farbschema wählen (26 Themes, Vorschau) / Tastenkürzel anpassen |
+| | i / a / b | Verbindungen importieren (dort l: live aus Proxmox, NetBox, Hetzner, AWS) / Farbschema wählen (26 Themes, Vorschau) / Tastenkürzel anpassen |
 | | c / F9 | SSH-Schlüssel erzeugen oder übertragen / Schnellbefehle bearbeiten (`q` tut im Manager nichts; in allen Unteransichten heißt es „zurück“) |
 | | m / f / z | Broadcast an mehrere Hosts / Netzwerk-Scan / Zeitpläne (Strg+N neu, Strg+E bearbeiten, Strg+R jetzt, Strg+O an/aus, ⏎ letztes Ergebnis) |
 | | w / g | Arbeitsplätze (gespeicherte Aufteilungen) / Ordner als Raster öffnen |
@@ -534,6 +538,25 @@ vorausgewählt, schon vorhandene abgewählt; ⏎ übernimmt. Mit f lädst du ein
 PuTTY-Export (`reg export HKCU\Software\SimonTatham\PuTTY putty.reg`), eine portable `MobaXterm.ini` oder eine
 `.mxtsessions`-Datei. Passwörter werden nicht übernommen, sshTermy fragt beim ersten Verbinden. PuTTY-Keys
 (`.ppk`, Version 2 und 3, auch mit Passphrase) liest sshTermy direkt, Pageant ist nicht nötig.
+
+**Server live aus Inventaren** (`l` im Import-Fenster, Palette „Server live aus Proxmox, NetBox, Hetzner, AWS …“ oder
+Rechtsklick im Manager): `n` richtet eine Quelle ein, sie bleibt eingerichtet und wird mit ⏎ erneut abgeglichen.
+
+| Quelle | Adresse | Zugang | Übernimmt |
+|---|---|---|---|
+| Proxmox VE | `https://pve:8006` | API-Token `benutzer@pve!name` + Secret, Rolle PVEAuditor (Adressen der VMs: VM.Monitor bzw. VM.GuestAgent.Audit) | Knoten, VMs (Adresse vom Gast-Agent oder Cloud-Init-`ipconfig`), Container |
+| NetBox | `https://netbox…` | API-Token (v2 `nbt_…` ab NetBox 4.5 oder ältere), lesend | Geräte und VMs mit primärer IP; `site=fra1 tag=prod` im Filter geht an die API |
+| Hetzner Cloud | – | API-Token des Projekts, Lesen | Server mit öffentlicher oder (Schalter) privater IP, Labels als Tags |
+| AWS EC2 | Regionen, z. B. `eu-central-1` | Access Key oder Profil in `~/.aws/credentials`, `ec2:DescribeInstances` | Instanzen, Tag `Name` als Name, Windows als PowerShell (WinRM) |
+
+Neue Server landen im Ordner der Quelle mit Unterordner je Knoten, Standort bzw. Region; Switches aus NetBox werden zu
+Netzwerkgeräten. Das Fenster zeigt neue (vorausgewählt), geänderte (Adresse oder Name, vorausgewählt) und verschwundene
+Server (abgewählt; Löschen mit Rückgängig per Strg+Z). Abgewählte Server und solche, deren Verbindung du löschst, bleiben
+abgewählt. Hast du eine Verbindung selbst umbenannt oder ihre Adresse geändert, überschreibt ein Abgleich das nicht. Ein
+selbst signiertes Zertifikat (Proxmox im Auslieferungszustand) zeigt sshTermy mit SHA-256-Fingerabdruck, `t` vertraut genau
+diesem. „Automatisch“: aus, beim Start und alle 6 Stunden prüfen und melden (Meldung, Klick öffnet den Abgleich) oder neue
+gleich anlegen und geänderte Adressen nachziehen. Tokens dürfen ein Passwortmanager-Verweis sein (`op://…`, `bw:…`,
+`pass:…`); sie bleiben verschlüsselt nur auf diesem Rechner (`sources.enc`, nicht im Sync).
 
 **Telnet und serielle Konsole:** Im Verbindungsformular wählt „Verbindungsart“ zwischen SSH, Telnet und
 „Seriell (Konsolenkabel)“, z. B. für einen Aruba-Switch am USB-Konsolenkabel. Schnittstelle „automatisch“ nimmt das

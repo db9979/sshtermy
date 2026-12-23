@@ -66,7 +66,7 @@ func (a *App) importKeys() [][2]string {
 	if a.imp.asking {
 		return [][2]string{{"⏎", i18n.T("Datei lesen")}, {"Esc", i18n.T("abbrechen")}}
 	}
-	return [][2]string{{"⏎", fmt.Sprintf(i18n.T("%d übernehmen"), a.importCount())}, {"Space", i18n.T("an/aus")}, {"a", i18n.T("alle/keine")}, {"f", i18n.T("Datei laden")}, {"e", i18n.T("als CSV exportieren")}, {"Esc", i18n.T("zurück")}}
+	return [][2]string{{"⏎", fmt.Sprintf(i18n.T("%d übernehmen"), a.importCount())}, {"Space", i18n.T("an/aus")}, {"a", i18n.T("alle/keine")}, {"f", i18n.T("Datei laden")}, {"l", i18n.T("live aus Proxmox, NetBox, Hetzner, AWS")}, {"e", i18n.T("als CSV exportieren")}, {"Esc", i18n.T("zurück")}}
 }
 
 func (a *App) importCount() int {
@@ -136,6 +136,8 @@ func (a *App) updateImport(msg tea.Msg) tea.Cmd {
 		}
 	case "e":
 		return a.exportConnsCSV()
+	case "l":
+		return a.openIsrc()
 	case "f", "/":
 		m.asking = true
 		return m.path.Focus()
@@ -238,6 +240,7 @@ func (a *App) viewImport() string {
 	}
 	if len(m.items) == 0 {
 		b.WriteString(keyText(s.Muted, wrapIndent(strings.TrimSpace(i18n.T(" Nichts gefunden. f = Datei laden (PuTTY-.reg-Export, MobaXterm.ini, .mxtsessions, ssh_config, Ansible-Inventar oder CSV, auch NetBox-Export).\n")), w, " ")+"\n"+
+			wrapIndent(strings.TrimSpace(i18n.T(" l = Server live aus Proxmox, NetBox, Hetzner Cloud oder AWS holen und aktuell halten.")), w, " ")+"\n"+
 			i18n.T(" PuTTY exportieren: reg export HKCU\\Software\\SimonTatham\\PuTTY putty.reg")))
 		return b.String()
 	}

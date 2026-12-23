@@ -88,6 +88,7 @@ type Store struct {
 	metrics encMap   // Messverlauf je Verbindung (encmap.go), nur lokal
 	inv     encMap   // Inventar-Stand je Verbindung (encmap.go), nur lokal
 	brief   encMap   // letzter Steckbrief je Verbindung (encmap.go), nur lokal
+	live    encMap   // Inventar-Quellen mit Zugangsdaten (encmap.go), nur lokal
 
 	// trashed: gelöschte Verbindungen, die „Rückgängig“ noch zurückholen
 	// kann (trash.go); ihre Nebendaten bleiben bis Purge.

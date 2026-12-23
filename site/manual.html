@@ -55,7 +55,7 @@
   <ol>
     <li><b>Install</b> – see <a href="./#install">Install</a>. sshTermy is a single file for Windows, macOS and Linux.</li>
     <li><b>Create a master password.</b> On first start you choose a password for the encrypted store (Argon2id + AES-256-GCM). It is never saved. On Windows your Windows sign-in can unlock it as well (DPAPI).</li>
-    <li><b>Bring your connections:</b> <kbd>i</kbd> in the manager imports from <code>~/.ssh/config</code>, PuTTY, MobaXterm, Ansible inventories or CSV. Or press <kbd>n</kbd> for a new connection.</li>
+    <li><b>Bring your connections:</b> <kbd>i</kbd> in the manager imports from <code>~/.ssh/config</code>, PuTTY, MobaXterm, Ansible inventories or CSV; <kbd>l</kbd> there fetches servers live from Proxmox, NetBox, Hetzner Cloud or AWS and keeps them current. Or press <kbd>n</kbd> for a new connection.</li>
     <li><b>Set up AI</b> (optional): <kbd>s</kbd> in the manager. Pick a provider (your own server, Ollama, OpenAI, Claude); <kbd>Ctrl</kbd>+<kbd>T</kbd> tests it.</li>
     <li><b>Connect:</b> pick a connection, <kbd>⏎</kbd>. <kbd>F10</kbd> takes you back to the manager while the session keeps running.</li>
   </ol>

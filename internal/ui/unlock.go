@@ -91,7 +91,7 @@ func (a *App) updateUnlock(msg tea.Msg) tea.Cmd {
 		if m.weakPw {
 			a.pushToast(toastWarn, i18n.F("Dein Master-Passwort ist kürzer als %d Zeichen oder zu leicht zu erraten. Bitte ändern: Palette › „%s“.", pwcheck.MinMaster, i18n.T("Master-Passwort ändern …")))
 		}
-		cmds := []tea.Cmd{a.checkUpdate(), a.runSync(), a.restoreTabs()}
+		cmds := []tea.Cmd{a.checkUpdate(), a.runSync(), a.restoreTabs(), a.isrcAutoStart()}
 		if a.rpgPending { // sshtermy -rpg (rpg.go)
 			a.rpgPending = false
 			cmds = append(cmds, a.openRPG(false))
