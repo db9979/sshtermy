@@ -268,8 +268,14 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		lines = append(lines, st.accent.Render(t(i18n.T("Am Feuer erzählt man schon davon: S öffnet die Saga."))))
 	}
 	keys := i18n.T("Enter weiter · H Hallen")
+	if r.End == game.EndDeath && !g.NeedsHero() && g.S.Daily == "" {
+		keys = i18n.T("Enter aufwachen und weiterspielen · H Hallen")
+	}
 	if r.End == game.EndVictory && g.Won() {
 		keys = i18n.T("Enter weiterziehen · H Hallen")
+	}
+	if g.S.Daily == "" {
+		keys += i18n.T(" · n neues Spiel")
 	}
 	if r.Saga != "" {
 		keys += i18n.T(" · S Saga")
@@ -277,7 +283,7 @@ func deathScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	if r.Mode != game.Iron && r.End == game.EndDeath && !g.NeedsHero() {
 		keys += i18n.T(" · r zurückspulen")
 	}
-	lines = append(lines, "", t(st.keys(st.muted, keys)))
+	lines = append(append(lines, ""), st.keyRows(st.muted, keys, iw)...)
 	title := i18n.T("Todesbericht")
 	switch r.End {
 	case game.EndDaily:

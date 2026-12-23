@@ -127,7 +127,7 @@ func (a *App) rpgWorldsKey(key string) tea.Cmd {
 		a.rpgOpenForge("")
 	case "n":
 		r.worlds = nil
-		r.setup, r.tales, r.create = newSetup(true), nil, nil
+		r.setup, r.next, r.tales, r.create = newSetup(true), nil, nil, nil
 	case "d":
 		if c.Sel >= n || c.List[c.Sel].Active {
 			return nil

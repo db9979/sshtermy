@@ -83,18 +83,26 @@ func TestRPGWorldsWithoutHero(t *testing.T) {
 	a.rpg.g.S.Mode = game.Iron
 	rpgDie(t, a)
 	a.rpgPress(t, "enter")
+	if a.rpg.next == nil || len(a.rpg.next.List) != 3 {
+		t.Fatal("keine Auswahl nach dem Tod")
+	}
+	a.rpgPress(t, "h")
 	if a.rpg.tales == nil || !a.rpg.tales.Back {
 		t.Fatal("keine Geschichtenwahl")
 	}
 	a.rpgPress(t, "esc")
+	if a.rpg.next == nil || a.rpg.tales != nil {
+		t.Fatal("Esc führt nicht zur Auswahl")
+	}
+	a.rpgPress(t, "W")
 	if a.rpg.worlds == nil {
 		t.Fatal("Esc führt nicht zu den Welten")
 	}
 	a.rpgPress(t, "n", "esc") // neue Welt doch nicht
-	if a.rpg.setup != nil || a.rpg.pending == nil || a.rpg.tales == nil {
+	if a.rpg.setup != nil || a.rpg.pending == nil || a.rpg.next == nil {
 		t.Fatal("Esc aus „Neue Welt“ ohne Held")
 	}
-	a.rpgPress(t, "esc", "down", "enter")
+	a.rpgPress(t, "W", "down", "enter")
 	if a.rpg.g == nil || a.rpg.g.S.ID != first || a.rpg.tales != nil || a.rpg.create != nil {
 		t.Fatal("Wechsel ohne Held")
 	}
@@ -139,5 +147,53 @@ func TestRPGWorldsSync(t *testing.T) {
 	sync(b)
 	if g := rpgSaved(t, b); g.S.ID != first || g.S.Turn != turn {
 		t.Fatalf("B: Welt %s Zug %d, erwartet %s Zug %d", g.S.ID, g.S.Turn, first, turn)
+	}
+}
+
+// TestRPGNewGameAfterDeath: nach dem Tod führt der Weg zu einem neuen Spiel
+// mit neuer Welt, nie ungefragt in die letzte.
+func TestRPGNewGameAfterDeath(t *testing.T) {
+	for _, mode := range []game.Mode{game.Normal, game.Iron} {
+		a := rpgTestApp(t)
+		a.rpgPress(t, "alt+r")
+		first := a.rpg.g.S.ID
+		a.rpg.g.S.Mode = mode
+		rpgDie(t, a)
+		if out := ansi.Strip(a.View().Content); !strings.Contains(out, "neues Spiel") {
+			t.Fatalf("%v: der Bericht nennt kein neues Spiel:\n%s", mode, out)
+		}
+		if mode == game.Iron {
+			a.rpgPress(t, "enter", "f10")
+			a.rpg.parkedAt = time.Time{}
+			a.rpgPress(t, "alt+r") // auch nach dem Fortsetzen erst die Auswahl
+			if a.rpg.next == nil {
+				t.Fatal("Fortsetzen ohne Auswahl")
+			}
+			if out := ansi.Strip(a.View().Content); !strings.Contains(out, "Neues Spiel") || !strings.Contains(out, "gleiche Welt") {
+				t.Fatalf("Auswahl:\n%s", out)
+			}
+			a.rpgPress(t, "enter")
+		} else {
+			a.rpgPress(t, "n", "esc")
+			if a.rpg.setup != nil || a.rpg.g == nil || a.rpg.g.S.Death == nil {
+				t.Fatal("Esc führt nicht zum Bericht zurück")
+			}
+			a.rpgPress(t, "n")
+		}
+		if a.rpg.setup == nil {
+			t.Fatalf("%v: kein neues Spiel", mode)
+		}
+		_, cmd := a.update(keyMsg("enter"))
+		a.update(cmd())
+		a.rpgPress(t, "enter", "enter")
+		if a.rpg.g == nil || a.rpg.g.NeedsHero() || a.rpg.g.S.ID == first {
+			t.Fatalf("%v: keine neue Welt", mode)
+		}
+		if err := a.rpgFlush(); err != nil {
+			t.Fatal(err)
+		}
+		if l := rpgWorldList(a.rpg.st); len(l) != 2 {
+			t.Fatalf("%v: die alte Welt ist weg: %+v", mode, l)
+		}
 	}
 }
