@@ -4,19 +4,19 @@
 ┃│                                                                                                │┃
 ┃│   Terminal   AI   Manager   Logs   Everywhere    type to filter                                │┃
 ┃│                                                                                                │┃
-┃│  ▸ Terminal  here                               ↔ Tunnel  F4                                   │┃
-┃│   F2            Goal mode (agent)                ⏎ / click   start / stop                      │┃
-┃│   F3            Ask AI                           a           start with connection             │┃
-┃│   F4            Tunnel                           o           open in browser                   │┃
-┃│   F5            Files (SFTP)                     n           new tunnel                        │┃
-┃│   F6            Host overview                    e           edit                              │┃
-┃│   F7 / F8       switch tab                       d           delete                            │┃
-┃│   F9            Quick commands (list)            l           Services listening on the server  │┃
-┃│   F9 → a        adopt a frequent command         Ctrl+click localhost  open the page through   │┃
-┃│   F10           to manager                                             a quick tunnel          │┃
-┃│   ⇧F1…F8        run quick command                                                              │┃
-┃│   ⇧F10          Tab to own window (session      ▣ Host overview  F6                            │┃
-┃│                 stays open)                      r / ⏎       query                             │┃
+┃│  ▸ Terminal  here                               ▣ Host overview  F6                            │┃
+┃│   F2            Goal mode (agent)                r / ⏎       query                             │┃
+┃│   F3            Ask AI                           b           back up switch config             │┃
+┃│   F4            Tunnel                           c           Containers (Docker, Podman, k8s)  │┃
+┃│   F5            Files (SFTP)                     l           Log view                          │┃
+┃│   F6            Host overview                    s           security check · switch:          │┃
+┃│   F7 / F8       switch tab                                   firmware                          │┃
+┃│   F9            Quick commands (list)            h / a       hardening check / key inventory   │┃
+┃│   F9 → a        adopt a frequent command         u           tunnels: find, switch off         │┃
+┃│   F10           to manager                       m           Alerts from Prometheus/Zabbix     │┃
+┃│   ⇧F1…F8        run quick command                o           connections: who talks to whom    │┃
+┃│   ⇧F10          Tab to own window (session                   (live)                            │┃
+┃│                 stays open)                      i           Inventory & changes ( e  CSV)     │┃
 ┃│                                                                                                │┃
 ┃│   RED  Dangerous commands need  ⏎  twice or Alt+1…4 twice. AI suggestions are only inserted,   │┃
 ┃│        never run.                                                                              │┃

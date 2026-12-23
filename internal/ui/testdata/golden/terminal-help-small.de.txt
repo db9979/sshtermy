@@ -15,8 +15,8 @@
 ┃│   F9 → a        häufigen Befehl übernehmen                   Inventar                          │┃
 ┃│   F10           zum Manager                      u           Tunnel: aufspüren, abschalten     │┃
 ┃│   ⇧F1…F8        Schnellbefehl ausführen          m           Alarme aus Prometheus/Zabbix      │┃
-┃│   ⇧F10          Tab in eigenes Fenster           i           Inventar & Änderungen ( e  CSV)   │┃
-┃│                 (Sitzung bleibt offen)           p           Steckbrief: was macht die         │┃
+┃│   ⇧F10          Tab in eigenes Fenster           o           Verbindungen: wer redet mit wem   │┃
+┃│                 (Sitzung bleibt offen)                       (live)                            │┃
 ┃│                                                                                                │┃
 ┃│   ROT  Gefährliche Befehle brauchen zweimal  ⏎  bzw. zweimal Alt+1…4. KI-Vorschläge werden     │┃
 ┃│        nur eingefügt, nie ausgeführt.                                                          │┃
