@@ -55,6 +55,12 @@ func init() {
 		"←→ ↑↓ wählen · Tab Gruppe · Enter öffnen · x Auswahl ausgeben · Esc zurück":                 "←→ ↑↓ select · Tab group · Enter open · x export selection · Esc back",
 		"↑↓ Zeile · Enter ankreuzen · ←→ Fassung · m neu malen · n nehmen · o Original · Esc zurück": "↑↓ row · Enter tick · ←→ version · m repaint · n take · o original · Esc back",
 		"✓ ersetzt": "✓ replaced",
+		"Verkauft für %d Salz, liegt noch %d Tage hier.": "Sold for %d salt, kept here for %d more days.",
+		"Verkauft für %d Salz, morgen ist es fort.":      "Sold for %d salt, gone tomorrow.",
+		"zurückkaufen":      "buy back",
+		"Zurückkaufen (%d)": "Buy back (%d)",
+		"Was du hier verkaufst, liegt eine Woche bereit. Zurück bekommst du es teurer, als du es verkauft hast.": "What you sell here is kept for a week. You can get it back for more than you sold it for.",
+		"Tab Seite · ↑↓ wählen · Enter kaufen bzw. verkaufen · z zurückkaufen · G Glücksspiel":                   "Tab side · ↑↓ choose · Enter buy or sell · z buy back · G gamble",
 	} {
 		en[de] = e
 	}

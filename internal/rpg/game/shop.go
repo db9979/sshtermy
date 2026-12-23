@@ -156,7 +156,8 @@ func (g *Game) HaggleChance() int {
 	return dice.Chance(g.S.Hero.talk()+g.S.Hero.Effect("haggle"), HaggleDC, dice.Plain)
 }
 
-// shopKey: Tasten beim Händler. Seite 0 = Ware, 1 = eigenes Gepäck.
+// shopKey: Tasten beim Händler. Seite 0 = Ware, 1 = eigenes Gepäck,
+// 2 = Rückkauf.
 func (g *Game) shopKey(k string) bool {
 	ui := &g.S.UI
 	s := g.S.Shop
@@ -166,15 +167,30 @@ func (g *Game) shopKey(k string) bool {
 		return true
 	}
 	n := len(s.Stock)
-	if ui.Side == 1 {
+	switch ui.Side {
+	case 1:
 		n = len(h.Inv)
+	case 2:
+		back, _ := g.SoldHere()
+		n = len(back)
 	}
 	switch k {
 	case "esc", "q", "e":
 		ui.Screen, ui.Sel = "", 0
 		return true
-	case "tab", "left", "right", "h", "l":
-		ui.Side, ui.Sel = 1-ui.Side, 0
+	case "tab": // Ware, Gepäck, Rückkauf
+		ui.Side, ui.Sel = (ui.Side+1)%3, 0
+		return true
+	case "left", "right", "h", "l":
+		if ui.Side == 1 { // links Ware oder Rückkauf, rechts das Gepäck
+			ui.Side = 0
+		} else {
+			ui.Side = 1
+		}
+		ui.Sel = 0
+		return true
+	case "z":
+		ui.Side, ui.Sel = 2, 0
 		return true
 	case "up", "k":
 		ui.Sel = max(0, ui.Sel-1)
@@ -185,6 +201,9 @@ func (g *Game) shopKey(k string) bool {
 	case "enter", "space":
 		if ui.Sel < 0 || ui.Sel >= n {
 			return false
+		}
+		if ui.Side == 2 {
+			return g.buyBack(ui.Sel)
 		}
 		if ui.Side == 0 {
 			it := s.Stock[ui.Sel]
@@ -217,6 +236,7 @@ func (g *Game) shopKey(k string) bool {
 		p := g.SellPrice(it)
 		one := h.takeOne(ui.Sel)
 		h.Salt += p
+		g.keepSold(one, p)
 		g.log(EvSell, one.Key(), strconv.Itoa(p))
 		ui.Sel = min(ui.Sel, max(0, len(h.Inv)-1))
 		return true

@@ -582,11 +582,8 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	iw := roomW(w, 116)
 	colW := max(24, (iw-3)/2)
 	t := func(x string, n int) string { return ansi.Truncate(x, n, "…") }
-	list := func(items []game.Item, side int, price func(game.Item) int, title string) []string {
-		out := []string{o.tab(st.accent.Render(t(title, colW)), side)}
-		if g.S.UI.Side != side {
-			out[0] = o.tab(st.muted.Render(t(title, colW)), side)
-		}
+	list := func(items []game.Item, side int, price func(int) int, head string) []string {
+		out := []string{head}
 		listH := max(3, h-shopDetail-6)
 		sel := g.S.UI.Sel
 		first := 0
@@ -598,7 +595,7 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 			if g.S.UI.Side == side && i == sel {
 				mark = st.accent.Render("▶ ")
 			}
-			p := fmt.Sprintf(" %d", price(items[i]))
+			p := fmt.Sprintf(" %d", price(i))
 			tag := st.gold.Render(fmt.Sprintf("%5s", p))
 			if v := verdictTag(g, items[i], st); v != "" {
 				tag = v + "  " + tag
@@ -611,8 +608,27 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 		return out
 	}
 	pl := g.W.Places[s.Place]
-	left := list(s.Stock, 0, g.BuyPrice, fmt.Sprintf(i18n.T("Ware von %s"), pl.Name))
-	right := list(hero.Inv, 1, g.SellPrice, i18n.T("Dein Gepäck (Verkauf)"))
+	back, backIdx := g.SoldHere()
+	tab := func(title string, side, room int) string {
+		if g.S.UI.Side == side {
+			return o.tab(st.accent.Render(t(title, room)), side)
+		}
+		return o.tab(st.muted.Render(t(title, room)), side)
+	}
+	backTitle := fmt.Sprintf(i18n.T("Zurückkaufen (%d)"), len(back))
+	bw := ansi.StringWidth(backTitle)
+	head := tab(fmt.Sprintf(i18n.T("Ware von %s"), pl.Name), 0, max(4, colW-bw-3)) + st.muted.Render(" · ") + tab(backTitle, 2, bw)
+	left := list(s.Stock, 0, func(i int) int { return g.BuyPrice(s.Stock[i]) }, head)
+	if g.S.UI.Side == 2 {
+		left = list(back, 2, func(i int) int { return g.BackPrice(backIdx[i]) }, head)
+		if len(back) == 0 {
+			left = []string{head}
+			for _, l := range wrap(i18n.T("Was du hier verkaufst, liegt eine Woche bereit. Zurück bekommst du es teurer, als du es verkauft hast."), colW) {
+				left = append(left, st.muted.Render(l))
+			}
+		}
+	}
+	right := list(hero.Inv, 1, func(i int) int { return g.SellPrice(hero.Inv[i]) }, tab(i18n.T("Dein Gepäck (Verkauf)"), 1, colW))
 	deal := ""
 	switch hc := g.HaggleChance(); {
 	case hc >= 0:
@@ -623,15 +639,19 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 		deal = fmt.Sprintf(i18n.T("Heute %d %% teurer: der Händler ist verstimmt"), -s.Deal)
 	}
 	lines := []string{st.gold.Render(fmt.Sprintf(i18n.T("Salz %d"), hero.Salt)) + st.keys(st.muted, "  ·  "+deal), ""}
+	// Spalten und Angaben bleiben beim Wechsel der Seite an ihrem Platz
+	rows := min(max(len(s.Stock), len(hero.Inv), len(back), 2), max(3, h-shopDetail-6)) + 1
+	left = steady(left, []string{strings.Repeat(" ", colW)}, rows+1)
 	lines = append(lines, joinH(left, right, 3)...)
 	var sel *game.Item
 	if g.S.UI.Side == 0 && g.S.UI.Sel < len(s.Stock) {
 		sel = &s.Stock[g.S.UI.Sel]
 	} else if g.S.UI.Side == 1 && g.S.UI.Sel < len(hero.Inv) {
 		sel = &hero.Inv[g.S.UI.Sel]
+	} else if g.S.UI.Side == 2 && g.S.UI.Sel < len(back) {
+		sel = &back[g.S.UI.Sel]
 	}
 	if sel != nil {
-		lines = append(lines, "")
 		// links Angaben (mit Bild), rechts der Vergleich mit dem Getragenen
 		var d, cmp []string
 		pic := itemPic(*sel, st.base)
@@ -647,6 +667,13 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 		if sp, ok := content.Get().Spell(sel.Spell); ok {
 			cmp = append([]string{scrollStatus(g, *sel, iw-colW-3, st)}, spellCompare(g, sp, iw-colW-3, st)...)
 		}
+		if g.S.UI.Side == 2 {
+			var paid []string // zuerst, damit lange Vergleiche es nicht verdrängen
+			for _, l := range wrap(soldText(g, backIdx[g.S.UI.Sel]), iw-colW-3) {
+				paid = append(paid, st.gold.Render(l))
+			}
+			cmp = append(paid, cmp...)
+		}
 		if pic != nil {
 			d = joinH(pic, d, 2)
 		}
@@ -660,12 +687,21 @@ func shop(g *game.Game, w, h int, st sty, o Options) []string {
 	if n := g.Unknowns(); n > 0 {
 		extra = append(extra, fmt.Sprintf(i18n.T("E erkennen (%d Salz)"), n*game.IdentifyCost))
 	}
-	keys := i18n.T("Tab Seite · ↑↓ wählen · Enter kaufen bzw. verkaufen · G Glücksspiel")
+	keys := i18n.T("Tab Seite · ↑↓ wählen · Enter kaufen bzw. verkaufen · z zurückkaufen · G Glücksspiel")
 	if len(extra) > 0 {
 		keys += " · " + strings.Join(extra, " · ")
 	}
 	foot := append([]string{""}, st.keyRows(st.muted, keys+i18n.T(" · Esc zurück"), iw)...)
 	return frame(steady(lines, foot, h-2), iw, fmt.Sprintf(i18n.T("Händler · %s"), KindName(pl.Kind)), st, o)
+}
+
+// soldText: was es beim Verkauf gab und wie lange es noch liegt.
+func soldText(g *game.Game, i int) string {
+	s := g.S.Sold[i]
+	if n := game.SoldDays - g.Day() + s.Day; n > 1 {
+		return fmt.Sprintf(i18n.T("Verkauft für %d Salz, liegt noch %d Tage hier."), s.Paid, n)
+	}
+	return fmt.Sprintf(i18n.T("Verkauft für %d Salz, morgen ist es fort."), s.Paid)
 }
 
 // ---------------------------------------------------------------- Protokoll
