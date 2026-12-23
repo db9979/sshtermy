@@ -661,6 +661,10 @@ type Settings struct {
 	FilesBeside bool `json:"files_beside,omitempty"`
 	// Push: Handy-Meldungen über ntfy, Gotify oder Webhook, wenn niemand am Rechner ist.
 	Push PushConfig `json:"push,omitzero"`
+	// Alerts: offene Alarme aus Prometheus, Alertmanager und Zabbix am
+	// passenden Host zeigen (internal/alerts, ui/alerts.go). Geht mit dem
+	// Sync, Tokens verschlüsselt wie bei Push.
+	Alerts AlertConfig `json:"alerts,omitzero"`
 	// WebSearch: Suchmaschine für „Im Web suchen“ ("" = DuckDuckGo, ui/websearch.go).
 	WebSearch string `json:"web_search,omitempty"`
 	// NoHistGhost: Ghost-Text nicht zuerst aus dem Befehlsverlauf (ui/histghost.go).
@@ -863,6 +867,24 @@ type PushConfig struct {
 	// Standard ist der Rechner, auf dem man sie eingerichtet hat; sonst
 	// meldet jeder Rechner dasselbe doppelt.
 	From string `json:"from,omitempty"`
+}
+
+// AlertConfig: Quellen für Alarme aus dem Monitoring.
+type AlertConfig struct {
+	Sources []AlertSource `json:"sources,omitempty"`
+	// EveryMin: so oft fragt sshTermy nach (0 = 2 Minuten, -1 = aus).
+	EveryMin int `json:"every_min,omitempty"`
+	// NoToast: neue Alarme nicht einblenden (nur in F6/Manager zeigen).
+	NoToast bool `json:"no_toast,omitempty"`
+}
+
+// AlertSource: eine Abfragestelle (Kind: alertmanager, prometheus, zabbix).
+type AlertSource struct {
+	Kind  string `json:"kind"`
+	Name  string `json:"name,omitempty"`
+	URL   string `json:"url"`
+	Token Secret `json:"token,omitempty"` // Bearer-Token oder „benutzer:passwort“
+	Off   bool   `json:"off,omitempty"`
 }
 
 // HeaderConfig: eigene Felder rechts in der Kopfzeile.

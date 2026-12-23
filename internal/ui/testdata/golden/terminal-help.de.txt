@@ -22,7 +22,7 @@
 ┃│   Alt+1…4        Folgebefehl einfügen                      s           Sicherheitscheck · Switch: Firmware         │┃
 ┃│   Alt+0          Fehler: Warum? & Fix                      h / a       Härtungs-Check / Schlüssel-Inventar         │┃
 ┃│   Alt+K          KI-Begleiter:                             u           Tunnel: aufspüren, abschalten               │┃
-┃│                  Aus/Leise/Gesprächig/Coach                i           Inventar & Änderungen ( e  CSV)             │┃
+┃│                  Aus/Leise/Gesprächig/Coach                m           Alarme aus Prometheus/Zabbix                │┃
 ┃│                                                                                                                    │┃
 ┃│   ROT  Gefährliche Befehle brauchen zweimal  ⏎  bzw. zweimal Alt+1…4. KI-Vorschläge werden nur eingefügt, nie      │┃
 ┃│        ausgeführt.                                                                                                 │┃

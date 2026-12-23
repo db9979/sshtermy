@@ -1,4 +1,4 @@
-format 19
+format 21
 payload.cmd_stats
 payload.cmd_stats.at
 payload.cmd_stats.conns
@@ -274,6 +274,15 @@ payload.settings.prefs.monitor.disk
 payload.settings.prefs.monitor.every_min
 payload.settings.prefs.monitor.ram
 payload.settings.prefs.more
+payload.settings.prefs.more.alerts
+payload.settings.prefs.more.alerts.every_min
+payload.settings.prefs.more.alerts.no_toast
+payload.settings.prefs.more.alerts.sources
+payload.settings.prefs.more.alerts.sources.kind
+payload.settings.prefs.more.alerts.sources.name
+payload.settings.prefs.more.alerts.sources.off
+payload.settings.prefs.more.alerts.sources.token
+payload.settings.prefs.more.alerts.sources.url
 payload.settings.prefs.more.audit_all
 payload.settings.prefs.more.companion
 payload.settings.prefs.more.companion.day_ktok
