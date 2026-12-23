@@ -12,17 +12,17 @@
 ┃│   F6             Host-Übersicht                            s           Sicherheitscheck · Switch: Firmware         │┃
 ┃│   F7 / F8        Tab wechseln                              h / a       Härtungs-Check / Schlüssel-Inventar         │┃
 ┃│   F9             Schnellbefehle (Liste)                    u           Tunnel: aufspüren, abschalten               │┃
-┃│   F9 → a         häufigen Befehl übernehmen                o           Verbindungen: wer redet mit wem (live)      │┃
-┃│   F10            zum Manager                               i           Inventar & Änderungen ( e  CSV)             │┃
-┃│   ⇧F1…F8         Schnellbefehl ausführen                   p           Steckbrief: was macht die Maschine?         │┃
-┃│   ⇧F10           Tab in eigenes Fenster (Sitzung bleibt    w           Verlauf 24 h / 7 Tage                       │┃
-┃│                  offen)                                    ↑ ↓         Sicherung wählen                            │┃
-┃│   Tab / →        Ghost-Text übernehmen (zuerst aus dem     d           Diff zur Vorversion                         │┃
-┃│                  Verlauf)                                  v           Sicherung ansehen                           │┃
-┃│   Alt+1…4        Folgebefehl einfügen                      g           Grenzwerte für Warnungen                    │┃
-┃│   Alt+0          Fehler: Warum? & Fix                      n           Netz-Helfer: TLS, Ports, Subnetz, Cron      │┃
-┃│   Alt+K          KI-Begleiter:                             t           Graphen: 5 min / 1 h                        │┃
-┃│                  Aus/Leise/Gesprächig/Coach                z           Graphen groß                                │┃
+┃│   F9 → a         häufigen Befehl übernehmen                m           Alarme aus Prometheus/Zabbix                │┃
+┃│   F10            zum Manager                               o           Verbindungen: wer redet mit wem (live)      │┃
+┃│   ⇧F1…F8         Schnellbefehl ausführen                   i           Inventar & Änderungen ( e  CSV)             │┃
+┃│   ⇧F10           Tab in eigenes Fenster (Sitzung bleibt    p           Steckbrief: was macht die Maschine?         │┃
+┃│                  offen)                                    w           Verlauf 24 h / 7 Tage                       │┃
+┃│   Tab / →        Ghost-Text übernehmen (zuerst aus dem     ↑ ↓         Sicherung wählen                            │┃
+┃│                  Verlauf)                                  d           Diff zur Vorversion                         │┃
+┃│   Alt+1…4        Folgebefehl einfügen                      v           Sicherung ansehen                           │┃
+┃│   Alt+0          Fehler: Warum? & Fix                      g           Grenzwerte für Warnungen                    │┃
+┃│   Alt+K          KI-Begleiter:                             n           Netz-Helfer: TLS, Ports, Subnetz, Cron      │┃
+┃│                  Aus/Leise/Gesprächig/Coach                t           Graphen: 5 min / 1 h                        │┃
 ┃│                                                                                                                    │┃
 ┃│   ROT  Gefährliche Befehle brauchen zweimal  ⏎  bzw. zweimal Alt+1…4. KI-Vorschläge werden nur eingefügt, nie      │┃
 ┃│        ausgeführt.                                                                                                 │┃

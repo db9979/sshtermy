@@ -53,6 +53,7 @@ type modal struct {
 	inv        bool   // mText: Inventar & Änderungen (inventory.go)
 	brf        bool   // mText: Steckbrief (brief.go)
 	tun        bool   // mText: Tunnel-Suche (tunnels.go)
+	alr        bool   // mText: Alarm aus dem Monitoring (alerts.go)
 	mail       string // mText: m öffnet diese mailto:-Adresse im Mailprogramm
 	title      string
 	body       string
@@ -408,6 +409,11 @@ func (a *App) modalKey(k tea.KeyPressMsg) tea.Cmd {
 		}
 		if m.tun {
 			if cmd, ok := a.tunKey(key); ok {
+				return cmd
+			}
+		}
+		if m.alr {
+			if cmd, ok := a.alertKey(key); ok {
 				return cmd
 			}
 		}

@@ -669,6 +669,8 @@ func (a *App) hostKey(s *session, k tea.KeyPressMsg) tea.Cmd {
 		s.panelFocus = false
 		a.modal = a.netToolsMenu()
 		return nil
+	case "m":
+		return a.openAlerts(s.conn.ID)
 	case "b":
 		if net && !h.busy {
 			s.panelFocus = false
@@ -830,6 +832,7 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 			row("SSH", v)
 		}
 	}
+	a.viewAlertRow(b, s, w) // Alarme aus Prometheus/Zabbix (alerts.go), Server und Switches
 
 	if !net {
 		srv := h.srv
