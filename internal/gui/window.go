@@ -740,7 +740,13 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 	// Rahmenlinien, Balken, Kurven → runde Flächen (blocks.go).
 	lay := gfx.CurrentLayout()
 	bgPass := func(inner bool) {
+		// gleiche Farbe nebeneinander = ein Rechteck: Vollbild hat zehntausende
+		// Zellen, ein Zeichenaufruf je Zelle machte jede Taste träge
+		run := bgRun{emit: func(x, y, n int, c color.RGBA) {
+			w.rect(screen, pad+float64(x)*w.cellW, pad+float64(y)*w.cellH, float64(n)*w.cellW, w.cellH, c)
+		}}
 		for y := 0; y < ch; y++ {
+			run.flush()
 			for x := 0; x < cw; x++ {
 				c := &w.cells[y*cw+x]
 				if c.Width == 0 && c.Content == "" && x > 0 {
@@ -763,12 +769,13 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 					bg, set = cursorColor(curClr, dFg, bg), true
 				}
 				if !set {
+					run.flush()
 					continue
 				}
-				width := max(1, c.Width)
-				w.rect(screen, pad+float64(x)*w.cellW, pad+float64(y)*w.cellH, float64(width)*w.cellW, w.cellH, bg)
+				run.add(x, y, max(1, c.Width), bg)
 			}
 		}
+		run.flush()
 	}
 	if sh != nil {
 		sh.blocks = findBlocks(w.cells, cw, ch, gfx.CurrentLayout().IsRaw, func(c *uv.Cell) (color.RGBA, color.RGBA, bool) { return cellColors(&c.Style, dFg, dBg) },
@@ -833,6 +840,30 @@ func (w *window) drawCells(screen *ebiten.Image) (cw, ch int, dBg color.RGBA) {
 		w.drawProse(screen, prose, w.cells, cw, pad, dFg, dBg)
 	}
 	return cw, ch, dBg
+}
+
+// bgRun sammelt Zellgründe einer Zeile, die direkt aneinander liegen und
+// dieselbe Farbe haben, und gibt sie als ein Rechteck an emit.
+type bgRun struct {
+	x, y, n int // erste Zelle, Zeile, Breite in Zellen; n == 0: leer
+	c       color.RGBA
+	emit    func(x, y, n int, c color.RGBA)
+}
+
+func (r *bgRun) add(x, y, width int, c color.RGBA) {
+	if r.n > 0 && r.y == y && r.x+r.n == x && r.c == c {
+		r.n += width
+		return
+	}
+	r.flush()
+	r.x, r.y, r.n, r.c = x, y, width, c
+}
+
+func (r *bgRun) flush() {
+	if r.n > 0 {
+		r.emit(r.x, r.y, r.n, r.c)
+	}
+	r.n = 0
 }
 
 func (w *window) rect(dst *ebiten.Image, x, y, width, height float64, c color.RGBA) {

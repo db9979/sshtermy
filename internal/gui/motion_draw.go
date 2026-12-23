@@ -23,7 +23,7 @@ func (w *window) renderFrame(sw, sh int, now time.Time) {
 				img.Deallocate()
 			}
 		}
-		w.cur, w.from, w.next = ebiten.NewImage(sw, sh), ebiten.NewImage(sw, sh), ebiten.NewImage(sw, sh)
+		w.cur, w.from, w.next = frameImage(sw, sh), frameImage(sw, sh), frameImage(sw, sh)
 		w.anim, w.prevCells = motionAnim{}, nil // neue Größe: nichts überblenden
 	}
 	cw, ch, dBg := w.drawCells(w.next)
@@ -188,4 +188,12 @@ func (w *window) cellRect(c gfx.Rect) image.Rectangle {
 	x1 := int(math.Ceil(pad + float64(c.X+c.W)*w.cellW))
 	y1 := int(math.Ceil(pad + float64(c.Y+c.H)*w.cellH))
 	return image.Rect(x0, y0, x1, y1)
+}
+
+// frameImage: ganzes Fensterbild, nie in Ebitens Textur-Atlas. Sonst schob
+// Ebiten die drei Bilder immer wieder hinein (oft gezeigt) und heraus (neu
+// gemalt); im Vollbild legte das jedes Mal eine riesige Textur an, Tasten
+// kamen spät an und der Speicher lief voll.
+func frameImage(w, h int) *ebiten.Image {
+	return ebiten.NewImageWithOptions(image.Rect(0, 0, w, h), &ebiten.NewImageOptions{Unmanaged: true})
 }
