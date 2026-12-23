@@ -46,6 +46,7 @@ type floor struct {
 var (
 	floorMu sync.Mutex
 	floors  = map[floorKey]*floor{}
+	floorAt uint64
 )
 
 // floorTex: Kachel name bei T Punkten je Feld, nil wenn es keine gibt.
@@ -55,6 +56,10 @@ func floorTex(name string, T int) *floor {
 	}
 	floorMu.Lock()
 	defer floorMu.Unlock()
+	if r := paint.Rev(); r != floorAt { // ein Boden wurde ausgetauscht
+		clear(floors)
+		floorAt = r
+	}
 	k := floorKey{name, T}
 	if f, ok := floors[k]; ok {
 		return f

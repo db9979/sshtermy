@@ -67,11 +67,14 @@ func rpgAvailable() bool {
 // Sperre; beim Fortsetzen wird der Stand neu von der Platte gelesen, damit
 // ein anderes Fenster dazwischen weiterspielen konnte.
 type rpgState struct {
-	g                     *game.Game  // nil, solange noch keine Welt existiert
-	setup                 *view.Setup // Bildschirm „Neue Welt“ offen
-	next                  *view.Next  // Lauf zu Ende: neues Spiel oder neuer Held? (rpgnext.go)
-	tales                 *view.Tales // Geschichte wählen (Vorrang vor create)
-	tale                  string      // gewählte Geschichte und Schwierigkeit
+	g                     *game.Game            // nil, solange noch keine Welt existiert
+	setup                 *view.Setup           // Bildschirm „Neue Welt“ offen
+	studio                *view.Studio          // Malstube offen (rpgstudio.go)
+	wishes                map[string]*view.Wish // Wünsche an Bilder
+	painting              string                // dieses Bild entsteht gerade
+	next                  *view.Next            // Lauf zu Ende: neues Spiel oder neuer Held? (rpgnext.go)
+	tales                 *view.Tales           // Geschichte wählen (Vorrang vor create)
+	tale                  string                // gewählte Geschichte und Schwierigkeit
 	hard                  int
 	create                *view.Create // Held erschaffen (Vorrang vor setup)
 	pending               *game.Game   // fertige Welt, wartet auf den Helden
@@ -216,10 +219,11 @@ func (a *App) openRPG(force bool) tea.Cmd {
 	}
 	a.rpgFromHalls(g)
 	r.halls, r.rewind, r.worlds, r.daily, r.rounds = nil, nil, nil, nil, nil
-	r.tells, r.saga, r.forge = nil, nil, nil
+	r.tells, r.saga, r.forge, r.studio = nil, nil, nil, nil
 	a.rpgLoadRound()
 	a.rpgLoadTell()
 	a.rpgLoadPics()
+	a.rpgLoadStudio()
 	a.rpgUse(g)
 	r.w = save.NewWriter(r.st, time.Now)
 	r.back = a.scr
@@ -400,6 +404,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		r.edit.Type(pm.Content)
 		return nil
 	}
+	if pm, ok := msg.(tea.PasteMsg); ok && r.studio != nil {
+		return a.rpgStudioKey(tea.KeyPressMsg{Text: strings.Join(strings.Fields(pm.Content), " ")})
+	}
 	if pm, ok := msg.(tea.PasteMsg); ok && r.forge != nil {
 		return a.rpgForgePaste(pm.Content)
 	}
@@ -417,6 +424,13 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 	}
 	if r.conflict && a.rpgIn != nil && !a.keys.is(actManager, key) {
 		return a.rpgConflictKey(key)
+	}
+	if r.studio != nil && !a.keys.is(actManager, key) {
+		return a.rpgStudioKey(k)
+	}
+	if key == rpgStudioKeyName {
+		a.rpgOpenStudio()
+		return nil
 	}
 	if r.saga != nil && !a.keys.is(actManager, key) {
 		return a.rpgSagaKey(key)
@@ -502,6 +516,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 			return nil
 		case len(key) == 1 && key >= "0" && key <= "9" && r.g.S.UI.Screen == "" && r.g.S.Town != nil && r.g.S.Town.NPC < 0:
 			return a.rpgVisit((int(key[0]-'0') + 9) % 10)
+		case key == "b" && r.g.S.UI.Screen == "" && r.g.S.Battle == nil:
+			a.rpgOpenStudio()
+			return nil
 		case key == "I" && r.g.S.UI.Screen == "":
 			a.rpgOpenTell()
 			return nil
@@ -712,6 +729,9 @@ func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 	if a.rpg.conflict && a.rpgIn != nil {
 		return view.RenderConflict(a.rpgConflictView(), a.w, max(1, a.h-2), p, o)
 	}
+	if a.rpg.studio != nil {
+		return view.RenderStudio(a.rpgStudioView(), a.w, max(1, a.h-2), p, o)
+	}
 	if d := a.rpg.saga; d != nil {
 		return view.RenderSaga(*d, a.w, max(1, a.h-2), p, o)
 	}
@@ -762,6 +782,12 @@ func (a *App) viewRPG0(p view.Palette, o view.Options) string {
 }
 
 func (a *App) rpgKeys() [][2]string {
+	if a.rpg != nil && a.rpg.studio != nil {
+		if a.rpg.studio.Open != "" {
+			return [][2]string{{"m", i18n.T("neu malen")}, {"n", i18n.T("nehmen")}, {"o", i18n.T("Original")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+		}
+		return [][2]string{{"⏎", i18n.T("öffnen")}, {"Tab", i18n.T("Gruppe")}, {"x", i18n.T("ausgeben")}, {"Esc", i18n.T("zurück")}, {a.keys.label(actManager), i18n.T("parken")}}
+	}
 	if r := a.rpg; r != nil {
 		switch {
 		case r.conflict && a.rpgIn != nil:
@@ -999,6 +1025,10 @@ func (a *App) rpgMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 	if m, ok := msg.(rpgPicMsg); ok {
 		a.rpgPicReady(m)
+		return nil, true
+	}
+	if m, ok := msg.(rpgStudioMsg); ok {
+		a.rpgStudioDone(m)
 		return nil, true
 	}
 	if m, ok := msg.(rpgPicModelsMsg); ok {

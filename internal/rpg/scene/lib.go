@@ -8,6 +8,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/rpg/figure"
+	"github.com/db9979/sshtermy/internal/rpg/paint"
 	"github.com/db9979/sshtermy/internal/safe"
 )
 
@@ -19,6 +20,7 @@ type lib struct {
 	jobs  []job
 	busy  int
 	inner bool // sofort malen (Tests, Standbilder)
+	rev   uint64
 }
 
 type pic struct {
@@ -54,6 +56,9 @@ func newLib() *lib { return &lib{pics: map[any]*pic{}} }
 // get: Bild zu k; fehlt es, wird es mit Rang rank bestellt (klein zuerst).
 func (l *lib) get(k any, rank int, now time.Time, fn func() (*image.NRGBA, float64, float64)) *pic {
 	l.mu.Lock()
+	if r := paint.Rev(); r != l.rev { // ein Bild wurde ausgetauscht
+		l.pics, l.rev = map[any]*pic{}, r
+	}
 	p := l.pics[k]
 	if p != nil {
 		p.used = now

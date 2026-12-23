@@ -8,7 +8,8 @@ import (
 	"embed"
 	"image"
 	"image/draw"
-	"image/jpeg"
+	_ "image/jpeg" // Bilder neben dem Spielstand
+	_ "image/png"
 	"io/fs"
 	"math"
 	"os"
@@ -47,6 +48,9 @@ func Has(name string) bool {
 	mu.RLock()
 	defer mu.RUnlock()
 	name = content.Kind(name)
+	if n, ok := strings.CutPrefix(name, fixed); ok {
+		return names[n]
+	}
 	return names[name] || extra[name] != nil || disk[name] != ""
 }
 
@@ -62,7 +66,7 @@ func Put(name string, img image.Image) {
 	extra[name] = img
 }
 
-// PutFile meldet eine JPEG-Datei an; geöffnet wird sie erst beim Zeigen.
+// PutFile meldet eine Bilddatei (JPEG, PNG) an; geöffnet wird sie erst beim Zeigen.
 func PutFile(name, file string) {
 	mu.Lock()
 	defer mu.Unlock()
@@ -99,23 +103,31 @@ func dyed(img image.Image, tint string, soft bool) image.Image {
 	return out
 }
 
+func open(file string) image.Image {
+	f, err := os.Open(file)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	img, _, err := image.Decode(f)
+	if err != nil {
+		return nil
+	}
+	return img
+}
+
 func read(name string) image.Image {
 	mu.RLock()
 	img, file := extra[name], disk[name]
 	mu.RUnlock()
+	name = strings.TrimPrefix(name, fixed)
 	if img != nil {
 		return img
 	}
 	if file != "" {
-		f, err := os.Open(file)
-		if err != nil {
-			return nil
-		}
-		defer f.Close()
-		if img, err = jpeg.Decode(f); err != nil {
-			return nil
-		}
-		return img
+		if img := open(file); img != nil {
+			return img
+		} // weg oder kaputt: das eingebaute zeigen
 	}
 	b, err := files.ReadFile("bilder/" + name + ".webp")
 	if err != nil {

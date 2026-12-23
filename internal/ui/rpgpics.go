@@ -95,11 +95,7 @@ func hostPort(s string) string {
 
 // rpgPicsOn: eingeschaltet und vollständig eingestellt.
 func (a *App) rpgPicsOn() bool {
-	if a.rpg == nil || !a.rpg.tell.On[view.TellPics] || a.rpg.tell.ImageModel == "" {
-		return false
-	}
-	c := a.rpgPicConfig()
-	return c.Privacy != llm.PrivacyOff && c.Provider != domain.ProviderAnthropic && llm.Check(c) == nil
+	return a.rpg != nil && a.rpg.tell.On[view.TellPics] && a.rpgStudioReady()
 }
 
 // rpgPicTick (nach jeder Nachricht): neue Augenblicke vormerken, eins malen.
@@ -150,12 +146,14 @@ func (a *App) rpgPicAdd(j rpgPicJob) {
 
 func (a *App) rpgPicNext() tea.Cmd {
 	t := &a.rpg.tell
-	if t.busy[view.TellPics] || len(t.queue) == 0 {
+	if t.busy[view.TellPics] {
 		return nil
 	}
 	if !a.rpgPicsOn() || a.lock != nil {
 		t.queue = nil
-		return nil
+	}
+	if len(t.queue) == 0 {
+		return a.rpgStudioNext()
 	}
 	j := t.queue[0]
 	t.queue = t.queue[1:]

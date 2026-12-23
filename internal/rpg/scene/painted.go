@@ -32,10 +32,15 @@ func (s StillSpec) painting() string {
 	return ""
 }
 
+// Painting: Name des gemalten Bilds, leer = keins.
+func (s StillSpec) Painting() string { return s.painting() }
+
 // painted2D: wie das gemalte Bild heißt, ob es schon da ist oder nicht.
 func (s StillSpec) painted2D() string {
 	name := ""
 	switch kind, id, ok := strings.Cut(s.ID, "/"); {
+	case kind == "bild": // Bild mit vollem Namen (Malstube)
+		name = id
 	case s.Look != nil:
 		name = "held/" + s.Look.Race + "_" + s.Look.Class
 	case !ok:
@@ -69,6 +74,9 @@ func (s *Still) painted(f *frame, name string, now time.Time) {
 	if p == nil || p.img == nil {
 		f.Next = 60 * time.Millisecond
 		return
+	}
+	if strings.HasPrefix(s.ID, "bild/") {
+		f.motion = 0 // in der Malstube zählt das Bild, nicht die Stimmung
 	}
 	g, dx := 1.0, 0.0
 	if f.motion > 1 && !s.Shadow && !s.lib.inner {
