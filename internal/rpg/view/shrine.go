@@ -153,6 +153,9 @@ func shrineScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	var lines []string
 	pic := panelLines("s_"+s.ID, st.base)
 	switch {
+	case iw >= widePanel+4+36 && room >= sceneRows(widePanel) && hasScene("s_"+s.ID):
+		pic = sceneTop("t/s_"+s.ID, widePanel, room, st)
+		lines = joinH(steady(pic, nil, len(pic)), steady(body(iw-widePanel-4, room), nil, room), 4)
 	case iw >= content.PanelW+4+30:
 		lines = joinH(steady(pic, nil, min(room, content.PanelH/2)), steady(body(iw-content.PanelW-4, room), nil, room), 4)
 	case room >= content.PanelH/2+13 && iw >= content.PanelW:

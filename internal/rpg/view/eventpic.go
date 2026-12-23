@@ -111,24 +111,53 @@ func EventPrompt(g *game.Game, pic string) Prompt {
 // EventStyled hängt den Malstil an eine Beschreibung.
 func EventStyled(s string) string { return strings.TrimSpace(s) + eventStyle }
 
-// eventPic: Bild als Zeilen, nil = keins.
-func eventPic(key string, st sty) []string {
-	if !paint.Has("eigen/" + key) {
-		return nil
+// momentScene: fest gemalte Szene, wenn der Augenblick kein eigenes Bild hat.
+func momentScene(e game.Entry) string {
+	switch e.Kind {
+	case game.EvBossDown, game.EvDeepLord, game.EvAbyssLord, game.EvVictoryRun, game.EvDuelWon:
+		return "sieg"
+	case game.EvNemesisDown:
+		return "erzfeind"
+	case game.EvFind:
+		if it, ok := game.ItemOfKey(e.Arg); ok && it.Uniq != "" {
+			return "mythisch"
+		}
 	}
-	return Art{ID: "eigen/" + key, Cols: eventCols, Rows: eventRows}.lines(st.base)
+	return ""
+}
+
+// deathScene: feste Szene zum Ende eines Laufs.
+func deathScene(r game.Report) string {
+	switch r.End {
+	case game.EndDeath:
+		return "tod"
+	case game.EndVictory:
+		return "sieg"
+	}
+	return ""
+}
+
+// eventPic: eigenes Bild als Zeilen, sonst die feste Szene, nil = keins.
+func eventPic(key, scene string, st sty) []string {
+	a := Art{ID: "eigen/" + key, Cols: eventCols, Rows: eventRows}
+	if !paint.Has(a.ID) {
+		if a.ID = "e/" + scene; !paint.Has("szene/e_" + scene) {
+			return nil
+		}
+	}
+	return a.lines(st.base)
 }
 
 // lifePic: das jüngste Bild bis zum Augenblick sel; any: das Leben hat welche.
 func lifePic(h *game.Hero, sel int, st sty) (pic []string, any bool) {
 	for i := len(h.Life) - 1; i >= 0; i-- {
-		key := EventPicKey(h.Run, h.Life[i])
-		if !paint.Has("eigen/" + key) {
+		key, scene := EventPicKey(h.Run, h.Life[i]), momentScene(h.Life[i])
+		if !paint.Has("eigen/"+key) && !paint.Has("szene/e_"+scene) {
 			continue
 		}
 		any = true
 		if i <= sel {
-			return eventPic(key, st), true
+			return eventPic(key, scene, st), true
 		}
 	}
 	return nil, any
