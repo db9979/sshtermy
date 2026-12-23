@@ -111,7 +111,6 @@ type rpgState struct {
 	walkSeq               int
 	pulse                 bool         // Phase des Pulsierens (freie Punkte)
 	pulsing               bool         // Takt läuft
-	strolling             bool         // Leute im Ort: Takt läuft
 	flash                 bool         // Getroffene blitzen gerade auf
 	behind                *scene.Stage // dieselbe Szene, abgedunkelt hinter einem Fenster
 	finale                *game.Battle // der entschiedene Kampf, solange sein Ende noch läuft (rpgfinale.go)

@@ -17,7 +17,7 @@ func init() {
 var (
 	plankM = m("#94683c", wood)
 	darkM  = m("#5a3c26", wood)
-	wickM = mat{rgb{2.4, 1.5, 0.5}, glow}
+	wickM  = mat{rgb{2.4, 1.5, 0.5}, glow}
 )
 
 // slab: Quader von der Mitte c mit halben Maßen s.

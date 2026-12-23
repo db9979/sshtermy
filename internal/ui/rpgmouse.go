@@ -325,40 +325,6 @@ func (a *App) rpgVisit(i int) tea.Cmd {
 	return a.rpgWalkNext()
 }
 
-// rpgStrollStep: Takt, in dem die Leute im Ort weitergehen.
-const rpgStrollStep = 900 * time.Millisecond
-
-type rpgStrollMsg struct{}
-
-func (a *App) rpgStrollWanted() bool {
-	r := a.rpg
-	return r != nil && r.active && a.scr == scrRPG && r.g != nil && r.g.S.Town != nil && r.g.S.Town.House == 0 && r.g.S.UI.Screen == "" &&
-		motionLevel() > 0 && !a.blurred && a.lock == nil
-}
-
-// rpgStrollTick: Takt starten, wenn nötig (nach jeder Nachricht).
-func (a *App) rpgStrollTick() tea.Cmd {
-	r := a.rpg
-	if r == nil || r.strolling || !a.rpgStrollWanted() {
-		return nil
-	}
-	r.strolling = true
-	return tea.Tick(rpgStrollStep, func(time.Time) tea.Msg { return rpgStrollMsg{} })
-}
-
-func (a *App) rpgStrollMsg(msg tea.Msg) bool {
-	if _, ok := msg.(rpgStrollMsg); !ok {
-		return false
-	}
-	if r := a.rpg; r != nil {
-		r.strolling = false
-		if a.rpgStrollWanted() && r.g.S.Town.Folk == 0 { // wer gerade redet, bleibt stehen
-			r.g.Stroll++
-		}
-	}
-	return true
-}
-
 // rpgWalkNext: nächsten Schritt des Weges gehen.
 func (a *App) rpgWalkNext() tea.Cmd {
 	r := a.rpg

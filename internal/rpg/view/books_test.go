@@ -80,7 +80,7 @@ func TestBookScreens(t *testing.T) {
 	}
 	has("B", 0, "Riesenratte", "? ? ?", "anfällig für", "Besiege eines", "Begegnet")
 	has("L", 5, "Stufe 2 erreicht", "Zum ersten Mal in Möwenau", "Dem Tod entkommen", "Tag 3")
-	has("r", 1, "▶ Grauer Orden", "Moorschwestern", "gestrichelt: verfeindet")
+	has("r", 1, "▶ Grauer Orden", "Moorschwestern", "verfeindet", "Was dein Ruf bringt")
 	has("i", 0, "Last", "kg")
 	has("g", 0, "Siegel")
 	g.S.UI.Screen = ""

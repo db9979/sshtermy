@@ -308,104 +308,11 @@ func fateList(g *game.Game, head string, leftW, rightW, iw, h int, st sty, o Opt
 	return frame(steady(lines, foot, h-2), iw, i18n.T("Aufträge · q"), st, o)
 }
 
-// repBar: Balken von −100 bis 100 mit Mitte.
-func repBar(v, w int, st sty, o Options) string {
-	w = max(5, w)
-	half := w / 2
-	cells := make([]string, w)
-	for i := range cells {
-		cells[i] = st.border.Render("·")
-	}
-	_, _, _, _, _, vt := corners(o)
-	cells[half] = st.muted.Render(vt)
-	n := (abs0(v)*half + 99) / 100
-	for k := 1; k <= n && k <= half; k++ {
-		if v > 0 && half+k < w {
-			cells[half+k] = st.ok.Render("█")
-		} else if v < 0 {
-			cells[half-k] = st.danger.Render("█")
-		}
-	}
-	return strings.Join(cells, "")
-}
-
 func abs0(v int) int {
 	if v < 0 {
 		return -v
 	}
 	return v
-}
-
-func repScreen(g *game.Game, w, h int, st sty, o Options) []string {
-	full := roomW(w, 116)
-	iw := min(full, 104)
-	netW := 0
-	if full >= 110 && h >= 28 { // rechts das Netz der Fraktionen
-		netW = 50
-		iw = full - netW - 3
-	}
-	t := func(s string) string { return ansi.Truncate(s, iw, "…") }
-	facs := content.Get().Quests.Factions
-	sel := min(max(g.S.UI.Sel, 0), max(0, len(facs)-1))
-	nameW, barW := 18, min(31, max(9, iw-18-24))
-	var lines []string
-	for i, f := range facs {
-		v := g.Rep(f.ID)
-		mark, ns := "  ", st.text
-		if i == sel {
-			mark, ns = st.accent.Render("▶ "), st.accent
-		}
-		tier := RepTierOf(v)
-		lines = append(lines, st.pick(i == sel, mark+ns.Render(fmt.Sprintf("%-*s", nameW, ansi.Truncate(f.Name.S(), nameW, "…")))+
-			repBar(v, barW, st, o)+" "+tierStyle(tier, st).Render(fmt.Sprintf("%4s  %s", strconv.Itoa(v), TierName(tier))), iw, NoTab, i))
-	}
-	lines = append(lines, "")
-	if sel < len(facs) {
-		f := facs[sel]
-		pic := spriteLines("f/"+f.ID, st.base)
-		if h < 30 || iw < SpriteCols+30 {
-			pic = nil
-		}
-		var desc []string
-		dw := iw
-		if pic != nil {
-			dw = iw - SpriteCols - 2
-		}
-		for _, l := range wrap(f.Desc.S(), dw) {
-			desc = append(desc, st.text.Render(l))
-		}
-		if pic != nil {
-			desc = joinH(pic, desc, 2)
-		}
-		lines = append(lines, desc...)
-		names := func(ids []string) string {
-			var n []string
-			for _, id := range ids {
-				n = append(n, FactionName(id))
-			}
-			if len(n) == 0 {
-				return "—"
-			}
-			return strings.Join(n, ", ")
-		}
-		lines = append(lines, "",
-			st.ok.Render(t(i18n.T("Verbündet: ")+names(f.Allies))),
-			st.danger.Render(t(i18n.T("Verfeindet: ")+names(f.Foes))))
-	}
-	if netW > 0 {
-		net := append(factionNet(g, sel, netW, 21, st, o), "",
-			st.ok.Render("█ "+i18n.T("durchgezogen: verbündet")), st.danger.Render("▪ "+i18n.T("gestrichelt: verfeindet")))
-		for i := range lines {
-			lines[i] += strings.Repeat(" ", max(0, iw-lipgloss.Width(lines[i])))
-		}
-		lines, iw = joinH(lines, net, 3), full
-	}
-	foot := []string{""}
-	for _, l := range wrap(i18n.T("Ruf bringt bessere Preise. Ab feindselig gibt es keinen Handel und keine Herberge. Salz teilen (s) in einer Siedlung hilft."), iw) {
-		foot = append(foot, st.muted.Render(l))
-	}
-	foot = append(foot, st.keyRows(st.muted, i18n.T("↑↓ wählen · Esc zurück"), iw)...)
-	return frame(steady(lines, foot, h-2), iw, i18n.T("Ruf · r"), st, o)
 }
 
 // RepTierOf: Stufe zu einem Rufwert (für die Anzeige).

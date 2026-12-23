@@ -42,6 +42,9 @@ func (s StillSpec) Key() string {
 
 // HasStill: gibt es dazu ein räumliches Bild?
 func HasStill(s StillSpec) bool {
+	if s.crested() || strings.HasPrefix(s.ID, "netz/") {
+		return true
+	}
 	if s.painting() != "" || s.Look != nil || figure.Known(s.ID) || figure.Known(wild(s.ID)) {
 		return true
 	}
@@ -150,6 +153,12 @@ func (s *Still) Compose(v gfx.View, now time.Time) *gfx.Frame {
 	f := &frame{Frame: &gfx.Frame{Ambient: [3]float32{1, 1, 1}}, st: stamps(), W: v.W, H: v.H, motion: v.Motion, t: now.Sub(s.t0).Seconds()}
 	if v.Motion == 0 {
 		f.t = 0
+	}
+	if s.crested() {
+		return s.crest(f, now)
+	}
+	if strings.HasPrefix(s.ID, "netz/") {
+		return s.ties(f, now)
 	}
 	base := col{float32(s.Base[0]), float32(s.Base[1]), float32(s.Base[2])}.mul(1.0 / 255)
 	f.base(f.st.white, v.W/2, v.H/2, v.W+2, v.H+2, 0, base, 1)

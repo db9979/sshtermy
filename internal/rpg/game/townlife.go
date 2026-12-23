@@ -49,7 +49,7 @@ func (g *Game) FolkSpot(p *TownPlan, i int) (Point, bool) {
 		return Point{}, false
 	}
 	round := max(1, 2*(len(f.Path)-1))
-	n := ((int(g.S.Minute)+g.Stroll)/max(1, f.Slow) + f.Phase) % round
+	n := (int(g.S.Minute)/max(1, f.Slow) + f.Phase) % round // jeder Zug ist eine Minute
 	if n >= len(f.Path) {
 		n = round - n
 	}
