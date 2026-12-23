@@ -201,6 +201,11 @@ type Connection struct {
 	WinRMInsecure bool   `json:"winrm_insecure,omitempty"`
 	WinRMAuth     string `json:"winrm_auth,omitempty"`
 
+	// Desktop: Remotedesktop dieser Verbindung (Desktop öffnen, Alt+D):
+	// „rdp“, „vnc“, mit Port „vnc:5901“, „direkt“ ohne SSH-Tunnel, „aus“.
+	// Leer = automatisch (Windows → RDP 3389, sonst VNC 5900, über SSH getunnelt).
+	Desktop string `json:"desktop,omitempty"`
+
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at,omitempty"` // letzte Änderung (Sync: neuere gewinnt)
 	LastUsed  time.Time `json:"last_used,omitempty"`

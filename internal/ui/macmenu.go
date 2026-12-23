@@ -79,6 +79,8 @@ func (a *App) MacMenu() []appmenu.Menu {
 			act(actFiles, "Dateien (SFTP)"),
 			act(actTunnels, "Tunnel"),
 			act(actHost, "Host-Übersicht"),
+			act(actDesktop, "Desktop öffnen (RDP/VNC)"),
+			act(actVSCode, "In VS Code öffnen"),
 			sep,
 			act(actCloseTab, "Tab schließen"),
 		}},

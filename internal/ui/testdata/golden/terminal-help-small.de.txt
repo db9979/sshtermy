@@ -4,19 +4,19 @@
 ┃│                                                                                                │┃
 ┃│   Terminal   KI   Manager   Logs   Überall    tippen filtert                                   │┃
 ┃│                                                                                                │┃
-┃│  ▸ Terminal  hier                               ▣ Host-Übersicht  F6                           │┃
-┃│   F2            Ziel-Modus (Agent)               r / ⏎       abfragen                          │┃
-┃│   F3            KI fragen                        b           Switch-Config sichern             │┃
-┃│   F4            Tunnel                           c           Container (Docker, Podman, k8s)   │┃
-┃│   F5            Dateien (SFTP)                   l           Log-Blick                         │┃
-┃│   F6            Host-Übersicht                   s           Sicherheitscheck · Switch:        │┃
-┃│   F7 / F8       Tab wechseln                                 Firmware                          │┃
-┃│   F9            Schnellbefehle (Liste)           h / a       Härtungs-Check / Schlüssel-       │┃
-┃│   F9 → a        häufigen Befehl übernehmen                   Inventar                          │┃
-┃│   F10           zum Manager                      u           Tunnel: aufspüren, abschalten     │┃
-┃│   ⇧F1…F8        Schnellbefehl ausführen          i           Inventar & Änderungen ( e  CSV)   │┃
-┃│   ⇧F10          Tab in eigenes Fenster           p           Steckbrief: was macht die         │┃
-┃│                 (Sitzung bleibt offen)                       Maschine?                         │┃
+┃│  ▸ Terminal  hier                               ↔ Tunnel  F4                                   │┃
+┃│   F2            Ziel-Modus (Agent)               ⏎ / Klick   starten / stoppen                 │┃
+┃│   F3            KI fragen                        a           mit Verbindung starten            │┃
+┃│   F4            Tunnel                           o           im Browser öffnen                 │┃
+┃│   F5            Dateien (SFTP)                   n           neuer Tunnel                      │┃
+┃│   F6            Host-Übersicht                   e           bearbeiten                        │┃
+┃│   F7 / F8       Tab wechseln                     d           löschen                           │┃
+┃│   F9            Schnellbefehle (Liste)                                                         │┃
+┃│   F9 → a        häufigen Befehl übernehmen      ▣ Host-Übersicht  F6                           │┃
+┃│   F10           zum Manager                      r / ⏎       abfragen                          │┃
+┃│   ⇧F1…F8        Schnellbefehl ausführen          b           Switch-Config sichern             │┃
+┃│   ⇧F10          Tab in eigenes Fenster           c           Container (Docker, Podman, k8s)   │┃
+┃│                 (Sitzung bleibt offen)           l           Log-Blick                         │┃
 ┃│                                                                                                │┃
 ┃│   ROT  Gefährliche Befehle brauchen zweimal  ⏎  bzw. zweimal Alt+1…4. KI-Vorschläge werden     │┃
 ┃│        nur eingefügt, nie ausgeführt.                                                          │┃

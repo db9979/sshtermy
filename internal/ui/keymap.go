@@ -94,6 +94,8 @@ const (
 	actTasksTerm    action = "tasks_terminal"
 	actWish         action = "wish"        // Satz am Prompt wird zum Befehl (wish.go)
 	actExplain      action = "explain_cmd" // Befehl erklären ohne KI (wish.go)
+	actDesktop      action = "desktop"     // Remotedesktop RDP/VNC (desktop.go)
+	actVSCode       action = "vscode"      // In VS Code öffnen (vscodeopen.go)
 )
 
 // Schnellbefehle ⇧F1 … ⇧F8 (manche Terminals senden dafür F13 … F20).
@@ -114,6 +116,8 @@ var actionDefs = []actionDef{
 	{actCheat, "Tastenzeile erklären an/aus", "Überall", []string{"shift+f9", "f21"}},
 	{actQuit, "Beenden", "Überall", []string{"ctrl+q"}},
 	{actLocal, "Lokale Shell öffnen", "Überall", []string{"alt+l"}},
+	{actDesktop, "Desktop öffnen (RDP/VNC)", "Überall", []string{"alt+d"}},
+	{actVSCode, "In VS Code öffnen", "Überall", []string{"alt+p"}},
 	{actGoal, "Ziel-Modus (Agent)", "Terminal", []string{"f2"}},
 	{actAsk, "KI fragen", "Terminal", []string{"f3"}},
 	{actCompanion, "KI-Begleiter ‹Stufe›", "Terminal", []string{"alt+k"}},
