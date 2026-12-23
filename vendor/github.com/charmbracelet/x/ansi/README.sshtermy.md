@@ -8,6 +8,9 @@ markiert ist:
   Nicht-ASCII-Byte folgt, ist sofort ein Cluster der Breite 1. lipgloss misst mit
   `StringWidth` jede Zeile jedes Bildes; die Unicode-Segmentierung je Zeichen war
   der größte Einzelposten beim Zeichnen.
+- `wcwidth_test.go`: `TestWcRuneWidthEastAsian` prüft mit `¡°×` statt `¡°é`, weil
+  go-runewidth nach v0.0.27 `é` auch ostasiatisch einfach breit zählt (der
+  Upstream-Test scheitert mit den eigenen Abhängigkeiten von v0.12.2).
 
 Beim Wechsel auf eine neuere Version: Dateien ersetzen, die markierte Stelle wieder
 einbauen, `go test ./...` hier und im Hauptmodul laufen lassen.
