@@ -169,6 +169,45 @@ func (m *TunnelManager) serve(a *ActiveTunnel) {
 	}
 }
 
+// idleTick: Prüfrhythmus von StopWhenIdle (Tests verkürzen ihn).
+var idleTick = time.Second
+
+// StopWhenIdle beendet den Tunnel, sobald ihn niemand mehr braucht: keine
+// einzige Verbindung binnen first, oder nach der letzten Verbindung grace
+// lang keine neue. Für Tunnel, die sshTermy nur für ein Programm öffnet
+// (Remotedesktop), das selbst nicht Bescheid gibt, wann es fertig ist.
+// done läuft danach (z. B. eigene SSH-Verbindung schließen).
+func (m *TunnelManager) StopWhenIdle(id string, first, grace time.Duration, done func()) {
+	safe.Go("sshx/tunnel.go", func() {
+		if done != nil {
+			defer done()
+		}
+		start := time.Now()
+		var idle time.Time
+		for {
+			time.Sleep(idleTick)
+			a := m.Get(id)
+			if a == nil {
+				return // von Hand beendet
+			}
+			switch {
+			case a.Total.Load() == 0:
+				if time.Since(start) > first {
+					m.Stop(id)
+					return
+				}
+			case a.Conns.Load() > 0:
+				idle = time.Time{}
+			case idle.IsZero():
+				idle = time.Now()
+			case time.Since(idle) > grace:
+				m.Stop(id)
+				return
+			}
+		}
+	})
+}
+
 // pipe kopiert in beide Richtungen, bis eine Seite schließt.
 func pipe(a *ActiveTunnel, x, y net.Conn) {
 	defer y.Close()

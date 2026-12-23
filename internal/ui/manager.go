@@ -19,6 +19,7 @@ import (
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/keychain"
 	"github.com/db9979/sshtermy/internal/pwsource"
+	"github.com/db9979/sshtermy/internal/rdesk"
 	"github.com/db9979/sshtermy/internal/safety"
 	"github.com/db9979/sshtermy/internal/sshx"
 	"github.com/db9979/sshtermy/internal/store"
@@ -968,6 +969,12 @@ func (a *App) openConnForm(c domain.Connection) tea.Cmd {
 		return p == domain.ProtoLocal || p == domain.ProtoSerial
 	}
 	f.get("mac").in.Placeholder = "aa:bb:cc:dd:ee:ff"
+	f.text("desktop", i18n.T("Desktop"), c.Desktop,
+		i18n.T("Desktop öffnen (RDP/VNC) · leer = Windows per RDP, sonst VNC, verschlüsselt durch SSH · z. B. „vnc:5901“, „rdp:3390 direkt“ oder „aus“")).hidden = func(f *form) bool {
+		p := protoFromLabel(f.sel("proto"))
+		return p == domain.ProtoLocal || p == domain.ProtoSerial
+	}
+	f.get("desktop").in.Placeholder = i18n.T("automatisch")
 	f.get("note").in.Placeholder = i18n.T("keine")
 	f.get("tags").in.Placeholder = i18n.T("keine")
 	f.get("p_os").in.Placeholder = i18n.T("noch nicht erkannt · wird beim Verbinden ermittelt")
@@ -993,6 +1000,9 @@ func connAdvSummary(f *form) string {
 	}
 	if fl := f.get("persist"); fl.options != nil && (fl.hidden == nil || !fl.hidden(f)) && persistFromLabel(f.sel("persist")) != "" {
 		on = append(on, i18n.T("Feste Sitzung: ")+i18n.T(f.sel("persist")))
+	}
+	if fl := f.get("desktop"); fl != nil && strings.TrimSpace(fl.in.Value()) != "" && (fl.hidden == nil || !fl.hidden(f)) {
+		on = append(on, i18n.T("Desktop ")+strings.TrimSpace(fl.in.Value()))
 	}
 	if len(on) == 0 {
 		return i18n.T("alles aus")
@@ -1299,6 +1309,14 @@ func (a *App) connFromForm() (domain.Connection, error) {
 			}
 			c.MAC = hw.String()
 		}
+	}
+	c.Desktop = ""
+	if !c.Protocol.NoHost() {
+		sp, err := rdesk.Parse(f.str("desktop"))
+		if err != nil {
+			return c, err
+		}
+		c.Desktop = sp.String()
 	}
 	c.Color = accentFromLabel(f.sel("color"))
 	c.GuardOff = !f.flag("guard")

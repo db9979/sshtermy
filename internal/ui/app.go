@@ -94,6 +94,7 @@ const (
 	scrRPG           // Deimelis, das Rollenspiel (rpg.go)
 	scrIsrc          // Server live aus Inventaren (invsrc.go)
 	scrIsrcForm      // Inventar-Quelle bearbeiten (invsrc.go)
+	scrConns         // Verbindungs-Blick (netconns.go)
 )
 
 // App ist das Wurzel-Modell.
@@ -137,6 +138,7 @@ type App struct {
 	lfold         folderScanState   // Ordner-Scan (logfolder.go)
 	vscan         vulnState         // Sicherheitscheck (vuln.go)
 	dk            dockerState       // Container-Zentrale (docker.go)
+	nc            ncState           // Verbindungs-Blick (netconns.go)
 	dwatch        dkWatchState      // Container-Meldungen (dockerwatch.go)
 	vfold         vulnFolderState   // Sicherheitscheck über einen Ordner (vulnfolder.go)
 	vsum          map[string]vulnSum
@@ -237,14 +239,20 @@ type App struct {
 	jumpSID        int          // Tab der letzten Desktop-Meldung (notify.go)
 	jumpAt         time.Time    // … und wann sie kam
 	pushErrAt      time.Time    // letzte Fehlermeldung der Handy-Meldungen (pushnotify.go)
-	restoreArmed   bool         // Tabs vom letzten Mal angeboten, ab jetzt sichern (restore.go)
-	restoreAt      time.Time    // letzte Sicherung der offenen Tabs
-	restoreSig     string       // Inhalt der letzten Sicherung (nur bei Änderung schreiben)
-	closed         []restoreTab // zuletzt geschlossene Tabs (closedtabs.go)
-	closedLoaded   bool
-	restart        bool // nach dem Beenden neu starten (siehe Restart)
-	lastKey        time.Time
-	lastTickWall   time.Time // Wanduhr des letzten Takts (Ruhezustand erkennen, lock.go)
+	// Freigabe vom Handy (phoneapprove.go): offene Knöpfe, Abfrage-Stand
+	phoneAsks    []phoneAsk
+	phoneSince   string
+	phonePolling bool
+	phonePollAt  time.Time
+	recent       []recentItem // „Zuletzt“ in der Übersicht (overview.go)
+	restoreArmed bool         // Tabs vom letzten Mal angeboten, ab jetzt sichern (restore.go)
+	restoreAt    time.Time    // letzte Sicherung der offenen Tabs
+	restoreSig   string       // Inhalt der letzten Sicherung (nur bei Änderung schreiben)
+	closed       []restoreTab // zuletzt geschlossene Tabs (closedtabs.go)
+	closedLoaded bool
+	restart      bool // nach dem Beenden neu starten (siehe Restart)
+	lastKey      time.Time
+	lastTickWall time.Time // Wanduhr des letzten Takts (Ruhezustand erkennen, lock.go)
 
 	hl   hlState  // Farbregeln (highlight.go)
 	look struct { // Terminalfarben je Theme-Stand (termLook)
@@ -610,6 +618,12 @@ func (a *App) coreMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return a.onIsrc(m), true
 	case isrcAutoMsg:
 		return a.isrcAutoStart(), true
+	case deskDoneMsg:
+		a.onDeskDone(m)
+		return nil, true
+	case vscodeDoneMsg:
+		a.onVSCodeDone(m)
+		return nil, true
 
 	case connectedMsg:
 		if a.byID(m.sid) == nil {
@@ -878,6 +892,9 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := a.pushMsg(msg); ok {
 		return cmd, true
 	}
+	if m, ok := msg.(listenMsg); ok {
+		return a.listenDone(m), true
+	}
 	if cmd, ok := a.schedVulnMsg(msg); ok {
 		return cmd, true
 	}
@@ -888,6 +905,9 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return cmd, true
 	}
 	if cmd, ok := a.containerMsg(msg); ok {
+		return cmd, true
+	}
+	if cmd, ok := a.connsMsg(msg); ok {
 		return cmd, true
 	}
 	if cmd, ok := a.shareMsg(msg); ok {
@@ -945,11 +965,20 @@ func (a *App) overlayMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if cmd, ok := a.rpgOverlay(k); ok {
 			return cmd, true
 		}
-		if a.keys.is(actPalette, k.String()) && (a.scr == scrTerminal || a.scr == scrManager || a.scr == scrLogs || a.scr == scrLogScan || a.scr == scrVuln || a.scr == scrDocker) {
+		if a.keys.is(actPalette, k.String()) && (a.scr == scrTerminal || a.scr == scrManager || a.scr == scrLogs || a.scr == scrLogScan || a.scr == scrVuln || a.scr == scrDocker || a.scr == scrConns) {
 			return a.openPalette(), true
 		}
 		if a.keys.is(actLocal, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil {
 			return a.openLocal(""), true
+		}
+		if a.keys.is(actOverview, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil && a.modal == nil {
+			return a.openOverview(), true
+		}
+		if a.keys.is(actDesktop, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil {
+			return a.desktopKey(), true
+		}
+		if a.keys.is(actVSCode, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil {
+			return a.vscodeKey(), true
 		}
 	}
 	if pm, ok := msg.(tea.PasteMsg); ok && a.modal != nil {
@@ -1004,6 +1033,8 @@ func (a *App) screenMsg(msg tea.Msg) tea.Cmd {
 		return a.updatePlayer(msg)
 	case scrDocker:
 		return a.updateDocker(msg)
+	case scrConns:
+		return a.updateConns(msg)
 	case scrRPG:
 		return a.updateRPG(msg)
 	case scrCmdSets:
@@ -1080,6 +1111,9 @@ func (a *App) onTick() tea.Cmd {
 		cmds = append(cmds, a.lockScreen())
 	}
 	if c := a.scheduleTick(); c != nil {
+		cmds = append(cmds, c)
+	}
+	if c := a.phoneTick(time.Now()); c != nil {
 		cmds = append(cmds, c)
 	}
 	if c := a.editTick(); c != nil {
@@ -1195,6 +1229,8 @@ func (a *App) viewFrame() tea.View {
 		body = a.frame(a.viewPlayer(), a.playerKeys())
 	case scrDocker:
 		body = a.frame(a.viewDocker(), a.dockerKeys())
+	case scrConns:
+		body = a.frame(a.viewConns(), a.connsKeys())
 	case scrRPG:
 		body = a.frame(a.viewRPG(), a.rpgKeys())
 	case scrCmdSets:

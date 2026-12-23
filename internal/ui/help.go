@@ -93,7 +93,7 @@ var helpSections = []helpSection{
 		{"F9", "Schnellbefehle bearbeiten"},
 		{"m", "Broadcast an mehrere Hosts"},
 		{"f", "Netzwerk-Scan"},
-		{"z", "Zeitpläne"},
+		{"z", "Zeitpläne (Strg+L: alle Läufe)"},
 		{"u", "Aufgaben (To-do) der Verbindung / des Ordners"},
 		{"s", "KI-Einstellungen"},
 		{"y", "Sync zwischen Rechnern"},
@@ -150,8 +150,11 @@ var helpSections = []helpSection{
 		{"F7 / F8", "Tab wechseln"},
 		{"Alt+T", "alle Tabs (Liste)"},
 		{"Alt+G", "zum Tab, der wartet (? / ◆) oder sich meldet"},
+		{"Alt+B", "Übersicht: wartet, läuft, zuletzt"},
 		{"Alt+N", "neuer Tab: Verbindung im Manager wählen"},
 		{"Alt+L", "lokale Shell (neuer Tab)"},
+		{"Alt+D", "Desktop öffnen (RDP/VNC, durch SSH getunnelt)"},
+		{"Alt+P", "in VS Code öffnen (Remote-SSH, Ordner des Terminals)"},
 		{"Alt+W", "Tab schließen"},
 		{"exit", "Sitzung beenden, Tab geht zu"},
 		{"F10", "zum Manager"},
@@ -180,6 +183,7 @@ var helpSections = []helpSection{
 		{"Strg+D", "Runbook / Verlaufseintrag löschen"},
 		{"Tab", "Schritt für Schritt oder Agent (Stufe)"},
 		{"Esc", "Agent anhalten"},
+		{"a", "Agent: Befehl hier immer erlauben (Muster)"},
 		{"v", "Skript des Agenten ansehen"},
 		{"r", "Skripte des Agenten löschen (am Ende)"},
 		{"c / l", "Ergebnis kopieren / ganz lesen"},
@@ -230,6 +234,8 @@ var helpSections = []helpSection{
 		{"n", "neuer Tunnel"},
 		{"e", "bearbeiten"},
 		{"d", "löschen"},
+		{"l", "Dienste, die am Server lauschen"},
+		{"Strg+Klick localhost", "Seite über Schnelltunnel öffnen"},
 	}},
 	{hcHost, "▣", "Host-Übersicht", "F6", false, [][2]string{
 		{"r / ⏎", "abfragen"},
@@ -240,6 +246,7 @@ var helpSections = []helpSection{
 		{"h / a", "Härtungs-Check / Schlüssel-Inventar"},
 		{"u", "Tunnel: aufspüren, abschalten"},
 		{"m", "Alarme aus Prometheus/Zabbix"},
+		{"o", "Verbindungen: wer redet mit wem (live)"},
 		{"i", "Inventar & Änderungen (e = CSV)"},
 		{"p", "Steckbrief: was macht die Maschine?"},
 		{"w", "Verlauf 24 h / 7 Tage"},
@@ -251,6 +258,18 @@ var helpSections = []helpSection{
 		{"t", "Graphen: 5 min / 1 h"},
 		{"z", "Graphen groß"},
 		{"x", "Abfrage abbrechen"},
+	}},
+	{hcHost, "▣", "Verbindungen", "F6 o", false, [][2]string{
+		{"⏎", "Details · auf Programm: auf-/zuklappen"},
+		{"/", "filtern: prozess: port: ziel: zustand: container: /regex/"},
+		{"a / ← →", "nach Programm gruppieren / zu-, aufklappen"},
+		{"s / r", "sortieren (Rate, Programm, Gegenstelle …) / umdrehen"},
+		{"g", "Gesundheit: hängende Aufbauten, Resets, Fehler"},
+		{"t", "beendete Verbindungen der letzten 5 Minuten"},
+		{"m", "Mitschnitt für Wireshark (tcpdump)"},
+		{"o", "Gegenstelle aus dem Manager verbinden"},
+		{"d / p / c", "Namen / anhalten / als Markdown kopieren"},
+		{"R", "rustnet starten, wenn installiert"},
 	}},
 	{hcHost, "▣", "Container", "F6 c", false, [][2]string{
 		{"⏎", "Shell · auf Projekt: Logs"},
@@ -473,7 +492,7 @@ func (a *App) helpContext() helpCtx {
 		return hcLogScan
 	case scrVuln:
 		return hcVuln
-	case scrDocker:
+	case scrDocker, scrConns:
 		return hcHost
 	case scrBroadcast:
 		return hcBroadcast
@@ -598,7 +617,7 @@ type helpTabDef struct {
 }
 
 var helpTabs = []helpTabDef{
-	{"Terminal", []string{"Terminal", "Suche im Verlauf", "Tunnel", "Host-Übersicht", "Container", "Dateien", "Gefahren & Aufnahme", "Systemprofil"}},
+	{"Terminal", []string{"Terminal", "Suche im Verlauf", "Tunnel", "Host-Übersicht", "Verbindungen", "Container", "Dateien", "Gefahren & Aufnahme", "Systemprofil"}},
 	{"KI", []string{"Ziel-Modus", "KI fragen", "KI-Begleiter", "Vorgang über mehrere Fenster", "KI-Einstellungen"}},
 	{"Manager", []string{"Verbindungs-Manager", "Broadcast", "Netzwerk-Scan"}},
 	{"Logs", []string{"Log-Blick", "Sicherheitscheck", "Schlüssel-Inventar", "Steckbrief", "Patch-Runde", "Sitzungsprotokolle", "Aufnahme abspielen"}},

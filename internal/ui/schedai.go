@@ -246,7 +246,7 @@ func (a *App) schedAIMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 	delete(a.schedRun, m.id)
 	text, okN, badN := schedAIReport(m)
-	a.updateSchedule(m.id, func(x *domain.Schedule) { x.LastOK, x.LastFail, x.LastText = okN, badN, text })
+	a.schedFinish(m.id, okN, badN, text)
 	name := i18n.T("KI-Prüfung")
 	if sc, ok := a.scheduleByID(m.id); ok {
 		name = sc.Name

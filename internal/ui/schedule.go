@@ -117,7 +117,7 @@ func (a *App) openSchedules() tea.Cmd {
 	p.help = i18n.T("Läuft, solange sshTermy offen ist; Verpasstes holt es nach (Lesendes bis 12 h, Änderndes bis 10 min). Neue Hosts im Ordner erst nach Strg+A. Nur Hosts mit gespeichertem Passwort oder Key.")
 	p.reload = a.scheduleItems
 	p.keys = [][2]string{{"⏎", i18n.T("letztes Ergebnis")}, {"Strg+N", i18n.T("neu")}, {"Strg+E", i18n.T("bearbeiten")},
-		{"Strg+R", i18n.T("jetzt ausführen")}, {"Strg+A", i18n.T("neue Hosts übernehmen")}, {"Strg+O", i18n.T("an/aus")}, {"Strg+D", i18n.T("löschen")}, {"Esc", i18n.T("zurück")}}
+		{"Strg+L", i18n.T("alle Läufe")}, {"Strg+R", i18n.T("jetzt ausführen")}, {"Strg+A", i18n.T("neue Hosts übernehmen")}, {"Strg+O", i18n.T("an/aus")}, {"Strg+D", i18n.T("löschen")}, {"Esc", i18n.T("zurück")}}
 	p.onKey = func(key string, it *pickItem) (tea.Cmd, bool) {
 		if key == "ctrl+n" {
 			a.pick = nil
@@ -131,6 +131,9 @@ func (a *App) openSchedules() tea.Cmd {
 			return nil, false
 		}
 		switch key {
+		case "ctrl+l":
+			a.pick = nil
+			return a.openSchedRuns(sc.ID), true
 		case "ctrl+e":
 			a.pick = nil
 			return a.openScheduleForm(sc), true
@@ -162,6 +165,7 @@ func (a *App) openSchedules() tea.Cmd {
 				}
 				return list
 			})
+			_ = a.st.DeleteSchedRuns(sc.ID)
 			p.items = a.scheduleItems()
 			p.sel = clamp(p.sel, 0, max(0, len(p.items)-1))
 			a.flash(i18n.T("Zeitplan gelöscht: ") + sc.Name)
@@ -620,7 +624,8 @@ func (a *App) scheduleTick() tea.Cmd {
 		if late := now.Sub(sc.DueAt(now)); late > domain.ScheduleLate && sc.Kind == "" {
 			if steps, err := a.schedSteps(sc); err == nil && !stepsReadOnly(steps) {
 				text := fmt.Sprintf(i18n.T("Termin %s verpasst (sshTermy war zu). Die Schritte ändern etwas, darum nicht nachgeholt: Strg+R führt sie jetzt aus."), sc.At)
-				a.updateSchedule(sc.ID, func(x *domain.Schedule) { x.LastRun, x.LastOK, x.LastFail, x.LastText = now, 0, 0, text })
+				a.updateSchedule(sc.ID, func(x *domain.Schedule) { x.LastRun = now })
+				a.schedFinish(sc.ID, 0, 0, text)
 				a.pushToast(toastWarn, i18n.T("Zeitplan „")+sc.Name+i18n.T("“: ")+text)
 				continue
 			}
@@ -757,16 +762,14 @@ func (a *App) scheduleMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	}
 	if m.err != nil {
-		a.updateSchedule(m.id, func(x *domain.Schedule) {
-			x.LastOK, x.LastFail, x.LastText = 0, 1, "× "+m.err.Error()
-		})
+		a.schedFinish(m.id, 0, 1, "× "+m.err.Error())
 		a.flashErr(i18n.T("Zeitplan „") + sc.Name + i18n.T("“") + ": " + humanErr(m.err))
 		a.schedDesktop(sc.Name, m.err.Error())
 		return nil, true
 	}
 	okN, failN, _ := broadcast.Summary(m.results)
 	text := scheduleReport(m.results)
-	a.updateSchedule(m.id, func(x *domain.Schedule) { x.LastOK, x.LastFail, x.LastText = okN, failN, text })
+	a.schedFinish(m.id, okN, failN, text)
 	msgText := fmt.Sprintf(i18n.T("Zeitplan „%s“ fertig: %d ok, %d Fehler"), sc.Name, okN, failN)
 	if failN > 0 {
 		a.flashErr(msgText)
