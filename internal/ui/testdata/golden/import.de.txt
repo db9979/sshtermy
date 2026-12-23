@@ -7,6 +7,7 @@
 
  Nichts gefunden.  f  Datei laden (PuTTY-.reg-Export, MobaXterm.ini, .mxtsessions, ssh_config,
  Ansible-Inventar oder CSV, auch NetBox-Export).
+  l  Server live aus Proxmox, NetBox, Hetzner Cloud oder AWS holen und aktuell halten.
  PuTTY exportieren: reg export HKCU\Software\SimonTatham\PuTTY putty.reg
 
 
@@ -26,5 +27,4 @@
 
 
 
-
- ⏎ 0 übernehmen  Space an/aus  a alle/keine  f Datei laden  e als CSV exportieren  Esc zurück
+ ⏎ 0 übernehmen  Space an/aus  a alle/keine  f Datei  l live  e als CSV exportieren  Esc zurück

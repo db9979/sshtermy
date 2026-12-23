@@ -69,7 +69,7 @@ sudo apt update && sudo apt install sshtermy</pre></div>
       <span class="ic">>_</span>
       <h3>Connect & work</h3>
       <p class="pl">All your servers in one place, a real terminal.</p>
-      <ul><li>Connection manager with folders, tags and jump hosts; import from <code>~/.ssh/config</code>, PuTTY, MobaXterm</li><li>Tabs and split view with up to six sessions</li><li>SSH, Telnet, serial console, PowerShell over WinRM, local shell</li><li>Reconnects on its own after Wi-Fi or VPN drops</li></ul>
+      <ul><li>Connection manager with folders, tags and jump hosts; import from <code>~/.ssh/config</code>, PuTTY, MobaXterm, servers live from Proxmox, NetBox, Hetzner and AWS</li><li>Tabs and split view with up to six sessions</li><li>SSH, Telnet, serial console, PowerShell over WinRM, local shell</li><li>Reconnects on its own after Wi-Fi or VPN drops</li></ul>
       <a class="more" href="#all-connect">More →</a>
     </div>
     <div class="pillar">
@@ -113,6 +113,7 @@ sudo apt update && sudo apt install sshtermy</pre></div>
     <h3 id="all-connect"><span class="ic">>_</span> Connect & work</h3>
     <div class="features">
     <div class="card"><h3>Connection manager</h3><p>Folders, tags, jump hosts, import from <code>~/.ssh/config</code>, PuTTY and MobaXterm.</p></div>
+    <div class="card"><h3>Servers live from inventories</h3><p>Proxmox VE (VMs, containers, nodes), NetBox (devices, VMs), Hetzner Cloud and AWS EC2 via their API, read-only: <kbd>i</kbd> → <kbd>l</kbd> in the manager. Each sync shows new, changed and gone servers, folders per node, site or region. Automatic mode checks every 6 hours or adds new servers straight away; it never deletes without asking. Tokens stay encrypted on this computer.</p></div>
     <div class="card"><h3>Forgiving</h3><p>Quitting asks while connections are open, deleting offers undo for 10 s, <kbd>Ctrl</kbd>+<kbd>T</kbd> in the form tests the connection before saving, <kbd>Esc</kbd> in a form asks before discarding changes, and failed connections explain in plain language what's wrong (with a key to fix it, e.g. accept a new host key after a reinstall). Simple mode hides the pro features. If client and server share no SSH algorithm, the card names the stage and what the server offers; <kbd>c</kbd> copies it for the device admin.</p></div>
     <div class="card"><h3>Keeps running</h3><p>An error in one part (an odd AI answer, strange device output, the file view) no longer takes down sshTermy and all your connections: it is caught, a cleaned report is written and a message appears. <code>sshtermy doctor</code> or Help › Troubleshooting › “Self-check” checks folder, vault, keychain, SSH agent, internet, clock and AI in one go.</p></div>
     <div class="card"><h3>Mac app</h3><p>A real Mac app for Apple Silicon and Intel: menu bar with File, Edit, View, AI, Window and Help, Dock icon and the usual shortcuts (<kbd>⌘</kbd><kbd>N</kbd> new tab, <kbd>⌘</kbd><kbd>W</kbd> close tab, <kbd>⌘</kbd><kbd>,</kbd> settings, <kbd>⌘</kbd><kbd>Q</kbd> quit). The menus show sshTermy's own keys and follow your key bindings and language. Updates replace the whole signed app and macOS reopens it; if macOS blocks the local network, the tab says so and <kbd>o</kbd> opens the setting.</p></div>
@@ -401,6 +402,7 @@ Unblock-File .\sshtermy_windows_amd64.exe</pre></div><p>The two hashes must matc
     <tr><td><kbd>F5</kbd> → “permission denied” → <kbd>j</kbd> <kbd>j</kbd></td><td>Repeat copy, delete, rename, permissions or editor save with sudo (password from login, keychain or prompt)</td></tr>
     <tr><td><kbd>l</kbd> → <kbd>b</kbd></td><td>Session logs: AI change report</td></tr>
     <tr><td>Palette › Play recording</td><td><kbd>Space</kbd> pause, <kbd>←</kbd> <kbd>→</kbd> seek, <kbd>↑</kbd> <kbd>↓</kbd> speed, <kbd>/</kbd> search text, <kbd>n</kbd> next, <kbd>m</kbd> marker, <kbd>i</kbd> shorten pauses</td></tr>
+    <tr><td><kbd>i</kbd> → <kbd>l</kbd> (manager)</td><td>Servers live from Proxmox, NetBox, Hetzner, AWS: <kbd>n</kbd> new source, <kbd>⏎</kbd> sync (<kbd>Space</kbd> toggles, <kbd>⏎</kbd> applies), <kbd>e</kbd> edit, <kbd>d</kbd> <kbd>d</kbd> remove, <kbd>t</kbd> trust a self-signed certificate</td></tr>
     <tr><td><kbd>z</kbd> (manager)</td><td>Schedules for broadcast and runbooks (<kbd>Ctrl</kbd>+<kbd>A</kbd> accepts new hosts, <kbd>Ctrl</kbd>+<kbd>L</kbd> all runs)</td></tr>
     <tr><td><kbd>⇧</kbd>+<kbd>F10</kbd></td><td>Move the tab to its own terminal window</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd></td><td>Own window: font size bigger / smaller / default (Mac: <kbd>⌘</kbd>), remembered</td></tr>

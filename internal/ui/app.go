@@ -92,6 +92,8 @@ const (
 	scrPlayer        // Aufnahme abspielen (player.go)
 	scrDocker        // Container-Zentrale (docker.go)
 	scrRPG           // Deimelis, das Rollenspiel (rpg.go)
+	scrIsrc          // Server live aus Inventaren (invsrc.go)
+	scrIsrcForm      // Inventar-Quelle bearbeiten (invsrc.go)
 	scrConns         // Verbindungs-Blick (netconns.go)
 )
 
@@ -127,6 +129,7 @@ type App struct {
 	// hat. Ihre weiteren Wiederholungen werden verschluckt (dangerguard.go).
 	heldEat heldKeyEat
 
+	isrc          isrcState         // Inventar-Quellen (invsrc.go)
 	lscan         logScanState      // Log-Blick (logscan.go)
 	cmds          cmdsetState       // Befehlssätze (cmdsets.go)
 	lwatch        logWatchState     // Logwache + Syslog-Empfang (logwatch.go)
@@ -611,6 +614,10 @@ func (a *App) coreMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case wakeDoneMsg:
 		a.onWakeDone(m)
 		return nil, true
+	case isrcMsg:
+		return a.onIsrc(m), true
+	case isrcAutoMsg:
+		return a.isrcAutoStart(), true
 	case deskDoneMsg:
 		a.onDeskDone(m)
 		return nil, true
@@ -948,7 +955,7 @@ func (a *App) overlayMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if a.pick != nil {
 			return a.pickerKey(k), true
 		}
-		if a.keys.is(actHelp, k.String()) && (a.pal != nil || a.scr == scrConnForm || a.scr == scrSettings || a.scr == scrTunnelForm || a.scr == scrImport || a.scr == scrKeys || a.scr == scrBroadcast || a.scr == scrScan || a.scr == scrQuickForm || a.scr == scrMonitorForm || a.scr == scrFolderForm || a.scr == scrHighlightForm || a.scr == scrScheduleForm || a.scr == scrRulesForm || a.scr == scrCmdSetForm || a.scr == scrKeyForm || a.scr == scrSSHKeyForm || a.scr == scrRelayForm || a.scr == scrShareForm || a.scr == scrRelaySetup || a.scr == scrMasterForm || a.scr == scrBackupForm || a.scr == scrBulkForm) {
+		if a.keys.is(actHelp, k.String()) && (a.pal != nil || a.scr == scrConnForm || a.scr == scrSettings || a.scr == scrTunnelForm || a.scr == scrImport || a.scr == scrIsrc || a.scr == scrIsrcForm || a.scr == scrKeys || a.scr == scrBroadcast || a.scr == scrScan || a.scr == scrQuickForm || a.scr == scrMonitorForm || a.scr == scrFolderForm || a.scr == scrHighlightForm || a.scr == scrScheduleForm || a.scr == scrRulesForm || a.scr == scrCmdSetForm || a.scr == scrKeyForm || a.scr == scrSSHKeyForm || a.scr == scrRelayForm || a.scr == scrShareForm || a.scr == scrRelaySetup || a.scr == scrMasterForm || a.scr == scrBackupForm || a.scr == scrBulkForm) {
 			a.modal = a.helpModal()
 			return nil, true
 		}
@@ -1034,6 +1041,10 @@ func (a *App) screenMsg(msg tea.Msg) tea.Cmd {
 		return a.updateCmdSets(msg)
 	case scrImport:
 		return a.updateImport(msg)
+	case scrIsrc:
+		return a.updateIsrc(msg)
+	case scrIsrcForm:
+		return a.updateIsrcForm(msg)
 	case scrTeam:
 		return a.updateTeam(msg)
 	case scrTeamForm:
@@ -1226,6 +1237,10 @@ func (a *App) viewFrame() tea.View {
 		body = a.frame(a.viewCmdSets(), a.cmdSetsKeys())
 	case scrImport:
 		body = a.frame(a.viewImport(), a.importKeys())
+	case scrIsrc:
+		body = a.frame(a.viewIsrc(), a.isrcKeys())
+	case scrIsrcForm:
+		body = a.frame(a.viewForm(), [][2]string{{"Tab", i18n.T("weiter")}, {"←/→", i18n.T("ändern")}, {"Strg+S", i18n.T("speichern und abrufen")}, {"Esc", i18n.T("zurück")}})
 	case scrTeam:
 		body = a.frame(a.viewTeam(), a.teamKeys())
 	case scrTeamForm:

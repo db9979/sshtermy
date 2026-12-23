@@ -97,7 +97,7 @@ var helpSections = []helpSection{
 		{"u", "Aufgaben (To-do) der Verbindung / des Ordners"},
 		{"s", "KI-Einstellungen"},
 		{"y", "Sync zwischen Rechnern"},
-		{"i", "Verbindungen importieren"},
+		{"i", "Verbindungen importieren, l im Import: live aus Proxmox, NetBox, Hetzner, AWS"},
 		{"a", "Farbschema wählen"},
 		{"b", "Tastenkürzel anpassen"},
 		{"l", "Sitzungsprotokolle"},

@@ -182,7 +182,30 @@ const (
 	invAAD      = "sshtermy-inventory/v1"
 	briefFile   = "brief.enc"
 	briefAAD    = "sshtermy-brief/v1"
+	liveFile    = "sources.enc"
+	liveAAD     = "sshtermy-sources/v1"
 )
+
+// LiveSources: eingerichtete Inventar-Quellen (internal/liveinv) mit
+// Zugangsdaten, je ID. Nur dieser Rechner, nicht im Sync.
+func (s *Store) LiveSources() map[string]json.RawMessage {
+	e := &s.live
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if s.encCheck(e, liveFile, liveAAD) != nil {
+		return nil
+	}
+	out := make(map[string]json.RawMessage, len(e.m))
+	for k, v := range e.m {
+		out[k] = v
+	}
+	return out
+}
+
+// SetLiveSource speichert eine Inventar-Quelle (nil löscht).
+func (s *Store) SetLiveSource(id string, v json.RawMessage) error {
+	return s.encSet(&s.live, liveFile, liveAAD, id, v)
+}
 
 // Brief: letzter Steckbrief einer Verbindung (internal/brief), nil = keiner.
 func (s *Store) Brief(connID string) json.RawMessage {
@@ -216,7 +239,7 @@ func (s *Store) sideMaps() []struct {
 }
 
 // SideFiles: Dateinamen der Nebendateien (für die Selbstprüfung).
-func SideFiles() []string { return []string{briefFile, metricsFile, invFile} }
+func SideFiles() []string { return []string{briefFile, metricsFile, invFile, liveFile} }
 
 // SideFileErrors: Nebendateien, die sich nicht lesen oder entschlüsseln
 // lassen (Pfad → Fehler). Leer bei gesperrtem Tresor.

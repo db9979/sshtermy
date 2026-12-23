@@ -86,6 +86,7 @@ func (a *App) mgrBlankMenu(x, y int) tea.Cmd {
 		{label: i18n.T("Neue Verbindung …"), hint: "n", run: func() tea.Cmd { return a.openConnForm(newConnDefaults()) }},
 		{label: i18n.T("Neuer Ordner …"), hint: k.label(actFolderNew), run: func() tea.Cmd { return a.newFolderDialog() }},
 		{label: i18n.T("Verbindungen importieren …"), hint: k.label(actImport), sep: true, run: func() tea.Cmd { return a.openImport() }},
+		{label: i18n.T("Server live aus Proxmox, NetBox, Hetzner, AWS …"), run: func() tea.Cmd { return a.openIsrc() }},
 		{label: i18n.T("Netz scannen …"), hint: k.label(actScan), run: func() tea.Cmd { return a.openScan() }},
 		{label: i18n.T("Nach Tag filtern …"), hint: k.label(actTagFilter), sep: true, run: func() tea.Cmd { return a.tagDialog() }},
 		{label: i18n.T("Alle Ordner zuklappen"), hint: k.label(actFoldAll), run: fold(true)},

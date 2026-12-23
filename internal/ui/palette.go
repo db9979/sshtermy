@@ -1343,6 +1343,7 @@ func (a *App) palIOItems(inMgr bool) []palItem {
 	}
 	return []palItem{
 		{icon: ic("import"), label: i18n.T("Verbindungen importieren (ssh-config, PuTTY, MobaXterm, Ansible, CSV)"), hint: imp, keys: "import netbox", run: func() tea.Cmd { return a.openImport() }},
+		{icon: ic("import"), label: i18n.T("Server live aus Proxmox, NetBox, Hetzner, AWS …"), hint: i18n.T("Inventar"), keys: "proxmox pve netbox hetzner hcloud aws ec2 amazon cloud inventar inventory api live vm container abgleich", run: func() tea.Cmd { return a.openIsrc() }},
 		{icon: ic("export"), label: i18n.T("Verbindungen als CSV exportieren (ohne Passwörter)"), hint: ".csv", keys: "export csv excel", run: func() tea.Cmd { return a.exportConnsCSV() }},
 		{icon: ic("export"), label: i18n.T("Gesamtsicherung speichern (für Umzug/Sicherung) …"), hint: i18n.T("alles, verschlüsselt"), keys: "backup sicherung umzug neuer rechner migrate", run: func() tea.Cmd { return a.openBackupForm(false) }},
 		{icon: ic("import"), label: i18n.T("Gesamtsicherung einspielen …"), hint: fullbackup.Ext, keys: "restore backup sicherung umzug wiederherstellen migrate", run: func() tea.Cmd { return a.openBackupForm(true) }},

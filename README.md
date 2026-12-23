@@ -254,6 +254,9 @@ lets them in. The AI status report treats syslog lines as hints, not as proof. T
   (OneDrive, Dropbox, iCloud, Syncthing) or directly via your NAS (Synology, QNAP, Nextcloud, any WebDAV server)
 - **Import** of existing connections from `~/.ssh/config`, PuTTY (registry or `.reg` export), MobaXterm
   (`MobaXterm.ini`, `.mxtsessions`), Ansible inventories (INI or YAML) and CSV (also the NetBox device export), with jump hosts and folders, one key press (i in the manager). `e` there exports all connections as CSV (without passwords)
+- **Servers live from inventories**: Proxmox VE (VMs, containers, nodes), NetBox (devices and VMs), Hetzner Cloud and
+  AWS EC2 via their APIs, read-only (`l` in the import window or palette › Connections & data). Each sync shows what is new,
+  changed or gone; automatic mode checks at start and every 6 hours or adds new servers straight away. Never deletes without asking
 - **Full backup / move to a new computer** (palette › Connections & data or `sshtermy backup`): the whole data folder
   (connections, keys, logs, switch backups, known_hosts, settings) as one file encrypted with the master password
   (Argon2id + AES-256-GCM). Restoring replaces everything after a confirmation and a restart; the previous state stays
@@ -401,9 +404,10 @@ sshtermy doctor          # self-check: data folder, vault, keychain, SSH agent, 
 | | Space / * | mark a connection / mark all visible ones; then e (bulk change), v and d apply to all marked ones, Esc clears |
 | | right-click | menu for a connection or folder: connect, edit, move, tunnel, SSH key, desktop (RDP/VNC), open in VS Code, quick commands, Wake-on-LAN, mark, delete; for folders expand/collapse, new connection here, open as grid |
 | | Ctrl+Z | undo the last delete (connection, folder, runbook; 10 s, or click the toast) |
+| Inventory sources | ⏎ / n / e / d / t | sync (shows new, changed, gone; Space toggles, ⏎ applies) / new source / edit / remove (press twice, connections stay) / trust a self-signed certificate |
 | Connection form | Ctrl+T / Ctrl+S / Esc | test the connection (reachable, host key, login) / save / close (asks first if something was changed; the same in every form) |
 | Closed tab | ⏎ / e / k / x / w | reconnect / edit the connection / compare and accept a changed host key / close the tab / wake up (Wake-on-LAN) |
-| | i / a / b | import connections / choose a color scheme (26 themes, live preview) / customize shortcuts |
+| | i / a / b | import connections (l there: live from Proxmox, NetBox, Hetzner, AWS) / choose a color scheme (26 themes, live preview) / customize shortcuts |
 | | c / F9 | create or copy an SSH key / edit quick commands (`q` does nothing in the manager; in all sub-views it means “back”) |
 | | m / f / z | broadcast to several hosts / network scan / schedules (Ctrl+N new, Ctrl+E edit, Ctrl+R now, Ctrl+O on/off, ⏎ last result, Ctrl+L all runs) |
 | | w / g | workspaces (saved split layouts) / open a folder as a grid |
@@ -538,6 +542,24 @@ preselected, existing ones deselected; ⏎ imports. With f you load a file from 
 PuTTY export (`reg export HKCU\Software\SimonTatham\PuTTY putty.reg`), a portable `MobaXterm.ini` or an
 `.mxtsessions` file. Passwords are not imported, sshTermy asks for them on the first connect. sshTermy reads PuTTY keys
 (`.ppk`, version 2 and 3, with or without passphrase) directly, no Pageant needed.
+
+**Servers live from inventories** (`l` in the import window, palette “Servers live from Proxmox, NetBox, Hetzner, AWS …”
+or right-click in the manager): `n` sets up a source, it stays set up and is synced again with ⏎.
+
+| Source | Address | Access | Takes |
+|---|---|---|---|
+| Proxmox VE | `https://pve:8006` | API token `user@pve!name` + secret, role PVEAuditor (VM addresses: VM.Monitor or VM.GuestAgent.Audit) | nodes, VMs (address from the guest agent or cloud-init `ipconfig`), containers |
+| NetBox | `https://netbox…` | API token (v2 `nbt_…` from NetBox 4.5 or older ones), read | devices and VMs with a primary IP; `site=fra1 tag=prod` in the filter goes to the API |
+| Hetzner Cloud | – | API token of the project, read | servers with public or (switch) private IP, labels as tags |
+| AWS EC2 | regions, e.g. `eu-central-1` | access key or `~/.aws/credentials` profile, `ec2:DescribeInstances` | instances, `Name` tag as name, Windows as PowerShell (WinRM) |
+
+New servers land in the source's folder with a subfolder per node, site or region; switches from NetBox become network
+devices. The window shows new (preselected), changed (address or name, preselected) and gone servers (deselected; delete
+with undo via Ctrl+Z). Servers you deselect or whose connection you delete stay deselected. If you renamed a connection or
+changed its address yourself, a sync does not overwrite it. A self-signed certificate (Proxmox default) is shown with its
+SHA-256 fingerprint, `t` trusts exactly this one. “Automatic”: off, check at start and every 6 hours and report (toast,
+click opens the sync), or add new ones and update changed addresses straight away. Tokens can be a password manager
+reference (`op://…`, `bw:…`, `pass:…`); they stay encrypted on this computer only (`sources.enc`, not synced).
 
 **Telnet and serial console:** in the connection form, “Connection type” switches between SSH, Telnet and
 “Serial (console cable)”, e.g. for an Aruba switch on a USB console cable. Port “automatic” uses the only USB
