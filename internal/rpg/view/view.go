@@ -1125,10 +1125,10 @@ func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
 // Als ganze Liste übersetzt, damit kurze Wörter nicht mit anderen Stellen
 // kollidieren.
 func worldActions(g *game.Game) [][2]string {
-	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · Z Lager · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · N Runde · I KI-Texte · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
+	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · Z Lager · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · N Runde · I KI-Texte · b Bilder · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
 	if g.InCrypt() {
 		// Gruft: Zoom passt sich selbst an, o klappt die Minikarte
-		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · N Runde · I KI-Texte · W Welten · m Übersicht · o Karte · . Rasten · F1 Hilfe")
+		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · N Runde · I KI-Texte · b Bilder · W Welten · m Übersicht · o Karte · . Rasten · F1 Hilfe")
 	}
 	if len(g.S.Hero.MutOffer) > 0 {
 		list = i18n.T("M Mutation") + " · " + list
@@ -1614,6 +1614,7 @@ func helpBox(g *game.Game, w, h int, st sty, o Options) []string {
 		{"E", i18n.T("Erfolge: Abzeichen über alle Helden hinweg, mit Fortschritt")},
 		{"D", i18n.T("Tageslauf: jeden Tag dieselbe Welt und derselbe Held für alle, fünf Tage Zeit, Bestenliste")},
 		{"N", i18n.T("Runde: mit Freunden spielen (gemeinsamer Ordner oder Flaschenpost), Geister, Steine und Pakete")},
+		{"b/Strg+B", i18n.T("Malstube: Bilder ansehen und von der eigenen Bild-KI neu malen lassen")},
 		{"I", i18n.T("KI-Texte: freie Gespräche, Saga, Gefährte und Erzfeind (anfangs aus)")},
 		{"T", i18n.T("Erbtruhe: Startstück wählen, in Siedlungen Stücke für den nächsten Helden hinterlegen")},
 		{"v", i18n.T("letzter Kampf: Zahlen und Beute noch einmal ansehen")},

@@ -92,7 +92,10 @@ func (a *App) rpgPickZone(s string, tab, i int) string {
 	return a.z.Click(s, func(tea.Mouse, bool) tea.Cmd {
 		r := a.rpg
 		switch {
-		case r == nil, r.daily != nil:
+		case r == nil:
+		case r.studio != nil:
+			return a.rpgStudioPick(tab, i)
+		case r.daily != nil:
 		case r.saga != nil:
 		case r.tells != nil:
 			if r.tells.Sel == i {
@@ -201,7 +204,7 @@ func (a *App) rpgPickZone(s string, tab, i int) string {
 // rpgWheel: Mausrad außerhalb der Karte blättert in Listen.
 func (a *App) rpgWheel(up bool) tea.Cmd {
 	r := a.rpg
-	if r == nil || r.g != nil && r.daily == nil && r.rounds == nil && r.tells == nil && r.saga == nil && r.worlds == nil && r.edit == nil && r.forge == nil && r.halls == nil && r.rewind == nil && r.create == nil && r.setup == nil && r.next == nil &&
+	if r == nil || r.g != nil && r.daily == nil && r.rounds == nil && r.tells == nil && r.saga == nil && r.studio == nil && r.worlds == nil && r.edit == nil && r.forge == nil && r.halls == nil && r.rewind == nil && r.create == nil && r.setup == nil && r.next == nil &&
 		r.g.S.UI.Screen == "" && (r.g.S.Town == nil || r.g.S.Town.NPC < 0) {
 		return nil // auf der Karte wären ↑/↓ Schritte
 	}
@@ -211,7 +214,7 @@ func (a *App) rpgWheel(up bool) tea.Cmd {
 // rpgBack: Rechtsklick schließt Fenster und Gespräche, auf der Karte nichts.
 func (a *App) rpgBack() tea.Cmd {
 	r := a.rpg
-	if r == nil || r.g != nil && r.daily == nil && r.rounds == nil && r.tells == nil && r.saga == nil && r.worlds == nil && r.edit == nil && r.forge == nil && r.halls == nil && r.rewind == nil && r.create == nil && r.setup == nil && r.next == nil &&
+	if r == nil || r.g != nil && r.daily == nil && r.rounds == nil && r.tells == nil && r.saga == nil && r.studio == nil && r.worlds == nil && r.edit == nil && r.forge == nil && r.halls == nil && r.rewind == nil && r.create == nil && r.setup == nil && r.next == nil &&
 		!r.g.S.UI.Help && r.g.S.UI.Screen == "" && (r.g.S.Town == nil || r.g.S.Town.NPC < 0) {
 		return nil
 	}

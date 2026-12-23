@@ -22,6 +22,7 @@ type rpgStills struct {
 
 type rpgStill struct {
 	key  string
+	spec scene.StillSpec
 	used uint64
 }
 
@@ -73,10 +74,23 @@ func (r *rpgStills) plate(s scene.StillSpec, cols, rows int) []string {
 	x := &r.slots[at]
 	if sc, c, h := gfx.GetScene(at); x.key != key || sc == nil || c != cols || h != rows {
 		gfx.SetScene(at, scene.NewStill(s), cols, rows)
-		x.key = key
+		x.key, x.spec = key, s
 	}
 	x.used = r.tick
 	return gfx.ScenePlate(at, cols, rows, termemu.KittyDiacritics())
+}
+
+// shown: was im letzten Bild zu sehen war, der Reihe nach.
+func (r *rpgStills) shown() []scene.StillSpec {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []scene.StillSpec
+	for n := 1; n < gfx.MaxSlots; n++ {
+		if x := &r.slots[n]; x.key != "" && x.used == r.tick {
+			out = append(out, x.spec)
+		}
+	}
+	return out
 }
 
 // end räumt Plätze, die in diesem Bild nicht mehr vorkommen.
