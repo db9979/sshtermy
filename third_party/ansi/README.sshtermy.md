@@ -1,6 +1,6 @@
-# charmbracelet/x/ansi v0.12.1 mit Anpassungen für sshTermy
+# charmbracelet/x/ansi v0.12.2 mit Anpassungen für sshTermy
 
-Kopie von github.com/charmbracelet/x/ansi v0.12.1 (MIT, siehe LICENSE), eingebunden
+Kopie von github.com/charmbracelet/x/ansi v0.12.2 (MIT, siehe LICENSE), eingebunden
 über `replace` in der go.mod von sshTermy. Geändert ist nur, was mit `sshTermy:`
 markiert ist:
 
