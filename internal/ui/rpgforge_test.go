@@ -44,7 +44,9 @@ func TestRPGForge(t *testing.T) {
 	}
 	// Klick: hingehen und anwenden
 	n := e.Undos()
-	a.rpgEditClick(view.Grid{Plane: view.PlaneEdit, X0: e.X + 9, Y0: e.Y, Scale: 1}, 1, 0)
+	x := (e.X + e.W.W/2) % e.W.W
+	e.W.Draw(x, e.Y, world.Plain) // die Welt ist zufällig: hier liegt sicher kein Schnee
+	a.rpgEditClick(view.Grid{Plane: view.PlaneEdit, X0: x - 1, Y0: e.Y, Scale: 1}, 1, 0)
 	if e.Undos() != n+1 {
 		t.Fatal("Klick malt nicht")
 	}

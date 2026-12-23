@@ -24,6 +24,7 @@ type Model struct {
 	Tiles    []Tile
 	Labels   []Label
 	Signs    []Sign
+	Rugs     []Prop // liegen flach auf dem Boden
 	Ambient  col
 	Grid     bool // Feldlinien (Kampf)
 	Outdoor  bool // Wind, Wolken, Wetter
@@ -49,6 +50,8 @@ type Prop struct {
 	Fire  float64 // Flamme dieser Größe darüber
 	FireY float64 // Höhe der Flamme über dem Fuß (Felder)
 	House *House
+	Rug   *Rug
+	Hang  bool // hängt an der Wand: kein Schatten am Boden
 	Fade  bool // durchscheinend (der Held ist im Haus)
 	Smoke bool
 	Dim   float32 // verbraucht: dunkler

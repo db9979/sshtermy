@@ -91,6 +91,7 @@ func (s *Stage) Compose(v gfx.View, now time.Time) *gfx.Frame {
 	}
 	T := min(int(f.fh+0.5), maxTile)
 	s.ground(f, T, now)
+	s.rugs(f, T, now)
 	s.tiles(f)
 	if m.Outdoor && v.Motion > 1 {
 		f.clouds(m)
@@ -140,7 +141,7 @@ func (s *Stage) ground(f *frame, T int, now time.Time) {
 			px0, py0 := math.Round(float64(k.x)*f.fw-f.x), math.Round(float64(k.y)*f.fh-f.y)
 			px1, py1 := math.Round(float64(k.x+chunkN)*f.fw-f.x), math.Round(float64(k.y+chunkN)*f.fh-f.y)
 			if p != nil {
-				f.Base = append(f.Base, gfx.Op{Img: p.img, X: (px0 + px1) / 2, Y: (py0 + py1) / 2, W: px1 - px0, H: py1 - py0, A: 1, Tint: [3]float32{1, 1, 1}})
+				f.Base = append(f.Base, gfx.Op{Img: p.img, X: (px0 + px1) / 2, Y: (py0 + py1) / 2, W: px1 - px0 + 1, H: py1 - py0 + 1, A: 1, Tint: [3]float32{1, 1, 1}})
 				continue
 			}
 			for j := range chunkN { // noch nichts da: einfarbige Felder
@@ -178,6 +179,22 @@ func (s *Stage) ground(f *frame, T int, now time.Time) {
 				}
 			}
 		}
+	}
+}
+
+// rugs: Teppiche, unter allem, was steht und geht.
+func (s *Stage) rugs(f *frame, T int, now time.Time) {
+	for _, p := range s.m.Rugs {
+		r := *p.Rug
+		pc := s.lib.get(figKey{fig: "teppich:" + s.m.Key, v: r.W*100 + r.H, px: T}, 1, now, func() (*image.NRGBA, float64, float64) { return paintRug(r, T), 0, 0 })
+		if pc == nil {
+			continue
+		}
+		x, y := f.pos(p.X+float64(r.W)/2, p.Y+float64(r.H)/2)
+		k, b := f.fh/float64(T), pc.img.Bounds()
+		w, h := float64(b.Dx())*k, float64(b.Dy())*k
+		f.base(f.st.white, x, y+f.fh*0.02, w+2, h+2, 0, col{0.02, 0.02, 0.04}, 0.35)
+		f.base(pc.img, x, y, w, h, 0, col{1, 1, 1}, 1)
 	}
 }
 
@@ -299,9 +316,15 @@ func (s *Stage) bodies(f *frame, T int, now time.Time) {
 			a = float32(min(now.Sub(pc.born).Seconds()/0.25, 1))
 		}
 		w := float64(pc.img.Bounds().Dx()) * k
-		if p.House == nil {
+		op := f.foot(pc, x, y, k, false, 0, 1, col{})
+		switch q := pc.ground(); {
+		case p.Hang: // Schatten auf der Wand dahinter
+			f.base(pc.img, op.X+f.fh*0.05, op.Y+f.fh*0.05, op.W, op.H, 0, col{}, 0.45*a)
+		case p.House == nil && !p.Sway && q != nil:
+			f.base(q.img, op.X+q.x*k, op.Y+q.y*k, q.w*k, q.h*k, 0, col{0.02, 0.02, 0.05}, 0.80*a)
+		case p.House == nil:
 			f.base(f.st.soft, x+f.fh*0.10*p.Size, y, w*1.15, w*0.42, 0, col{0.02, 0.02, 0.05}, 0.75*a)
-		} else {
+		default:
 			f.base(f.st.soft, x+f.fh*0.25, y+f.fh*0.35, w*1.10, f.fh*1.5, 0, col{0.02, 0.02, 0.05}, 0.6*a)
 		}
 		rot := 0.0

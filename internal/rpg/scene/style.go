@@ -56,7 +56,7 @@ var roomLooks = map[string][]look{
 	"haus": {
 		{floor: patBoards, wall: patTimber, fa: hx("#94744a"), fb: hx("#a8865a"), wa: hx("#e0d4b4"), wb: hx("#5c402a"), top: hx("#4a3422")},
 		{floor: patEarth, wall: patRubble, fa: hx("#86664a"), fb: hx("#987658"), wa: hx("#a89a84"), wb: hx("#84785e"), top: hx("#5c5244")},
-		{floor: patSlab, wall: patRedBrick, fa: hx("#a8674a"), fb: hx("#b87c58"), wa: hx("#a4553c"), wb: hx("#84422e"), top: hx("#54301f")},
+		{floor: patParquet, wall: patRedBrick, fa: hx("#8a6242"), fb: hx("#a0754e"), wa: hx("#a4553c"), wb: hx("#84422e"), top: hx("#54301f")},
 		{floor: patBoards, wall: patPanel, fa: hx("#6a4a34"), fb: hx("#7c583e"), wa: hx("#a07c4c"), wb: hx("#7c5c34"), top: hx("#4a3620")},
 		{floor: patChecker, wall: patTimber, fa: hx("#b8aa8c"), fb: hx("#8a4c34"), wa: hx("#b8c4a4"), wb: hx("#4c3a28"), top: hx("#3e3022")},
 	},
@@ -288,8 +288,9 @@ func facade(p uint8, a, b col, x, v float64, y int) col {
 	case patPanel: // Täfelung unten, Tuch darüber
 		if v < 0.46 {
 			f := fall*0.95 + 0.05*noise(x*24, v*24, 105)
-			if d := math.Abs(frac(x*2+v*2)-0.5) + math.Abs(frac(x*2-v*2)-0.5); d < 0.16 { // Rautenmuster
-				f *= 1.35
+			p, q := math.Abs(frac(x*2)-0.5), math.Abs(frac(v*6)-0.5)
+			if d := p + q; d < 0.10 || d > 0.40 && d < 0.46 { // Tuch mit Rautenmuster
+				f *= 1.16
 			}
 			return a.mul(float32(f))
 		}

@@ -14,7 +14,11 @@ type Mat struct {
 	Tex    string // gemalte Kachel (floor.go)
 	Pat    uint8  // Bauweise (style.go), Farben C und Blades
 	Top    col    // Mauerkrone
+	Tall   bool   // Rückwand einer Stube, zwei Felder hoch
 }
+
+// solid: Mauer oder Fels.
+func (m Mat) solid() bool { return m.Kind == matRock || m.Kind == matFace || m.Kind == matTall }
 
 // ground malt cols × rows Felder mit T Punkten je Feld ab Weltfeld (x0, y0).
 // Arten gehen unregelmäßig ineinander über, Ufer bekommen Sand und Schaum.

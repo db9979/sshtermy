@@ -765,13 +765,23 @@ func (m *Model) room(g *game.Game, p *game.TownPlan) {
 	}
 	l := roomLook(p.Kind, p.Place+p.House)
 	ground, wall, face := l.floorMat(), l.wallMat(matRock), l.wallMat(matFace)
+	face.Tall = true
+	foot := face
+	foot.Kind = matTall
 	m.fill(func(x, y int) (Mat, float32) {
+		inner := x > 0 && x < p.W-1       // zwischen den Seitenwänden
+		if y == -1 && x >= 0 && x < p.W { // die Rückwand ist zwei Felder hoch
+			if inner {
+				return face, 1
+			}
+			return wall, 1
+		}
 		if x < 0 || y < 0 || x >= p.W || y >= p.H {
 			return wall, 0
 		}
 		switch t := p.At(x, y); {
-		case t == game.OWall && y == 0:
-			return face, 1
+		case t == game.OWall && y == 0 && inner:
+			return foot, 1
 		case t == game.OWall:
 			return wall, 1
 		}
@@ -780,15 +790,20 @@ func (m *Model) room(g *game.Game, p *game.TownPlan) {
 	light := func(x, y, r float64, c string, a, halo float32) {
 		m.Lamps = append(m.Lamps, Lamp{X: x, Y: y, R: r, C: hx(c), A: a, Halo: halo, Flicker: true})
 	}
-	rug := [4]int{p.W, p.H, -1, -1}
 	for y := range p.H {
 		for x := range p.W {
 			t := p.At(x, y)
 			fx, fy := float64(x)+0.5, float64(y)+0.88
 			fig, ok := roomFigs[t]
+			n := (x*7 + y*3) % 6 // Spielart, bei der Theke ihre Länge
+			hang := t == game.IBanner && y == 1
+			if back := p.At(x, y-1) == game.OWall && y == 1; back && t != game.OFloor {
+				fy = float64(y) + 0.46 // steht an der Rückwand
+			}
+			if hang {
+				fy = float64(y) - 0.28
+			}
 			switch t {
-			case game.IRug:
-				rug = [4]int{min(rug[0], x), min(rug[1], y), max(rug[2], x), max(rug[3], y)}
 			case game.ODoor:
 				light(fx, fy, 2.2, "#cfe0ff", 0.7*lum(m.Ambient), 0)
 			case game.IHearth, game.IForge:
@@ -804,46 +819,66 @@ func (m *Model) room(g *game.Game, p *game.TownPlan) {
 				case p.At(x-1, y) == game.IBed: // quer: das linke Feld malt beide
 					ok = false
 				case p.At(x+1, y) == game.IBed:
+					fig = "bett_quer"
 					fx += 0.5
-				case p.At(x, y+1) == game.IBed:
+				case p.At(x, y+1) == game.IBed: // längs: das untere Feld malt beide
 					ok = false
+				}
+			case game.ICounter: // eine Theke aus einem Stück
+				n = 0
+				for p.At(x-1, y) != t && p.At(x+n, y) == t {
+					n++
+				}
+				ok = n > 0
+				fx += float64(n-1) / 2
+			}
+			if w := landSize[fig][0]; w > 1 && fig != "bett_quer" { // nicht in die Seitenwand
+				switch {
+				case p.At(x-1, y) == game.OWall:
+					fx += (w - 1) / 2
+				case p.At(x+1, y) == game.OWall:
+					fx -= (w - 1) / 2
 				}
 			}
 			if ok {
-				m.Props = append(m.Props, Prop{Fig: fig, V: (x*7 + y*3) % 6, X: fx, Y: fy, Size: 1})
+				m.Props = append(m.Props, Prop{Fig: fig, V: n, X: fx, Y: fy, Size: 1, Hang: hang})
 			}
 		}
 	}
-	if rug[2] >= 0 {
-		if landPic("teppich", 0) != "" {
-			m.Props = append(m.Props, Prop{Fig: "teppich", X: float64(rug[0]+rug[2]+1) / 2, Y: float64(rug[1]), Size: float64(rug[2]-rug[0]+1) / 3})
-		} else {
-			m.Tiles = append(m.Tiles, rugTiles(p, rug)...)
-		}
-	}
+	m.rug(p)
 	light(float64(p.W)/2, float64(p.H)/2, float64(p.W), "#ffcf98", 0.35, 0)
 }
 
-// rugTiles: Teppich als gefärbte Felder.
-func rugTiles(p *game.TownPlan, r [4]int) []Tile {
-	c := hx("#8a2c30")
-	switch p.Kind {
-	case "tempel":
-		c = hx("#304a86")
-	case "gildenhaus":
-		c = hx("#2c6048")
-	case "turm":
-		c = hx("#5a2c80")
-	}
-	var out []Tile
-	for y := r[1]; y <= r[3]; y++ {
-		for x := r[0]; x <= r[2]; x++ {
-			if p.At(x, y) == game.IRug {
-				out = append(out, Tile{X: x, Y: y, C: c, A: 0.62})
+// rug: ein Teppich je Stube, das größte volle Rechteck seiner Felder.
+func (m *Model) rug(p *game.TownPlan) {
+	best, at := Rug{}, game.Point{}
+	for y0 := range p.H {
+		for x0 := range p.W {
+			w := p.W - x0
+			for y := y0; y < p.H && w > 0; y++ {
+				n := 0
+				for n < w && p.At(x0+n, y) == game.IRug {
+					n++
+				}
+				if w = n; w*(y-y0+1) > best.W*best.H {
+					best, at = Rug{W: w, H: y - y0 + 1}, game.Point{X: x0, Y: y0}
+				}
 			}
 		}
 	}
-	return out
+	if best.W == 0 {
+		return
+	}
+	best.C = hx("#8a2c30")
+	switch p.Kind {
+	case "tempel":
+		best.C = hx("#304a86")
+	case "gildenhaus":
+		best.C = hx("#2c6048")
+	case "turm":
+		best.C = hx("#5a2c80")
+	}
+	m.Rugs = append(m.Rugs, Prop{Rug: &best, X: float64(at.X), Y: float64(at.Y)})
 }
 
 // beastSize: so groß sind Tiere gegen einen Menschen.
