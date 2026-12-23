@@ -100,6 +100,10 @@ type SharedMore struct {
 	// Seit Sync-Format 16: Geheimnisse nur auf Wunsch (Standard aus).
 	EmbedKeys    bool `json:"embed_keys,omitempty"`
 	SyncKeychain bool `json:"sync_keychain,omitempty"`
+
+	// Seit Sync-Format 19: Alarm-Quellen (Prometheus, Alertmanager, Zabbix);
+	// nil = Stand einer älteren Version (lokale behalten).
+	Alerts *domain.AlertConfig `json:"alerts,omitempty"`
 }
 
 // promotedFields: Felder, die früher nur lokal waren. Beim ersten Start nach
@@ -131,6 +135,7 @@ func sharedSettings(s domain.Settings) SharedSettings {
 				WebSearch: s.WebSearch, UpdateWaitH: s.UpdateWaitH, NoHistGhost: s.NoHistGhost,
 				NoVerify: s.NoVerify, NoCmdCheck: s.NoCmdCheck, NoContainerWatch: s.NoContainerWatch,
 				KeepTabOnExit: s.KeepTabOnExit, EmbedKeys: s.EmbedKeys, SyncKeychain: s.SyncKeychain,
+				Alerts: copyAlerts(s.Alerts),
 			},
 		},
 	}
@@ -172,6 +177,9 @@ func applyShared(p SharedSettings, d *domain.Settings) {
 		d.WebSearch, d.UpdateWaitH, d.NoHistGhost = m.WebSearch, m.UpdateWaitH, m.NoHistGhost
 		d.NoVerify, d.NoCmdCheck, d.NoContainerWatch, d.KeepTabOnExit = m.NoVerify, m.NoCmdCheck, m.NoContainerWatch, m.KeepTabOnExit
 		d.EmbedKeys, d.SyncKeychain = m.EmbedKeys, m.SyncKeychain
+		if m.Alerts != nil {
+			d.Alerts = *copyAlerts(*m.Alerts)
+		}
 	}
 	// Nerd-Font-Symbole von einem anderen Rechner: hier erst nach der Probe,
 	// sonst stünden in jedem Menü Kästchen.
@@ -179,6 +187,11 @@ func applyShared(p SharedSettings, d *domain.Settings) {
 		d.NerdFont = "nein"
 	}
 	d.Icons = x.Icons
+}
+
+func copyAlerts(c domain.AlertConfig) *domain.AlertConfig {
+	c.Sources = append([]domain.AlertSource(nil), c.Sources...)
+	return &c
 }
 
 func copyLogScan(c domain.LogScanConfig) *domain.LogScanConfig {

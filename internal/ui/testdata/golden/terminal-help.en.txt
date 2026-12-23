@@ -4,26 +4,26 @@
 ┃│                                                                                                                    │┃
 ┃│   Terminal   AI   Manager   Logs   Everywhere    type to filter                                                    │┃
 ┃│                                                                                                                    │┃
-┃│  ▸ Terminal  here                                         ↔ Tunnel  F4                                             │┃
-┃│   F2             Goal mode (agent)                         ⏎ / click   start / stop                                │┃
-┃│   F3             Ask AI                                    a           start with connection                       │┃
-┃│   F4             Tunnel                                    o           open in browser                             │┃
-┃│   F5             Files (SFTP)                              n           new tunnel                                  │┃
-┃│   F6             Host overview                             e           edit                                        │┃
-┃│   F7 / F8        switch tab                                d           delete                                      │┃
-┃│   F9             Quick commands (list)                                                                             │┃
-┃│   F9 → a         adopt a frequent command                 ▣ Host overview  F6                                      │┃
-┃│   F10            to manager                                r / ⏎       query                                       │┃
-┃│   ⇧F1…F8         run quick command                         b           back up switch config                       │┃
-┃│   ⇧F10           Tab to own window (session stays open)    c           Containers (Docker, Podman, k8s)            │┃
-┃│   Tab / →        accept ghost text (history first)         l           Log view                                    │┃
-┃│   Alt+1…4        insert follow-up command                  s           security check · switch: firmware           │┃
-┃│   Alt+0          Error: Why? & Fix                         h / a       hardening check / key inventory             │┃
-┃│   Alt+K          AI companion: off/quiet/chatty/coach      u           tunnels: find, switch off                   │┃
-┃│   Alt+J          Companion sidebar                         i           Inventory & changes ( e  CSV)               │┃
-┃│   Alt+V          Task across several windows (AI sees      p           Machine profile: what does it do?           │┃
-┃│                  all)                                      w           History 24 h / 7 days                       │┃
-┃│   Ctrl+T         choose layout (1…7)                       ↑ ↓         choose backup                               │┃
+┃│  ▸ Terminal  here                                         ▣ Host overview  F6                                      │┃
+┃│   F2             Goal mode (agent)                         r / ⏎       query                                       │┃
+┃│   F3             Ask AI                                    b           back up switch config                       │┃
+┃│   F4             Tunnel                                    c           Containers (Docker, Podman, k8s)            │┃
+┃│   F5             Files (SFTP)                              l           Log view                                    │┃
+┃│   F6             Host overview                             s           security check · switch: firmware           │┃
+┃│   F7 / F8        switch tab                                h / a       hardening check / key inventory             │┃
+┃│   F9             Quick commands (list)                     u           tunnels: find, switch off                   │┃
+┃│   F9 → a         adopt a frequent command                  m           Alerts from Prometheus/Zabbix               │┃
+┃│   F10            to manager                                i           Inventory & changes ( e  CSV)               │┃
+┃│   ⇧F1…F8         run quick command                         p           Machine profile: what does it do?           │┃
+┃│   ⇧F10           Tab to own window (session stays open)    w           History 24 h / 7 days                       │┃
+┃│   Tab / →        accept ghost text (history first)         ↑ ↓         choose backup                               │┃
+┃│   Alt+1…4        insert follow-up command                  d           diff to previous                            │┃
+┃│   Alt+0          Error: Why? & Fix                         v           view backup                                 │┃
+┃│   Alt+K          AI companion: off/quiet/chatty/coach      g           Warning limits                              │┃
+┃│   Alt+J          Companion sidebar                         n           Network helpers: TLS, ports, subnet, cron   │┃
+┃│   Alt+V          Task across several windows (AI sees      t           graphs: 5 min / 1 h                         │┃
+┃│                  all)                                      z           graphs large                                │┃
+┃│   Ctrl+T         choose layout (1…7)                       x           cancel query                                │┃
 ┃│                                                                                                                    │┃
 ┃│   RED  Dangerous commands need  ⏎  twice or Alt+1…4 twice. AI suggestions are only inserted, never run.            │┃
 ┃│   Esc  leads back to the terminal from every panel.                                                                │┃
