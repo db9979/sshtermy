@@ -239,6 +239,7 @@ var helpSections = []helpSection{
 		{"s", "Sicherheitscheck · Switch: Firmware"},
 		{"h / a", "Härtungs-Check / Schlüssel-Inventar"},
 		{"u", "Tunnel: aufspüren, abschalten"},
+		{"m", "Alarme aus Prometheus/Zabbix"},
 		{"i", "Inventar & Änderungen (e = CSV)"},
 		{"p", "Steckbrief: was macht die Maschine?"},
 		{"w", "Verlauf 24 h / 7 Tage"},
