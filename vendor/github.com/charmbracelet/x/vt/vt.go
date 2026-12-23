@@ -1,5 +1,6 @@
 // Package vt is a virtual terminal emulator that can be used to emulate a
 // modern terminal application.
 //
-// Deprecated: use charm.land/cvt instead.
+// sshTermy: Upstream empfiehlt charm.land/cvt als Nachfolger; diese Kopie
+// pflegt sshTermy selbst (README.sshtermy.md).
 package vt

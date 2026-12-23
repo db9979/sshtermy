@@ -16,3 +16,7 @@ wieder einbauen, `go test ./...` hier und im Hauptmodul laufen lassen.
 
 Seit v0.1.2 verschiebt vt beim Zeilen löschen/einfügen selbst nur die Zeilen
 (`rotateLines`, Test `fastpath_test.go`); die frühere sshTermy-Fassung davon ist entfallen.
+
+Upstream hat x/vt ab v0.1.2 als veraltet markiert (Nachfolger `charm.land/cvt`). Der
+Hinweis `Deprecated` in `go.mod` und `vt.go` ist hier entfernt, weil sshTermy diese Kopie selbst
+pflegt; ein Umstieg auf cvt wäre ein eigener Schritt.
