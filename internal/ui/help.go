@@ -153,6 +153,8 @@ var helpSections = []helpSection{
 		{"Alt+B", "Übersicht: wartet, läuft, zuletzt"},
 		{"Alt+N", "neuer Tab: Verbindung im Manager wählen"},
 		{"Alt+L", "lokale Shell (neuer Tab)"},
+		{"Alt+D", "Desktop öffnen (RDP/VNC, durch SSH getunnelt)"},
+		{"Alt+P", "in VS Code öffnen (Remote-SSH, Ordner des Terminals)"},
 		{"Alt+W", "Tab schließen"},
 		{"exit", "Sitzung beenden, Tab geht zu"},
 		{"F10", "zum Manager"},

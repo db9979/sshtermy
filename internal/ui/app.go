@@ -611,6 +611,12 @@ func (a *App) coreMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case wakeDoneMsg:
 		a.onWakeDone(m)
 		return nil, true
+	case deskDoneMsg:
+		a.onDeskDone(m)
+		return nil, true
+	case vscodeDoneMsg:
+		a.onVSCodeDone(m)
+		return nil, true
 
 	case connectedMsg:
 		if a.byID(m.sid) == nil {
@@ -960,6 +966,12 @@ func (a *App) overlayMsg(msg tea.Msg) (tea.Cmd, bool) {
 		}
 		if a.keys.is(actOverview, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil && a.modal == nil {
 			return a.openOverview(), true
+		}
+		if a.keys.is(actDesktop, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil {
+			return a.desktopKey(), true
+		}
+		if a.keys.is(actVSCode, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil {
+			return a.vscodeKey(), true
 		}
 	}
 	if pm, ok := msg.(tea.PasteMsg); ok && a.modal != nil {

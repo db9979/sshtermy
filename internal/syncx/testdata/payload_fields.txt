@@ -23,6 +23,7 @@ payload.connections.by_os.shell
 payload.connections.cert_path
 payload.connections.color
 payload.connections.created_at
+payload.connections.desktop
 payload.connections.device
 payload.connections.facts
 payload.connections.file_marks

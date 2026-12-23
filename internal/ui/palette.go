@@ -478,6 +478,18 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 			a.flash(i18n.T("Erst eine Verbindung im Manager wählen oder verbinden"))
 			return nil
 		}})
+	if c, ok := a.deskConn(); ok {
+		if deskAvailable(c) {
+			add("conns", palItem{icon: ic("desktop"), label: i18n.T("Desktop öffnen (RDP/VNC)"), hint: a.keys.label(actDesktop),
+				keys: "desktop remotedesktop rdp vnc mstsc bildschirm screen sharing fernsteuern windows gui " + strings.ToLower(a.deskHint(c)),
+				run:  func() tea.Cmd { return a.openDesktop(c) }})
+		}
+		if vsAvailable(c) {
+			add("conns", palItem{icon: ic("vscode"), label: i18n.T("In VS Code öffnen"), hint: a.keys.label(actVSCode),
+				keys: "vs code vscode visual studio code editor remote-ssh ide cursor codium bearbeiten",
+				run:  func() tea.Cmd { return a.openVSCode(c, "") }})
+		}
+	}
 	if !inMgr {
 		add("conns", palItem{icon: ic("manager"), label: i18n.T("Verbindungs-Manager"), hint: a.keys.label(actManager), run: func() tea.Cmd { a.scr = scrManager; return nil }})
 	}

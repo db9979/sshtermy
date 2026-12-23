@@ -10,6 +10,8 @@
  Beenden                                        Strg+Q
  Lokale Shell öffnen                            Alt+L
  Übersicht: wartet, läuft, zuletzt (alle Tabs)  Alt+B
+ Desktop öffnen (RDP/VNC)                       Alt+D
+ In VS Code öffnen                              Alt+P
  TERMINAL
  Ziel-Modus (Agent)                             F2
  KI fragen                                      F3
@@ -24,8 +26,6 @@
  Befehl erklären (man-Seite, ohne KI)           Alt+H
  Tab zurück                                     F7
  Tab vor                                        F8
- Neuer Tab                                      Alt+N
- Tab schließen                                  Alt+W
  ↓ mehr
 
  Achtung: F18 ist auch „Schnellbefehl 6“

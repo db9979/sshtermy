@@ -360,6 +360,10 @@ func (a *App) fileMenuBuild(s *session, side, i int) (string, []menuItem) {
 			}
 			items = append(items, menuItem{label: i18n.T("Im Terminal: cd hierhin"), hint: trunc(dir, 24), run: func() tea.Cmd { return a.cdInTerminal(s, dir) }})
 		}
+		if remote && vsAvailable(s.conn) {
+			vp := full
+			items = append(items, menuItem{label: i18n.T("In VS Code öffnen"), hint: a.keys.label(actVSCode), run: func() tea.Cmd { return a.openVSCode(s.conn, vp) }})
+		}
 		del := i18n.T("Endgültig löschen …")
 		if many != "" {
 			del = fmt.Sprintf(i18n.T("%s endgültig löschen …"), many)
@@ -385,6 +389,10 @@ func (a *App) fileMenuBuild(s *session, side, i int) (string, []menuItem) {
 		if remote && s.state == stConnected {
 			dir := p.path
 			items = append(items, menuItem{label: i18n.T("Im Terminal: cd hierhin"), hint: trunc(dir, 24), run: func() tea.Cmd { return a.cdInTerminal(s, dir) }})
+		}
+		if remote && vsAvailable(s.conn) {
+			dir := p.path
+			items = append(items, menuItem{label: i18n.T("Ordner in VS Code öffnen"), hint: a.keys.label(actVSCode), run: func() tea.Cmd { return a.openVSCode(s.conn, dir) }})
 		}
 		if len(p.marked) > 0 {
 			paths := p.picked()
