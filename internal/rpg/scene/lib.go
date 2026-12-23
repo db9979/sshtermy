@@ -32,12 +32,20 @@ type pic struct {
 	used  time.Time
 	lamps sync.Once
 	hot   []ember // leuchtende Stellen (mood.go)
+	under sync.Once
+	shade *shade // Schatten am Boden (standing.go)
 }
 
 // glowing: leuchtende Stellen, beim ersten Mal gesucht.
 func (p *pic) glowing() []ember {
 	p.lamps.Do(func() { p.hot = embers(p.img) })
 	return p.hot
+}
+
+// ground: Schatten am Boden, beim ersten Mal gemalt.
+func (p *pic) ground() *shade {
+	p.under.Do(func() { p.shade = groundShade(p.img) })
+	return p.shade
 }
 
 type job struct {

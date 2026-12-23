@@ -18,6 +18,7 @@ const (
 	matFace // Mauer, deren Vorderseite man sieht
 	matPool // Wasser, Eis oder Lava unter den Kammern
 	matRoad // festgetretener Weg
+	matTall // untere Hälfte einer zwei Felder hohen Wand, darüber matFace mit Tall
 )
 
 var biomeMat = [world.NumBiomes]Mat{
@@ -84,13 +85,18 @@ func (k *chunkKey) paint() (*image.NRGBA, float64, float64) {
 			switch m := at(wx, wy); m.Kind {
 			case matSlab:
 				c.slab(x*T, y*T, T, m, wx, wy)
-				if q := at(wx, wy-1).Kind; q == matRock || q == matFace {
+				solid := func(dx, dy int) bool { return at(wx+dx, wy+dy).solid() }
+				if solid(0, -1) {
 					c.contact(x*T, y*T, T)
 				}
+				c.corner(x*T, y*T, T, solid(-1, 0), solid(1, 0), solid(0, 1))
 			case matPool:
 				c.pool(x*T, y*T, T, m, wx, wy, func(dx, dy int) bool { return at(wx+dx, wy+dy).Kind == matPool })
-			case matRock, matFace:
+			case matRock, matFace, matTall:
 				c.wall(x*T, y*T, T, m, wx, wy)
+				if m.Kind == matRock {
+					c.crown(x*T, y*T, T, m, func(dx, dy int) bool { return at(wx+dx, wy+dy).Kind == matSlab })
+				}
 			}
 		}
 	}
@@ -102,6 +108,58 @@ func (c *Canvas) contact(px, py, T int) {
 	for j := range T / 3 {
 		for i := range T {
 			c.blend(px+i, py+j, col{}, 0.55*(1-float32(j)/float32(T/3)))
+		}
+	}
+}
+
+// corner: weicher Schatten entlang der übrigen Mauern.
+func (c *Canvas) corner(px, py, T int, w, e, s bool) {
+	r := T / 4
+	for j := range T {
+		for i := range T {
+			d := r
+			if w {
+				d = min(d, i)
+			}
+			if e {
+				d = min(d, T-1-i)
+			}
+			if s {
+				d = min(d, T-1-j)
+			}
+			if d < r {
+				q := 1 - float32(d)/float32(r)
+				c.blend(px+i, py+j, col{}, 0.42*q*q)
+			}
+		}
+	}
+}
+
+// crown: helle Kante der Mauerkrone zum Raum hin.
+func (c *Canvas) crown(px, py, T int, m Mat, floor func(dx, dy int) bool) {
+	r := max(T/9, 2)
+	w, e, n, s := floor(-1, 0), floor(1, 0), floor(0, -1), floor(0, 1)
+	for j := range T {
+		for i := range T {
+			d := r
+			if w {
+				d = min(d, i)
+			}
+			if e {
+				d = min(d, T-1-i)
+			}
+			if n {
+				d = min(d, j)
+			}
+			if s {
+				d = min(d, T-1-j)
+			}
+			switch {
+			case d < r-max(r/5, 1):
+				c.blend(px+i, py+j, m.Top.mul(1.35), 0.85)
+			case d < r:
+				c.blend(px+i, py+j, m.Top.mul(0.35), 0.85)
+			}
 		}
 	}
 }
@@ -153,6 +211,10 @@ func (c *Canvas) slab(px, py, T int, m Mat, x, y int) {
 func (c *Canvas) wall(px, py, T int, m Mat, x, y int) {
 	s := float64(T)
 	face := m.Kind == matFace
+	if m.Tall {
+		c.tall(px, py, T, m, x, y)
+		return
+	}
 	tile := m.tile(T)
 	for j := range T {
 		for i := range T {
@@ -168,6 +230,50 @@ func (c *Canvas) wall(px, py, T int, m Mat, x, y int) {
 				}
 			case face && j > T*24/100:
 				k = m.Top.mul(1.25)
+			}
+			c.blend(px+i, py+j, k, 1)
+		}
+	}
+}
+
+// tall: Rückwand einer Stube über zwei Felder: Krone, Wandfläche, Sockel.
+func (c *Canvas) tall(px, py, T int, m Mat, x, y int) {
+	const crown, high = 0.22, 1.78 // Krone und Wandfläche in Feldern
+	s := float64(T)
+	tile := m.tile(T)
+	for j := range T {
+		q := float64(j)/s - crown // Tiefe unter der Krone
+		if m.Kind == matTall {
+			q++
+		}
+		for i := range T {
+			wx := float64(x) + float64(i)/s
+			v := q / high
+			var k col
+			switch {
+			case q < 0:
+				k = m.Top.mul(float32(0.70 + 0.12*noise(wx*5, q*5, 64)))
+				if q > -0.05 {
+					k = m.Top.mul(1.35)
+				}
+			case v > 0.93: // Sockelleiste
+				k = m.Top.mul(float32(1.05 + 0.10*noise(wx*9, q*30, 64)))
+				if v < 0.942 {
+					k = m.Top.mul(1.6)
+				}
+			case tile != nil:
+				k = tile.pick(wx, q).over(m.C)
+			case m.Pat == patTimber || m.Pat == patPanel:
+				k = facade(m.Pat, m.C, m.Blades, wx, v, 0)
+			default: // Steinlagen: zwei Bänder übereinander
+				b := math.Floor(v * 2)
+				k = facade(m.Pat, m.C, m.Blades, wx, v*2-b, int(b)).mul(float32(1 / (1.02 - 0.24*(v*2-b))))
+			}
+			if q >= 0 {
+				k = k.mul(float32(1.0 - 0.16*v))
+				if q < 0.14 { // Schatten unter der Krone
+					k = k.mul(float32(0.55 + 0.45*q/0.14))
+				}
 			}
 			c.blend(px+i, py+j, k, 1)
 		}

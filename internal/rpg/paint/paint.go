@@ -168,6 +168,15 @@ func Fit(name string, w, h int) *image.NRGBA {
 	return scale(img, b, max(int(float64(b.Dx())*k+0.5), 1), max(int(float64(b.Dy())*k+0.5), 1))
 }
 
+// Stretch: ganzes Bild auf w × h gezogen.
+func Stretch(name string, w, h int) *image.NRGBA {
+	img := load(name)
+	if img == nil || w < 1 || h < 1 {
+		return nil
+	}
+	return scale(img, img.Bounds(), w, h)
+}
+
 func scale(img image.Image, src image.Rectangle, w, h int) *image.NRGBA {
 	// über RGBA (vormultipliziert), damit freigestellte Ränder sauber bleiben
 	t := image.NewRGBA(image.Rect(0, 0, w, h))
