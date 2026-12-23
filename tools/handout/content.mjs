@@ -170,7 +170,7 @@ export const de = {
       ['c → l · d · X · M', 'Container: Logs · Details · aufräumen · Karte'],
       ['h · a · u · i', 'Härtung · Schlüssel · Tunnel · Inventar'],
       ['Alt+E / l', 'Log-Blick: n neu · t Zeit · b KI · w Wache · s Syslog'],
-      ['s · n', 'Sicherheit (u · k KI · Esc läuft weiter) · Netz'],
+      ['s · n · m', 'Sicherheit (u · k KI · Esc weiter) · Netz · Alarme'],
     ]},
     { t: 'Suche im Verlauf', ic: '/', key: 'Strg+F', rows: [
       ['⏎ / ⇧⏎', 'älterer / neuerer Treffer'],
@@ -363,7 +363,7 @@ export const en = {
       ['c → l · d · X · M', 'containers: logs · details · clean up · map'],
       ['h · a · u · i', 'hardening · keys · tunnels · inv.'],
       ['Alt+E / l', "log view: n new · t time · b AI · w watch · s syslog"],
-      ['s · n', 'security (u · k AI · Esc runs on) · net tools'],
+      ['s · n · m', 'security (u · k AI · Esc runs on) · net · alerts'],
     ]},
     { t: 'Scrollback search', ic: '/', key: 'Ctrl+F', rows: [
       ['⏎ / ⇧⏎', 'older / newer match'],
