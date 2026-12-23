@@ -157,6 +157,7 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 }
 
 type sty struct {
+	fill                                               int  // Zeilen für Bild und Angaben (fillPic)
 	extra                                              int  // Zeilen, um die Fenster auf großen Bildschirmen höher sind
 	low                                                bool // Aktionen stehen unten neben dem Protokoll
 	text, muted, accent, gold, danger, ok, border, bar lipgloss.Style
@@ -1263,7 +1264,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	s := max(sx, sy, 0.5)
 	pw, ph := int(float64(kw)/s), int(float64(kh)/s)
 	ox, oy := (iw-pw)/2, (ih*2-ph)/2
-	frost, season := g.FrostMap(), g.Season()
+	land := landColor(g, base)
 	px := func(c, sub int) rgb {
 		x, y := x0+int(math.Floor(float64(c-ox)*s)), y0+int(math.Floor(float64(sub-oy)*s))
 		if !g.W.In(x, y) {
@@ -1272,16 +1273,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 		if !g.Seen(x, y) {
 			return base.mix(rgb{0, 0, 0}, 0.25)
 		}
-		bg, _, _ := cellColors(g.W.At(x, y))
-		bg, _ = seasonTint(g.W.At(x, y).Biome, season, season == game.Winter, bg, bg)
-		if g.Mist(x, y) {
-			return mistColor(g, x, y, base)
-		}
-		bg = zoneTint(bg, g.Zone(x, y))
-		if frost(x, y) {
-			return frostTint(bg)
-		}
-		return bg
+		return land(x, y)
 	}
 	grid := make([][]mcell, ih)
 	for r := range ih {
@@ -1350,12 +1342,19 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	}
 	gr := Grid{Plane: "uebersicht", X0: x0, Y0: y0, CW: 1, CH: 1, Scale: s, OX: ox, OY: oy}
 	rows := make([]string, 0, ih+1)
-	for _, row := range grid {
+	if o.Scene != nil { // gemalte Karte, sie füllt auch den Rand
+		if c := chartOf(g, float64(x0)-float64(ox)*s, float64(y0)-float64(oy)*s, s, iw, ih, base); c != nil {
+			if plate := (Art{Chart: c, Cols: iw, Rows: ih}).lines(base); len(plate) == ih {
+				rows = o.cells(charted(plate, grid), gr)
+			}
+		}
+	}
+	for r := len(rows); r < ih; r++ {
 		var cw cellWriter
-		for _, m := range row {
+		for _, m := range grid[r] {
 			cw.put(m.ch, m.fg, m.bg, m.bold)
 		}
-		rows = append(rows, o.cell(cw.String(), gr, len(rows)))
+		rows = append(rows, o.cell(cw.String(), gr, r))
 	}
 	// Legende: Farbfeld + Name, Farbe nie allein
 	var lg cellWriter

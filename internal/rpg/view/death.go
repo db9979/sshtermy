@@ -312,6 +312,10 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 	var lines []string
 	if len(hs.List) == 0 {
 		lines = append(lines, st.muted.Render(t(i18n.T("Noch leer. Hier stehen beendete Läufe: Tod in Eisen, Ruhestand und Sieg."))))
+		if p := sceneTop("x/grab", iw, h-7, st); p != nil {
+			lines = append(append(lines, ""), p...)
+			lines = append(lines, "", centeredText(st.text.Render(t(i18n.T("Wer zuerst fällt, bekommt den besten Platz."))), iw))
+		}
 	}
 	listH := max(3, (h-4)/2)
 	if len(hs.List) > 0 && h < 24 {
@@ -349,6 +353,8 @@ func RenderHalls(hs Halls, w, h int, p Palette, o Options) string {
 		foot = append([]string{""}, st.keyRows(st.muted, i18n.T("↑↓ wählen · S Saga · Esc zurück"), iw)...)
 	} else if len(hs.List) > 0 {
 		foot = append([]string{""}, st.keyRows(st.muted, i18n.T("↑↓ wählen · Esc zurück"), iw)...)
+	} else {
+		foot = append([]string{""}, st.keyRows(st.muted, i18n.T("Esc zurück"), iw)...)
 	}
 	return fit(place(frame(steady(lines, foot, h-2), iw, title, st, o), w, full), w, full)
 }
@@ -425,4 +431,9 @@ func graveLine(g *game.Game) string {
 		}
 	}
 	return ""
+}
+
+// centeredText: eine Zeile mittig in w.
+func centeredText(s string, w int) string {
+	return strings.Repeat(" ", max(0, (w-ansi.StringWidth(s))/2)) + s
 }

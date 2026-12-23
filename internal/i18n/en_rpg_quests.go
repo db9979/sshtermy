@@ -3,6 +3,17 @@ package i18n
 // Deimelis, Meilenstein 7: Aufträge und Fraktionen.
 func init() {
 	for de, e := range map[string]string{
+		"%d× dabei": "%d× on you",
+		"Am Anschlag in jedem Dorf und jeder Stadt hängen Aufträge. Geh hinein und drück q.": "Notice boards in every village and town have tasks. Go inside and press q.",
+		"Bereit": "Ready",
+		"Der erste Lauf des Tages setzt die Marke. In der Runde siehst du hier auch die Punkte der anderen.": "The first run of the day sets the mark. In a circle you also see everyone else’s score here.",
+		"Fundstück": "Find",
+		"Pause: %d": "Cooldown: %d",
+		"Ruf":       "Standing",
+		"Wer zuerst fällt, bekommt den besten Platz.": "Whoever falls first gets the best spot.",
+		"kostenlos":     "free",
+		"nach der Rast": "after a rest",
+		"←→ ↑↓ wählen · Bild↑↓ blättern · Esc zurück": "←→ ↑↓ choose · PgUp/PgDn page · Esc back",
 		" · ein Fundstück":                        " · a find",
 		"%d Erfahrung · %d Salz · +%d Ruf":        "%d experience · %d salt · +%d standing",
 		"%d von %d":                               "%d of %d",

@@ -29,9 +29,12 @@ var stills rpgStills
 
 // rpgArt ist der Maler für view.SetArt.
 func rpgArt(a view.Art) ([]string, *image.NRGBA) {
-	s := scene.StillSpec{ID: a.ID, Look: a.Look, Face: a.Face, Ghost: a.Ghost, Mark: a.Mark, Shadow: a.Shadow, Pale: a.Pale, Base: a.Base}
+	s := scene.StillSpec{ID: a.ID, Look: a.Look, Face: a.Face, Ghost: a.Ghost, Mark: a.Mark, Shadow: a.Shadow, Pale: a.Pale, Base: a.Base, Chart: a.Chart}
 	if a.Cols <= 0 || a.Rows <= 0 || !scene.HasStill(s) {
 		return nil, nil
+	}
+	if a.Chart != nil && !gfx.On() {
+		return nil, nil // im Terminal ist die Zeichenkarte schärfer
 	}
 	if gfx.On() {
 		return stills.plate(s, a.Cols, a.Rows), nil

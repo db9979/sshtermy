@@ -3,6 +3,7 @@ package view
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/rpg/game"
@@ -154,8 +155,24 @@ func trekWhy(why string) string {
 	return ""
 }
 
+// campArt: das eigene Lager mit allem, was schon steht; id ist gewählt.
+func campArt(g *game.Game, id string) Art {
+	switch id {
+	case game.TrekCamp, game.TrekChest, game.TrekGarden, game.TrekHearth, game.TrekAnvil, game.TrekKettle:
+	default:
+		return Art{}
+	}
+	var have []string
+	for _, x := range game.TrekItems {
+		if x != game.TrekSeason && x != game.TrekBoat && g.HasTrek(x) {
+			have = append(have, x)
+		}
+	}
+	return Art{ID: fmt.Sprintf("hof/%d/%s/%s", g.Season(), strings.Join(have, "+"), id)}
+}
+
 // trekDetail: rechte Spalte.
-func trekDetail(g *game.Game, id string, w int, pic bool, st sty) []string {
+func trekDetail(g *game.Game, id string, w, room int, pic bool, st sty) []string {
 	var out []string
 	add := func(style func(...string) string, s string) {
 		for _, l := range wrap(s, w) {
@@ -169,8 +186,18 @@ func trekDetail(g *game.Game, id string, w int, pic bool, st sty) []string {
 	} else {
 		add(st.gold.Render, trekName(id))
 	}
-	if pic {
-		out = append(append(out, st.pic(sprite, w)...), "")
+	head := out
+	out = nil
+	done := func() []string {
+		if !pic {
+			return append(head, out...)
+		}
+		if a := campArt(g, id); a.ID != "" {
+			if p := a.wide(w, room-len(head)-len(out)-1, st.base); p != nil {
+				return append(append(append(head, p...), ""), out...)
+			}
+		}
+		return fillPic(sprite, head, out, w, room, st)
 	}
 	if id == game.TrekSeason {
 		good, bad := seasonText(g.Season())
@@ -185,7 +212,7 @@ func trekDetail(g *game.Game, id string, w int, pic bool, st sty) []string {
 				add(st.muted.Render, fmt.Sprintf(i18n.T("In %d Tagen beginnt: %s"), n, next))
 			}
 		}
-		return out
+		return done()
 	}
 	add(st.text.Render, trekText(id))
 	if b, ok := game.Beasts[id]; ok {
@@ -216,12 +243,12 @@ func trekDetail(g *game.Game, id string, w int, pic bool, st sty) []string {
 	case h.Mount != "" && game.Beasts[id].Speed > 0:
 		add(st.muted.Render, fmt.Sprintf(i18n.T("Dein altes Tier geht für %d Salz in Zahlung."), game.TrekBack(h.Mount)))
 	}
-	return out
+	return done()
 }
 
 func trekScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	iw := roomW(w, 100)
-	h = min(h, 28)
+	h = dlgH(h)
 	ui := &g.S.UI
 	hero := &g.S.Hero
 	leftW := min(46, max(18, iw/2-2))
@@ -272,7 +299,7 @@ func trekScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		}
 		left = append(left, "", st.muted.Render(fmt.Sprintf(i18n.T("Du hast %d Salz."), hero.Salt)))
 		id := game.TrekItems[sel]
-		right = trekDetail(g, id, rightW, h >= 22, st)
+		right = trekDetail(g, id, rightW, h-4-len(lines), h >= 22, st)
 		keys = i18n.T("↑↓ wählen · Esc zurück")
 		if g.TrekBlock(id) == "" {
 			switch {

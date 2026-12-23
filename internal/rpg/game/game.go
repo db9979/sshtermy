@@ -148,6 +148,7 @@ type UIState struct {
 	Screen    string `json:"screen,omitempty"` // "" Gegend, sonst ScrMap/ScrSheet/ScrTalents
 	LogScroll int    `json:"log_scroll,omitempty"`
 	Sel       int    `json:"sel,omitempty"`     // Zeile im Heldenbogen bzw. Talentstufe
+	Cols      int    `json:"-"`                 // so viele Bilder nebeneinander zeigt die Ansicht gerade, 0 = Liste
 	Tree      int    `json:"tree,omitempty"`    // Talentbaum 0/1
 	Confirm   string `json:"confirm,omitempty"` // wartet auf Bestätigung (gefährlicher Aufstieg, Ruhestand)
 	Side      int    `json:"side,omitempty"`    // Händler: 0 Ware, 1 Gepäck

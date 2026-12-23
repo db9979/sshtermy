@@ -442,10 +442,10 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	iw := roomW(w, 116)
 	leftW := min(46, max(28, iw/2-2))
 	rightW := max(20, iw-leftW-3)
-	wide := w-4 >= 46+48+dollW+6 && h >= 30 && !g.InBattle()
+	wide := w-4 >= 46+48+dollCols(st, o)+6 && h >= 30 && !g.InBattle()
 	if wide {
-		iw = min(w-4, 46+64+dollW+6)
-		rightW = iw - leftW - dollW - 6
+		iw = min(w-4, 46+64+dollCols(st, o)+6)
+		rightW = iw - leftW - dollCols(st, o) - 6
 	}
 	var tabs []string
 	for f := range game.NumFilters {
@@ -505,7 +505,7 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	if it != nil && r.Slot < 0 {
 		target = hero.SlotFor(*it)
 	}
-	doll := h >= 30 && !g.InBattle() && (wide || rightW >= dollW && r.Slot >= 0)
+	doll := h >= 30 && !g.InBattle() && (wide || rightW >= dollCols(st, o) && r.Slot >= 0)
 	if it != nil && doll && !wide {
 		right = itemDetail(*it, rightW, st)
 	} else if it != nil {
@@ -527,7 +527,7 @@ func inventory(g *game.Game, w, h int, st sty, o Options) []string {
 	body := joinH(steady(left, []string{strings.Repeat(" ", leftW)}, listH), right, 3)
 	if wide {
 		for i := range body { // mittlere Spalte gleich breit, damit die Figur steht
-			body[i] += strings.Repeat(" ", max(0, iw-dollW-3-lipgloss.Width(body[i])))
+			body[i] += strings.Repeat(" ", max(0, iw-dollCols(st, o)-3-lipgloss.Width(body[i])))
 		}
 		body = joinH(body, dollLines(g, target, st, o), 3)
 	}

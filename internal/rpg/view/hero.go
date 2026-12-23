@@ -222,7 +222,7 @@ func sheet(g *game.Game, w, h int, st sty, o Options) []string {
 	doll := iw >= 114 && h >= 31 // Figur mit allen Plätzen
 	leftW := iw
 	if doll {
-		leftW = iw - dollW - 3
+		leftW = iw - dollCols(st, o) - 3
 	} else if iw >= 70 {
 		leftW = 30
 	}

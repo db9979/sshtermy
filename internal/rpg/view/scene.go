@@ -56,6 +56,9 @@ func sceneTown(g *game.Game, p *game.TownPlan, iw, ih int, o Options) []string {
 		pad = (full - iw) / 2
 	}
 	gr := Grid{Plane: "ort", X0: view0(t.X, max(1, iw/cw), p.W), Y0: view0(t.Y, max(1, ih/ch), p.H), CW: cw, CH: ch}
+	if p.House == 0 {
+		gr.Y0 = townView(t.Y, max(1, ih/ch), p.H)
+	}
 	rows := o.cells(o.Scene(gr, iw, ih), gr)
 	if pad > 0 {
 		for i := range rows {
@@ -63,6 +66,19 @@ func sceneTown(g *game.Game, p *game.TownPlan, iw, ih int, o Options) []string {
 		}
 	}
 	return rows
+}
+
+// roofRoom: so viele Felder über dem Rand bleiben zu sehen, damit die Dächer
+// der obersten Häuser ganz im Bild sind.
+const roofRoom = 3
+
+// townView: oberste Zeile des Ausschnitts. Häuser ragen nach oben über
+// ihren Grundriss hinaus, darum steht der Held etwas unter der Mitte.
+func townView(y, n, total int) int {
+	if total+roofRoom <= n {
+		return -(n - total + roofRoom) / 2
+	}
+	return min(max(y-n*6/10, -roofRoom), total-n)
 }
 
 // sceneArena: das Kampffeld als Szene.

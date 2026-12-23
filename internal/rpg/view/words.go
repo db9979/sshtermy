@@ -63,16 +63,18 @@ func wordPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left, r
 		fits = i18n.T("Passt in Rüstung oder Schild mit %d Sockeln.")
 	}
 	if !g.KnowsWord(w.ID) {
-		add(st.gold, i18n.T("Unbekanntes Runenwort"))
+		head := []string{st.gold.Render(i18n.T("Unbekanntes Runenwort"))}
 		add(st.muted, fmt.Sprintf(fits, len(w.Gems)))
 		right = append(right, "")
 		add(st.text, i18n.T("Steintafeln in den Truhen der Grüfte verraten Worte. Du kannst sie auch selbst finden: Setze Steine in der richtigen Reihenfolge ein, bis alle Sockel voll sind."))
-		return left, right
+		if pic {
+			return left, fillPic("n/e_wortschatz", head, right, rightW, st.fill, st)
+		}
+		return left, append(head, right...)
 	}
 	add(st.gold, w.Name.S())
-	if p := st.pic("rw/"+w.ID, rightW); p != nil && pic && rightW >= SpriteCols {
-		right = append(right, p...)
-	}
+	head := right
+	right = nil
 	add(st.muted, "„"+w.Lore.S()+"“")
 	row := ""
 	for i, id := range w.Gems {
@@ -93,7 +95,10 @@ func wordPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left, r
 		add(st.ok, fmt.Sprintf(i18n.T("Güte %d: %s"), n+1, strings.Join(parts, " · ")))
 	}
 	add(st.muted, i18n.T("Es zählt der schwächste Stein."))
-	return left, right
+	if pic {
+		return left, fillPic("rw/"+w.ID, head, right, rightW, st.fill, st)
+	}
+	return left, append(head, right...)
 }
 
 func sortedLists(m map[string][]int) []string {

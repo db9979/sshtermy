@@ -30,11 +30,11 @@ func foodName(id string) string {
 	return id
 }
 
-func foodPic(id string, st sty) []string {
+func foodPic(id string) string {
 	if id == "kraut" {
-		return spriteLines("m/kraut", st.base)
+		return "m/kraut"
 	}
-	return spriteLines("kf/"+id, st.base)
+	return "kf/" + id
 }
 
 func dishEffects(d content.Dish, lvl int) string {
@@ -63,7 +63,7 @@ func mealLine(h *game.Hero, w int, st sty) string {
 	return st.ok.Render("◆ "+name) + st.muted.Render(tail)
 }
 
-func dishDetail(g *game.Game, d content.Dish, w int, pic bool, st sty) []string {
+func dishDetail(g *game.Game, d content.Dish, w, room int, pic bool, st sty) []string {
 	var out []string
 	add := func(style func(...string) string, s string) {
 		for _, l := range wrap(s, w) {
@@ -80,16 +80,8 @@ func dishDetail(g *game.Game, d content.Dish, w int, pic bool, st sty) []string 
 		return out
 	}
 	add(st.gold.Render, d.Name.S())
-	if pic {
-		// rechts daneben die Zutaten, solange sie hinpassen
-		row, rw := spriteLines("kd/"+d.ID, st.base), SpriteCols
-		for _, f := range content.Get().Kitchen.Foods {
-			if d.In[f.ID] > 0 && rw+3+SpriteCols <= w {
-				row, rw = joinH(row, foodPic(f.ID, st), 3), rw+3+SpriteCols
-			}
-		}
-		out = append(out, row...)
-	}
+	head := out
+	out = nil
 	add(st.ok.Render, dishEffects(d, h.Level))
 	hold := i18n.T("Warm gekocht hält es %s. Ein neues Gericht verdrängt das alte.")
 	if g.StationHere(game.StFire) == "" {
@@ -114,12 +106,21 @@ func dishDetail(g *game.Game, d content.Dish, w int, pic bool, st sty) []string 
 	}
 	out = append(out, "")
 	add(st.muted.Render, d.Lore.S())
-	return out
+	if !pic {
+		return append(head, out...)
+	}
+	var side []string
+	for _, f := range content.Get().Kitchen.Foods {
+		if d.In[f.ID] > 0 {
+			side = append(side, foodPic(f.ID))
+		}
+	}
+	return fillPic("kd/"+d.ID, head, out, w, room, st, side...)
 }
 
 func cookScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	iw := roomW(w, 100)
-	h = min(h, 28)
+	h = dlgH(h)
 	ds := content.Get().Kitchen.Dishes
 	sel := min(max(g.S.UI.Sel, 0), len(ds)-1)
 	known := 0
@@ -181,7 +182,7 @@ func cookScreen(g *game.Game, w, h int, st sty, o Options) []string {
 			left = append(left, st.muted.Render(l))
 		}
 	}
-	right := dishDetail(g, ds[sel], rightW, bodyH >= 16 && rightW >= SpriteCols, st)
+	right := dishDetail(g, ds[sel], rightW, bodyH, bodyH >= 16 && rightW >= SpriteCols, st)
 	body := joinH(steady(left, nil, bodyH), steady(right, nil, bodyH), 3)
 	return frame(steady(append([]string{ansi.Truncate(head, iw, "…"), stationLine(g, game.StFire, iw, st), ""}, body...), foot, h-2), iw, i18n.T("Kochen · K"), st, o)
 }

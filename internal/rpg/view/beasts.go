@@ -135,6 +135,14 @@ func beastScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	bodyH := max(1, h-2-2-len(foot))
 	leftW := min(48, max(16, iw*2/5))
 	rightW := iw - leftW - 3
+	g.S.UI.Cols = 0
+	if left := beastGrid(rows, sel, iw, bodyH, st, o); left != nil {
+		g.S.UI.Cols = beastCols
+		foot = append([]string{""}, st.keyRows(st.muted, i18n.T("←→ ↑↓ wählen · Bild↑↓ blättern · Esc zurück"), iw)...)
+		right := beastDetail(g, rows[sel], iw-width(left)-3, bodyH, true, st)
+		lines := append([]string{head, ""}, joinH(left, right[:min(len(right), bodyH)], 3)...)
+		return frame(steady(lines, foot, h-2), iw, i18n.T("Bestiarium · B"), st, o)
+	}
 	first := max(0, min(sel-bodyH/2, len(rows)-bodyH))
 	var left []string
 	for i := first; i < min(len(rows), first+bodyH); i++ {
@@ -162,4 +170,64 @@ func beastScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	right := beastDetail(g, rows[sel], rightW, bodyH, bodyH >= 26 && rightW >= SpriteCols, st)
 	lines := append([]string{head, ""}, joinH(steady(left, []string{strings.Repeat(" ", leftW)}, bodyH), right[:min(len(right), bodyH)], 3)...)
 	return frame(steady(lines, foot, h-2), iw, i18n.T("Bestiarium · B"), st, o)
+}
+
+const (
+	beastCols = 6
+	beastCell = 10 // Bild und auf jeder Seite ein Rand
+)
+
+// beastGrid: alle Wesen als Bilder, Unbekannte nur als Schatten; darunter
+// Stufe oder Siege. nil = kein Platz oder keine Grafik, dann bleibt es bei
+// der Liste.
+func beastGrid(rows []game.BeastRow, sel, iw, room int, st sty, o Options) []string {
+	const cellH = 5
+	shown := room / cellH
+	if o.Scene == nil || iw < beastCols*beastCell+3+44 || shown < 3 {
+		return nil
+	}
+	total := (len(rows) + beastCols - 1) / beastCols
+	first := max(0, min(sel/beastCols-shown/2, total-shown))
+	var out []string
+	for y := first; y < min(total, first+shown); y++ {
+		line := make([]string, cellH)
+		for x := range beastCols {
+			i := y*beastCols + x
+			if i >= len(rows) {
+				for k := range line {
+					line[k] += strings.Repeat(" ", beastCell)
+				}
+				continue
+			}
+			r := rows[i]
+			p := Art{ID: r.Enemy.ID, Shadow: !r.Known, Cols: beastCell - 2, Rows: cellH - 1}.lines(st.base)
+			if len(p) != cellH-1 {
+				return nil
+			}
+			tag, ts := fmt.Sprintf(i18n.T("Stufe %d"), r.Enemy.Level), st.muted
+			switch {
+			case r.Find.N >= game.BeastMaster:
+				tag, ts = fmt.Sprintf("✓ %d×", r.Find.N), st.ok
+			case r.Find.N > 0:
+				tag, ts = fmt.Sprintf("%d×", r.Find.N), st.gold
+			case r.Enemy.Boss && r.Known:
+				ts = st.danger
+			}
+			l, rr := " ", " "
+			if i == sel {
+				l, rr, ts = st.accent.Render("▐"), st.accent.Render("▌"), st.accent
+			}
+			free := max(0, beastCell-lipgloss.Width(tag))
+			tag = strings.Repeat(" ", free/2) + ts.Render(tag) + strings.Repeat(" ", free-free/2)
+			for k := range line {
+				c := tag
+				if k < len(p) {
+					c = l + p[k] + rr
+				}
+				line[k] += o.pick(c, NoTab, i)
+			}
+		}
+		out = append(out, line...)
+	}
+	return steady(out, []string{strings.Repeat(" ", beastCols*beastCell)}, room)
 }

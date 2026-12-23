@@ -91,7 +91,21 @@ func battle(g *game.Game, w, h int, st sty, o Options) []string {
 		arena = joinH(steady(arena, nil, n+2), col, 1)
 	}
 	out = append(out, arena...)
-	if rest := h - len(out) - 2; rest >= 1 {
+	// Schnellleiste, solange darunter noch drei Zeilen Protokoll bleiben
+	rest := h - len(out) - 2
+	if rest-5 >= quickRows {
+		if bar := quickBar(g, w-4, min(rest-5, 2*quickRows), st, o); bar != nil {
+			out = append(out, frame(bar, w-4, i18n.T("Bereit"), st, o)...)
+			rest -= len(bar) + 2
+		}
+	} else if rest >= quickRows && w >= 110 { // flach: neben dem Protokoll
+		if bar := quickBar(g, w*3/5-4, rest, st, o); bar != nil {
+			bw := width(bar)
+			left := frame(steady(bar, nil, rest), bw, i18n.T("Bereit"), st, o)
+			return append(out, joinH(left, frame(logLines(g, w-bw-9, rest, st), w-bw-9, i18n.T("Protokoll"), st, o), 1)...)
+		}
+	}
+	if rest >= 1 {
 		out = append(out, frame(logLines(g, w-4, rest, st), w-4, i18n.T("Protokoll"), st, o)...)
 	}
 	return out

@@ -235,7 +235,10 @@ const VaultCols = 5
 func (g *Game) vaultKey(k string) bool { return g.gridKey(k, "F", len(g.Vault())) }
 
 // gridKey: Tasten eines Regals mit n Fächern, open schließt es auch.
-func (g *Game) gridKey(k, open string, n int) bool {
+func (g *Game) gridKey(k, open string, n int) bool { return g.colsKey(k, open, n, VaultCols) }
+
+// colsKey: Raster mit cols Fächern je Reihe.
+func (g *Game) colsKey(k, open string, n, cols int) bool {
 	ui := &g.S.UI
 	switch k {
 	case "esc", "q", open:
@@ -245,11 +248,11 @@ func (g *Game) gridKey(k, open string, n int) bool {
 	case "right", "l":
 		ui.Sel = min(n-1, ui.Sel+1)
 	case "up", "k":
-		if ui.Sel >= VaultCols {
-			ui.Sel -= VaultCols
+		if ui.Sel >= cols {
+			ui.Sel -= cols
 		}
 	case "down", "j":
-		ui.Sel = min(n-1, ui.Sel+VaultCols)
+		ui.Sel = min(n-1, ui.Sel+cols)
 	default:
 		return false
 	}

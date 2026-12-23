@@ -34,7 +34,7 @@ var biomeMat = [world.NumBiomes]Mat{
 }
 
 var arenaMat = [game.NumTerrain]Mat{
-	game.TFloor: {C: hx("#7a6c56"), Rough: 0.9},
+	game.TFloor: {C: hx("#74834a"), Rough: 0.9},
 	game.TGrass: {C: hx("#638f40"), Rough: 0.9, Grass: true, Blades: hx("#98c05c")},
 	game.TTree:  {C: hx("#4b7a38"), Rough: 1, Grass: true, Blades: hx("#74a052")},
 	game.TRock:  {C: hx("#6d6b70"), Rough: 1.2},

@@ -88,7 +88,7 @@ func palCard(g *game.Game, p game.Pal, hired bool, w int, pic bool, st sty, o Op
 
 func palScreen(g *game.Game, w, h int, st sty, o Options) []string {
 	iw := roomW(w, 104)
-	h = min(h, 26)
+	h = min(h, 30)
 	pal := g.S.Hero.Pal
 	offers := g.PalOffers()
 	var left, right []string
@@ -154,6 +154,9 @@ func palScreen(g *game.Game, w, h int, st sty, o Options) []string {
 		add(st.text.Render, i18n.T("Du bist allein unterwegs."))
 		left = append(left, "")
 		add(st.muted.Render, i18n.T("In jeder Taverne suchen Leute Arbeit, jede Woche andere. Sprich mit dem Wirt."))
+		if pic && iw >= 60 {
+			right = palWanted(rightW, h-4, st)
+		}
 	}
 	foot := append([]string{""}, st.keyRows(st.muted, keys, iw)...)
 	lines := left
@@ -205,4 +208,33 @@ func palEntry(e game.Entry) string {
 		return fmt.Sprintf(i18n.T("Du rufst %s zu: %s!"), e.Arg, palModeName(e.Arg2))
 	}
 	return ""
+}
+
+// palWanted: wer sich anwerben lässt, als Bilder mit Namen und Lohn.
+func palWanted(w, room int, st sty) []string {
+	const cols, rows, gap = 18, 9, 2
+	n := max(1, (w+gap)/(cols+gap))
+	var out, line []string
+	k := 0
+	for _, p := range content.Get().Pals {
+		pic := Art{ID: "c/" + p.ID, Cols: cols, Rows: rows}.lines(st.base)
+		if pic == nil {
+			return nil
+		}
+		name := st.gold.Render(ansi.Truncate(p.Name.S(), cols, "…"))
+		cell := append(append([]string{}, pic...), name+strings.Repeat(" ", max(0, cols-ansi.StringWidth(name))), "")
+		if k == n {
+			out, line, k = append(out, line...), nil, 0
+			if len(out)+rows+2 > room {
+				return out
+			}
+		}
+		if line == nil {
+			line = cell
+		} else {
+			line = joinH(line, cell, gap)
+		}
+		k++
+	}
+	return append(out, line...)
 }

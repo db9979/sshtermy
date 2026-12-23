@@ -29,10 +29,14 @@ type StillSpec struct {
 	Shadow bool          // noch unbekannt: nur der Umriss
 	Pale   bool          // noch nicht errungen: blass
 	Base   [3]uint8      // Farbe des Fensters dahinter
+	Chart  *game.Chart   // Landkarte statt eines Bilds
 }
 
 // Key: gleiche Bilder haben denselben Schlüssel.
 func (s StillSpec) Key() string {
+	if s.Chart != nil {
+		return fmt.Sprintf("karte|%x", s.Chart.Sum())
+	}
 	l := ""
 	if s.Look != nil {
 		l = fmt.Sprintf("%+v", *s.Look)
@@ -42,7 +46,7 @@ func (s StillSpec) Key() string {
 
 // HasStill: gibt es dazu ein räumliches Bild?
 func HasStill(s StillSpec) bool {
-	if s.crested() || strings.HasPrefix(s.ID, "netz/") {
+	if s.Chart != nil || s.crested() || s.isCamp() || drillOf(s.ID) != nil && s.Look != nil || strings.HasPrefix(s.ID, "netz/") {
 		return true
 	}
 	if s.painting() != "" || s.Look != nil || figure.Known(s.ID) || figure.Known(wild(s.ID)) {
@@ -154,6 +158,18 @@ func (s *Still) Compose(v gfx.View, now time.Time) *gfx.Frame {
 	if v.Motion == 0 {
 		f.t = 0
 	}
+	if s.Chart != nil {
+		p := s.lib.get(stillKey{s.key, int(v.W), int(v.H)}, 0, now, func() (*image.NRGBA, float64, float64) {
+			return chartImage(s.Chart, max(int(v.W), 1), max(int(v.H), 1)), 0, 0
+		})
+		f.base(f.st.white, v.W/2, v.H/2, v.W+2, v.H+2, 0, chartVoid, 1)
+		if p == nil || p.img == nil {
+			f.Next = 60 * time.Millisecond
+			return f.Frame
+		}
+		f.base(p.img, v.W/2, v.H/2, v.W, v.H, 0, col{1, 1, 1}, 1)
+		return f.Frame
+	}
 	if s.crested() {
 		return s.crest(f, now)
 	}
@@ -162,6 +178,14 @@ func (s *Still) Compose(v gfx.View, now time.Time) *gfx.Frame {
 	}
 	base := col{float32(s.Base[0]), float32(s.Base[1]), float32(s.Base[2])}.mul(1.0 / 255)
 	f.base(f.st.white, v.W/2, v.H/2, v.W+2, v.H+2, 0, base, 1)
+	if s.Look != nil && drillOf(s.ID) != nil {
+		s.drill(f, now)
+		return f.Frame
+	}
+	if s.isCamp() {
+		s.camp(f, now)
+		return f.Frame
+	}
 	if name := s.painting(); name != "" {
 		s.painted(f, name, now)
 		return f.Frame
@@ -212,6 +236,8 @@ func (s *Still) Compose(v gfx.View, now time.Time) *gfx.Frame {
 	switch {
 	case s.Shadow:
 		c = base.mix(col{0.02, 0.02, 0.04}, 0.55).mul(0.35)
+	case s.Pale:
+		c = col{0.30, 0.31, 0.36}
 	case s.Ghost:
 		c = col{0.62, 0.86, 1.05}
 	}

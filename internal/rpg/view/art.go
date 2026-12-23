@@ -22,8 +22,9 @@ type Art struct {
 	Ghost      bool
 	Mark       content.Mark
 	Shadow     bool
-	Pale       bool     // noch nicht errungen: blass
-	Base       [3]uint8 // Farbe des Fensters
+	Pale       bool        // noch nicht errungen: blass
+	Base       [3]uint8    // Farbe des Fensters
+	Chart      *game.Chart // Landkarte statt eines Bilds
 	Cols, Rows int
 }
 
@@ -144,4 +145,58 @@ func sceneTop(id string, w, room int, st sty) []string {
 		return nil
 	}
 	return centeredIn(Art{ID: id, Cols: cols, Rows: sceneRows(cols)}.lines(st.base), w)
+}
+
+// fillPic: Bild id zwischen Überschrift und Angaben, so groß wie der Platz
+// (w breit, room Zeilen für alles) erlaubt, höchstens 44 × 22 Zeichen;
+// daneben kleiner die Bilder side.
+func fillPic(id string, head, rest []string, w, room int, st sty, side ...string) []string {
+	return fillArt(Art{ID: id}, func() []string { return spriteLines(id, st.base) }, head, rest, w, room, st, side)
+}
+
+func fillArt(a Art, small func() []string, head, rest []string, w, room int, st sty, side []string) []string {
+	n := min(room-len(head)-len(rest)-1, 22)
+	free := w
+	if len(side) > 0 && w >= 2*SpriteCols+3 {
+		free -= SpriteCols + 3
+	}
+	pic := a.large(min(free, 44), n, st.base, func() []string {
+		if n >= SpriteRows && w >= SpriteCols {
+			return small()
+		}
+		return nil
+	})
+	out := append([]string{}, head...)
+	if pic == nil {
+		return append(out, rest...)
+	}
+	if free < w {
+		cols, k := [][]string{nil}, 0
+		for _, id := range side {
+			p := spriteLines(id, st.base)
+			if len(cols[k])+len(p) > len(pic) && cols[k] != nil {
+				cols, k = append(cols, nil), k+1
+			}
+			cols[k] = append(cols[k], p...)
+		}
+		left := w - width(pic)
+		for _, c := range cols {
+			if left -= SpriteCols + 3; left < 0 {
+				break
+			}
+			pic = joinH(pic, c, 3)
+		}
+	}
+	return append(append(append(out, pic...), ""), rest...)
+}
+
+// wide: Bild im Querformat über die ganze Breite, höchstens room Zeilen;
+// nil, wenn es zu klein würde.
+func (a Art) wide(w, room int, base rgb) []string {
+	rows := min(room, w*3/10, 22)
+	if rows < 9 || w < 30 {
+		return nil
+	}
+	a.Cols, a.Rows = min(w, rows*4), rows
+	return a.lines(base)
 }

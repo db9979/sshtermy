@@ -141,19 +141,17 @@ func TestRPGPixelsRaw(t *testing.T) {
 	if img := a.View().Content; !strings.ContainsRune(img, 0x10E000) || !gfx.HasScenes() {
 		t.Fatal("Gegend ist keine Szene")
 	}
-	a.rpgPress(t, "m") // die Übersicht bleibt aus Zeichen und Halbblöcken
+	a.rpgPress(t, "m") // die Übersicht ist eine gemalte Karte
+	if img := a.View().Content; !strings.ContainsFunc(img, func(r rune) bool { return r > 0x10E000 && r < 0x10E000+gfx.MaxSlots }) || !gfx.HasScenes() {
+		t.Fatal("Übersicht ist nicht gemalt")
+	}
+	if _, _, ok := rpgFind(a, "@"); !ok {
+		t.Fatal("der Held fehlt auf der Übersicht")
+	}
+	gfx.SetOff(true) // ohne Grafik: Zeichen und Halbblöcke
 	a.View()
 	if gfx.HasScenes() {
 		t.Fatal("Szene noch gemeldet, obwohl sie nicht zu sehen ist")
-	}
-	l := gfx.CurrentLayout()
-	if l == nil || len(l.Raw) == 0 {
-		t.Fatal("keine Pixelflächen gemeldet")
-	}
-	// der Held (Mitte der Karte) liegt in einer Pixelfläche
-	hx, hy, ok := rpgFind(a, "@")
-	if !ok || !l.IsRaw(hx, hy) {
-		t.Fatalf("Karte bei %d/%d nicht als Pixelfläche gemeldet", hx, hy)
 	}
 }
 
