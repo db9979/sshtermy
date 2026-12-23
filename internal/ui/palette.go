@@ -676,6 +676,10 @@ func (a *App) palActsTerminal(add palAdd, s *session, inTerm bool) {
 			add("session", palItem{icon: ic("host"), label: i18n.T("Inventar & Änderungen dieses Hosts"), hint: i18n.T("F6 i"),
 				keys: "inventar inventory änderungen changes pakete benutzer admins cron ports dienste kernel drift csv", run: func() tea.Cmd { return a.openInventory(s) }})
 		}
+		if a.connsOK(s) {
+			add("session", palItem{icon: ic("scan"), label: i18n.T("Verbindungen: wer redet hier mit wem? (live)"), hint: i18n.T("F6 o"),
+				keys: "verbindungen connections netstat ss lsof sockets ports rustnet iftop nethogs netzwerk network traffic prozess process tcp udp mitschnitt capture tcpdump wireshark pcap klartext reset", run: func() tea.Cmd { return a.openNetConns(s) }})
+		}
 		if a.containersOK(s) {
 			add("session", palItem{icon: ic("host"), label: i18n.T("Container (Docker, Podman, Kubernetes)"), hint: i18n.T("F6 c"),
 				keys: "docker podman kubernetes k8s kubectl pods container logs compose stats cpu ram prune aufräumen proxy karte traefik caddy nginx ereignisse events", run: func() tea.Cmd { return a.openContainers(s) }})

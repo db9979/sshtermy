@@ -240,6 +240,7 @@ var helpSections = []helpSection{
 		{"h / a", "Härtungs-Check / Schlüssel-Inventar"},
 		{"u", "Tunnel: aufspüren, abschalten"},
 		{"m", "Alarme aus Prometheus/Zabbix"},
+		{"o", "Verbindungen: wer redet mit wem (live)"},
 		{"i", "Inventar & Änderungen (e = CSV)"},
 		{"p", "Steckbrief: was macht die Maschine?"},
 		{"w", "Verlauf 24 h / 7 Tage"},
@@ -251,6 +252,18 @@ var helpSections = []helpSection{
 		{"t", "Graphen: 5 min / 1 h"},
 		{"z", "Graphen groß"},
 		{"x", "Abfrage abbrechen"},
+	}},
+	{hcHost, "▣", "Verbindungen", "F6 o", false, [][2]string{
+		{"⏎", "Details · auf Programm: auf-/zuklappen"},
+		{"/", "filtern: prozess: port: ziel: zustand: container: /regex/"},
+		{"a / ← →", "nach Programm gruppieren / zu-, aufklappen"},
+		{"s / r", "sortieren (Rate, Programm, Gegenstelle …) / umdrehen"},
+		{"g", "Gesundheit: hängende Aufbauten, Resets, Fehler"},
+		{"t", "beendete Verbindungen der letzten 5 Minuten"},
+		{"m", "Mitschnitt für Wireshark (tcpdump)"},
+		{"o", "Gegenstelle aus dem Manager verbinden"},
+		{"d / p / c", "Namen / anhalten / als Markdown kopieren"},
+		{"R", "rustnet starten, wenn installiert"},
 	}},
 	{hcHost, "▣", "Container", "F6 c", false, [][2]string{
 		{"⏎", "Shell · auf Projekt: Logs"},
@@ -473,7 +486,7 @@ func (a *App) helpContext() helpCtx {
 		return hcLogScan
 	case scrVuln:
 		return hcVuln
-	case scrDocker:
+	case scrDocker, scrConns:
 		return hcHost
 	case scrBroadcast:
 		return hcBroadcast
@@ -598,7 +611,7 @@ type helpTabDef struct {
 }
 
 var helpTabs = []helpTabDef{
-	{"Terminal", []string{"Terminal", "Suche im Verlauf", "Tunnel", "Host-Übersicht", "Container", "Dateien", "Gefahren & Aufnahme", "Systemprofil"}},
+	{"Terminal", []string{"Terminal", "Suche im Verlauf", "Tunnel", "Host-Übersicht", "Verbindungen", "Container", "Dateien", "Gefahren & Aufnahme", "Systemprofil"}},
 	{"KI", []string{"Ziel-Modus", "KI fragen", "KI-Begleiter", "Vorgang über mehrere Fenster", "KI-Einstellungen"}},
 	{"Manager", []string{"Verbindungs-Manager", "Broadcast", "Netzwerk-Scan"}},
 	{"Logs", []string{"Log-Blick", "Sicherheitscheck", "Schlüssel-Inventar", "Steckbrief", "Patch-Runde", "Sitzungsprotokolle", "Aufnahme abspielen"}},
