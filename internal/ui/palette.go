@@ -540,6 +540,8 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 		add("net", palItem{icon: ic("scan"), label: i18n.T("Tunnel aufspüren: letztes Ergebnis"), hint: trunc(a.tun.title, 18),
 			keys: "tunnel ergebnis liste", run: func() tea.Cmd { a.showTunnelList(); return nil }})
 	}
+	add("net", palItem{icon: ic("errors"), label: i18n.T("Alarme aus dem Monitoring (Prometheus, Zabbix)"), hint: a.alertPalHint(),
+		keys: "alarme alerts alarm monitoring prometheus alertmanager zabbix probleme problems störung incident überwachung", run: func() tea.Cmd { return a.openAlerts("") }})
 	add("net", palItem{icon: ic("lock"), label: i18n.T("Härtungs-Check: alle Server im Ordner …"), hint: i18n.T("nur lesend"),
 		keys: "härtung hardening sicherheit security sshd firewall ports zertifikat ordner folder", run: func() tea.Cmd { return a.openHardenFolder() }})
 	if len(a.hard.hosts) > 0 {
@@ -667,6 +669,10 @@ func (a *App) palActsTerminal(add palAdd, s *session, inTerm bool) {
 				keys: "schlüssel keys authorized_keys inventar zugang access ssh key kollege entfernen", run: func() tea.Cmd { return a.openKeyinvHost(s) }})
 			add("session", palItem{icon: ic("host"), label: i18n.T("Steckbrief dieses Hosts: was macht die Maschine?"), hint: i18n.T("F6 p"),
 				keys: "steckbrief profil machine profile inventur doku dokumentation zweck purpose abhängigkeiten dependencies risiken risks pdf", run: func() tea.Cmd { return a.openBrief(s) }})
+			if len(a.alertsFor(s.conn.ID)) > 0 {
+				add("session", palItem{icon: ic("errors"), label: i18n.T("Alarme dieses Hosts (Prometheus, Zabbix)"), hint: i18n.T("F6 m"),
+					keys: "alarme alerts alarm monitoring prometheus alertmanager zabbix probleme", run: func() tea.Cmd { return a.openAlerts(s.conn.ID) }})
+			}
 			add("session", palItem{icon: ic("host"), label: i18n.T("Inventar & Änderungen dieses Hosts"), hint: i18n.T("F6 i"),
 				keys: "inventar inventory änderungen changes pakete benutzer admins cron ports dienste kernel drift csv", run: func() tea.Cmd { return a.openInventory(s) }})
 		}
@@ -1224,6 +1230,12 @@ func (a *App) palMenuItems() []palItem {
 		sub("settings/logs", palToggle(ic("sesslog"), i18n.T("Sitzungsprotokoll schreiben"), a.logsEnabled(), "log protokoll", func() tea.Cmd { return a.toggleSessionLog() })),
 		sub("settings/logs", palToggle(ic("errors"), i18n.T("Container-Meldungen (Absturz-Schleife, unhealthy, OOM)"), a.ctrWatchOn(),
 			"container docker podman meldung alarm absturz crash loop unhealthy oom events ereignisse", func() tea.Cmd { return a.toggleCtrWatch() })),
+		sub("settings/logs", palItem{icon: ic("errors"), label: i18n.T("Alarm-Quellen: Prometheus, Alertmanager, Zabbix …"), hint: a.alertSetupHint(),
+			keys: "alarme alerts quelle source monitoring prometheus alertmanager zabbix einrichten token api", run: func() tea.Cmd { return a.openAlertSetup() }}),
+		proItem(sub("settings/logs", palCycle(pgSetSetup, ic("errors"), i18n.T("Alarme abfragen alle"), alertEveryLabel(set.Alerts.EveryMin),
+			"alarme alerts monitoring prometheus zabbix abfragen rhythmus intervall minuten", func(dir int) tea.Cmd { return a.cycleAlertEvery(dir) }))),
+		proItem(sub("settings/logs", palToggle(ic("errors"), i18n.T("Neue Alarme einblenden"), !set.Alerts.NoToast,
+			"alarme alerts monitoring prometheus zabbix einblenden meldung toast handy desktop", func() tea.Cmd { return a.toggleAlertToast() }))),
 		sub("settings/logs", palCycle(pgSetSetup, ic("scan"), i18n.T("Tunnel-Wache (alle 15 Minuten)"), tunWatchLabel(set.TunnelWatch),
 			"tunnel wache watch neu melden handy meldung cloudflared ngrok ssh -r", func(dir int) tea.Cmd { return a.cycleTunWatch(dir) })),
 		proItem(sub("settings/logs", palToggle(ic("scan"), i18n.T("Tunnel zum eigenen Vermittler automatisch bestätigen"), !set.TunnelAskRelay,

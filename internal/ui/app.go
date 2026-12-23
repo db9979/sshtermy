@@ -146,6 +146,7 @@ type App struct {
 	tlsc          tlsState             // TLS-Prüfer (tlsview.go)
 	kinv          keyinvState          // Schlüssel-Inventar (keyinv.go)
 	tun           tunState             // Tunnel-Suche (tunnels.go)
+	alr           alertState           // Alarme aus dem Monitoring (alerts.go)
 	trend         trendState           // Verlaufskurven F6 (trend.go)
 	inv           invState             // Inventar & Änderungen (inventory.go)
 	brf           briefState           // Steckbrief (brief.go)
@@ -857,6 +858,9 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := a.tunMsgs(msg); ok {
 		return cmd, true
 	}
+	if cmd, ok := a.alertMsgs(msg); ok {
+		return cmd, true
+	}
 	if cmd, ok := a.keyinvMsgs(msg); ok {
 		return cmd, true
 	}
@@ -1082,6 +1086,9 @@ func (a *App) onTick() tea.Cmd {
 	}
 	a.watchTick()
 	a.tunWatchTick(time.Now())
+	if c := a.alarmTick(time.Now()); c != nil {
+		cmds = append(cmds, c) // Alarme aus Prometheus/Zabbix (alerts.go)
+	}
 	a.dockerWatchTick()
 	a.restoreTick(time.Now())
 	a.aiUsageTick(time.Now())

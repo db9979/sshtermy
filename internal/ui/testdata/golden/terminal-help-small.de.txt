@@ -16,7 +16,7 @@
 ┃│   F10           zum Manager                      h / a       Härtungs-Check / Schlüssel-       │┃
 ┃│   ⇧F1…F8        Schnellbefehl ausführen                      Inventar                          │┃
 ┃│   ⇧F10          Tab in eigenes Fenster           u           Tunnel: aufspüren, abschalten     │┃
-┃│                 (Sitzung bleibt offen)           i           Inventar & Änderungen ( e  CSV)   │┃
+┃│                 (Sitzung bleibt offen)           m           Alarme aus Prometheus/Zabbix      │┃
 ┃│                                                                                                │┃
 ┃│   ROT  Gefährliche Befehle brauchen zweimal  ⏎  bzw. zweimal Alt+1…4. KI-Vorschläge werden     │┃
 ┃│        nur eingefügt, nie ausgeführt.                                                          │┃

@@ -523,16 +523,22 @@ func (a *App) viewManager() string {
 			aw := max(8, min(18-2*min(r.depth, 5), (leftW-8-len(indent))*11/20))
 			hw := max(4, leftW-8-len(indent)-aw)
 			alias := fmt.Sprintf("%-*s", aw, trunc(c.Alias, aw))
+			// offene Alarme aus dem Monitoring: Marke vor dem Ziel (alerts.go)
+			badge, badgeS := a.alertBadge(c)
+			if badge != "" {
+				hw = max(2, hw-len([]rune(badge))-1)
+				badge, badgeS = badge+" ", badgeS+" "
+			}
 			target := trunc(shortTarget(c), hw)
-			plain = fmt.Sprintf("%s%s %s %s %s", indent, pdot, picon, alias, target)
-			styled = stripe + indent + glyph(pdot, dotC, nil) + " " + glyph(picon, iconC, nil) + " " + alias + " " + s.Muted.Render(target)
+			plain = fmt.Sprintf("%s%s %s %s %s%s", indent, pdot, picon, alias, badge, target)
+			styled = stripe + indent + glyph(pdot, dotC, nil) + " " + glyph(picon, iconC, nil) + " " + alias + " " + badgeS + s.Muted.Render(target)
 			if i == m.sel {
 				// Auswahl: Hintergrund über die ganze Zeile, Punkt und
 				// Symbol behalten ihre Farbe (rot = nicht erreichbar).
 				bg := s.T.Surface2 // Auswahl sofort voll da, ohne Einblenden
 				sel := s.Selected.Background(bg)
 				stripeSel, _ := a.stripe(c, bg)
-				body := sel.Render(indent) + glyph(pdot, dotC, bg) + sel.Render(" ") + glyph(picon, iconC, bg) + sel.Render(" "+alias+" "+target)
+				body := sel.Render(indent) + glyph(pdot, dotC, bg) + sel.Render(" ") + glyph(picon, iconC, bg) + sel.Render(" "+alias+" "+badge+target)
 				styled = stripeSel + body + sel.Render(strings.Repeat(" ", max(0, leftW-2-lipgloss.Width(body))))
 			}
 			plain = " " + plain
@@ -714,6 +720,7 @@ func (a *App) mgrConnDetails(c domain.Connection, rightW int, now time.Time) str
 	a.mgrLoad(&rb, c, rightW, now)
 	a.mgrSystem(&rb, c, b, rightW, now) // brief.go
 	a.mgrBrief(&rb, b, rightW)          // brief.go
+	a.mgrAlertLines(&rb, c, rightW)     // Alarme aus Prometheus/Zabbix (alerts.go)
 	tuns := a.st.Tunnels(c.ID)
 	a.mgrSection(&rb, "Tunnel", a.keyZone("t", keyText(s.Muted, i18n.T("t = neuer Tunnel")))+s.Muted.Render(i18n.T(" · Klick = bearbeiten/löschen")))
 	if len(tuns) == 0 {

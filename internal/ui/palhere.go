@@ -153,6 +153,8 @@ var palDefaults = map[string]string{
 	"Sitzungsprotokoll schreiben":                             "an",
 	"Logwache":                                                "aus",
 	"Tunnel-Wache (alle 15 Minuten)":                          "offene Tabs",
+	"Alarme abfragen alle":                                    "2 Min",
+	"Neue Alarme einblenden":                                  "an",
 	"Tunnel zum eigenen Vermittler automatisch bestätigen":    "an",
 	"Syslog-Empfang (Switches, Firewalls)":                    "aus",
 	"Syslog auch von unbekannten Absendern annehmen":          "aus",
