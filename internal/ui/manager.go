@@ -19,6 +19,7 @@ import (
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/keychain"
 	"github.com/db9979/sshtermy/internal/pwsource"
+	"github.com/db9979/sshtermy/internal/rdesk"
 	"github.com/db9979/sshtermy/internal/safety"
 	"github.com/db9979/sshtermy/internal/sshx"
 	"github.com/db9979/sshtermy/internal/store"
@@ -523,16 +524,22 @@ func (a *App) viewManager() string {
 			aw := max(8, min(18-2*min(r.depth, 5), (leftW-8-len(indent))*11/20))
 			hw := max(4, leftW-8-len(indent)-aw)
 			alias := fmt.Sprintf("%-*s", aw, trunc(c.Alias, aw))
+			// offene Alarme aus dem Monitoring: Marke vor dem Ziel (alerts.go)
+			badge, badgeS := a.alertBadge(c)
+			if badge != "" {
+				hw = max(2, hw-len([]rune(badge))-1)
+				badge, badgeS = badge+" ", badgeS+" "
+			}
 			target := trunc(shortTarget(c), hw)
-			plain = fmt.Sprintf("%s%s %s %s %s", indent, pdot, picon, alias, target)
-			styled = stripe + indent + glyph(pdot, dotC, nil) + " " + glyph(picon, iconC, nil) + " " + alias + " " + s.Muted.Render(target)
+			plain = fmt.Sprintf("%s%s %s %s %s%s", indent, pdot, picon, alias, badge, target)
+			styled = stripe + indent + glyph(pdot, dotC, nil) + " " + glyph(picon, iconC, nil) + " " + alias + " " + badgeS + s.Muted.Render(target)
 			if i == m.sel {
 				// Auswahl: Hintergrund über die ganze Zeile, Punkt und
 				// Symbol behalten ihre Farbe (rot = nicht erreichbar).
 				bg := s.T.Surface2 // Auswahl sofort voll da, ohne Einblenden
 				sel := s.Selected.Background(bg)
 				stripeSel, _ := a.stripe(c, bg)
-				body := sel.Render(indent) + glyph(pdot, dotC, bg) + sel.Render(" ") + glyph(picon, iconC, bg) + sel.Render(" "+alias+" "+target)
+				body := sel.Render(indent) + glyph(pdot, dotC, bg) + sel.Render(" ") + glyph(picon, iconC, bg) + sel.Render(" "+alias+" "+badge+target)
 				styled = stripeSel + body + sel.Render(strings.Repeat(" ", max(0, leftW-2-lipgloss.Width(body))))
 			}
 			plain = " " + plain
@@ -720,6 +727,7 @@ func (a *App) mgrConnDetails(c domain.Connection, rightW int, now time.Time) str
 	a.mgrLoad(&rb, c, rightW, now)
 	a.mgrSystem(&rb, c, b, rightW, now) // brief.go
 	a.mgrBrief(&rb, b, rightW)          // brief.go
+	a.mgrAlertLines(&rb, c, rightW)     // Alarme aus Prometheus/Zabbix (alerts.go)
 	tuns := a.st.Tunnels(c.ID)
 	a.mgrSection(&rb, "Tunnel", a.keyZone("t", keyText(s.Muted, i18n.T("t = neuer Tunnel"))), rightW)
 	if len(tuns) == 0 {
@@ -967,6 +975,12 @@ func (a *App) openConnForm(c domain.Connection) tea.Cmd {
 		return p == domain.ProtoLocal || p == domain.ProtoSerial
 	}
 	f.get("mac").in.Placeholder = "aa:bb:cc:dd:ee:ff"
+	f.text("desktop", i18n.T("Desktop"), c.Desktop,
+		i18n.T("Desktop öffnen (RDP/VNC) · leer = Windows per RDP, sonst VNC, verschlüsselt durch SSH · z. B. „vnc:5901“, „rdp:3390 direkt“ oder „aus“")).hidden = func(f *form) bool {
+		p := protoFromLabel(f.sel("proto"))
+		return p == domain.ProtoLocal || p == domain.ProtoSerial
+	}
+	f.get("desktop").in.Placeholder = i18n.T("automatisch")
 	f.get("note").in.Placeholder = i18n.T("keine")
 	f.get("tags").in.Placeholder = i18n.T("keine")
 	f.get("p_os").in.Placeholder = i18n.T("noch nicht erkannt · wird beim Verbinden ermittelt")
@@ -992,6 +1006,9 @@ func connAdvSummary(f *form) string {
 	}
 	if fl := f.get("persist"); fl.options != nil && (fl.hidden == nil || !fl.hidden(f)) && persistFromLabel(f.sel("persist")) != "" {
 		on = append(on, i18n.T("Feste Sitzung: ")+i18n.T(f.sel("persist")))
+	}
+	if fl := f.get("desktop"); fl != nil && strings.TrimSpace(fl.in.Value()) != "" && (fl.hidden == nil || !fl.hidden(f)) {
+		on = append(on, i18n.T("Desktop ")+strings.TrimSpace(fl.in.Value()))
 	}
 	if len(on) == 0 {
 		return i18n.T("alles aus")
@@ -1298,6 +1315,14 @@ func (a *App) connFromForm() (domain.Connection, error) {
 			}
 			c.MAC = hw.String()
 		}
+	}
+	c.Desktop = ""
+	if !c.Protocol.NoHost() {
+		sp, err := rdesk.Parse(f.str("desktop"))
+		if err != nil {
+			return c, err
+		}
+		c.Desktop = sp.String()
 	}
 	c.Color = accentFromLabel(f.sel("color"))
 	c.GuardOff = !f.flag("guard")

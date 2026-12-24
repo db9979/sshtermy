@@ -426,6 +426,9 @@ func (a *App) palActsSession(add palAdd, s *session) {
 			return cmd
 		}},
 		palItem{icon: ic("ai"), label: i18n.T("KI fragen"), hint: a.keys.label(actAsk), small: true, run: func() tea.Cmd { withPanel(s, panelAsk); a.resize(s); return a.panelOpened(s) }},
+		palItem{icon: ic("goal"), label: i18n.T("Immer erlaubte Befehle (Agent) …"), pro: true, hint: fmt.Sprint(len(a.allowPatterns(s))),
+			hidden: s.netDevice() || s.conn.ID == "" || strings.HasPrefix(s.conn.ID, quickPrefix),
+			run:    func() tea.Cmd { return a.openAllowList(s.conn) }},
 		palItem{area: "session", icon: ic("open"), label: i18n.T("Dateien (SFTP)"), hint: a.keys.label(actFiles), run: func() tea.Cmd { return a.toggleFiles(s) }},
 		palItem{area: "session", icon: ic("host"), label: i18n.T("Host-Übersicht"), hint: a.keys.label(actHost), top: true, run: func() tea.Cmd {
 			withPanel(s, panelHost)
@@ -475,6 +478,18 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 			a.flash(i18n.T("Erst eine Verbindung im Manager wählen oder verbinden"))
 			return nil
 		}})
+	if c, ok := a.deskConn(); ok {
+		if deskAvailable(c) {
+			add("conns", palItem{icon: ic("desktop"), label: i18n.T("Desktop öffnen (RDP/VNC)"), hint: a.keys.label(actDesktop),
+				keys: "desktop remotedesktop rdp vnc mstsc bildschirm screen sharing fernsteuern windows gui " + strings.ToLower(a.deskHint(c)),
+				run:  func() tea.Cmd { return a.openDesktop(c) }})
+		}
+		if vsAvailable(c) {
+			add("conns", palItem{icon: ic("vscode"), label: i18n.T("In VS Code öffnen"), hint: a.keys.label(actVSCode),
+				keys: "vs code vscode visual studio code editor remote-ssh ide cursor codium bearbeiten",
+				run:  func() tea.Cmd { return a.openVSCode(c, "") }})
+		}
+	}
 	if !inMgr {
 		add("conns", palItem{icon: ic("manager"), label: i18n.T("Verbindungs-Manager"), hint: a.keys.label(actManager), run: func() tea.Cmd { a.scr = scrManager; return nil }})
 	}
@@ -516,6 +531,7 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 	add("net",
 		palItem{icon: ic("broadcast"), label: i18n.T("Broadcast: Befehl auf mehreren Hosts"), hint: mk(a.keys.label(actBroadcast)), top: inMgr, run: func() tea.Cmd { return a.openBroadcast() }},
 		palItem{icon: ic("runbook"), label: i18n.T("Zeitpläne: Broadcast/Runbook nach Uhrzeit"), hint: mk(a.keys.label(actSchedule)), run: func() tea.Cmd { return a.openSchedules() }},
+		palItem{icon: ic("runbook"), label: i18n.T("Was ist heute Nacht passiert? (Zeitplan-Läufe)"), hint: "24 h", run: func() tea.Cmd { return a.openSchedRuns("") }},
 		palItem{icon: ic("scan"), label: i18n.T("Netzwerk-Scan: Server und Geräte finden"), hint: mk(a.keys.label(actScan)), top: inMgr, run: func() tea.Cmd { return a.openScan() }})
 	add("net",
 		palItem{icon: ic("scan"), label: i18n.T("Gerät finden: MAC/IP → Switch-Port …"), hint: i18n.T("Switches"),
@@ -540,6 +556,8 @@ func (a *App) palActsGlobal(add palAdd, inMgr bool) {
 		add("net", palItem{icon: ic("scan"), label: i18n.T("Tunnel aufspüren: letztes Ergebnis"), hint: trunc(a.tun.title, 18),
 			keys: "tunnel ergebnis liste", run: func() tea.Cmd { a.showTunnelList(); return nil }})
 	}
+	add("net", palItem{icon: ic("errors"), label: i18n.T("Alarme aus dem Monitoring (Prometheus, Zabbix)"), hint: a.alertPalHint(),
+		keys: "alarme alerts alarm monitoring prometheus alertmanager zabbix probleme problems störung incident überwachung", run: func() tea.Cmd { return a.openAlerts("") }})
 	add("net", palItem{icon: ic("lock"), label: i18n.T("Härtungs-Check: alle Server im Ordner …"), hint: i18n.T("nur lesend"),
 		keys: "härtung hardening sicherheit security sshd firewall ports zertifikat ordner folder", run: func() tea.Cmd { return a.openHardenFolder() }})
 	if len(a.hard.hosts) > 0 {
@@ -667,8 +685,16 @@ func (a *App) palActsTerminal(add palAdd, s *session, inTerm bool) {
 				keys: "schlüssel keys authorized_keys inventar zugang access ssh key kollege entfernen", run: func() tea.Cmd { return a.openKeyinvHost(s) }})
 			add("session", palItem{icon: ic("host"), label: i18n.T("Steckbrief dieses Hosts: was macht die Maschine?"), hint: i18n.T("F6 p"),
 				keys: "steckbrief profil machine profile inventur doku dokumentation zweck purpose abhängigkeiten dependencies risiken risks pdf", run: func() tea.Cmd { return a.openBrief(s) }})
+			if len(a.alertsFor(s.conn.ID)) > 0 {
+				add("session", palItem{icon: ic("errors"), label: i18n.T("Alarme dieses Hosts (Prometheus, Zabbix)"), hint: i18n.T("F6 m"),
+					keys: "alarme alerts alarm monitoring prometheus alertmanager zabbix probleme", run: func() tea.Cmd { return a.openAlerts(s.conn.ID) }})
+			}
 			add("session", palItem{icon: ic("host"), label: i18n.T("Inventar & Änderungen dieses Hosts"), hint: i18n.T("F6 i"),
 				keys: "inventar inventory änderungen changes pakete benutzer admins cron ports dienste kernel drift csv", run: func() tea.Cmd { return a.openInventory(s) }})
+		}
+		if a.connsOK(s) {
+			add("session", palItem{icon: ic("scan"), label: i18n.T("Verbindungen: wer redet hier mit wem? (live)"), hint: i18n.T("F6 o"),
+				keys: "verbindungen connections netstat ss lsof sockets ports rustnet iftop nethogs netzwerk network traffic prozess process tcp udp mitschnitt capture tcpdump wireshark pcap klartext reset", run: func() tea.Cmd { return a.openNetConns(s) }})
 		}
 		if a.containersOK(s) {
 			add("session", palItem{icon: ic("host"), label: i18n.T("Container (Docker, Podman, Kubernetes)"), hint: i18n.T("F6 c"),
@@ -764,6 +790,7 @@ func (a *App) palActsTerminal(add palAdd, s *session, inTerm bool) {
 		}
 		add("tabs",
 			palItem{icon: ic("tabs"), label: i18n.T("Alle Tabs zeigen"), hint: a.keys.label(actTabList), run: func() tea.Cmd { return a.openTabList() }},
+			palItem{icon: ic("tabs"), label: i18n.T("Übersicht: wartet, läuft, zuletzt"), hint: a.keys.label(actOverview), top: true, run: func() tea.Cmd { return a.openOverview() }},
 			palItem{icon: ic("new"), label: i18n.T("Neuer Tab"), hint: a.keys.label(actNewTab), top: true, run: func() tea.Cmd { return a.openNewTab() }},
 			palItem{icon: ic("command"), label: i18n.T("Lokale Shell in neuem Tab"), hint: a.keys.label(actLocal), keys: "local lokal shell terminal powershell pwsh cmd zsh bash", run: func() tea.Cmd { return a.openLocal("") }},
 			palItem{icon: ic("rename"), label: i18n.T("Tab umbenennen"), hint: trunc(s.tabName(), 16), run: func() tea.Cmd { return a.renameTab(s, nil) }},
@@ -1222,6 +1249,12 @@ func (a *App) palMenuItems() []palItem {
 		sub("settings/logs", palToggle(ic("sesslog"), i18n.T("Sitzungsprotokoll schreiben"), a.logsEnabled(), "log protokoll", func() tea.Cmd { return a.toggleSessionLog() })),
 		sub("settings/logs", palToggle(ic("errors"), i18n.T("Container-Meldungen (Absturz-Schleife, unhealthy, OOM)"), a.ctrWatchOn(),
 			"container docker podman meldung alarm absturz crash loop unhealthy oom events ereignisse", func() tea.Cmd { return a.toggleCtrWatch() })),
+		sub("settings/logs", palItem{icon: ic("errors"), label: i18n.T("Alarm-Quellen: Prometheus, Alertmanager, Zabbix …"), hint: a.alertSetupHint(),
+			keys: "alarme alerts quelle source monitoring prometheus alertmanager zabbix einrichten token api", run: func() tea.Cmd { return a.openAlertSetup() }}),
+		proItem(sub("settings/logs", palCycle(pgSetSetup, ic("errors"), i18n.T("Alarme abfragen alle"), alertEveryLabel(set.Alerts.EveryMin),
+			"alarme alerts monitoring prometheus zabbix abfragen rhythmus intervall minuten", func(dir int) tea.Cmd { return a.cycleAlertEvery(dir) }))),
+		proItem(sub("settings/logs", palToggle(ic("errors"), i18n.T("Neue Alarme einblenden"), !set.Alerts.NoToast,
+			"alarme alerts monitoring prometheus zabbix einblenden meldung toast handy desktop", func() tea.Cmd { return a.toggleAlertToast() }))),
 		sub("settings/logs", palCycle(pgSetSetup, ic("scan"), i18n.T("Tunnel-Wache (alle 15 Minuten)"), tunWatchLabel(set.TunnelWatch),
 			"tunnel wache watch neu melden handy meldung cloudflared ngrok ssh -r", func(dir int) tea.Cmd { return a.cycleTunWatch(dir) })),
 		proItem(sub("settings/logs", palToggle(ic("scan"), i18n.T("Tunnel zum eigenen Vermittler automatisch bestätigen"), !set.TunnelAskRelay,
@@ -1310,6 +1343,7 @@ func (a *App) palIOItems(inMgr bool) []palItem {
 	}
 	return []palItem{
 		{icon: ic("import"), label: i18n.T("Verbindungen importieren (ssh-config, PuTTY, MobaXterm, Ansible, CSV)"), hint: imp, keys: "import netbox", run: func() tea.Cmd { return a.openImport() }},
+		{icon: ic("import"), label: i18n.T("Server live aus Proxmox, NetBox, Hetzner, AWS …"), hint: i18n.T("Inventar"), keys: "proxmox pve netbox hetzner hcloud aws ec2 amazon cloud inventar inventory api live vm container abgleich", run: func() tea.Cmd { return a.openIsrc() }},
 		{icon: ic("export"), label: i18n.T("Verbindungen als CSV exportieren (ohne Passwörter)"), hint: ".csv", keys: "export csv excel", run: func() tea.Cmd { return a.exportConnsCSV() }},
 		{icon: ic("export"), label: i18n.T("Gesamtsicherung speichern (für Umzug/Sicherung) …"), hint: i18n.T("alles, verschlüsselt"), keys: "backup sicherung umzug neuer rechner migrate", run: func() tea.Cmd { return a.openBackupForm(false) }},
 		{icon: ic("import"), label: i18n.T("Gesamtsicherung einspielen …"), hint: fullbackup.Ext, keys: "restore backup sicherung umzug wiederherstellen migrate", run: func() tea.Cmd { return a.openBackupForm(true) }},

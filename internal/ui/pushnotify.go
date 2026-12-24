@@ -97,7 +97,10 @@ func (a *App) pushAway() bool {
 func (a *App) notifyAway() bool { return a.desktopAway() || a.pushAway() }
 
 // pushSend: Meldung ans Handy, im Hintergrund.
-func (a *App) pushSend(title, body string) {
+func (a *App) pushSend(title, body string) { a.pushSendActs(title, body, nil) }
+
+// pushSendActs: wie pushSend, mit Knöpfen (nur ntfy, Freigabe vom Handy).
+func (a *App) pushSendActs(title, body string, acts []push.Action) {
 	if !a.pushAway() {
 		return
 	}
@@ -111,7 +114,7 @@ func (a *App) pushSend(title, body string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		if err := pushSendFn(ctx, cfg, push.Message{Title: title, Body: body, Urgent: urgent}); err != nil && ev != nil {
+		if err := pushSendFn(ctx, cfg, push.Message{Title: title, Body: body, Urgent: urgent || len(acts) > 0, Actions: acts}); err != nil && ev != nil {
 			select {
 			case ev <- pushErrMsg{err}:
 			default:
@@ -163,6 +166,15 @@ func (a *App) openPushSetup() tea.Cmd {
 			}
 			return a.askPushURL(k, cur)
 		}})
+	}
+	if cur.Kind == push.Ntfy {
+		state := i18n.T("aus")
+		if cur.Approve {
+			state = i18n.T("an")
+		}
+		items = append(items, menuItem{label: i18n.T("Freigabe vom Handy: ") + state,
+			hint: i18n.T("Knöpfe „Einmal erlauben / Ablehnen“, wenn Agent oder Ziel auf dich warten · Gefahrenbefehle nie"),
+			run:  func() tea.Cmd { return a.togglePhoneApprove() }})
 	}
 	if cur.Kind != "" {
 		from := cur.From
@@ -228,7 +240,7 @@ func (a *App) askPushToken(kind, u string, cur domain.PushConfig) tea.Cmd {
 			return nil
 		}
 		_ = a.st.UpdateSettings(func(s *domain.Settings) {
-			s.Push = domain.PushConfig{Kind: kind, URL: strings.TrimSpace(u), Token: t, From: deviceName()}
+			s.Push = domain.PushConfig{Kind: kind, URL: strings.TrimSpace(u), Token: t, From: deviceName(), Approve: cur.Approve && kind == push.Ntfy}
 		})
 		return a.pushTest()
 	})
@@ -267,6 +279,8 @@ func (a *App) pushMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case pushErrMsg:
 		a.pushErr(m.err)
 		return nil, true
+	case phonePollMsg:
+		return a.phoneReplies(m), true
 	}
 	return nil, false
 }

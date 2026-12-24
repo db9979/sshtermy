@@ -25,6 +25,12 @@ func (a *App) mgrMenu(r mgrRow, x, y int) *modal {
 			menuItem{label: i18n.T("Tunnel …"), hint: "t", sep: true, run: func() tea.Cmd { return a.mgrNewTunnel(c) }},
 			menuItem{label: i18n.T("SSH-Schlüssel erzeugen / übertragen …"), hint: k.label(actSSHKey), run: func() tea.Cmd { return a.openSSHKeyForm(c) }})
 	}
+	if deskAvailable(c) {
+		items = append(items, menuItem{label: i18n.T("Desktop öffnen (RDP/VNC)"), hint: k.label(actDesktop), sep: true, run: func() tea.Cmd { return a.openDesktop(c) }})
+	}
+	if vsAvailable(c) {
+		items = append(items, menuItem{label: i18n.T("In VS Code öffnen"), hint: k.label(actVSCode), sep: !deskAvailable(c), run: func() tea.Cmd { return a.openVSCode(c, "") }})
+	}
 	items = append(items, menuItem{label: i18n.T("Schnellbefehle …"), hint: k.label(actQuickEdit), run: func() tea.Cmd { return a.openQuickForm(c, "") }},
 		menuItem{label: i18n.T("Aufgaben …"), hint: k.label(actTasks), run: func() tea.Cmd { return a.openTasks(c.ID, c.Group) }})
 	if !c.Protocol.NoHost() && c.JumpHostID == "" && !a.connected(c.ID) {
@@ -80,6 +86,7 @@ func (a *App) mgrBlankMenu(x, y int) tea.Cmd {
 		{label: i18n.T("Neue Verbindung …"), hint: "n", run: func() tea.Cmd { return a.openConnForm(newConnDefaults()) }},
 		{label: i18n.T("Neuer Ordner …"), hint: k.label(actFolderNew), run: func() tea.Cmd { return a.newFolderDialog() }},
 		{label: i18n.T("Verbindungen importieren …"), hint: k.label(actImport), sep: true, run: func() tea.Cmd { return a.openImport() }},
+		{label: i18n.T("Server live aus Proxmox, NetBox, Hetzner, AWS …"), run: func() tea.Cmd { return a.openIsrc() }},
 		{label: i18n.T("Netz scannen …"), hint: k.label(actScan), run: func() tea.Cmd { return a.openScan() }},
 		{label: i18n.T("Nach Tag filtern …"), hint: k.label(actTagFilter), sep: true, run: func() tea.Cmd { return a.tagDialog() }},
 		{label: i18n.T("Alle Ordner zuklappen"), hint: k.label(actFoldAll), run: fold(true)},

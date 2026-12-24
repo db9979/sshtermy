@@ -40,9 +40,10 @@ type Config struct {
 type Message struct {
 	Title    string
 	Body     string
-	Urgent   bool   // Fehler, Befund, Freigabe nötig: höhere Priorität
-	Click    string // optional: Adresse beim Antippen (ntfy)
-	Category string // z. B. "befehl", "zeitplan", "freigabe" (Webhook)
+	Urgent   bool     // Fehler, Befund, Freigabe nötig: höhere Priorität
+	Click    string   // optional: Adresse beim Antippen (ntfy)
+	Category string   // z. B. "befehl", "zeitplan", "freigabe" (Webhook)
+	Actions  []Action // Knöpfe (nur ntfy, siehe Freigabe vom Handy)
 }
 
 // MinPublicTopic: so lang muss ein Thema auf ntfy.sh ohne Token sein.
@@ -111,6 +112,9 @@ func Send(ctx context.Context, c Config, m Message) error {
 		if m.Click != "" {
 			req.Header.Set("Click", m.Click)
 		}
+		if len(m.Actions) > 0 {
+			req.Header.Set("Actions", actionsHeader(c, m.Actions))
+		}
 		if c.Token != "" {
 			req.Header.Set("Authorization", "Bearer "+c.Token)
 		}
@@ -159,4 +163,116 @@ func mimeWord(s string) string {
 		}
 	}
 	return s
+}
+
+// ---------------------------------------------------------------- Freigabe vom Handy
+//
+// Nur ntfy kann Knöpfe in der Meldung zeigen. Ein Knopf schickt eine kurze
+// Antwort („<Marke> ok“ bzw. „<Marke> nein“) an das Antwort-Thema; sshTermy
+// fragt dieses Thema ab, solange eine Freigabe offen ist. Die Marke ist für
+// jede Freigabe neu und zufällig: eine alte oder erratene Antwort gibt
+// nichts frei.
+
+// Action: ein Knopf in der Meldung (nur ntfy).
+type Action struct {
+	Label string // nur ASCII, ntfy zeigt es als Knopf
+	Body  string // was der Knopf ans Antwort-Thema schickt
+}
+
+// Reply: eine Antwort aus dem Antwort-Thema.
+type Reply struct {
+	ID   string
+	Text string
+	At   time.Time
+}
+
+// CanAsk: zeigt diese Art Knöpfe mit Antwort (nur ntfy)?
+func (c Config) CanAsk() bool { return c.Kind == Ntfy }
+
+// ReplyURL: Antwort-Thema neben dem Meldungs-Thema (…/thema-antwort).
+func (c Config) ReplyURL() string {
+	return strings.TrimRight(strings.TrimSpace(c.URL), "/") + "-antwort"
+}
+
+// NewMark: zufällige Marke für eine Freigabe.
+func NewMark() string {
+	b := make([]byte, 9)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// actionsHeader: Knöpfe in der Kurzschreibweise von ntfy
+// („http, Label, URL, method=POST, body=…, clear=true; …“).
+func actionsHeader(c Config, acts []Action) string {
+	var parts []string
+	for _, a := range acts {
+		p := "http, " + asciiOnly(a.Label) + ", " + c.ReplyURL() + ", method=POST, body=" + asciiOnly(a.Body) + ", clear=true"
+		if c.Token != "" {
+			p += ", headers.Authorization=Bearer " + asciiOnly(c.Token)
+		}
+		parts = append(parts, p)
+	}
+	return strings.Join(parts, "; ")
+}
+
+// asciiOnly: Kopfzeilen vertragen nur ASCII; Komma und Semikolon trennen
+// in der ntfy-Schreibweise, also raus damit.
+func asciiOnly(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r >= 32 && r < 127 && r != ',' && r != ';' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// Poll: Antworten seit since (Unix-Sekunden oder Nachrichten-ID) aus dem
+// Antwort-Thema holen. Gibt die neueste ID zurück (für den nächsten Aufruf).
+func Poll(ctx context.Context, c Config, since string) ([]Reply, string, error) {
+	if !c.CanAsk() {
+		return nil, since, errors.New(i18n.T("Freigabe vom Handy geht nur mit ntfy"))
+	}
+	if since == "" {
+		since = "10m"
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.ReplyURL()+"/json?poll=1&since="+url.QueryEscape(since), nil)
+	if err != nil {
+		return nil, since, err
+	}
+	req.Header.Set("User-Agent", "sshTermy")
+	if c.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.Token)
+	}
+	resp, err := Client.Do(req)
+	if err != nil {
+		return nil, since, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
+		return nil, since, fmt.Errorf("%s: %s", resp.Status, strings.TrimSpace(string(msg)))
+	}
+	var out []Reply
+	last := since
+	dec := json.NewDecoder(io.LimitReader(resp.Body, 1<<20))
+	for {
+		var m struct {
+			ID      string `json:"id"`
+			Time    int64  `json:"time"`
+			Event   string `json:"event"`
+			Message string `json:"message"`
+		}
+		if err := dec.Decode(&m); err != nil {
+			break
+		}
+		if m.Event != "" && m.Event != "message" {
+			continue
+		}
+		out = append(out, Reply{ID: m.ID, Text: strings.TrimSpace(m.Message), At: time.Unix(m.Time, 0)})
+		if m.ID != "" {
+			last = m.ID
+		}
+	}
+	return out, last, nil
 }

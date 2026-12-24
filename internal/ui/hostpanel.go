@@ -653,6 +653,10 @@ func (a *App) hostKey(s *session, k tea.KeyPressMsg) tea.Cmd {
 		if !net {
 			return a.openInventory(s)
 		}
+	case "o":
+		if !net {
+			return a.openNetConns(s)
+		}
 	case "p":
 		if !h.busy {
 			return a.openBrief(s)
@@ -665,6 +669,8 @@ func (a *App) hostKey(s *session, k tea.KeyPressMsg) tea.Cmd {
 		s.panelFocus = false
 		a.modal = a.netToolsMenu()
 		return nil
+	case "m":
+		return a.openAlerts(s.conn.ID)
 	case "b":
 		if net && !h.busy {
 			s.panelFocus = false
@@ -765,7 +771,7 @@ func (a *App) hostPanelKeys(s *session) [][2]string {
 		}
 		k = append(k, [2]string{"w", span})
 	}
-	return append(k, [2]string{"l", "Logs"}, [2]string{"s", i18n.T("Sicherheit")}, [2]string{"h", i18n.T("Härtung")}, [2]string{"a", i18n.T("Schlüssel")}, [2]string{"u", i18n.T("Tunnel")}, [2]string{"i", i18n.T("Inventar")}, [2]string{"p", i18n.T("Steckbrief")}, [2]string{"c", i18n.T("Container")}, [2]string{"g", i18n.T("Grenzwerte")}, [2]string{"Esc", "Terminal"}, [2]string{a.keys.label(actHost), i18n.T("schließen")})
+	return append(k, [2]string{"l", "Logs"}, [2]string{"s", i18n.T("Sicherheit")}, [2]string{"h", i18n.T("Härtung")}, [2]string{"a", i18n.T("Schlüssel")}, [2]string{"u", i18n.T("Tunnel")}, [2]string{"i", i18n.T("Inventar")}, [2]string{"p", i18n.T("Steckbrief")}, [2]string{"c", i18n.T("Container")}, [2]string{"o", i18n.T("Verbindungen")}, [2]string{"g", i18n.T("Grenzwerte")}, [2]string{"Esc", "Terminal"}, [2]string{a.keys.label(actHost), i18n.T("schließen")})
 }
 
 // ---------------------------------------------------------------- Ansicht
@@ -839,6 +845,7 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 			b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "SSH")) + st.Text.Render(trunc(v, w-11)) + "\n")
 		}
 	}
+	a.viewAlertRow(b, s, w) // Alarme aus Prometheus/Zabbix (alerts.go), Server und Switches
 
 	if !net {
 		srv := h.srv

@@ -32,6 +32,7 @@ import (
 
 	"github.com/db9979/sshtermy/internal/agent"
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/push"
 	"github.com/db9979/sshtermy/internal/safe"
 	"github.com/db9979/sshtermy/internal/sessionlog"
 	"github.com/db9979/sshtermy/internal/sshx"
@@ -242,10 +243,13 @@ func (a *App) goalNotifyTick(s *session) {
 	if a.notifyAway() && time.Since(g.attnDesk) > 20*time.Second {
 		g.attnDesk = time.Now()
 		body := why
+		var acts []push.Action
 		if a.lock != nil {
 			body = i18n.T("Ziel-Modus wartet auf dich") // gesperrt: nichts verraten
+		} else if a.pushAway() && a.phoneApprovable(s) {
+			body, acts = phoneBody(s, why), a.phoneActions(s) // Freigabe vom Handy (phoneapprove.go)
 		}
-		a.sendDesktopFor(s, "sshTermy · "+s.tabName(), body)
+		a.sendDesktopForActs(s, "sshTermy · "+s.tabName(), body, acts)
 	}
 }
 

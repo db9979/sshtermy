@@ -244,7 +244,7 @@ func (a *App) folderScanMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if f.allDone() {
 		a.flashOK(fmt.Sprintf(i18n.T("Ordner-Scan fertig: %d Hosts in %s"), len(f.hosts), durText(time.Since(f.start))))
 	}
-	if f.open && a.modal != nil && a.modal.kind == mText && a.modal.copy != "" && !a.modal.vuln && !a.modal.fw && !a.modal.patch && !a.modal.harden && !a.modal.keyinv && !a.modal.inv && !a.modal.brf && !a.modal.tun {
+	if f.open && a.modal != nil && a.modal.kind == mText && a.modal.copy != "" && !a.modal.vuln && !a.modal.fw && !a.modal.patch && !a.modal.harden && !a.modal.keyinv && !a.modal.inv && !a.modal.brf && !a.modal.tun && !a.modal.alr {
 		a.showFolderScan()
 	}
 	return nil, true
@@ -492,7 +492,7 @@ func (a *App) schedLogsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if len(text) > 6000 {
 		text = text[:6000] + "\n…"
 	}
-	a.updateSchedule(m.id, func(x *domain.Schedule) { x.LastOK, x.LastFail, x.LastText = okN, failN, text })
+	a.schedFinish(m.id, okN, failN, text)
 	name := i18n.T("Ordner-Scan (Logs)")
 	if sc, ok := a.scheduleByID(m.id); ok {
 		name = sc.Name

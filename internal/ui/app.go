@@ -92,6 +92,9 @@ const (
 	scrPlayer        // Aufnahme abspielen (player.go)
 	scrDocker        // Container-Zentrale (docker.go)
 	scrRPG           // Deimelis, das Rollenspiel (rpg.go)
+	scrIsrc          // Server live aus Inventaren (invsrc.go)
+	scrIsrcForm      // Inventar-Quelle bearbeiten (invsrc.go)
+	scrConns         // Verbindungs-Blick (netconns.go)
 )
 
 // App ist das Wurzel-Modell.
@@ -126,6 +129,7 @@ type App struct {
 	// hat. Ihre weiteren Wiederholungen werden verschluckt (dangerguard.go).
 	heldEat heldKeyEat
 
+	isrc          isrcState         // Inventar-Quellen (invsrc.go)
 	lscan         logScanState      // Log-Blick (logscan.go)
 	cmds          cmdsetState       // Befehlssätze (cmdsets.go)
 	lwatch        logWatchState     // Logwache + Syslog-Empfang (logwatch.go)
@@ -134,6 +138,7 @@ type App struct {
 	lfold         folderScanState   // Ordner-Scan (logfolder.go)
 	vscan         vulnState         // Sicherheitscheck (vuln.go)
 	dk            dockerState       // Container-Zentrale (docker.go)
+	nc            ncState           // Verbindungs-Blick (netconns.go)
 	dwatch        dkWatchState      // Container-Meldungen (dockerwatch.go)
 	vfold         vulnFolderState   // Sicherheitscheck über einen Ordner (vulnfolder.go)
 	vsum          map[string]vulnSum
@@ -144,6 +149,7 @@ type App struct {
 	tlsc          tlsState             // TLS-Prüfer (tlsview.go)
 	kinv          keyinvState          // Schlüssel-Inventar (keyinv.go)
 	tun           tunState             // Tunnel-Suche (tunnels.go)
+	alr           alertState           // Alarme aus dem Monitoring (alerts.go)
 	trend         trendState           // Verlaufskurven F6 (trend.go)
 	inv           invState             // Inventar & Änderungen (inventory.go)
 	brf           briefState           // Steckbrief (brief.go)
@@ -233,14 +239,20 @@ type App struct {
 	jumpSID        int          // Tab der letzten Desktop-Meldung (notify.go)
 	jumpAt         time.Time    // … und wann sie kam
 	pushErrAt      time.Time    // letzte Fehlermeldung der Handy-Meldungen (pushnotify.go)
-	restoreArmed   bool         // Tabs vom letzten Mal angeboten, ab jetzt sichern (restore.go)
-	restoreAt      time.Time    // letzte Sicherung der offenen Tabs
-	restoreSig     string       // Inhalt der letzten Sicherung (nur bei Änderung schreiben)
-	closed         []restoreTab // zuletzt geschlossene Tabs (closedtabs.go)
-	closedLoaded   bool
-	restart        bool // nach dem Beenden neu starten (siehe Restart)
-	lastKey        time.Time
-	lastTickWall   time.Time // Wanduhr des letzten Takts (Ruhezustand erkennen, lock.go)
+	// Freigabe vom Handy (phoneapprove.go): offene Knöpfe, Abfrage-Stand
+	phoneAsks    []phoneAsk
+	phoneSince   string
+	phonePolling bool
+	phonePollAt  time.Time
+	recent       []recentItem // „Zuletzt“ in der Übersicht (overview.go)
+	restoreArmed bool         // Tabs vom letzten Mal angeboten, ab jetzt sichern (restore.go)
+	restoreAt    time.Time    // letzte Sicherung der offenen Tabs
+	restoreSig   string       // Inhalt der letzten Sicherung (nur bei Änderung schreiben)
+	closed       []restoreTab // zuletzt geschlossene Tabs (closedtabs.go)
+	closedLoaded bool
+	restart      bool // nach dem Beenden neu starten (siehe Restart)
+	lastKey      time.Time
+	lastTickWall time.Time // Wanduhr des letzten Takts (Ruhezustand erkennen, lock.go)
 
 	hl   hlState  // Farbregeln (highlight.go)
 	look struct { // Terminalfarben je Theme-Stand (termLook)
@@ -602,6 +614,16 @@ func (a *App) coreMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case wakeDoneMsg:
 		a.onWakeDone(m)
 		return nil, true
+	case isrcMsg:
+		return a.onIsrc(m), true
+	case isrcAutoMsg:
+		return a.isrcAutoStart(), true
+	case deskDoneMsg:
+		a.onDeskDone(m)
+		return nil, true
+	case vscodeDoneMsg:
+		a.onVSCodeDone(m)
+		return nil, true
 
 	case connectedMsg:
 		if a.byID(m.sid) == nil {
@@ -855,6 +877,9 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := a.tunMsgs(msg); ok {
 		return cmd, true
 	}
+	if cmd, ok := a.alertMsgs(msg); ok {
+		return cmd, true
+	}
 	if cmd, ok := a.keyinvMsgs(msg); ok {
 		return cmd, true
 	}
@@ -867,6 +892,9 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := a.pushMsg(msg); ok {
 		return cmd, true
 	}
+	if m, ok := msg.(listenMsg); ok {
+		return a.listenDone(m), true
+	}
 	if cmd, ok := a.schedVulnMsg(msg); ok {
 		return cmd, true
 	}
@@ -877,6 +905,9 @@ func (a *App) featureMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return cmd, true
 	}
 	if cmd, ok := a.containerMsg(msg); ok {
+		return cmd, true
+	}
+	if cmd, ok := a.connsMsg(msg); ok {
 		return cmd, true
 	}
 	if cmd, ok := a.shareMsg(msg); ok {
@@ -924,7 +955,7 @@ func (a *App) overlayMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if a.pick != nil {
 			return a.pickerKey(k), true
 		}
-		if a.keys.is(actHelp, k.String()) && (a.pal != nil || a.scr == scrConnForm || a.scr == scrSettings || a.scr == scrTunnelForm || a.scr == scrImport || a.scr == scrKeys || a.scr == scrBroadcast || a.scr == scrScan || a.scr == scrQuickForm || a.scr == scrMonitorForm || a.scr == scrFolderForm || a.scr == scrHighlightForm || a.scr == scrScheduleForm || a.scr == scrRulesForm || a.scr == scrCmdSetForm || a.scr == scrKeyForm || a.scr == scrSSHKeyForm || a.scr == scrRelayForm || a.scr == scrShareForm || a.scr == scrRelaySetup || a.scr == scrMasterForm || a.scr == scrBackupForm || a.scr == scrBulkForm) {
+		if a.keys.is(actHelp, k.String()) && (a.pal != nil || a.scr == scrConnForm || a.scr == scrSettings || a.scr == scrTunnelForm || a.scr == scrImport || a.scr == scrIsrc || a.scr == scrIsrcForm || a.scr == scrKeys || a.scr == scrBroadcast || a.scr == scrScan || a.scr == scrQuickForm || a.scr == scrMonitorForm || a.scr == scrFolderForm || a.scr == scrHighlightForm || a.scr == scrScheduleForm || a.scr == scrRulesForm || a.scr == scrCmdSetForm || a.scr == scrKeyForm || a.scr == scrSSHKeyForm || a.scr == scrRelayForm || a.scr == scrShareForm || a.scr == scrRelaySetup || a.scr == scrMasterForm || a.scr == scrBackupForm || a.scr == scrBulkForm) {
 			a.modal = a.helpModal()
 			return nil, true
 		}
@@ -934,11 +965,20 @@ func (a *App) overlayMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if cmd, ok := a.rpgOverlay(k); ok {
 			return cmd, true
 		}
-		if a.keys.is(actPalette, k.String()) && (a.scr == scrTerminal || a.scr == scrManager || a.scr == scrLogs || a.scr == scrLogScan || a.scr == scrVuln || a.scr == scrDocker) {
+		if a.keys.is(actPalette, k.String()) && (a.scr == scrTerminal || a.scr == scrManager || a.scr == scrLogs || a.scr == scrLogScan || a.scr == scrVuln || a.scr == scrDocker || a.scr == scrConns) {
 			return a.openPalette(), true
 		}
 		if a.keys.is(actLocal, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil {
 			return a.openLocal(""), true
+		}
+		if a.keys.is(actOverview, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil && a.modal == nil {
+			return a.openOverview(), true
+		}
+		if a.keys.is(actDesktop, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil {
+			return a.desktopKey(), true
+		}
+		if a.keys.is(actVSCode, k.String()) && (a.scr == scrTerminal || a.scr == scrManager) && a.lock == nil {
+			return a.vscodeKey(), true
 		}
 	}
 	if pm, ok := msg.(tea.PasteMsg); ok && a.modal != nil {
@@ -993,12 +1033,18 @@ func (a *App) screenMsg(msg tea.Msg) tea.Cmd {
 		return a.updatePlayer(msg)
 	case scrDocker:
 		return a.updateDocker(msg)
+	case scrConns:
+		return a.updateConns(msg)
 	case scrRPG:
 		return a.updateRPG(msg)
 	case scrCmdSets:
 		return a.updateCmdSets(msg)
 	case scrImport:
 		return a.updateImport(msg)
+	case scrIsrc:
+		return a.updateIsrc(msg)
+	case scrIsrcForm:
+		return a.updateIsrcForm(msg)
 	case scrTeam:
 		return a.updateTeam(msg)
 	case scrTeamForm:
@@ -1067,6 +1113,9 @@ func (a *App) onTick() tea.Cmd {
 	if c := a.scheduleTick(); c != nil {
 		cmds = append(cmds, c)
 	}
+	if c := a.phoneTick(time.Now()); c != nil {
+		cmds = append(cmds, c)
+	}
 	if c := a.editTick(); c != nil {
 		cmds = append(cmds, c)
 	}
@@ -1078,6 +1127,9 @@ func (a *App) onTick() tea.Cmd {
 	}
 	a.watchTick()
 	a.tunWatchTick(time.Now())
+	if c := a.alarmTick(time.Now()); c != nil {
+		cmds = append(cmds, c) // Alarme aus Prometheus/Zabbix (alerts.go)
+	}
 	a.dockerWatchTick()
 	a.restoreTick(time.Now())
 	a.aiUsageTick(time.Now())
@@ -1177,12 +1229,18 @@ func (a *App) viewFrame() tea.View {
 		body = a.frame(a.viewPlayer(), a.playerKeys())
 	case scrDocker:
 		body = a.frame(a.viewDocker(), a.dockerKeys())
+	case scrConns:
+		body = a.frame(a.viewConns(), a.connsKeys())
 	case scrRPG:
 		body = a.frame(a.viewRPG(), a.rpgKeys())
 	case scrCmdSets:
 		body = a.frame(a.viewCmdSets(), a.cmdSetsKeys())
 	case scrImport:
 		body = a.frame(a.viewImport(), a.importKeys())
+	case scrIsrc:
+		body = a.frame(a.viewIsrc(), a.isrcKeys())
+	case scrIsrcForm:
+		body = a.frame(a.viewForm(), [][2]string{{"Tab", i18n.T("weiter")}, {"←/→", i18n.T("ändern")}, {"Strg+S", i18n.T("speichern und abrufen")}, {"Esc", i18n.T("zurück")}})
 	case scrTeam:
 		body = a.frame(a.viewTeam(), a.teamKeys())
 	case scrTeamForm:

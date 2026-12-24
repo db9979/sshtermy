@@ -90,6 +90,11 @@ type Connection struct {
 	// Sitzung. Gefährliche Befehle lehnt das Formular ab; aus einem
 	// Team-Paket wird er nie übernommen.
 	StartCmd string `json:"start_cmd,omitempty"`
+	// AllowCmds: Befehlsmuster, die der Agent auf dieser Verbindung immer
+	// ohne Rückfrage ausführen darf („Immer erlauben“, z. B.
+	// „systemctl status *“). Gefahr, Geheimnisse und Netzwerkgeräte fragen
+	// trotzdem; aus einem Team-Paket wird nichts übernommen.
+	AllowCmds []string `json:"allow_cmds,omitempty"`
 	// FileMarks: gemerkte Server-Ordner im Dateien-Fenster (F5, Taste m),
 	// erscheinen unter „Orte“ (g).
 	FileMarks []string `json:"file_marks,omitempty"`
@@ -200,6 +205,11 @@ type Connection struct {
 	WinRMHTTPS    bool   `json:"winrm_https,omitempty"`
 	WinRMInsecure bool   `json:"winrm_insecure,omitempty"`
 	WinRMAuth     string `json:"winrm_auth,omitempty"`
+
+	// Desktop: Remotedesktop dieser Verbindung (Desktop öffnen, Alt+D):
+	// „rdp“, „vnc“, mit Port „vnc:5901“, „direkt“ ohne SSH-Tunnel, „aus“.
+	// Leer = automatisch (Windows → RDP 3389, sonst VNC 5900, über SSH getunnelt).
+	Desktop string `json:"desktop,omitempty"`
 
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at,omitempty"` // letzte Änderung (Sync: neuere gewinnt)
@@ -656,6 +666,10 @@ type Settings struct {
 	FilesBeside bool `json:"files_beside,omitempty"`
 	// Push: Handy-Meldungen über ntfy, Gotify oder Webhook, wenn niemand am Rechner ist.
 	Push PushConfig `json:"push,omitzero"`
+	// Alerts: offene Alarme aus Prometheus, Alertmanager und Zabbix am
+	// passenden Host zeigen (internal/alerts, ui/alerts.go). Geht mit dem
+	// Sync, Tokens verschlüsselt wie bei Push.
+	Alerts AlertConfig `json:"alerts,omitzero"`
 	// WebSearch: Suchmaschine für „Im Web suchen“ ("" = DuckDuckGo, ui/websearch.go).
 	WebSearch string `json:"web_search,omitempty"`
 	// NoHistGhost: Ghost-Text nicht zuerst aus dem Befehlsverlauf (ui/histghost.go).
@@ -851,10 +865,31 @@ type PushConfig struct {
 	Kind  string `json:"kind,omitempty"` // "" = aus, ntfy, gotify, webhook
 	URL   string `json:"url,omitempty"`
 	Token Secret `json:"token,omitempty"`
+	// Approve: bei ntfy Knöpfe „Einmal erlauben / Ablehnen“, wenn ein Agent
+	// oder Ziel auf deine Freigabe wartet. Gefahrenbefehle nie.
+	Approve bool `json:"approve,omitempty"`
 	// From: Rechner, der die Meldungen schickt ("" = alle Rechner im Sync).
 	// Standard ist der Rechner, auf dem man sie eingerichtet hat; sonst
 	// meldet jeder Rechner dasselbe doppelt.
 	From string `json:"from,omitempty"`
+}
+
+// AlertConfig: Quellen für Alarme aus dem Monitoring.
+type AlertConfig struct {
+	Sources []AlertSource `json:"sources,omitempty"`
+	// EveryMin: so oft fragt sshTermy nach (0 = 2 Minuten, -1 = aus).
+	EveryMin int `json:"every_min,omitempty"`
+	// NoToast: neue Alarme nicht einblenden (nur in F6/Manager zeigen).
+	NoToast bool `json:"no_toast,omitempty"`
+}
+
+// AlertSource: eine Abfragestelle (Kind: alertmanager, prometheus, zabbix).
+type AlertSource struct {
+	Kind  string `json:"kind"`
+	Name  string `json:"name,omitempty"`
+	URL   string `json:"url"`
+	Token Secret `json:"token,omitempty"` // Bearer-Token oder „benutzer:passwort“
+	Off   bool   `json:"off,omitempty"`
 }
 
 // HeaderConfig: eigene Felder rechts in der Kopfzeile.
@@ -1112,6 +1147,22 @@ type Data struct {
 	// GoalRuns: Zielverlauf (frühere Ziele je Verbindung). Rein lokal wie
 	// TeamLinks: Befehle und Ergebnisse bleiben auf diesem Rechner.
 	GoalRuns []GoalRun `json:"goal_runs,omitempty"`
+
+	// SchedRuns: Laufverlauf der Zeitpläne (je Zeitplan die letzten Läufe).
+	// Rein lokal: ein Zeitplan läuft nur auf einem Rechner.
+	SchedRuns []SchedRun `json:"sched_runs,omitempty"`
+}
+
+// SchedRun: ein Lauf eines Zeitplans (Laufverlauf, store/schedruns.go).
+type SchedRun struct {
+	ID      string    `json:"id"`
+	SchedID string    `json:"sched"`
+	Name    string    `json:"name,omitempty"` // Name beim Lauf (falls der Zeitplan später gelöscht wird)
+	At      time.Time `json:"at"`             // Start
+	Took    int       `json:"took,omitempty"` // Sekunden
+	OK      int       `json:"ok,omitempty"`
+	Fail    int       `json:"fail,omitempty"`
+	Text    string    `json:"text,omitempty"` // Ergebnis je Host, gekürzt
 }
 
 // SyncSecret: ein Geheimnis aus dem Schlüsselbund im Sync; je Konto
