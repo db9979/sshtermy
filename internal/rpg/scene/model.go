@@ -38,6 +38,9 @@ type Model struct {
 	Banner   Banner  // Auftritt eines Herrn (banner.go)
 	Slow     float64 // Zeitlupe: Aktionen laufen so viel langsamer (0 = normal)
 	HeroLamp []Lamp  // Licht, das er trägt (X, Y ohne Bedeutung)
+
+	board bool                                   // Zeichenansicht: jedes Ding steht auf seinem Feld
+	hoard func(x, y int) (fig string, open bool) // Podeste der Schatzkammer
 }
 
 // Prop: unbewegtes Ding auf dem Boden, (X, Y) ist der Fußpunkt.

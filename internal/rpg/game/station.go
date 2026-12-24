@@ -470,8 +470,7 @@ func (g *Game) openForge() bool {
 }
 
 // worked: am Amboss wurde etwas getan. In der Gruft ist er danach hin, und
-// alles auf der Ebene außer dem Herrn hat es gehört. Ist kaum noch jemand da,
-// kommt einer die Treppe herunter.
+// alles auf der Ebene außer dem Herrn hat es gehört.
 func (g *Game) worked() {
 	if g.StationHere(StAnvil) != AtCrypt {
 		return
@@ -479,7 +478,14 @@ func (g *Game) worked() {
 	c := g.S.Crypt
 	g.S.World.Shrines = append(g.S.World.Shrines, forgeKey(c.Place, c.Floor))
 	g.S.UI.Screen, g.S.UI.Side, g.S.UI.Sel = "", 0, 0
-	left := 0
+	g.rouse()
+	g.log(EvClang, "", "")
+}
+
+// rouse: Lärm weckt alles auf der Ebene außer dem Herrn. Ist kaum noch jemand
+// da, kommt einer die Treppe herunter.
+func (g *Game) rouse() {
+	c, left := g.S.Crypt, 0
 	for i := range c.Mobs {
 		if !c.Mobs[i].Boss {
 			c.Mobs[i].Awake = true
@@ -493,7 +499,6 @@ func (g *Game) worked() {
 			}
 		}
 	}
-	g.log(EvClang, "", "")
 }
 
 // wakeStep: Schritt eines geweckten Gegners auf dem kürzesten Weg zum Helden.

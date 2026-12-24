@@ -134,7 +134,9 @@ func wayChart(g *game.Game, to game.Point, goal string, w, h int, st sty, o Opti
 			wx, wy := int(math.Floor(left+(float64(x)+0.5)*s)), int(math.Floor(top+(float64(y)+0.5)*s))
 			col := st.base.mix(rgb{}, 0.25)
 			if g.W.In(wx, wy) && g.Seen(wx, wy) {
-				col = land(wx, wy)
+				if col = land(wx, wy); Board() {
+					col = ink(col).mix(st.base, 0.55)
+				}
 			}
 			c.set(x, y, col)
 		}

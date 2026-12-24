@@ -13,6 +13,13 @@ import (
 // sceneField: Zeichen je Feld für eine Fläche von iw×ih Zeichen, so dass
 // etwa rows Felder übereinander passen. zoom 0 … 2 wie auf der Karte.
 func sceneField(ih, rows, zoom int) (cw, ch int) {
+	if Board() { // Zeichen brauchen zwei Zeilen, sonst erkennt man sie nicht
+		ch = min(max((ih+rows/2)/rows-1, 2)+min(max(zoom, 0), 2), 6)
+		if rows < 13 { // Gruft und Ort: etwas näher
+			ch = min(max((ih+rows/2)/rows, 2), 4)
+		}
+		return fieldW(ch), ch
+	}
 	ch = min(max((ih+rows/2)/rows, 2), 4)
 	switch {
 	case zoom <= 0:
@@ -20,7 +27,16 @@ func sceneField(ih, rows, zoom int) (cw, ch int) {
 	case zoom >= 2:
 		ch += max(1, ch/2)
 	}
-	return 2 * ch, ch
+	return fieldW(ch), ch
+}
+
+// fieldW: Breite eines ch Zeilen hohen Feldes. Zeichen sind höher als breit
+// (16 × 24 Punkte), gemalte Felder quadratisch.
+func fieldW(ch int) int {
+	if Board() {
+		return max((ch*4+1)/3, 1)
+	}
+	return 2 * ch
 }
 
 // sceneMap: die Gegend als Szene.
@@ -28,7 +44,7 @@ func sceneMap(g *game.Game, iw, ih int, o Options) ([]string, Grid) {
 	cw, ch := sceneField(ih, 13, g.S.UI.Zoom)
 	if g.Deep() { // das Lager füllt das Fenster
 		ch = max(ch, min(ih/9, iw/52))
-		cw = 2 * ch
+		cw = fieldW(ch)
 	}
 	gr := Grid{Plane: "welt", X0: view0(g.S.Pos.X, max(1, iw/cw), g.W.W), Y0: view0(g.S.Pos.Y, max(1, ih/ch), g.W.H), CW: cw, CH: ch}
 	return o.Scene(gr, iw, ih), gr
@@ -47,7 +63,7 @@ func sceneTown(g *game.Game, p *game.TownPlan, iw, ih int, o Options) []string {
 	cw, ch := sceneField(ih, 11, 1)
 	if p.House > 0 { // eine Stube füllt das Fenster
 		ch = min(max(min(ih/p.H, iw/(2*p.W)), 2), 6)
-		cw = 2 * ch
+		cw = fieldW(ch)
 	}
 	t, pad := g.S.Town, 0
 	if n := iw / cw; p.House > 0 && n > p.W { // gerade Zahl leerer Felder, damit die Stube mittig steht

@@ -149,13 +149,16 @@ type Layout struct {
 	PopID uint64
 	// Tome: Rahmen und Knöpfe im Buchkleid (gui/tome.go)
 	Tome bool
+	// Ground: Grund zwischen den Rahmen, wenn die Ansicht einen eigenen hat
+	// (A = 0: der des Farbschemas)
+	Ground color.RGBA
 }
 
 var layout atomic.Pointer[Layout]
 
 // SetLayout meldet die Flächen des aktuellen Bildes.
 func SetLayout(l Layout) {
-	if old := layout.Load(); old != nil && sameRects(old.Raw, l.Raw) && sameRects(old.Over, l.Over) && old.Pop == l.Pop && old.PopID == l.PopID && old.Tome == l.Tome {
+	if old := layout.Load(); old != nil && sameRects(old.Raw, l.Raw) && sameRects(old.Over, l.Over) && old.Pop == l.Pop && old.PopID == l.PopID && old.Tome == l.Tome && old.Ground == l.Ground {
 		return
 	}
 	layout.Store(&l)

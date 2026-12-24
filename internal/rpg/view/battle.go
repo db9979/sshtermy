@@ -255,7 +255,7 @@ func arenaRows(g *game.Game, o Options, z int) []string {
 	for y, row := range grid {
 		var cw cellWriter
 		for _, m := range row {
-			cw.put(m.ch, m.fg, m.bg, m.bold)
+			cw.field(m.ch, m.fg, m.bg, m.bold)
 		}
 		rows[y] = cw.String()
 	}

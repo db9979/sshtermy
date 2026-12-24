@@ -144,6 +144,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(fateScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case (g.S.UI.Screen == game.ScrWay || g.S.UI.Screen == game.ScrWayEcho) && !g.NeedsHero():
 		lines = append(lines, place(wayScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrHoard && !g.NeedsHero():
+		lines = append(lines, place(hoardScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrShrine && !g.NeedsHero():
 		lines = append(lines, place(shrineScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrChest && !g.NeedsHero():
@@ -765,7 +767,7 @@ func mapRowsRaw(g *game.Game, iw, ih, free int, base rgb) ([]string, Grid) {
 	for r, row := range grid {
 		var w cellWriter
 		for _, m := range row {
-			w.put(m.ch, m.fg, m.bg, m.bold)
+			w.field(m.ch, m.fg, m.bg, m.bold)
 		}
 		out[r] = w.String()
 	}
@@ -1125,10 +1127,10 @@ func (st sty) withActions(g *game.Game, top []string, w, h int) []string {
 // Als ganze Liste übersetzt, damit kurze Wörter nicht mit anderen Stellen
 // kollidieren.
 func worldActions(g *game.Game) [][2]string {
-	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · Z Lager · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · N Runde · I KI-Texte · b Bilder · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
+	list := i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · Z Lager · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · N Runde · I KI-Texte · V Ansicht · b Bilder · W Welten · m Übersicht · . Rasten · p Wegmarke · + Näher · - Weiter · o Legende · F1 Hilfe")
 	if g.InCrypt() {
 		// Gruft: Zoom passt sich selbst an, o klappt die Minikarte
-		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · N Runde · I KI-Texte · b Bilder · W Welten · m Übersicht · o Karte · . Rasten · F1 Hilfe")
+		list = i18n.T("c Held · t Talente · i Inventar · z Zauberbuch · q Aufträge · r Ruf · g Geschichte · w Werkbank · K Kochen · G Geheimnisse · C Gefährte · a Ansprechen · F Fundbuch · B Bestiarium · L Lebenslauf · E Erfolge · T Erbtruhe · H Hallen · D Tageslauf · N Runde · I KI-Texte · V Ansicht · b Bilder · W Welten · m Übersicht · o Karte · . Rasten · F1 Hilfe")
 	}
 	if len(g.S.Hero.MutOffer) > 0 {
 		list = i18n.T("M Mutation") + " · " + list
@@ -1147,23 +1149,23 @@ func worldActions(g *game.Game) [][2]string {
 	return acts
 }
 
-// actionRows: Aktionen in Zeilen hintereinander (wenig Platz).
+// actionRows: Aktionen in Zeilen hintereinander (wenig Platz). Passt eine noch
+// in eine der letzten Zeilen, rückt sie dort hinein.
 func (st sty) actionRows(g *game.Game, w int) []string {
 	var rows []string
-	cur := ""
 	sep := st.muted.Render(" · ")
+next:
 	for _, a := range worldActions(g) {
 		c := st.press(st.key.Render(a[0])+" "+st.muted.Render(a[1]), a[0])
-		if cur != "" && lipgloss.Width(cur+sep+c) > w {
-			rows = append(rows, cur)
-			cur = ""
+		for i := max(0, len(rows)-6); i < len(rows); i++ {
+			if lipgloss.Width(rows[i]+sep+c) <= w {
+				rows[i] += sep + c
+				continue next
+			}
 		}
-		if cur != "" {
-			cur += sep
-		}
-		cur += c
+		rows = append(rows, c)
 	}
-	return append(rows, cur)
+	return rows
 }
 
 // chipRows: alle Aktionen nur als Knöpfe, so dicht wie möglich.
@@ -1351,7 +1353,15 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	}
 	for r := len(rows); r < ih; r++ {
 		var cw cellWriter
-		for _, m := range grid[r] {
+		for c, m := range grid[r] {
+			if x, y := x0+int(math.Floor(float64(c-ox)*s)), y0+int(math.Floor(float64(2*r+1-oy)*s)); m.ch == '▀' && Board() {
+				ch, fg := ' ', rgb{}
+				if g.W.In(x, y) && g.Seen(x, y) {
+					_, ch, fg = cellColors(g.W.At(x, y))
+				}
+				cw.field(ch, fg, m.fg, false)
+				continue
+			}
 			cw.put(m.ch, m.fg, m.bg, m.bold)
 		}
 		rows = append(rows, o.cell(cw.String(), gr, r))
@@ -1368,7 +1378,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	}
 	for _, z := range []int{game.ZoneBad, game.ZoneDead} {
 		if !g.NeedsHero() && !g.Deep() {
-			lg.text("█", zoneTint(looks[world.Plain].hi, z), base, false)
+			lg.text("█", legendInk(zoneTint(looks[world.Plain].hi, z), -1-z), base, false)
 			lg.text(" "+ZoneName(z)+"  ", toRGB(p.Muted), base, false)
 		}
 	}
@@ -1376,8 +1386,11 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 		if lg.n+3+len([]rune(BiomeName(b))) > iw {
 			break
 		}
-		l := looks[b]
-		lg.text("█", l.hi, base, false)
+		hue := legendInk(looks[b].hi, int(b))
+		if b == world.Forest && Board() && o.Scene != nil && g.Season() == game.Autumn {
+			hue = hexc("#f06828")
+		}
+		lg.text("█", hue, base, false)
 		lg.text(" "+BiomeName(b)+"  ", toRGB(p.Muted), base, false)
 	}
 	rows = append(rows, lg.String())
@@ -1497,6 +1510,9 @@ func entryText(e game.Entry) string {
 	if s := mutEntry(e); s != "" {
 		return s
 	}
+	if s := hoardEntry(e); s != "" {
+		return s
+	}
 	if s := shrineEntry(e); s != "" {
 		return s
 	}
@@ -1614,6 +1630,7 @@ func helpBox(g *game.Game, w, h int, st sty, o Options) []string {
 		{"E", i18n.T("Erfolge: Abzeichen über alle Helden hinweg, mit Fortschritt")},
 		{"D", i18n.T("Tageslauf: jeden Tag dieselbe Welt und derselbe Held für alle, fünf Tage Zeit, Bestenliste")},
 		{"N", i18n.T("Runde: mit Freunden spielen (gemeinsamer Ordner oder Flaschenpost), Geister, Steine und Pakete")},
+		{"V", i18n.T("Ansicht: Zeichen in wenigen Farben oder gemalte Bilder")},
 		{"b/Strg+B", i18n.T("Malstube: Bilder ansehen und von der eigenen Bild-KI neu malen lassen")},
 		{"I", i18n.T("KI-Texte: freie Gespräche, Saga, Gefährte und Erzfeind (anfangs aus)")},
 		{"T", i18n.T("Erbtruhe: Startstück wählen, in Siedlungen Stücke für den nächsten Helden hinterlegen")},

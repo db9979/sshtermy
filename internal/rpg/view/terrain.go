@@ -120,7 +120,12 @@ func (w *cellWriter) String() string {
 func nightTint(c rgb) rgb { return c.scale(0.62).mix(rgb{20, 26, 52}, 0.18) }
 
 // fogTint: erkundet, aber nicht in Sicht: abgedunkelt Richtung Grund.
-func fogTint(c, bg rgb) rgb { return c.scale(0.45).mix(bg, 0.35) }
+func fogTint(c, bg rgb) rgb {
+	if Board() {
+		return c.scale(0.16) // wird blass (ink)
+	}
+	return c.scale(0.45).mix(bg, 0.35)
+}
 
 // Ortszeichen und -farben.
 func placeGlyph(k world.PlaceKind) rune {

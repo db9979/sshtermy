@@ -42,9 +42,9 @@ func miniMark(g *game.Game, x, y int) (ch rune, fg rgb, rank int) {
 	case game.CUp:
 		return '<', cMiniUp, 6
 	case game.CWall, game.CFloor, game.CBones:
-	case game.CShrine, game.CRiddle, game.CForge:
+	case game.CShrine, game.CRiddle, game.CForge, game.CPlinth:
 		ch, fg, _, _ = cryptCell(t)
-		if t == game.CShrine && g.ShrineUsed() || t == game.CRiddle && g.RiddleDone() || t == game.CForge && g.ForgeUsed() {
+		if t == game.CShrine && g.ShrineUsed() || t == game.CRiddle && g.RiddleDone() || t == game.CForge && g.ForgeUsed() || t == game.CPlinth && g.HoardDone() {
 			return 0, rgb{}, 0
 		}
 		return ch, fg, 4
@@ -58,6 +58,10 @@ func miniMark(g *game.Game, x, y int) (ch rune, fg rgb, rank int) {
 // miniCrypt: die Ebene mit k Feldern je Zeichen quer und 2k hoch.
 func miniCrypt(g *game.Game, k int, base rgb) []string {
 	dark := base.scale(0.55)
+	wall, seen, light := cMiniWall, cMiniSeen, cMiniLit
+	if Board() {
+		wall, seen, light = inkFaint, hexc("#4c8f8a"), hexc("#b0c8c0")
+	}
 	ground := func(x0, y0 int) rgb { // k×k Felder
 		col, rank := dark, 0
 		for y := y0; y < y0+k; y++ {
@@ -66,12 +70,12 @@ func miniCrypt(g *game.Game, k int, base rgb) []string {
 				case !g.CryptSeen(x, y):
 				case g.CryptAt(x, y) == game.CWall:
 					if rank < 1 {
-						col, rank = dark.mix(cMiniWall, 0.6), 1
+						col, rank = dark.mix(wall, 0.6), 1
 					}
 				case g.CryptVisible(x, y):
-					col, rank = cMiniLit, 3
+					col, rank = light, 3
 				case rank < 2:
-					col, rank = cMiniSeen, 2
+					col, rank = seen, 2
 				}
 			}
 		}

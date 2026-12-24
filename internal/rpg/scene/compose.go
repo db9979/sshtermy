@@ -75,6 +75,9 @@ func (s *Stage) Compose(v gfx.View, now time.Time) *gfx.Frame {
 	if m == nil {
 		return nil
 	}
+	if s.board {
+		return s.composeBoard(v, now)
+	}
 	live := s.step(now, v.Motion)
 	f := &frame{Frame: &gfx.Frame{}, st: stamps(), W: v.W, H: v.H, motion: v.Motion, cell: v.CellW, t: now.Sub(s.t0).Seconds()}
 	f.dim = m.Ambient

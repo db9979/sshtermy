@@ -21,6 +21,7 @@ type Window struct {
 	X0, Y0     int     // Feld links oben
 	CW, CH     int     // Zeichen je Feld
 	Cols, Rows float64 // sichtbare Felder
+	Board      bool    // für die Zeichenansicht (board.go)
 }
 
 // Build übersetzt den Spielstand in eine Szene. Nur lesen, nichts merken:
@@ -41,7 +42,7 @@ func Build(g *game.Game, w Window) *Model {
 }
 
 func newModel(w Window) *Model {
-	m := &Model{Plane: w.Plane, X0: float64(w.X0), Y0: float64(w.Y0), CW: w.CW, CH: w.CH, Ambient: col{1, 1, 1}}
+	m := &Model{board: w.Board, Plane: w.Plane, X0: float64(w.X0), Y0: float64(w.Y0), CW: w.CW, CH: w.CH, Ambient: col{1, 1, 1}}
 	const edge = 4 // so viel Rand, dass der Blick gleiten kann
 	fl := func(v int) int { return int(math.Floor(float64(v)/chunkN)) * chunkN }
 	m.RX, m.RY = fl(w.X0-edge)-1, fl(w.Y0-edge)-1
@@ -219,6 +220,9 @@ func buildWorld(g *game.Game, m *Model) {
 		fx, fy := float64(x)+0.5, float64(y)+0.85
 		seed := (x*7919 + y*104729) & 0xffff
 		put := func(fig string, x, y, size float64, v int, sway bool) {
+			if m.board {
+				x, y = fx, fy
+			}
 			m.Props = append(m.Props, Prop{Fig: fig, V: v % 6, X: x, Y: y, Size: size, Sway: sway})
 		}
 		if i, ok := places[game.Point{X: x, Y: y}]; ok {
@@ -363,6 +367,15 @@ func (m *Model) place(g *game.Game, i int, x, y float64, seed int) {
 		m.Props = append(m.Props, Prop{Fig: fig, V: (seed + v) % 6, X: x + dx, Y: y + dy, Size: s, Smoke: fig == "haus" && v == 0 && !g.FrozenPlace(i), FireY: 0.9})
 	}
 	lit := true
+	if m.board {
+		m.boardPlace(p.Kind, x, y, seed)
+		c := cName
+		if g.WarIndex(i) >= 0 {
+			c = cQuest
+		}
+		m.Labels = append(m.Labels, Label{X: x, Y: y + 0.55, Text: p.Name, C: c})
+		return
+	}
 	switch p.Kind {
 	case world.Ruin:
 		put("ruine", 0, 0, 1.25, 0)
@@ -501,6 +514,8 @@ func (m *Model) vault(l look, at func(x, y int) game.CTile, sight func(x, y int)
 				light(2.2, "#c0a0ff", 0.8, 0.2)
 			}
 			put(Prop{Fig: "raetsel", Size: 1.1, Dim: dim})
+		case game.CPlinth:
+			m.plinth(x, y, fx, fy)
 		case game.CForge:
 			if used(game.CForge) {
 				dim = 0.45
@@ -514,6 +529,37 @@ func (m *Model) vault(l look, at func(x, y int) game.CTile, sight func(x, y int)
 	})
 }
 
+// hoardFigs: wie die Podeste der Schatzkammer gerade aussehen. Genommen ist
+// eins leer, über den anderen sitzt der Käfig.
+func hoardFigs(g *game.Game) func(x, y int) (fig string, open bool) {
+	kinds, h := g.HoardKinds(), g.Hoard()
+	return func(x, y int) (string, bool) {
+		i := g.Plinth(x, y)
+		switch {
+		case !g.HoardDone():
+			return "sockel_" + kinds[max(i, 0)], true
+		case i == h.Took-1:
+			return "sockel_leer", false
+		}
+		return "sockel_zu", false
+	}
+}
+
+// plinth: Podest mit seinem Schatz in goldenem Licht.
+func (m *Model) plinth(x, y int, fx, fy float64) {
+	fig, open := "sockel_leer", false
+	if m.hoard != nil {
+		fig, open = m.hoard(x, y)
+	}
+	p := Prop{Fig: fig, X: fx, Y: fy, Size: 1.1}
+	if open {
+		m.Lamps = append(m.Lamps, Lamp{X: fx, Y: fy - 0.7, R: 2.0, C: hx("#ffd070"), A: 0.75, Flicker: true, Halo: 0.16})
+	} else {
+		p.Dim = 0.25
+	}
+	m.Props = append(m.Props, p)
+}
+
 func buildCrypt(g *game.Game, m *Model) {
 	c := g.S.Crypt
 	m.Key = fmt.Sprint("gruft:", g.S.ID, ":", c.Place, ":", c.Floor)
@@ -522,6 +568,7 @@ func buildCrypt(g *game.Game, m *Model) {
 	if g.InAbyss() {
 		m.Ambient = m.Ambient.mix(hx("#402a48"), 0.5)
 	}
+	m.hoard = hoardFigs(g)
 	m.vault(l, g.CryptAt, func(x, y int) float32 {
 		switch {
 		case x < 0 || y < 0 || x >= game.CryptW || y >= game.CryptH || !g.CryptSeen(x, y):
@@ -695,6 +742,10 @@ func (m *Model) village(g *game.Game, p *game.TownPlan) {
 		return grass, 1
 	})
 	for i, b := range p.Buildings {
+		if m.board {
+			m.boardHouse(b, i)
+			continue
+		}
 		mid := float64(b.X) + float64(b.W)/2
 		smoke, high := b.Kind != "tempel" && b.Kind != "turm", 2.2
 		if q, ok := homePic(b.Kind, i); ok {
@@ -769,8 +820,8 @@ func (m *Model) room(g *game.Game, p *game.TownPlan) {
 	foot := face
 	foot.Kind = matTall
 	m.fill(func(x, y int) (Mat, float32) {
-		inner := x > 0 && x < p.W-1       // zwischen den Seitenwänden
-		if y == -1 && x >= 0 && x < p.W { // die Rückwand ist zwei Felder hoch
+		inner := x > 0 && x < p.W-1                   // zwischen den Seitenwänden
+		if y == -1 && x >= 0 && x < p.W && !m.board { // die Rückwand ist zwei Felder hoch
 			if inner {
 				return face, 1
 			}

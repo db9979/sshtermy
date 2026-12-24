@@ -9,6 +9,7 @@ func init() {
 		"tisch": table, "bank": bench, "stuhl": chair, "bett": bed, "theke": counter, "kamin": hearth, "regal": shelf, "buecher": books,
 		"kiste": crate, "webstuhl": loom, "saecke": sacks, "waffen": rack, "kerzen": candles, "banner": standard, "zaun": fence, "beet": garden,
 		"heu": hay, "marktstand": stall, "karren": cart, "laterne": lantern, "holz": logs, "pfosten": post,
+		"sockel_waffe": plinth("waffe"), "sockel_ruestung": plinth("ruestung"), "sockel_schmuck": plinth("schmuck"), "sockel_buch": plinth("buch"), "sockel_zu": plinth("zu"), "sockel_leer": plinth("leer"),
 	} {
 		things[id] = f
 	}
@@ -90,6 +91,45 @@ func counter(int) *model {
 		o.slab(V{x, 0.24, 0.20}, V{0.19, 0.17, 0.015}, darkM)
 	}
 	return o
+}
+
+// plinth: Podest einer Schatzkammer mit dem, was darauf liegt.
+func plinth(what string) thing {
+	return func(int) *model {
+		o := &model{}
+		s, gold := m("#7c746e", stone), m("#d8a838", metal)
+		o.slab(V{0, 0.05, 0}, V{0.30, 0.05, 0.22}, s)
+		o.slab(V{0, 0.32, 0}, V{0.20, 0.24, 0.15}, s)
+		o.slab(V{0, 0.60, 0}, V{0.28, 0.05, 0.21}, s)
+		switch what {
+		case "waffe":
+			o.slab(V{0, 0.95, 0}, V{0.035, 0.30, 0.012}, m("#c8d0d8", metal))
+			o.slab(V{0, 1.24, 0}, V{0.13, 0.022, 0.022}, gold)
+			o.slab(V{0, 1.34, 0}, V{0.022, 0.09, 0.022}, darkM)
+		case "ruestung":
+			o.next()
+			o.ball(V{0, 0.88, 0}, V{0.20, 0.23, 0.13}, m("#a8b0b8", metal), 0)
+			o.next()
+			o.ball(V{0, 1.20, 0}, V{0.10, 0.12, 0.10}, m("#a8b0b8", metal), 0)
+		case "schmuck":
+			o.next()
+			o.ball(V{0, 0.68, 0}, V{0.20, 0.06, 0.15}, m("#8a2030", cloth), 0)
+			o.next()
+			o.ring(V{0, 0.86, 0.02}, V{0, 0, 1}, 0.10, 0.018, gold, 0)
+		case "buch":
+			o.slab(V{0, 0.70, 0}, V{0.19, 0.045, 0.14}, m("#34508a", cloth))
+			o.slab(V{0, 0.75, 0}, V{0.17, 0.015, 0.12}, m("#f0e8d0", cloth))
+		case "zu":
+			iron := m("#34343a", metal)
+			for _, x := range []float64{-0.20, -0.07, 0.07, 0.20} {
+				for _, z := range []float64{-0.14, 0.14} {
+					o.slab(V{x, 0.92, z}, V{0.012, 0.27, 0.012}, iron)
+				}
+			}
+			o.slab(V{0, 1.19, 0}, V{0.23, 0.02, 0.17}, iron)
+		}
+		return o
+	}
 }
 
 func hearth(int) *model {

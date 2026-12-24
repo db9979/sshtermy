@@ -49,6 +49,7 @@ type pilot struct {
 	under  bool        // der letzte Kampf war in einer Gruft
 	scared bool        // Rasten ging gerade nicht
 	tired  bool        // auf dem Weg hinaus, um zu rasten
+	full   bool        // für den Schatz ist kein Platz mehr
 	quiet  int
 	low    [6]int // Tode: in der Gruft, im Freien; mit wenig Mana, wenig Leben, sonst; Endgegner
 	start  [2]int // Leben und Kraft zu Kampfbeginn in Prozent
@@ -319,7 +320,7 @@ func (p *pilot) crypt() {
 			switch t := g.CryptAt(x, y); {
 			case p.tired && t == CUp, !p.tired && (t == CDown || t == CAltar):
 				to, ok = Point{X: x, Y: y}, true
-			case !p.tired && t == CChest:
+			case !p.tired && (t == CChest || t == CPlinth && !g.HoardDone() && !p.full):
 				if q := (Point{X: x, Y: y}); g.CryptSeen(x, y) {
 					p.cryptTo(q)
 					return
@@ -342,6 +343,24 @@ func (p *pilot) crypt() {
 		}
 	}
 	p.cryptTo(to)
+}
+
+// hoard: der Schatz, der am meisten bringt, sonst das Zauberbuch.
+func (p *pilot) hoard() {
+	g := p.g
+	best, bestV := 0, -1000
+	for i, it := range g.Hoard().Items {
+		v, ok := g.Judge(it)
+		if !ok {
+			v.Total = 5
+		}
+		if v.Total > bestV {
+			best, bestV = i, v.Total
+		}
+	}
+	g.S.UI.Sel = best
+	p.key("enter")
+	p.full = !g.HoardDone()
 }
 
 func (p *pilot) cryptTo(to Point) {
@@ -388,7 +407,7 @@ func (p *pilot) arrive(i int) {
 	case g.OwnCanGive():
 		g.ownKey("enter", "")
 	case g.CryptDepth(i) > 0:
-		p.tired = false
+		p.tired, p.full = false, false
 		p.key(">")
 		if !g.InCrypt() {
 			p.res.stuck = "Tor zu: " + g.W.Places[i].Name
@@ -569,6 +588,9 @@ func (p *pilot) run(ctx context.Context, most int) playResult {
 				if p.key("enter"); g.S.UI.Side == 1 {
 					continue
 				}
+			}
+			if was == ScrHoard {
+				p.hoard()
 			}
 			if p.key("esc"); g.S.UI.Screen == was && was != "" {
 				g.S.UI.Screen = ""

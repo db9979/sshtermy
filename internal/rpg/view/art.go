@@ -52,6 +52,9 @@ func (a Art) lines(base rgb) []string {
 	}
 	a.Base = [3]uint8{base.r, base.g, base.b}
 	out, img := (*f)(a)
+	if out == nil && img == nil && Board() {
+		return bigSpriteLines(a, base)
+	}
 	if out != nil || img == nil {
 		return out
 	}
@@ -129,7 +132,7 @@ func shadeLook(g *game.Game, id string) *content.Look {
 }
 
 // hasScene: name ist gemalt und es gibt einen Maler, der es zeigt.
-func hasScene(name string) bool { return artFunc.Load() != nil && paint.Has("szene/"+name) }
+func hasScene(name string) bool { return !Board() && artFunc.Load() != nil && paint.Has("szene/"+name) }
 
 // sceneRows: Höhe einer gemalten Szene (16:9 in Zeichen) bei cols Breite.
 func sceneRows(cols int) int { return cols * 16 / 58 }
