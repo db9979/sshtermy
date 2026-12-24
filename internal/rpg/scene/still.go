@@ -46,7 +46,10 @@ func (s StillSpec) Key() string {
 
 // HasStill: gibt es dazu ein räumliches Bild?
 func HasStill(s StillSpec) bool {
-	if s.Chart != nil || s.crested() || s.isCamp() || drillOf(s.ID) != nil && s.Look != nil || strings.HasPrefix(s.ID, "netz/") {
+	if strings.HasPrefix(s.ID, "probe/") { // ohne Vorführung kein Bild, sonst stünde da nur der Held
+		return s.Look != nil && drillOf(s.ID) != nil
+	}
+	if s.Chart != nil || s.crested() || s.isCamp() || strings.HasPrefix(s.ID, "netz/") {
 		return true
 	}
 	if s.painting() != "" || s.Look != nil || figure.Known(s.ID) || figure.Known(wild(s.ID)) {
