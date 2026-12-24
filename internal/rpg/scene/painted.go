@@ -200,6 +200,7 @@ var landSize = map[string][2]float64{
 	"waffen": {1.25, 1.5}, "kerzen": {0.6, 1.35}, "banner": {0.75, 1.3}, "altar": {1.35, 1.0}, "amboss": {0.95, 0.9}, "schmiede": {1.4, 1.65},
 	"kessel": {0.85, 1.1}, "fass": {0.8, 0.95}, "zaun": {1.12, 0.75}, "beet": {1.05, 0.8}, "heu": {1.15, 0.95},
 	"marktstand": {1.7, 1.75}, "karren": {1.4, 1.0}, "laterne": {0.6, 1.8}, "holz": {1.1, 0.8}, "pfosten": {0.4, 0.9},
+	"sockel_waffe": {0.95, 1.75}, "sockel_ruestung": {0.95, 1.6}, "sockel_schmuck": {0.95, 1.45}, "sockel_buch": {0.95, 1.4}, "sockel_zu": {0.95, 1.6}, "sockel_leer": {0.95, 1.0},
 }
 
 // paintedThing passt das gemalte Ding in den Kasten des berechneten ein; px

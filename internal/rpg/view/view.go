@@ -144,6 +144,8 @@ func Render(g *game.Game, w, h int, p Palette, o Options) string {
 		lines = append(lines, place(fateScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case (g.S.UI.Screen == game.ScrWay || g.S.UI.Screen == game.ScrWayEcho) && !g.NeedsHero():
 		lines = append(lines, place(wayScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
+	case g.S.UI.Screen == game.ScrHoard && !g.NeedsHero():
+		lines = append(lines, place(hoardScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrShrine && !g.NeedsHero():
 		lines = append(lines, place(shrineScreen(g, w, dlgH(h-1), st, o), w, h-1)...)
 	case g.S.UI.Screen == game.ScrChest && !g.NeedsHero():
@@ -1495,6 +1497,9 @@ func entryText(e game.Entry) string {
 		return s
 	}
 	if s := mutEntry(e); s != "" {
+		return s
+	}
+	if s := hoardEntry(e); s != "" {
 		return s
 	}
 	if s := shrineEntry(e); s != "" {

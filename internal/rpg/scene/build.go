@@ -501,6 +501,8 @@ func (m *Model) vault(l look, at func(x, y int) game.CTile, sight func(x, y int)
 				light(2.2, "#c0a0ff", 0.8, 0.2)
 			}
 			put(Prop{Fig: "raetsel", Size: 1.1, Dim: dim})
+		case game.CPlinth:
+			m.plinth(x, y, fx, fy)
 		case game.CForge:
 			if used(game.CForge) {
 				dim = 0.45
@@ -514,6 +516,37 @@ func (m *Model) vault(l look, at func(x, y int) game.CTile, sight func(x, y int)
 	})
 }
 
+// hoardFigs: wie die Podeste der Schatzkammer gerade aussehen. Genommen ist
+// eins leer, über den anderen sitzt der Käfig.
+func hoardFigs(g *game.Game) func(x, y int) (fig string, open bool) {
+	kinds, h := g.HoardKinds(), g.Hoard()
+	return func(x, y int) (string, bool) {
+		i := g.Plinth(x, y)
+		switch {
+		case !g.HoardDone():
+			return "sockel_" + kinds[max(i, 0)], true
+		case i == h.Took-1:
+			return "sockel_leer", false
+		}
+		return "sockel_zu", false
+	}
+}
+
+// plinth: Podest mit seinem Schatz in goldenem Licht.
+func (m *Model) plinth(x, y int, fx, fy float64) {
+	fig, open := "sockel_leer", false
+	if m.hoard != nil {
+		fig, open = m.hoard(x, y)
+	}
+	p := Prop{Fig: fig, X: fx, Y: fy, Size: 1.1}
+	if open {
+		m.Lamps = append(m.Lamps, Lamp{X: fx, Y: fy - 0.7, R: 2.0, C: hx("#ffd070"), A: 0.75, Flicker: true, Halo: 0.16})
+	} else {
+		p.Dim = 0.25
+	}
+	m.Props = append(m.Props, p)
+}
+
 func buildCrypt(g *game.Game, m *Model) {
 	c := g.S.Crypt
 	m.Key = fmt.Sprint("gruft:", g.S.ID, ":", c.Place, ":", c.Floor)
@@ -522,6 +555,7 @@ func buildCrypt(g *game.Game, m *Model) {
 	if g.InAbyss() {
 		m.Ambient = m.Ambient.mix(hx("#402a48"), 0.5)
 	}
+	m.hoard = hoardFigs(g)
 	m.vault(l, g.CryptAt, func(x, y int) float32 {
 		switch {
 		case x < 0 || y < 0 || x >= game.CryptW || y >= game.CryptH || !g.CryptSeen(x, y):

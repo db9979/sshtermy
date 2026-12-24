@@ -34,6 +34,7 @@ const (
 	CShrine   = cellar.Shrine
 	CRiddle   = cellar.Riddle
 	CForge    = cellar.Forge
+	CPlinth   = cellar.Plinth
 	NumCTiles = cellar.NumTiles
 )
 
@@ -295,6 +296,7 @@ func (g *Game) cryptCells() []CTile {
 	g.putShrine(cells, rooms)
 	g.putRiddle(cells, rooms)
 	g.putForge(cells, rooms)
+	g.putHoard(cells, rooms)
 	c.cells = cells
 	return cells
 }
@@ -533,7 +535,7 @@ func (g *Game) cryptKey(k string) (bool, bool) {
 		g.S.UI.NoMini = !g.S.UI.NoMini
 		return true, true
 	case "enter":
-		return true, g.openShrine() || g.openRiddle() || g.openForge()
+		return true, g.openShrine() || g.openRiddle() || g.openForge() || g.openHoard()
 	case "<", ">":
 		t := g.CryptAt(c.Pos.X, c.Pos.Y)
 		if k == "<" && t == CUp || k == ">" && t == CDown {
@@ -614,7 +616,7 @@ func (g *Game) cryptStep(d Point) bool {
 		return true
 	}
 	g.cryptLook()
-	if t == CShrine && g.openShrine() || t == CRiddle && g.openRiddle() || t == CForge && g.openForge() {
+	if t == CShrine && g.openShrine() || t == CRiddle && g.openRiddle() || t == CForge && g.openForge() || t == CPlinth && g.openHoard() {
 		return true
 	}
 	g.cryptMobs()

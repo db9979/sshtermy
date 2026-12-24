@@ -44,6 +44,8 @@ func cryptCell(t game.CTile) (ch rune, fg, bg rgb, bold bool) {
 		return '◈', cLeadFg, cFloorBg, true
 	case game.CForge:
 		return '▣', forgeFg, cFloorBg, true
+	case game.CPlinth:
+		return '■', cStairFg, cFloorBg, true
 	case game.CAltar:
 		return '◎', cAltarFg, cFloorBg, true
 	}
@@ -78,7 +80,7 @@ func cryptRows(g *game.Game, iw, ih int, st sty, o Options) []string {
 			if g.CryptAt(x, y) == game.CForge && g.ForgeUsed() {
 				fg = cBoneFg
 			}
-			if g.CryptAt(x, y) == game.CRiddle && g.RiddleDone() {
+			if g.CryptAt(x, y) == game.CRiddle && g.RiddleDone() || g.CryptAt(x, y) == game.CPlinth && g.HoardDone() {
 				fg = cBoneFg
 			}
 			if i := g.MobAt(x, y); i >= 0 && lit {
@@ -154,6 +156,8 @@ func cryptSide(g *game.Game, w, h int, st sty) []string {
 		} else {
 			out = append(out, st.keyRows(st.gold, i18n.T("Enter Pforte ansehen"), w)...)
 		}
+	case game.CPlinth:
+		out = append(out, hoardSide(g, w, st)...)
 	case game.CForge:
 		out = append(out, st.gold.Render(t(spotName(game.AtCrypt, game.StAnvil))))
 		if g.ForgeUsed() {

@@ -42,9 +42,9 @@ func miniMark(g *game.Game, x, y int) (ch rune, fg rgb, rank int) {
 	case game.CUp:
 		return '<', cMiniUp, 6
 	case game.CWall, game.CFloor, game.CBones:
-	case game.CShrine, game.CRiddle, game.CForge:
+	case game.CShrine, game.CRiddle, game.CForge, game.CPlinth:
 		ch, fg, _, _ = cryptCell(t)
-		if t == game.CShrine && g.ShrineUsed() || t == game.CRiddle && g.RiddleDone() || t == game.CForge && g.ForgeUsed() {
+		if t == game.CShrine && g.ShrineUsed() || t == game.CRiddle && g.RiddleDone() || t == game.CForge && g.ForgeUsed() || t == game.CPlinth && g.HoardDone() {
 			return 0, rgb{}, 0
 		}
 		return ch, fg, 4

@@ -29,6 +29,7 @@ const (
 	Shrine // Schrein (game/shrine.go)
 	Riddle // Rätselpforte (game/riddle.go)
 	Forge  // verlassene Schmiede (game/station.go)
+	Plinth // Podest einer Schatzkammer (game/hoard.go)
 	NumTiles
 )
 

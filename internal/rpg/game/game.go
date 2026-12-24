@@ -201,6 +201,7 @@ type WorldState struct {
 	Chests   []string       `json:"chests,omitempty"`    // geöffnete Gruft-Truhen (Ort:Ebene)
 	Shrines  []string       `json:"shrines,omitempty"`   // benutzte Schreine (Ort:Ebene)
 	Riddles  []string       `json:"riddles,omitempty"`   // gelöste oder verschlossene Pforten (Ort:Ebene)
+	Hoards   []Hoard        `json:"hoards,omitempty"`    // entdeckte Schatzkammern
 	Story    StoryState     `json:"story,omitempty"`     // Hauptgeschichte
 	Pins     []Pin          `json:"pins,omitempty"`      // Wegmarken (n)
 	Heirs    []Heir         `json:"heirs,omitempty"`     // Erbtruhe, bleibt über alle Helden
@@ -415,7 +416,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 		g.S.Hero = Hero{} // Spielstand ohne Held: die Oberfläche bietet die Erschaffung an
 	}
 	switch g.S.UI.Screen {
-	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal, ScrRiddle, ScrFate, ScrEcho, ScrWay, ScrWayEcho, ScrTrek, ScrTrophy:
+	case "", ScrMap, ScrSheet, ScrTalents, ScrDeath, ScrInv, ScrShop, ScrQuests, ScrRep, ScrSpells, ScrStory, ScrCraft, ScrAfter, ScrVault, ScrChest, ScrRise, ScrShrine, ScrGamble, ScrBeasts, ScrLife, ScrMut, ScrCook, ScrSecrets, ScrPal, ScrRiddle, ScrFate, ScrEcho, ScrWay, ScrWayEcho, ScrTrek, ScrTrophy, ScrHoard:
 	default:
 		g.S.UI.Screen = ""
 	}
@@ -436,6 +437,7 @@ func Load(data []byte, tampered bool) (*Game, error) {
 	g.sanitizeCrypt()
 	g.sanitizeShrine()
 	g.sanitizeRiddles()
+	g.sanitizeHoards()
 	g.sanitizeFates()
 	g.sanitizeWays()
 	g.sanitizeTrek()
@@ -505,7 +507,7 @@ func (g *Game) SetHero(h Hero, mode Mode) bool {
 	// Neue Herren hüten die Siegel: jeder Held erlebt die Geschichte von
 	// vorn. Gefundene Chronikseiten bleiben der Welt erhalten.
 	g.S.World.Bosses, g.S.World.BossSeen, g.S.World.Guards, g.S.World.Chests, g.S.StoryDone = nil, nil, nil, nil, nil
-	g.S.World.Riddles = nil
+	g.S.World.Riddles, g.S.World.Hoards = nil, nil
 	g.S.Picks, g.S.Fates = nil, nil
 	g.S.Way, g.S.Ways, g.S.WayAt = "", nil, 0
 	g.S.World.Abyss = nil
@@ -1097,6 +1099,8 @@ func (g *Game) screenKey(k string) bool {
 		return g.riddleKey(k)
 	case ScrShrine:
 		return g.shrineKey(k)
+	case ScrHoard:
+		return g.hoardKey(k)
 	case ScrWay, ScrWayEcho:
 		return g.wayKey(k)
 	case ScrFate:
