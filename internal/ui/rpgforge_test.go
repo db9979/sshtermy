@@ -9,9 +9,15 @@ import (
 	"github.com/db9979/sshtermy/internal/rpg/adventure"
 	"github.com/db9979/sshtermy/internal/rpg/cellar"
 	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/seed"
 	"github.com/db9979/sshtermy/internal/rpg/view"
 	"github.com/db9979/sshtermy/internal/rpg/world"
 )
+
+// forgeTestSeed: feste Welt für die Abenteuer-Tests. Mit dem zufälligen Seed
+// der Neuanlage fiel die Welt ab und zu durch die Spielbarkeits-Prüfung, dann
+// kam statt der Geschichtenwahl nur eine Meldung und der Test schlug fehl.
+var forgeTestSeed = seed.Seed{Nature: 1, Figure: 2, Number: 3, Sky: 4}.Text(false)
 
 // TestRPGForge: neues Abenteuer anlegen, malen, speichern, wieder öffnen und
 // darin spielen; die vorige Welt bleibt im Regal.
@@ -26,6 +32,7 @@ func TestRPGForge(t *testing.T) {
 	}
 	press("n")
 	a.rpg.setup.Size = world.Small
+	a.rpg.setup.Seed = forgeTestSeed
 	_, cmd := a.update(keyMsg("enter"))
 	a.update(cmd())
 	e := a.rpg.edit
@@ -82,6 +89,7 @@ func TestRPGForgeStory(t *testing.T) {
 	press := func(ks ...string) { t.Helper(); a.rpgPress(t, ks...) }
 	press("alt+r", ".", "W", "e", "n")
 	a.rpg.setup.Size = world.Small
+	a.rpg.setup.Seed = forgeTestSeed
 	_, cmd := a.update(keyMsg("enter"))
 	a.update(cmd())
 	press("s")
@@ -119,6 +127,7 @@ func TestRPGForgeShop(t *testing.T) {
 	press := func(ks ...string) { t.Helper(); a.rpgPress(t, ks...) }
 	press("alt+r", ".", "W", "e", "n")
 	a.rpg.setup.Size = world.Small
+	a.rpg.setup.Seed = forgeTestSeed
 	_, cmd := a.update(keyMsg("enter"))
 	a.update(cmd())
 	press("w", "n", "g")
@@ -153,6 +162,7 @@ func TestRPGForgeDig(t *testing.T) {
 	press := func(ks ...string) { t.Helper(); a.rpgPress(t, ks...) }
 	press("alt+r", ".", "W", "e", "n")
 	a.rpg.setup.Size = world.Small
+	a.rpg.setup.Seed = forgeTestSeed
 	_, cmd := a.update(keyMsg("enter"))
 	a.update(cmd())
 	press("u")
@@ -190,6 +200,7 @@ func TestRPGTrial(t *testing.T) {
 	press := func(ks ...string) { t.Helper(); a.rpgPress(t, ks...) }
 	press("alt+r", ".", "W", "e", "n")
 	a.rpg.setup.Size = world.Small
+	a.rpg.setup.Seed = forgeTestSeed
 	_, cmd := a.update(keyMsg("enter"))
 	a.update(cmd())
 	_ = a.rpgTrialOpen()

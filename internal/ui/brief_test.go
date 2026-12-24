@@ -56,7 +56,7 @@ func TestBriefFolderConfirmExport(t *testing.T) {
 	a.pickerChoose(pickItem{value: "Kleiberit"})
 	pumpEvents(t, a, func() bool { return !a.brf.busy })
 	txt := ansi.Strip(strings.Join(a.modal.lines, "\n"))
-	for _, want := range []string{"Maschinen: Kleiberit", "Wer hängt von wem ab", "172.31.1.17 (AD/DC, DNS) – von 2 Maschinen genutzt", "Ubuntu 20.04.6 LTS ohne Support",
+	for _, want := range []string{"Maschinen: Kleiberit", "WER HÄNGT VON WEM AB", "172.31.1.17 (AD/DC, DNS) – von 2 Maschinen genutzt", "Ubuntu 20.04.6 LTS ohne Support",
 		"DMARC-Berichte auswerten", "3000 (Grafana, alle Schnittstellen)"} {
 		if !strings.Contains(txt, want) {
 			t.Fatalf("fehlt %q:\n%s", want, txt)
@@ -103,7 +103,7 @@ func TestBriefFolderConfirmExport(t *testing.T) {
 	}
 	// Manager: rechte Spalte zeigt den Steckbrief
 	det := ansi.Strip(a.mgrConnDetails(c, 100, time.Now()))
-	for _, want := range []string{"Steckbrief", "Wertet DMARC", "Nutanix-VM", "Dienste", "Abhängig von", "Risiken", "Ubuntu 20.04.6 LTS ohne Support"} {
+	for _, want := range []string{"Steckbrief", "Wertet DMARC", "Nutanix-VM", "DIENSTE", "ABHÄNGIG VON", "RISIKEN", "Ubuntu 20.04.6 LTS ohne Support"} {
 		if !strings.Contains(det, want) {
 			t.Fatalf("Manager-Detail ohne %q:\n%s", want, det)
 		}

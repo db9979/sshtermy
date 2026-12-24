@@ -4,7 +4,7 @@
  ▾ Netzwerk                  1  │ Path         Netzwerk
    ○ # switch-core  manager@1…  │ Content      1 connection
  ▾ Produktion                3  │
-   ▾ Web                     2  │ In this folder
+   ▾ Web                     2  │ IN THIS FOLDER ──────────────────────────── 1
 ▌    ○   web-01      deploy@1…  │  ○ switch-core  manag…  ◌ checking …
 ▌    ○   web-02      deploy@1…  │
 ▌  ○   db-01        postgres@…  │  Double-click connects · right-click opens
@@ -21,4 +21,4 @@
                                 │
                                 │
                                 │
- Ctrl+Space Commands F1Help  ⏎ collapse  n new here  e edit  d delete  v move
+ Ctrl+Space Commands  F1 Help  ⏎ collapse  n new here  e edit  d delete  v move

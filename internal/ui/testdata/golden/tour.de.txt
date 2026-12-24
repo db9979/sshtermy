@@ -4,27 +4,27 @@
  ▾ Netzwerk                          1  │ Pfad         Netzwerk
    ○ # switch-core      manager@192.1…  │ Inhalt       1 Verbindung
  ▾ Produktion                        3  │
-   ▾ Web                             2  │ In diesem Ordner
+   ▾ Web                             2  │ IN DIESEM ORDNER ────────────────────────────────────── 1
 ▌    ○   web-01┌─ ◆ Willkommen bei sshTermy  1/5 ─────────────────────────────── × ─┐prüft …
 ▌    ○   web-02│                                                                    │
 ▌  ○   db-01   │  ● ○ ○ ○ ○                                                         │ das Menü ·
  ○   nas       │                                                                    │.  p  erstellt
  ○   spark     │  Hier im Verbindungs-Manager legst du deine Server und Switches    │ lesend).
                │  an. Passwörter und Schlüssel liegen verschlüsselt auf deinem      │
-               │  Rechner.                                                          │
-               │                                                                    │
-               │   F10          zwischen Manager und Terminal                       │
-               │   n            neue Verbindung                                     │
+               │  Rechner.                                                          │6 Verbindungen
+               │                                                                    │───────── 3 ─┐
+               │   F10          zwischen Manager und Terminal                       │üft          │
+               │   n            neue Verbindung                                     │─────────────┘
                │   ⏎            verbinden                                           │
                │                                                                    │
                │   → weiter    Esc überspringen                                     │
                │                                                                    │
-               └────────────────────────────────────────────────────────────────────┘
+               └────────────────────────────────────────────────────────────────────┘──────────── 0
+                                        │  Keine offenen Warnungen.
                                         │
                                         │
                                         │
                                         │
                                         │
                                         │
-                                        │
- Strg+Space Befehle F1Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben
+ Strg+Space Befehle  F1 Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben

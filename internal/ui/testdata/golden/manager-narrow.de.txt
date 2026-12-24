@@ -4,7 +4,7 @@
  ▾ Netzwerk                  1  │ Pfad         Netzwerk
    ○ # switch-core  manager@1…  │ Inhalt       1 Verbindung
  ▾ Produktion                3  │
-   ▾ Web                     2  │ In diesem Ordner
+   ▾ Web                     2  │ IN DIESEM ORDNER ────────────────────────── 1
 ▌    ○   web-01      deploy@1…  │  ○ switch-core  manag…  ◌ wird geprüft …
 ▌    ○   web-02      deploy@1…  │
 ▌  ○   db-01        postgres@…  │  Doppelklick verbindet · Rechtsklick öffnet
@@ -21,4 +21,4 @@
                                 │
                                 │
                                 │
- Strg+Space Befehle F1Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen
+ Strg+Space Befehle  F1 Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen

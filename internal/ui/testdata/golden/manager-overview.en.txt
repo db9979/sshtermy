@@ -1,0 +1,40 @@
+ >_ sshTermy                                                                                                  ↕ sync off   ● AI qwen3-coder
+ connections  6   / search   # Tags                     │ ▾ Netzwerk
+                                                        │
+ ▾ Netzwerk                                          1  │ Path                Netzwerk
+   ○ # switch-core      manager@192.168.1.2             │ Content             1 connection
+ ▾ Produktion                                        3  │
+   ▾ Web                                             2  │ IN THIS FOLDER ──────────────────────────────────────────────────────────────── 1
+▌    ●   web-01         deploy@10.0.0.11                │  ○ switch-core           manager@192.168.1.2           ◌ checking …
+▌    ●   web-02         deploy@10.0.0.12                │
+▌  ●   db-01            postgres@10.0.1.5               │  Double-click connects · right-click opens the menu · drag rows on the left onto
+ ●   nas                admin@nas.local                 │  folders.  p  creates profiles of all machines in the folder (read-only).
+ ○   spark              dominik@spark.lan               │
+                                                        │ OVERVIEW ────────────────────────────────────────────────────────── 6 connections
+                                                        │ ┌─ NETZWERK ───────── 1 ─┐ ┌─ PRODUKTION ─────── 3 ─┐ ┌─ NO FOLDER ──────── 2 ─┐
+                                                        │ │ ○ not checked          │ │ ● 2 ok  ● 1 down       │ │ ● 1 reachable          │
+                                                        │ └────────────────────────┘ └────────────────────────┘ └────────────────────────┘
+                                                        │
+                                                        │ WARNINGS ────────────────────────────────────────────────────────────────────── 1
+                                                        │  ● db-01 · unreachable
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+                                                        │
+ Ctrl+Space Commands  F1 Help  ⏎ collapse  n new here  e edit  d delete  v move  / search  Ctrl+Q quit

@@ -604,6 +604,12 @@ func (a *App) viewManager() string {
 	if len(rows) == 0 && !a.mgrFiltering() {
 		rb.WriteString(a.mgrLegend(rightW))
 	}
+	// leeren Platz darunter nutzen: Überblick über alle Ordner (mgroverview.go)
+	if used := strings.Count(strings.TrimRight(rb.String(), "\n"), "\n") + 1; len(rows) > 0 && !a.mgrFiltering() {
+		if ov := a.mgrOverview(rightW, h-used-2); ov != "" {
+			rb.WriteString(strings.Repeat("\n", max(1, 2-strings.Count(rb.String()[max(0, len(rb.String())-2):], "\n"))) + ov)
+		}
+	}
 	right := frameBlock(clipLines(rb.String(), rightW), rightW, h)
 	return beside(beside(left, leftW, sep), leftW+1, right) // perf.go
 }
@@ -640,7 +646,7 @@ func (a *App) mgrConnDetails(c domain.Connection, rightW int, now time.Time) str
 	fc, fcFrom := a.st.FolderCreds(c.Group)
 	fromFolder := c.Protocol != domain.ProtoLocal && (c.Username == "" && fc.Username != "" || !c.OwnAuth() && fc.Auth != "")
 	c = c.WithCreds(fc)
-	a.mgrSection(&rb, i18n.T("Verbindung"), "")
+	a.mgrSection(&rb, i18n.T("Verbindung"), "", rightW)
 	row(i18n.T("Ziel"), c.Target())
 	row(i18n.T("Status"), a.reachText(c))
 	if sp := a.reachSpark(c.ID); sp != "" && !a.connected(c.ID) {
@@ -723,7 +729,7 @@ func (a *App) mgrConnDetails(c domain.Connection, rightW int, now time.Time) str
 	a.mgrBrief(&rb, b, rightW)          // brief.go
 	a.mgrAlertLines(&rb, c, rightW)     // Alarme aus Prometheus/Zabbix (alerts.go)
 	tuns := a.st.Tunnels(c.ID)
-	a.mgrSection(&rb, "Tunnel", a.keyZone("t", keyText(s.Muted, i18n.T("t = neuer Tunnel")))+s.Muted.Render(i18n.T(" · Klick = bearbeiten/löschen")))
+	a.mgrSection(&rb, "Tunnel", a.keyZone("t", keyText(s.Muted, i18n.T("t = neuer Tunnel"))), rightW)
 	if len(tuns) == 0 {
 		rb.WriteString(s.Muted.Render(i18n.T("  noch keine · z. B. Weboberfläche oder Datenbank sicher auf diesen Rechner holen")) + "\n")
 	}
@@ -757,7 +763,7 @@ func (a *App) mgrLoad(rb *strings.Builder, c domain.Connection, w int, now time.
 	if srv == nil {
 		return
 	}
-	a.mgrSection(rb, i18n.T("Auslastung"), "")
+	a.mgrSection(rb, i18n.T("Auslastung"), "", w)
 	st := a.s
 	k := 1.0
 	if motionLevel() > 0 {

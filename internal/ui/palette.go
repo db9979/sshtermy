@@ -1722,15 +1722,7 @@ func (a *App) palRunTrack(it palItem) tea.Cmd {
 // („── ALLGEMEIN ─────────“), damit sich die Bereiche deutlich trennen. Ab
 // der zweiten Gruppe steht eine Leerzeile davor (gap), wenn Platz ist.
 func (a *App) palGroupRule(head string, w int, col color.Color, gap bool) string {
-	st := a.s
-	name := head
-	rule := lipgloss.NewStyle().Foreground(st.T.Border)
-	if col == nil {
-		col = st.T.Accent
-	}
-	label := lipgloss.NewStyle().Foreground(col).Bold(true).Render(name)
-	rest := max(2, w-lipgloss.Width(name)-4)
-	out := rule.Render("── ") + label + rule.Render(" "+strings.Repeat("─", rest))
+	out := a.sectionHead(head, "", w, col) // ein Stil mit Manager und F6 (sections.go)
 	if gap {
 		out = "\n" + out
 	}

@@ -1376,13 +1376,16 @@ func (a *App) footer(keys [][2]string) string {
 		return b.String()
 	}
 	out := render(false)
-	// Ist Platz, stehen die F-Tasten mit „F“ da („F1Hilfe“), wie ⇧F9
+	// Ist Platz, stehen die F-Tasten mit „F“ da („F1 Hilfe“), wie ⇧F9
 	// daneben; nur wenn es eng wird, kurz als Ziffer.
 	if fbar && !gfx.On() {
 		extra := 0
 		for _, k := range shown {
 			if isFKeyLabel(k[0]) {
 				extra += strings.Count(k[0], "F")
+				if k[1] != "" {
+					extra++ // Luft zwischen Nummer und Wort
+				}
 			}
 		}
 		if extra > 0 && lipgloss.Width(out)+extra <= a.w {
@@ -1426,14 +1429,20 @@ func (a *App) fitFooter(keys [][2]string) [][2]string { return a.fitFooterAs(key
 
 // isMainBar: Hauptleiste (Manager, Terminal) erkennt man an der Palette-Taste.
 // Dort stehen F-Tasten kurz als Ziffer + Wort (fkeyChip).
+// Nur mit mindestens drei F-Tasten: im Manager steht allein F1 zwischen
+// Buchstaben-Tasten, dort sah die F-Kachel wie „1Hilfe“ aus (GUI 7).
 func (a *App) isMainBar(keys [][2]string) bool {
 	pal := i18n.Keys(a.keys.label(actPalette))
+	hasPal, nF := false, 0
 	for _, k := range keys {
 		if i18n.Keys(k[0]) == pal || strings.ReplaceAll(k[0], "Shift+", "⇧") == strings.ReplaceAll(pal, "Shift+", "⇧") {
-			return true
+			hasPal = true
+		}
+		if isFKeyLabel(strings.ReplaceAll(k[0], "Shift+", "⇧")) {
+			nF++
 		}
 	}
-	return false
+	return hasPal && nF >= 3
 }
 
 // isFKeyLabel: „F2“, „F10“ oder „F7/F8“ (ohne Umschalt).
@@ -1476,6 +1485,9 @@ func (a *App) fkeyChip(key, desc string, full bool) string {
 	lbl := lipgloss.NewStyle().Background(t.Surface2).Foreground(t.Text)
 	if desc == "" {
 		return b.String() + a.s.Footer.Render(" ")
+	}
+	if full { // Platz genug: eine Spalte Luft, „F1 Hilfe“ statt „F1Hilfe“
+		desc = " " + desc
 	}
 	return b.String() + a.keyZone(parts[0], lbl.Render(desc)) + a.s.Footer.Render(" ")
 }
@@ -1647,12 +1659,13 @@ func (a *App) overlayBackground(base string, x, y, bw, bh int) string {
 		return m.out
 	}
 	out := base
-	if sh {
-		if soft {
-			out = fadeANSI(base, a.s.T, 0.62) // nur abdunkeln
-		} else {
-			out = lipgloss.NewCompositor(a.shadowLayers(base, x, y, bw, bh)...).Render() // frames.go
-		}
+	switch {
+	case sh && !soft:
+		out = lipgloss.NewCompositor(a.shadowLayers(base, x, y, bw, bh)...).Render() // frames.go
+	case !accessible:
+		// das Fenster malt den Schatten selbst; flache Rahmen haben keinen,
+		// abgedunkelt wird trotzdem, damit der Dialog vorn steht
+		out = fadeANSI(base, a.s.T, dimKeep)
 	}
 	*m = overlayMemo{base: base, x: x, y: y, bw: bw, bh: bh, gen: a.styleGen, w: a.w, h: a.h, shadow: sh, soft: soft, out: out}
 	return out

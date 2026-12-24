@@ -17,80 +17,69 @@ import (
 
 // ---------------------------------------------------------------- Begleiter-Zeile (A)
 
-// companionRows: Zeilen, die die Begleiter-Zeile unter dem Terminal belegt.
-// Fest, solange der Begleiter an ist, damit das Terminal nicht bei jeder
-// Bemerkung die Größe ändert. Ab 30 Zeilen zwei (Bemerkung umbricht), in
-// kleinen Fenstern (uConsole) eine.
-func (a *App) companionRows() int {
+// companionBody: was der Begleiter gerade sagt (Bemerkung, liest mit,
+// Pause) – idle = er hat nichts zu sagen (dann steht rechts nur sein
+// Zustand). Leer, wenn er aus ist.
+func (a *App) companionBody(s *session) (body string, idle bool) {
 	if a.compLevel() == domain.CompanionOff {
-		return 0
-	}
-	if a.h >= 30 {
-		return 2
-	}
-	return 1
-}
-
-func (a *App) companionLine(s *session) string {
-	rows := a.companionRows()
-	if rows == 0 {
-		return ""
+		return "", false
 	}
 	st := a.s
 	c := &s.comp
-	head := st.AI.Bold(true).Render(" ◆ " + i18n.T("Begleiter") + " ")
-	var body string
 	switch {
 	case c.remark != nil:
 		e := c.remark
 		switch {
 		case e.kind == agent.EventDanger:
-			body = keyText(st.Warn, i18n.T("vor ⏎: ")) + st.Text.Render(e.text)
+			return keyText(st.Warn, i18n.T("vor ⏎: ")) + st.Text.Render(e.text), false
 		case e.kind == compKindNote:
-			body = st.Muted.Render(e.text)
-		default:
-			body = st.Text.Render(e.text)
+			return st.Muted.Render(e.text), false
 		}
-		if len(e.cmds) > 0 {
-			body += st.Muted.Render("  · " + a.keys.label(actChip1) + "…")
-		}
+		return st.Text.Render(e.text), false
 	case c.busy:
-		body = a.shimmer(i18n.T("liest mit …"), st.T.Muted, st.T.AI, time.Now())
+		return a.shimmer(i18n.T("liest mit …"), st.T.Muted, st.T.AI, time.Now()), false
 	case c.pausedWhy != "":
-		body = st.Muted.Render(c.pausedWhy)
-	default:
-		u := &a.compUse
-		body = st.Muted.Render(fmt.Sprintf(i18n.T("%s · hört zu · %s heute"), companionLevelLabel(a.compLevel()),
-			plural(u.requests, i18n.T("Anfrage"), i18n.T("Anfragen"))))
+		return st.Muted.Render(c.pausedWhy), false
 	}
-	tail := st.Muted.Render("  " + a.keys.label(actCompanionBar) + i18n.T(" Leiste"))
-	hw := lipgloss.Width(head)
-	room := max(10, a.w-hw-lipgloss.Width(tail))
-	lines := strings.Split(lipgloss.NewStyle().Width(room).Render(body), "\n")
-	if len(lines) > rows {
-		lines = lines[:rows]
-		last := lines[rows-1]
-		lines[rows-1] = ansi.Truncate(last, max(1, room-1), "") + "…"
+	u := &a.compUse
+	return st.Muted.Render(fmt.Sprintf(i18n.T("%s · hört zu · %s heute"), companionLevelLabel(a.compLevel()),
+		plural(u.requests, i18n.T("Anfrage"), i18n.T("Anfragen")))), true
+}
+
+// companionLine: die Bemerkung des Begleiters, auf w Spalten (passt sie
+// nicht, endet sie mit „… Alt+J“: die Leiste zeigt sie ganz). Klick öffnet
+// die Leiste.
+func (a *App) companionLine(s *session, w int) string {
+	body, _ := a.companionBody(s)
+	if body == "" || w < 12 {
+		return ""
 	}
-	for len(lines) < rows {
-		lines = append(lines, "")
+	st := a.s
+	head := st.AI.Bold(true).Render(" ◆ ")
+	room := w - lipgloss.Width(head)
+	if lipgloss.Width(body) > room {
+		more := st.Muted.Render("… ") + st.Key.Render(a.keys.label(actCompanionBar))
+		body = ansi.Truncate(body, max(1, room-lipgloss.Width(more)), "") + more
 	}
-	out := make([]string, rows)
-	for i, l := range lines {
-		l = strings.TrimRight(l, " ")
-		pre := head
-		if i > 0 {
-			pre = strings.Repeat(" ", hw)
+	return a.z.Click(head+body, func(tea.Mouse, bool) tea.Cmd { return a.toggleCompanionBar(s) })
+}
+
+// companionTail: rechts in der Vorschlagszeile, solange der Begleiter
+// nichts zu sagen hat: „◆ Leise · hört zu …“, sonst kürzer.
+func (a *App) companionTail(s *session, room int) string {
+	body, idle := a.companionBody(s)
+	if body == "" || !idle {
+		return ""
+	}
+	st := a.s
+	key := " " + st.Key.Render(a.keys.label(actCompanionBar))
+	for _, txt := range []string{body, st.Muted.Render(companionLevelLabel(a.compLevel()))} {
+		out := st.AI.Render("◆ ") + txt + key
+		if lipgloss.Width(out) <= room {
+			return a.z.Click(out, func(tea.Mouse, bool) tea.Cmd { return a.toggleCompanionBar(s) })
 		}
-		l = pre + l
-		end := ""
-		if i == 0 {
-			end = tail
-		}
-		l += strings.Repeat(" ", max(0, a.w-lipgloss.Width(l)-lipgloss.Width(end))) + end
-		out[i] = ansi.Truncate(l, a.w, "")
 	}
-	return a.z.Click(strings.Join(out, "\n"), func(tea.Mouse, bool) tea.Cmd { return a.toggleCompanionBar(s) })
+	return ""
 }
 
 // toggleCompanionBar: Leiste ein/aus (Taste, Klick).

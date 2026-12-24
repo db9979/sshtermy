@@ -123,7 +123,7 @@ fstab=nfs4|192.168.178.20:/volume1/models|/mnt/models
 	}
 	det := ansi.Strip(raw)
 	t.Log("\n" + det)
-	for _, want := range []string{"GB10", "restic", "Genutzt von", "nas (192.168.178.20"} {
+	for _, want := range []string{"GB10", "restic", "GENUTZT VON", "nas (192.168.178.20"} {
 		if !strings.Contains(det, want) {
 			t.Errorf("fehlt %q", want)
 		}

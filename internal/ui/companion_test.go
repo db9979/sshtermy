@@ -30,7 +30,7 @@ func TestCompanionTriggers(t *testing.T) {
 	a := companionApp(t, domain.CompanionOff)
 	s, _ := typedSession(web, "$ ", "")
 	finish(a, s, "systemctl status nginx", true)
-	if s.comp.due != nil || len(s.comp.runs) != 0 || a.companionRows() != 0 {
+	if s.comp.due != nil || len(s.comp.runs) != 0 {
 		t.Fatal("Begleiter aus, trotzdem aktiv")
 	}
 
@@ -42,7 +42,7 @@ func TestCompanionTriggers(t *testing.T) {
 		t.Fatal("leise meldet sich bei erfolgreichem Befehl")
 	}
 	finish(a, s, "sudo nginx -t", true)
-	if s.comp.due == nil || s.comp.due.Kind != agent.EventFail || a.companionRows() != 2 {
+	if s.comp.due == nil || s.comp.due.Kind != agent.EventFail {
 		t.Fatalf("Fehler nicht erkannt: %+v", s.comp.due)
 	}
 	s.comp.due = nil
@@ -149,7 +149,7 @@ func TestCompanionDangerBeforeEnter(t *testing.T) {
 	if !s.chipReplace || len(s.chips) != 1 || !strings.Contains(s.comp.remark.text, "777") {
 		t.Fatalf("Vorschlag fehlt: chips=%v replace=%v", s.chips, s.chipReplace)
 	}
-	if line := a.companionLine(s); !strings.Contains(line, "777") {
+	if line := a.companionLine(s, 200); !strings.Contains(line, "777") {
 		t.Fatalf("Zeile zeigt die Bemerkung nicht: %q", line)
 	}
 	a.terminalKeyOne(s, tea.KeyPressMsg{Code: '1', Mod: tea.ModAlt})

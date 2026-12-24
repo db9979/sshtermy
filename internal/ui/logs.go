@@ -728,7 +728,7 @@ func (a *App) logDetail(rb *strings.Builder, r logRow, w int, now time.Time) {
 		rb.WriteString(" " + s.Accent.Render(dayTitle(r.day, now)) + "   " + keys() + "\n")
 		rb.WriteString(" " + s.Muted.Render(trunc(sessionsText(len(r.logs))+" · "+hostsText(r.hosts)+" · "+stats(), w)) + "\n\n")
 		a.activityBlock(rb, a.logs.all, w, r.day, now) // activity.go
-		rb.WriteString(" " + s.PanelTitle.Foreground(s.T.Accent).Render(i18n.T("Hosts")) + "\n")
+		rb.WriteString(" " + a.sectionHead(i18n.T("Hosts"), "", max(10, w-2), nil) + "\n")
 		a.logHostList(rb, r.logs, w)
 		return
 	case r.kind == lrGroup:
@@ -759,7 +759,7 @@ func (a *App) logDetail(rb *strings.Builder, r logRow, w int, now time.Time) {
 			rb.WriteString(indent(wrap(s.Text.Render(l.Summary), w), " ") + "\n\n")
 		}
 		if top := topCommands(r.logs, 5); len(top) > 0 {
-			rb.WriteString(" " + s.PanelTitle.Foreground(s.T.Accent).Render(i18n.T("Häufigste Befehle")) + "\n")
+			rb.WriteString(" " + a.sectionHead(i18n.T("Häufigste Befehle"), "", max(10, w-2), nil) + "\n")
 			for _, c := range top {
 				f := ""
 				if c.failed > 0 {
@@ -769,7 +769,7 @@ func (a *App) logDetail(rb *strings.Builder, r logRow, w int, now time.Time) {
 			}
 			rb.WriteString("\n")
 		}
-		rb.WriteString(" " + s.PanelTitle.Foreground(s.T.Accent).Render(upperFirst(i18n.T("Sitzungen"))) + "\n")
+		rb.WriteString(" " + a.sectionHead(upperFirst(i18n.T("Sitzungen")), "", max(10, w-2), nil) + "\n")
 		lastDay := ""
 		for _, run := range logRuns(r.logs) {
 			d := weekday(run[0].Started) + " " + run[0].Started.Format("02.01.")

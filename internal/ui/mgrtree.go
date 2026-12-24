@@ -707,7 +707,7 @@ func (a *App) viewFolderDetails(n *domain.TreeNode, w int) string {
 	// Inhalt des Ordners mit Zustand statt einer Tastenliste: die Tasten
 	// stehen in der Fußzeile, im Rechtsklick-Menü und in F1.
 	if len(n.Folders) > 0 || len(n.Conns) > 0 {
-		b.WriteString("\n " + s.PanelTitle.Render(i18n.T("In diesem Ordner")) + "\n")
+		b.WriteString("\n " + a.sectionHead(i18n.T("In diesem Ordner"), a.sectionCount(fmt.Sprint(len(n.Folders)+len(n.Conns))), max(10, w-2), nil) + "\n")
 		aw := min(20, max(8, w/4))
 		for _, f := range n.Folders {
 			cnt := plural(f.Total, i18n.T("Verbindung"), i18n.T("Verbindungen"))

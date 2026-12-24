@@ -25,7 +25,7 @@ func (a *App) vgRows() int {
 	if g == nil || !g.open {
 		return 0
 	}
-	avail := a.h - topRows - bottomRows - a.companionRows()
+	avail := a.h - topRows - bottomRows
 	want := clamp(a.h/3, 7, 14)
 	switch g.mode {
 	case vgSetup:

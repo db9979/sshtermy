@@ -141,7 +141,7 @@ func hostPanelSwitch(t *testing.T, positioned bool) {
 	}
 	// Panel zeichnen geht
 	s.panel = panelHost
-	if v, _ := a.viewTerminal(); !strings.Contains(v, "Config-Sicherung") {
+	if v, _ := a.viewTerminal(); !strings.Contains(v, "CONFIG-SICHERUNG") {
 		t.Fatal("Panel fehlt")
 	}
 	s.close()

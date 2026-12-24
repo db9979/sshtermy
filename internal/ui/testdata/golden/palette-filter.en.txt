@@ -4,27 +4,27 @@
  ▾ Netzwerk                          1  │ Path         Netzwerk
    ○ # switch-core      manager@192.1…  │ Content      1 connection
  ▾ Produktion                        3  │
-   ▾ Web                             2  │ In this folder
+   ▾ Web                             2  │ IN THIS FOLDER ──────────────────────────────────────── 1
 ▌    ○   web-01         deploy@10.0.0…  │  ○ switch-core     manager@192.…  ◌ checking …
 ▌    ○   web-02         deploy@10.0.0…  │
 ▌  ○   db-01            postgres@10.0…  │  Double-click connects · right-click opens the menu ·
  ○   nas    ┌─ ◆ Command palette  3 entries ─────────────────────────────────────── × ─┐es profiles
  ○   spark  │ $ tunnel                                                                 │
             │ ──────────────────────────────────────────────────────────────────────── │
-            │ ── MATCHES ───────────────────────────────────────────────────────────── │
-            │ ▶   Tunnel watch (every 15 minutes)  · Settings › Logs …   ‹ open tabs › │
-            │ [/] Find tunnels: all servers in folder …  · Several hosts & netw…   map │
-            │ [/] Confirm tunnels to your own relay automatically  · Setting…    ● on  │
+            │ MATCHES ──────────────────────────────────────────────────────────────── │connections
+            │ ▶   Tunnel watch (every 15 minutes)  · Settings › Logs …   ‹ open tabs › │────── 3 ─┐
+            │ [/] Find tunnels: all servers in folder …  · Several hosts & netw…   map │          │
+            │ [/] Confirm tunnels to your own relay automatically  · Setting…    ● on  │──────────┘
             │                                                                          │
             │  ↑↓ select    ← → change    Esc close                                    │
             └──────────────────────────────────────────────────────────────────────────┘
                                         │
+                                        │ WARNINGS ────────────────────────────────────────────── 0
+                                        │  No open warnings.
                                         │
                                         │
                                         │
                                         │
                                         │
                                         │
-                                        │
-                                        │
- Ctrl+Space Commands 1Help  ⏎ collapse  n new here  e edit  d delete  v move  / search  Ctrl+Q quit
+ Ctrl+Space Commands  F1 Help  ⏎ collapse  n new here  e edit  d delete  v move  / search

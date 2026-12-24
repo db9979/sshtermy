@@ -4,22 +4,22 @@
  ▾ Netzwerk                          1  │ Path         Netzwerk
    ○ ┌─ ◆ About sshTermy ───────────────────────────────────────────────────────────────── × ─┐
  ▾ Pr│                                                                                        │
-   ▾ │   >_   sshTermy  dev                                                                   │
+   ▾ │   >_   sshTermy  dev                                                                   │── 1
 ▌    │        SSH terminal with AI copilot                                                    │
 ▌    │        Idea: Dominik Bornhäußer · MIT license                                          │
 ▌  ○ │                                                                                        │
  ○   │  ── Version ─────────────────────────────────────────────────────────────────────────  │iles
  ○   │  Build       none                                                                      │
      │  System      linux/amd64                                                               │
-     │  Source      github.com/db9979/sshtermy                                                │
-     │                                                                                        │
-     │  ── Security ────────────────────────────────────────────────────────────────────────  │
-     │  Vault       AES-256-GCM · Argon2id · DPAPI (Windows)                                  │
+     │  Source      github.com/db9979/sshtermy                                                │ions
+     │                                                                                        │3 ─┐
+     │  ── Security ────────────────────────────────────────────────────────────────────────  │   │
+     │  Vault       AES-256-GCM · Argon2id · DPAPI (Windows)                                  │───┘
      │  Hosts       host key check on first connect (TOFU)                                    │
      │  AI          no tools: every command needs your confirmation                           │
      │                                                                                        │
      │  ♥ Enjoying sshTermy? https://buymeacoffee.com/zquu1xu570                              │
-     │                                                                                        │
+     │                                                                                        │── 0
      │   c check updates    w what's new    b ♥ coffee    l Deutsch    Esc close              │
      │                                                                                        │
      └────────────────────────────────────────────────────────────────────────────────────────┘
@@ -27,4 +27,4 @@
                                         │
                                         │
                                         │
- Ctrl+Space Commands 1Help  ⏎ collapse  n new here  e edit  d delete  v move  / search  Ctrl+Q quit
+ Ctrl+Space Commands  F1 Help  ⏎ collapse  n new here  e edit  d delete  v move  / search

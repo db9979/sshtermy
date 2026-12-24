@@ -127,7 +127,7 @@ func (a *App) activityBlock(rb *strings.Builder, logs []*sessionlog.Log, w int, 
 				axis.WriteString("  ")
 			}
 		}
-		rb.WriteString("\n " + s.PanelTitle.Foreground(s.T.Accent).Render(i18n.T("Tageszeit")) + "\n")
+		rb.WriteString("\n " + a.sectionHead(i18n.T("Tageszeit"), "", max(10, w-2), nil) + "\n")
 		rb.WriteString(" " + hl.String() + "\n " + s.Muted.Render(axis.String()) + "\n")
 	}
 	rb.WriteString("\n")

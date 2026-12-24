@@ -780,25 +780,34 @@ func (a *App) hostPanelKeys(s *session) [][2]string {
 func (a *App) hostBadge(s *session) string {
 	st := a.s
 	h := s.host
-	txt := ""
-	switch {
-	case h.busy:
-		txt = "▤ …"
-	case h.srv != nil:
-		txt = "▤ " + h.srv.Summary()
-	case h.sw != nil:
-		txt = "▤ " + h.sw.Summary()
-	case s.netDevice():
-		txt = i18n.T("▤ F6 Übersicht")
-	default:
+	if h.srv == nil && h.sw == nil && !h.busy && !s.netDevice() {
 		return ""
 	}
-	style := st.Badge
+	key := a.keys.label(actHost)
+	// Warnung: getönte Marke mit der ersten Kennzahl über der Grenze, nie
+	// gekürzt; weitere nur als Zahl. Sonst nur ein kleines Symbol, Klick
+	// öffnet F6 (dort stehen alle Werte).
 	if len(h.alerts) > 0 && !h.busy {
-		style = style.Foreground(st.T.Warn)
-		txt = "▲" + strings.TrimPrefix(txt, "▤")
+		txt := "▲ " + alertShort(h.alerts[0])
+		if n := len(h.alerts) - 1; n > 0 {
+			txt += fmt.Sprintf(" +%d", n)
+		}
+		return a.keyZone(key, a.alertChip(st.T.Warn, txt))
 	}
-	return a.keyZone(a.keys.label(actHost), style.Render(trunc(txt, 46)))
+	txt := "▤"
+	if h.busy {
+		txt = "▤ …"
+	}
+	return a.keyZone(key, a.infoChip(st.T.OK, txt))
+}
+
+// alertShort: „CPU 97 %“, „/srv/data 91 %“ (ohne Grenze, für die Kopfzeile).
+func alertShort(al hostinfo.Alert) string {
+	label := al.Metric.Label()
+	if al.Metric == hostinfo.MetricDisk && al.Mount != "" {
+		label = al.Mount
+	}
+	return fmt.Sprintf("%s %d %%", trunc(label, 16), al.Pct)
 }
 
 func (a *App) viewHost(b *strings.Builder, s *session, w int) {
@@ -821,15 +830,19 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 		b.WriteString(wrap(keyText(st.Danger, h.err), w) + "\n\n")
 	}
 	// Ausgehandelte SSH-Verfahren: alte (SHA-1, CBC …) gelb, ML-KEM = quantensicher
-	if c := s.client; c != nil && c.Algos.KeyExchange != "" {
+	sshRow := func(b *strings.Builder, w int) {
+		c := s.client
+		if c == nil || c.Algos.KeyExchange == "" {
+			return
+		}
 		v := c.Algos.KeyExchange + " · " + c.Algos.Write.Cipher
 		switch {
 		case len(c.Weak) > 0:
 			b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "SSH")) + st.Warn.Render(trunc(i18n.T("alt: ")+strings.Join(c.Weak, ", "), w-11)) + "\n")
 		case c.PostQuantum():
-			row("SSH", v+i18n.T(" · quantensicher"))
+			b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "SSH")) + st.Text.Render(trunc(v+i18n.T(" · quantensicher"), w-11)) + "\n")
 		default:
-			row("SSH", v)
+			b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "SSH")) + st.Text.Render(trunc(v, w-11)) + "\n")
 		}
 	}
 	a.viewAlertRow(b, s, w) // Alarme aus Prometheus/Zabbix (alerts.go), Server und Switches
@@ -837,75 +850,95 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 	if !net {
 		srv := h.srv
 		if srv == nil {
+			sshRow(b, w)
 			if !h.busy {
 				b.WriteString(keyText(st.Muted, i18n.T("Noch keine Daten. r = abfragen")) + "\n")
 			}
 			return
 		}
-		if s.client != nil {
-			row("System", s.client.Remote.OS)
+		// Karten: Kopf (Maschine), Live-Kacheln, Platten, Zustand
+		iw := max(10, w-4)
+		crow := func(cb *strings.Builder, k, v string) {
+			cb.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", k)) + st.Text.Render(trunc(v, iw-11)) + "\n")
 		}
 		lim := a.monLimits()
+		live := h.live.hasLive()
+		var hb strings.Builder
+		if s.client != nil && s.client.Remote.OS != "" {
+			crow(&hb, "System", s.client.Remote.OS)
+		}
 		cpu := fmt.Sprintf(i18n.T("%d Kerne"), srv.CPUs)
 		if srv.HasLoad {
 			cpu += fmt.Sprintf(i18n.T(" · Last %.2f %.2f %.2f"), srv.Load[0], srv.Load[1], srv.Load[2])
 		}
-		row("CPU", cpu)
-		live := h.live.hasLive()
+		crow(&hb, "CPU", cpu)
 		if srv.CPUPct >= 0 && !live {
-			b.WriteString(strings.Repeat(" ", 11) + a.bar(srv.CPUPct, w-11, lim.CPU) + "\n")
+			hb.WriteString(strings.Repeat(" ", 11) + a.bar(srv.CPUPct, iw-11, lim.CPU) + "\n")
 		}
 		if srv.MemTotal > 0 {
-			row("RAM", fmt.Sprintf("%s / %s", hostinfo.Bytes(srv.MemTotal-min(srv.MemFree, srv.MemTotal)), hostinfo.Bytes(srv.MemTotal)))
+			crow(&hb, "RAM", fmt.Sprintf("%s / %s", hostinfo.Bytes(srv.MemTotal-min(srv.MemFree, srv.MemTotal)), hostinfo.Bytes(srv.MemTotal)))
 			if !live {
-				b.WriteString(strings.Repeat(" ", 11) + a.bar(srv.MemPct(), w-11, lim.RAM) + "\n")
+				hb.WriteString(strings.Repeat(" ", 11) + a.bar(srv.MemPct(), iw-11, lim.RAM) + "\n")
 			}
 		}
+		sshRow(&hb, iw)
+		up := ""
 		if srv.Uptime > 0 {
-			row(i18n.T("Laufzeit"), hostinfo.Duration(srv.Uptime))
+			up = st.Muted.Render(i18n.T("läuft ")) + st.Text.Render(hostinfo.Duration(srv.Uptime))
 		}
-		// Abschnitte: jetzt (Live-Kurven), Platten, Verlauf – je mit Luft
-		// davor, damit nichts ineinanderläuft
-		if live {
-			b.WriteString("\n")
-		}
+		b.WriteString(a.card(trunc(s.conn.Alias, max(6, w/2)), up, hb.String(), "", w, false) + "\n")
+
 		a.viewLive(b, s, w)
-		b.WriteString("\n")
-		a.viewDisks(b, srv.DiskList(), w, lim.Disk)
-		a.viewTrend(b, s, w)
-		b.WriteString("\n")
+
+		if disks := srv.DiskList(); len(disks) > 0 {
+			var db strings.Builder
+			a.viewDisks(&db, disks, iw, lim.Disk)
+			full := false
+			for _, d := range disks {
+				full = full || (lim.Disk > 0 && d.Pct() >= lim.Disk)
+			}
+			b.WriteString(a.card(i18n.T("Platten"), a.sectionCount(fmt.Sprint(len(disks))), db.String(), "", w, full) + "\n")
+		}
+		if tr := a.trendCard(s, w); tr != "" {
+			b.WriteString(tr + "\n")
+		}
+
+		var zb strings.Builder
 		switch {
 		case srv.UpdateTool == "":
-			row("Updates", i18n.T("unbekannt"))
+			crow(&zb, "Updates", i18n.T("unbekannt"))
 		case srv.Updates < 0:
-			row("Updates", i18n.T("unbekannt (")+srv.UpdateTool+")")
+			crow(&zb, "Updates", i18n.T("unbekannt (")+srv.UpdateTool+")")
 		case srv.Updates == 0:
-			b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "Updates")) + st.OK.Render(i18n.T("aktuell")) + st.Muted.Render(" · "+srv.UpdateTool) + "\n")
+			zb.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "Updates")) + st.OK.Render(i18n.T("aktuell")) + st.Muted.Render(" · "+srv.UpdateTool) + "\n")
 		default:
 			v := plural(srv.Updates, i18n.T("Paket"), i18n.T("Pakete"))
 			if srv.Security > 0 {
 				v += fmt.Sprintf(i18n.T(" (%d Sicherheit)"), srv.Security)
 			}
-			b.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "Updates")) + st.Warn.Render(v) + st.Muted.Render(" · "+srv.UpdateTool) + "\n")
+			zb.WriteString(st.Muted.Render(fmt.Sprintf("%-10s ", "Updates")) + st.Warn.Render(v) + st.Muted.Render(" · "+srv.UpdateTool) + "\n")
 		}
 		if srv.RebootNeeded {
-			b.WriteString(st.Warn.Render(i18n.T("◌ Neustart erforderlich")) + "\n")
+			zb.WriteString(st.Warn.Render(i18n.T("◌ Neustart erforderlich")) + "\n")
 		}
-		a.viewVulnRow(b, s, w)
-		a.viewHardenRow(b, s, w)
-		a.viewTunnelRow(b, s, w)
-		a.viewInventoryRow(b, s, w)
+		a.viewVulnRow(&zb, s, iw)
+		a.viewHardenRow(&zb, s, iw)
+		a.viewTunnelRow(&zb, s, iw)
+		a.viewInventoryRow(&zb, s, iw)
 		for _, e := range srv.Extras {
-			row(trunc(e.Label, 10), e.Value)
+			crow(&zb, trunc(e.Label, 10), e.Value)
 		}
-		a.viewAlerts(b, s, w)
-		b.WriteString("\n" + keyText(st.Muted, i18n.T("Stand ")+srv.At.Format("15:04:05")+i18n.T(" · r aktualisieren")) + "\n")
+		a.viewAlerts(&zb, s, iw)
+		b.WriteString(a.card(i18n.T("Zustand"), "", zb.String(), "", w, len(h.alerts) > 0) + "\n")
+
+		b.WriteString(keyText(st.Muted, i18n.T("Stand ")+srv.At.Format("15:04:05")+i18n.T(" · r aktualisieren")) + "\n")
 		b.WriteString(wrap(keyText(st.Muted, a.monitorLine(false)), w) + "\n")
 		if srv.UpdateTool == "apt" {
 			b.WriteString(wrap(keyText(st.Muted, i18n.T("Updates laut lokaler Paketliste (ohne apt update).")), w) + "\n")
 		}
 		return
 	}
+	sshRow(b, w)
 
 	// Netzwerkgerät
 	if sw := h.sw; sw != nil {
@@ -949,7 +982,7 @@ func (a *App) viewHost(b *strings.Builder, s *session, w int) {
 		b.WriteString(keyText(st.Text, wrap(i18n.T("⏎ fragt Firmware, Ports und VLANs ab. sshTermy tippt dafür show-Befehle sichtbar am Prompt (keine versteckte Sitzung, die den Switch trennen könnte)."), w)) + "\n")
 	}
 
-	b.WriteString("\n" + st.PanelTitle.Foreground(st.T.Accent).Render(titled(i18n.T("▣ Config-Sicherung"))) + "\n")
+	b.WriteString("\n" + a.sectionHead(titled(i18n.T("▣ Config-Sicherung")), a.sectionCount(fmt.Sprint(len(h.backups))), w, nil) + "\n")
 	if h.note != "" {
 		b.WriteString(wrap(keyText(st.OK, h.note), w) + "\n")
 	}
@@ -1005,7 +1038,6 @@ func (a *App) viewDisks(b *strings.Builder, disks []hostinfo.Disk, w, limit int)
 		b.WriteString(strings.Repeat(" ", 11) + a.bar(d.Pct(), w-11, limit) + "\n")
 		return
 	}
-	b.WriteString(st.Text.Bold(true).Render(i18n.T("Platten")) + st.Muted.Render(fmt.Sprintf(" · %d", len(disks))) + "\n")
 	shown, hidden := pickDisks(disks, limit)
 	size := func(d hostinfo.Disk) string { return hostinfo.Bytes(d.Used) + " / " + hostinfo.Bytes(d.Total) }
 	sizeW := 0
@@ -1182,9 +1214,20 @@ func (m *modal) textKey(key string) (closeIt bool) {
 // hostHang: Wert rechts der Bezeichnung, lange Werte umbrechen statt
 // abschneiden; Folgezeilen beginnen unter dem Wert.
 func hostHang(style lipgloss.Style, text string, w int) string {
-	lines := strings.Split(wrap(text, max(10, w-11)), "\n")
-	for i, l := range lines {
-		lines[i] = keyText(style, strings.TrimRight(l, " "))
+	room := max(10, w-11)
+	var lines []string
+	// Tasten werden zu Knöpfen und damit breiter („s“ → „ s “): so lange
+	// schmaler umbrechen, bis jede Zeile samt Knöpfen passt.
+	for x := room; ; x-- {
+		lines = strings.Split(wrap(text, x), "\n")
+		fits := true
+		for i, l := range lines {
+			lines[i] = keyText(style, strings.TrimRight(l, " "))
+			fits = fits && lipgloss.Width(lines[i]) <= room
+		}
+		if fits || x <= 10 {
+			break
+		}
 	}
 	return strings.Join(lines, "\n"+strings.Repeat(" ", 11))
 }

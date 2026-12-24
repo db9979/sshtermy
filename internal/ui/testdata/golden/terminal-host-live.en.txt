@@ -1,0 +1,40 @@
+ >_ sshTermy  ▶ ● 1 spark ×   +                                 LAB  dominik@spark.lan:22  ▲ /srv/data 92 %   ↔ 0 tunnels   ● ◆ qwen3-coder
+┃dominik@spark:~$ df -h /srv/data                                                          ┌──────────────────────────────────────────────┐┃
+┃Filesystem  Size  Used Avail Use% Mounted on                                              │ ▤ Host overview                              │┃
+┃/dev/sda1   7.3T  6.8T  0.5T  92% /srv/data                                               │                                              │┃
+┃dominik@spark:~$                                                                          │ ┌─ SPARK ────────────────── up 1 h 18 min ─┐ │┃
+┃                                                                                          │ │ CPU        4 cores · load 0.31 0.95 1.01 │ │┃
+┃                                                                                          │ │ RAM        1.0 GiB / 16.0 GiB            │ │┃
+┃                                                                                          │ └──────────────────────────────────────────┘ │┃
+┃                                                                                          │ ┌─ CPU ────── 10 % ─┐ ┌─ RAM ──────── 6 % ─┐ │┃
+┃                                                                                          │ │ ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀ │ │ ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀ │ │┃
+┃                                                                                          │ │ ⣀⣀⣤⣤⣴⣶⣶⣾⣿⣿⣶⣶⣶⣶⣀⣀⣀ │ │ ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │ │┃
+┃                                                                                          │ │ −68 s         now │ │ up to 10 %     now │ │┃
+┃                                                                                          │ └───────────────────┘ └────────────────────┘ │┃
+┃                                                                                          │ ┌─ NETWORK ─────────┐ ┌─ DISK ── 320 kB/s ─┐ │┃
+┃                                                                                          │ │ ⣠⣴⣾⣿⣿⣷⣶⣦⠀⠀⠀⠀⠀⠀⠀⢀⣠ │ │ ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀ │ │┃
+┃                                                                                          │ │ ⣿⣿⣿⣿⣿⣿⣿⣿⣶⣦⣤⣤⣤⣴⣾⣿⣿ │ │ ⣀⡀⣀⣀⣤⣴⣶⣶⣤⣀⣀⢀⣀⣠⣴⣶⣶⣦ │ │┃
+┃                                                                                          │ │ −68 s         now │ │ −72 s          now │ │┃
+┃                                                                                          │ └───────────────────┘ └────────────────────┘ │┃
+┃                                                                                          │ ┌─ DISKS ────────────────────────────── 3 ─┐ │┃
+┃                                                                                          │ │ /          ████████░░░░░░░░░░░░░░░ 35%   │ │┃
+┃                                                                                          │ │ /boot/efi  ░░░░░░░░░░░░░░░░░░░░░░░ 2%    │ │┃
+┃                                                                                          │ │ /srv/data  █████████████████████░░ 94%   │ │┃
+┃                                                                                          │ └──────────────────────────────────────────┘ │┃
+┃                                                                                          │ ┌─ STATE ──────────────────────────────────┐ │┃
+┃                                                                                          │ │ Updates    up to date · apt              │ │┃
+┃                                                                                          │ │ Security   not checked yet ·  s  checks  │ │┃
+┃                                                                                          │ │            against OSV                   │ │┃
+┃                                                                                          │ │ Hardening  not checked ·  h  checks      │ │┃
+┃                                                                                          │ │            (read-only)                   │ │┃
+┃                                                                                          │ │ Tunnel     not checked ·  u  searches    │ │┃
+┃                                                                                          │ │            (read-only)                   │ │┃
+┃                                                                                          │ │ Inventory  not recorded ·  i  records    │ │┃
+┃                                                                                          │ │            (read-only)                   │ │┃
+┃                                                                                          │ │ ▲ Disk /srv/data 92% (limit 90%)         │ │┃
+┃                                                                                          │ └──────────────────────────────────────────┘ │┃
+┃                                                                                          │ ↓ 6 more lines ·  PgDn  or mouse wheel       │┃
+┃                                                                                          └──────────────────────────────────────────────┘┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+ r update  t 1 h  z large  l Logs  s Security  h Hardening  a Key  u Tunnel  i Inventory  p Machine  c Containers  Esc Terminal

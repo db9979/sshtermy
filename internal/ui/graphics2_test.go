@@ -134,7 +134,7 @@ func TestActivityCalendar(t *testing.T) {
 	var b strings.Builder
 	a.activityBlock(&b, logs, 80, at(6, 0, 0), now)
 	out := ansi.Strip(b.String())
-	for _, want := range []string{"Aktivität", "Tageszeit", "Nov", "Mo", "■"} {
+	for _, want := range []string{"Aktivität", "TAGESZEIT", "Nov", "Mo", "■"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("%q fehlt\n%s", want, out)
 		}

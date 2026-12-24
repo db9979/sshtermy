@@ -644,7 +644,7 @@ func (a *App) docLines(d brief.Doc, width int) []string {
 			out = append(out, "")
 			hang("", b.Text, width, func(s string) string { return st.Text.Bold(true).Render(s) })
 		case brief.BHead:
-			out = append(out, "", st.PanelTitle.Foreground(st.T.Accent).Render(b.Text))
+			out = append(out, "", a.sectionHead(b.Text, "", max(10, width), nil))
 		case brief.BPara:
 			hang("", b.Text, width, func(s string) string { return st.Muted.Render(s) })
 		case brief.BList:
@@ -949,12 +949,9 @@ func (a *App) mgrBriefOf(c domain.Connection, now time.Time) *brief.Brief {
 }
 
 // mgrSection: Abschnittsüberschrift in der rechten Spalte des Managers.
-func (a *App) mgrSection(rb *strings.Builder, title, hint string) {
-	line := "\n " + a.s.PanelTitle.Foreground(a.s.T.Accent).Render(title)
-	if hint != "" {
-		line += "  " + hint
-	}
-	rb.WriteString(line + "\n")
+// Ein Stil mit Palette und F6 (sections.go); w = Breite der Spalte.
+func (a *App) mgrSection(rb *strings.Builder, title, hint string, w int) {
+	rb.WriteString("\n " + a.sectionHead(title, hint, max(10, w-2), nil) + "\n")
 }
 
 // mgrPurpose: Zweck der Maschine als Untertitel unter dem Namen.
@@ -993,7 +990,7 @@ func (a *App) mgrSystem(rb *strings.Builder, c domain.Connection, b *brief.Brief
 	case briefable(c):
 		hint = a.keyZone("p", keyText(st.Muted, i18n.T("p = Steckbrief erstellen (nur lesend)")))
 	}
-	a.mgrSection(rb, "System", hint)
+	a.mgrSection(rb, "System", hint, w)
 	label := detailLabel(st, w)
 	textW := max(10, w-2-label.GetWidth())
 	row := func(k, v string, style func(...string) string) {
@@ -1079,7 +1076,7 @@ func (a *App) mgrBrief(rb *strings.Builder, b *brief.Brief, w int) {
 	label := detailLabel(st, w)
 	textW := max(10, w-2-label.GetWidth())
 	if len(b.Services) > 0 {
-		a.mgrSection(rb, i18n.T("Dienste"), "")
+		a.mgrSection(rb, i18n.T("Dienste"), "", w)
 		type svcRow struct{ name, ports, purpose string }
 		var rows []svcRow
 		nameW, portW := 0, 0
@@ -1107,7 +1104,7 @@ func (a *App) mgrBrief(rb *strings.Builder, b *brief.Brief, w int) {
 		}
 	}
 	if len(b.Deps) > 0 {
-		a.mgrSection(rb, i18n.T("Abhängig von"), "")
+		a.mgrSection(rb, i18n.T("Abhängig von"), "", w)
 		var order []string
 		targets := map[string][]string{}
 		for _, d := range b.Deps {
@@ -1132,7 +1129,7 @@ func (a *App) mgrBrief(rb *strings.Builder, b *brief.Brief, w int) {
 		}
 	}
 	if us := b.Users(); len(us) > 0 {
-		a.mgrSection(rb, i18n.T("Genutzt von"), "")
+		a.mgrSection(rb, i18n.T("Genutzt von"), "", w)
 		for i, u := range us {
 			if i == 4 {
 				rb.WriteString(" " + st.Muted.Render(fmt.Sprintf(i18n.T("+%d weitere"), len(us)-4)) + "\n")
@@ -1146,7 +1143,7 @@ func (a *App) mgrBrief(rb *strings.Builder, b *brief.Brief, w int) {
 		}
 	}
 	if len(b.Risks) > 0 {
-		a.mgrSection(rb, i18n.T("Risiken"), "")
+		a.mgrSection(rb, i18n.T("Risiken"), "", w)
 		for i, r := range b.Risks {
 			if i == 6 {
 				rb.WriteString(" " + st.Muted.Render(fmt.Sprintf(i18n.T("+%d weitere"), len(b.Risks)-6)) + "\n")

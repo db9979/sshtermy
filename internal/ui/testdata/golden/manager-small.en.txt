@@ -19,4 +19,4 @@
 
 
 
- Ctrl+Space Commands F1Help  ⏎ collapse  n new here  e edit
+ Ctrl+Space Commands  F1 Help  ⏎ collapse  n new here  e edit

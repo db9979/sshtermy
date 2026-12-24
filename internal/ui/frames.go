@@ -67,6 +67,11 @@ func frameCorners() (top, bottom [2]rune) {
 	return [2]rune{'┌', '┐'}, [2]rune{'└', '┘'}
 }
 
+// dimKeep: so viel Farbe behält der Hintergrund hinter einem Dialog. Bei
+// 0.62 war der Terminaltext neben der Palette noch gut lesbar und lenkte
+// ab; bei 0.3 tritt er zurück, bleibt aber als Ort erkennbar.
+const dimKeep = 0.3
+
 // shadowsOn: Schatten und abgedunkelter Hintergrund?
 func shadowsOn() bool {
 	return framesSetting != framesFlach && !accessible
@@ -87,7 +92,7 @@ func shadowColor(t Theme) color.Color {
 // den Kasten (bw × bh an x, y) legen. Die Zeichen darunter bleiben lesbar,
 // nur dunkler (wie ein echter Schatten).
 func (a *App) shadowLayers(base string, x, y, bw, bh int) []*lipgloss.Layer {
-	dimmed := fadeANSI(base, a.s.T, 0.62)
+	dimmed := fadeANSI(base, a.s.T, dimKeep)
 	bg := shadowColor(a.s.T)
 	sc := lipgloss.NewStyle().Background(bg).Foreground(mixColor(bg, a.s.T.Text, 0.3))
 	lines := strings.Split(base, "\n")

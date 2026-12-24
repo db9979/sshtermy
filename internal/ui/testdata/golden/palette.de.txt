@@ -2,24 +2,24 @@
  Verbindunge┌─ ◆ Befehlspalette  22 Einträge ────────────────────────────────────── × ─┐
             │ $ Ziel, Frage, Befehl, Tunnel, Verbindung oder user@host:port …          │
  ▾ Netzwerk │ ──────────────────────────────────────────────────────────────────────── │
-   ○ # switc│ ── HIER · NETZWERK ───────────────────────────────────────────────────── │
+   ○ # switc│ HIER · NETZWERK ──────────────────────────────────────────────────────── │
  ▾ Produktio│ ▶   Neue Verbindung hier …                                            n  │
-   ▾ Web    │ [d] Neuer Ordner hier …                                               o  │
+   ▾ Web    │ [d] Neuer Ordner hier …                                               o  │───────── 1
 ▌    ○   web│ [g] Alle als Raster öffnen                                            g  │ft …
 ▌    ○   web│ [a] Aufgaben …                                                        u  │
-▌  ○   db-01│ ── HÄUFIG ────────────────────────────────────────────────────────────── │s Menü ·
+▌  ○   db-01│ HÄUFIG ───────────────────────────────────────────────────────────────── │s Menü ·
  ○   nas    │ [$] Lokale Shell in neuem Tab                                     Alt+L  │p  erstellt
  ○   spark  │ [*] Broadcast: Befehl auf mehreren Hosts                              m  │send).
             │ [/] Netzwerk-Scan: Server und Geräte finden                           f  │
-            │ [#] Sitzungsprotokolle durchsuchen                                    l  │
-            │ ── VERBINDUNGEN ──────────────────────────────────────────────────────── │
-            │ [·] ○ nas                                                admin@nas.local │
-            │ [·] ○ spark                                            dominik@spark.lan │
+            │ [#] Sitzungsprotokolle durchsuchen                                    l  │erbindungen
+            │ VERBINDUNGEN ─────────────────────────────────────────────────────────── │────── 3 ─┐
+            │ [·] ○ nas                                                admin@nas.local │          │
+            │ [·] ○ spark                                            dominik@spark.lan │──────────┘
             │ [#] ○ switch-core  Netzwerk                          manager@192.168.1.2 │
             │ [·] ○ db-01  Produktion                                postgres@10.0.1.5 │
             │ [·] ○ web-01  Produktion / Web                          deploy@10.0.0.11 │
             │ [=] Alle 6 Verbindungen im Manager         Name, Ordner oder #Tag tippen │
-            │ ── ALLE AKTIONEN ─────────────────────────────────────────────────────── │
+            │ ALLE AKTIONEN ────────────────────────────────────────────────────────── │───────── 0
             │ [/] Suchen & Logs ›  Verlauf, alle Tabs, Log-Blick, Protokolle         4 │
             │ [T] Tabs & Ansicht ›  neu, teilen, Zoom, Arbeitsplätze                 3 │
             │ [*] Mehrere Hosts & Netzwerk ›  Broadcast, Scan, Zeitpläne, Switch…   21 │
@@ -27,4 +27,4 @@
             │                                                                          │
             │  ↑↓ wählen    ⏎ ausführen    Esc schließen                               │
             └──────────────────────────────────────────────────────────────────────────┘
- Strg+Space Befehle F1Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben
+ Strg+Space Befehle  F1 Hilfe  ⏎ zuklappen  n neu hier  e bearbeiten  d löschen  v verschieben

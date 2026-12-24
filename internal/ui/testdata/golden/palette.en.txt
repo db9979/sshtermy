@@ -2,24 +2,24 @@
  connections┌─ ◆ Command palette  22 entries ────────────────────────────────────── × ─┐
             │ $ Goal, question, command, tunnel, connection or user@host:port …        │
  ▾ Netzwerk │ ──────────────────────────────────────────────────────────────────────── │
-   ○ # switc│ ── HERE · NETZWERK ───────────────────────────────────────────────────── │
+   ○ # switc│ HERE · NETZWERK ──────────────────────────────────────────────────────── │
  ▾ Produktio│ ▶   New connection here …                                             n  │
-   ▾ Web    │ [d] New folder here …                                                 o  │
+   ▾ Web    │ [d] New folder here …                                                 o  │───────── 1
 ▌    ○   web│ [g] Open all as grid                                                  g  │
 ▌    ○   web│ [a] Tasks …                                                           u  │
-▌  ○   db-01│ ── FREQUENT ──────────────────────────────────────────────────────────── │ menu ·
+▌  ○   db-01│ FREQUENT ─────────────────────────────────────────────────────────────── │ menu ·
  ○   nas    │ [$] Local shell in a new tab                                      Alt+L  │es profiles
  ○   spark  │ [*] Broadcast: command on several hosts                               m  │
             │ [/] Network scan: find servers and devices                            f  │
-            │ [#] Search session logs                                               l  │
-            │ ── CONNECTIONS ───────────────────────────────────────────────────────── │
-            │ [·] ○ nas                                                admin@nas.local │
-            │ [·] ○ spark                                            dominik@spark.lan │
+            │ [#] Search session logs                                               l  │connections
+            │ CONNECTIONS ──────────────────────────────────────────────────────────── │────── 3 ─┐
+            │ [·] ○ nas                                                admin@nas.local │          │
+            │ [·] ○ spark                                            dominik@spark.lan │──────────┘
             │ [#] ○ switch-core  Netzwerk                          manager@192.168.1.2 │
             │ [·] ○ db-01  Produktion                                postgres@10.0.1.5 │
             │ [·] ○ web-01  Produktion / Web                          deploy@10.0.0.11 │
             │ [=] All 6 connections in the manager         type a name, folder or #tag │
-            │ ── ALL ACTIONS ───────────────────────────────────────────────────────── │
+            │ ALL ACTIONS ──────────────────────────────────────────────────────────── │───────── 0
             │ [/] Search & logs ›  scrollback, all tabs, log glance, session logs    4 │
             │ [T] Tabs & view ›  new, split, zoom, workspaces                        3 │
             │ [*] Several hosts & network ›  broadcast, scan, schedules, switches   21 │
@@ -27,4 +27,4 @@
             │                                                                          │
             │  ↑↓ select    ⏎ run    Esc close                                         │
             └──────────────────────────────────────────────────────────────────────────┘
- Ctrl+Space Commands 1Help  ⏎ collapse  n new here  e edit  d delete  v move  / search  Ctrl+Q quit
+ Ctrl+Space Commands  F1 Help  ⏎ collapse  n new here  e edit  d delete  v move  / search

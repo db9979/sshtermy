@@ -32,8 +32,10 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/db9979/sshtermy/internal/agent"
 	"github.com/db9979/sshtermy/internal/crash"
 	"github.com/db9979/sshtermy/internal/domain"
+	"github.com/db9979/sshtermy/internal/hostinfo"
 	"github.com/db9979/sshtermy/internal/i18n"
 	"github.com/db9979/sshtermy/internal/llm"
 	"github.com/db9979/sshtermy/internal/netscan"
@@ -227,6 +229,23 @@ type discard struct{}
 
 func (discard) Write(p []byte) (int, error) { return len(p), nil }
 
+// goldLive: Sitzung „spark“ mit Kennzahlen und 160 Live-Punkten (feste Werte).
+func goldLive(g *gold) *session {
+	s := g.session("spark", "dominik@spark:~$ df -h /srv/data\nFilesystem  Size  Used Avail Use% Mounted on\n/dev/sda1   7.3T  6.8T  0.5T  92% /srv/data\ndominik@spark:~$ ")
+	s.conn.Tags = []string{"lab"}
+	at := time.Date(2026, 11, 2, 8, 15, 0, 0, time.UTC)
+	s.host.srv = &hostinfo.Server{CPUs: 4, CPUPct: 27, Load: [3]float64{0.31, 0.95, 1.01}, HasLoad: true, MemTotal: 16 << 30, MemFree: 15 << 30,
+		Uptime: 78 * time.Minute, UpdateTool: "apt", At: at,
+		Disks: []hostinfo.Disk{{Mount: "/", Total: 100 << 30, Used: 35 << 30, Avail: 65 << 30}, {Mount: "/boot/efi", Total: 1 << 30, Used: 20 << 20, Avail: 1000 << 20},
+			{Mount: "/srv/data", Total: 7300 << 30, Used: 6800 << 30, Avail: 500 << 30}}}
+	for i := 0; i < 160; i++ {
+		f := float64(i)
+		s.host.live.add(hostinfo.LivePoint{At: at, CPU: 0.25 + 0.2*sinApprox(f/7), Mem: 0.06 + 0.01*sinApprox(f/13),
+			NetRx: 4e4 + 3e4*sinApprox(f/5), NetTx: 6e3, Net: 4.6e4 + 3e4*sinApprox(f/5), Disk: 2e5 * (1 + sinApprox(f/3)), HasDisk: true})
+	}
+	return s
+}
+
 // screen zeichnet das aktuelle Bild als reinen Text (ohne Farben).
 func (g *gold) screen() string {
 	v := g.a.View()
@@ -384,6 +403,41 @@ var goldenCases = []goldenCase{
 	{name: "terminal-ask", w: 120, h: 32, setup: func(g *gold) { g.session("web-01", termOut); g.keys("f3") }},
 	{name: "terminal-tunnels", w: 120, h: 32, setup: func(g *gold) { g.session("web-01", termOut); g.keys("f4") }},
 	{name: "terminal-host", w: 120, h: 32, setup: func(g *gold) { g.session("web-01", termOut); g.keys("f6") }},
+	// F6 mit Kennzahlen und Live-Kacheln, eine Platte über der Grenze
+	// (Kopfzeile: getönte Warnmarke statt abgeschnittener Kennzahlen)
+	{name: "terminal-host-live", w: 140, h: 40, setup: func(g *gold) {
+		s := goldLive(g)
+		s.host.alerts = []hostinfo.Alert{{Metric: hostinfo.MetricDisk, Pct: 92, Limit: 90, Mount: "/srv/data"}}
+		g.keys("f6")
+	}},
+	// Begleiter + „Als Nächstes“ in einer Zeile, nichts läuft aus dem Bild
+	{name: "terminal-companion", w: 120, h: 30, setup: func(g *gold) {
+		_ = g.a.st.UpdateSettings(func(s *domain.Settings) { s.Companion.Level = domain.CompanionQuiet })
+		s := g.session("web-01", termOut)
+		s.chips = []agent.Suggestion{{Command: "journalctl -u nginx -n 50 --no-pager"}, {Command: "sudo ss -tlnp | grep :80"},
+			{Command: "sudo nginx -t", Reason: "letzte Logzeilen ansehen"}, {Command: "systemctl restart nginx"}}
+	}},
+	{name: "terminal-companion-remark", w: 100, h: 30, setup: func(g *gold) {
+		_ = g.a.st.UpdateSettings(func(s *domain.Settings) { s.Companion.Level = domain.CompanionQuiet })
+		s := g.session("web-01", termOut)
+		s.comp.remark = &compEntry{text: "Port 80 hält apache2 (PID 912), deshalb kann nginx nicht binden. Apache stoppen oder nginx auf einen anderen Port legen."}
+		s.chips = []agent.Suggestion{{Command: "sudo systemctl disable --now apache2"}, {Command: "sudo systemctl restart nginx"}}
+	}},
+	// Manager: Überblick mit Ordner-Kacheln unter den Details
+	{name: "manager-overview", w: 140, h: 40, setup: func(g *gold) {
+		at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+		if g.a.reach.res == nil {
+			g.a.reach.res = map[string]reachResult{}
+		}
+		for _, c := range g.a.st.Connections() {
+			switch c.Alias {
+			case "web-01", "web-02", "nas":
+				g.a.reach.res[c.ID] = reachResult{ok: true, at: at}
+			case "db-01":
+				g.a.reach.res[c.ID] = reachResult{ok: false, err: "timeout", at: at}
+			}
+		}
+	}},
 	{name: "terminal-quick", w: 100, h: 30, setup: func(g *gold) { g.session("web-01", termOut); g.keys("f9") }},
 	{name: "terminal-search", w: 100, h: 30, setup: func(g *gold) { g.session("web-01", termOut); g.keys("ctrl+f").typ("nginx") }},
 	{name: "terminal-explain-keys", w: 120, h: 30, setup: func(g *gold) { g.session("web-01", termOut); g.keys("shift+f9") }},

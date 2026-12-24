@@ -37,7 +37,7 @@ func TestHostPanelDisks(t *testing.T) {
 				t.Errorf("w=%d: Zeile zu breit (%d): %q", w, ansi.StringWidth(l), l)
 			}
 		}
-		for _, want := range []string{"Platten", "/data", "96%", "/boot/efi"} {
+		for _, want := range []string{"/data", "96%", "/boot/efi"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("w=%d: %q fehlt in\n%s", w, want, out)
 			}

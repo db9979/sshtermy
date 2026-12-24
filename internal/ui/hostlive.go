@@ -229,59 +229,85 @@ func (a *App) viewLive(b *strings.Builder, s *session, w int) {
 	type graph struct {
 		name, val string
 		vals      []float64
-		lo, hi    lipgloss.Style
 		warn      bool
+		short     string // kürzerer Wert, wenn val nicht in die Kante passt
+		pct       bool   // Anteil 0 … 1: Skala zoomt bei kleinen Werten (zoomPct)
 	}
 	gs := []graph{
-		{"CPU", fmt.Sprintf("%d %%", int(cur.CPU*100+0.5)), cpu, st.Accent, st.AI, lim.CPU > 0 && cur.CPU*100 >= float64(lim.CPU)},
-		{"RAM", fmt.Sprintf("%d %%", int(cur.Mem*100+0.5)), mem, st.OK, st.Accent, lim.RAM > 0 && cur.Mem*100 >= float64(lim.RAM)},
-		{i18n.T("Netz"), "↓ " + hostinfo.Rate(cur.NetRx) + "  ↑ " + hostinfo.Rate(cur.NetTx), scaleTo(net, 64<<10), st.Accent, st.OK, false},
+		{"CPU", fmt.Sprintf("%d %%", int(cur.CPU*100+0.5)), cpu, lim.CPU > 0 && cur.CPU*100 >= float64(lim.CPU), "", true},
+		{"RAM", fmt.Sprintf("%d %%", int(cur.Mem*100+0.5)), mem, lim.RAM > 0 && cur.Mem*100 >= float64(lim.RAM), "", true},
+		{i18n.T("Netz"), "↓ " + hostinfo.Rate(cur.NetRx) + "  ↑ " + hostinfo.Rate(cur.NetTx), scaleTo(net, 64<<10), false, "↕ " + strings.ReplaceAll(hostinfo.Rate(cur.Net), " ", ""), false},
 	}
 	if cur.HasDisk {
-		gs = append(gs, graph{i18n.T("Platte"), hostinfo.Rate(cur.Disk), scaleTo(dsk, 1<<20), st.Warn, st.Danger, false})
+		gs = append(gs, graph{i18n.T("Platte"), hostinfo.Rate(cur.Disk), scaleTo(dsk, 1<<20), false, strings.ReplaceAll(hostinfo.Rate(cur.Disk), " ", ""), false})
 	}
-	span := time.Duration(min(len(pts), 2*w)) * step
-	axis := func(gw int) string {
-		left := "−" + fmtSpan(span)
-		right := i18n.T("jetzt")
-		return st.Muted.Render(left + strings.Repeat(" ", max(1, gw-len([]rune(left))-len([]rune(right)))) + right)
+	// Kacheln: zwei nebeneinander (ab 40 Spalten), Titel und Wert in der
+	// oberen Kante, Zeitachse in der unteren. Eine Farblogik für alle:
+	// Akzent → KI, über der Warnschwelle Gelb → Rot.
+	per, rows := 1, 2
+	if w >= 40 {
+		per = 2
 	}
-	one := func(g graph, gw, rows int) string {
-		head := st.Text.Bold(true).Render(g.name)
-		val := st.Text.Render(g.val)
-		if g.warn {
-			val = st.Warn.Bold(true).Render("▲ " + g.val)
+	if l.wide && w >= 70 {
+		rows = 4
+	}
+	tileW := func(i int) int {
+		if per == 1 {
+			return w
 		}
-		head += strings.Repeat(" ", max(1, gw-lipgloss.Width(head)-lipgloss.Width(val))) + val
-		lo, hi := g.lo.GetForeground(), g.hi.GetForeground()
+		if i%2 == 0 {
+			return (w - 1) / 2
+		}
+		return w - 1 - (w-1)/2
+	}
+	tile := func(i int, g graph) string {
+		tw := tileW(i)
+		gw := max(4, tw-4)
+		span := time.Duration(min(len(pts), 2*gw)) * step
+		lo, hi := st.T.Accent, st.T.AI
+		val := st.Text.Bold(true).Render(g.val)
 		if g.warn {
 			lo, hi = st.T.Warn, st.T.Danger
+			val = st.Warn.Bold(true).Render("▲ " + g.val)
 		}
-		return head + "\n" + graphBlock(g.vals, gw, rows, lo, hi)
+		vals, scale := g.vals, ""
+		if g.pct {
+			vals, scale = zoomPct(g.vals)
+		}
+		foot := st.Muted.Render("−" + fmtSpan(span))
+		right := st.Muted.Render(i18n.T("jetzt"))
+		if scale != "" {
+			right = st.Muted.Render(scale) + st.Muted.Render(" · ") + right
+		}
+		fw := gw // Zeitachse unter der Kurve, so breit wie sie
+		gap := fw - lipgloss.Width(foot) - lipgloss.Width(right)
+		if gap < 1 && scale != "" { // eng: Skala statt Zeitspanne links
+			foot, right = st.Muted.Render(scale), st.Muted.Render(i18n.T("jetzt"))
+			gap = fw - lipgloss.Width(foot) - lipgloss.Width(right)
+		}
+		if gap >= 1 {
+			foot += strings.Repeat(" ", gap) + right
+		}
+		if g.short != "" && lipgloss.Width(g.val)+lipgloss.Width(g.name)+9 > tw { // passt nicht in die Kante
+			val = st.Text.Bold(true).Render(g.short)
+		}
+		// Zeitachse als letzte Zeile in der Karte, nicht in der Kante: das
+		// eigene Fenster erkennt nur Rahmen mit freier unterer Kante als Karte
+		return a.card(g.name, val, graphBlock(vals, gw, rows, lo, hi)+"\n"+foot, "", tw, g.warn)
+	}
+	for i := 0; i < len(gs); i += per {
+		var row []string
+		for j := i; j < min(len(gs), i+per); j++ {
+			row = append(row, tile(j, gs[j]))
+		}
+		b.WriteString(cardsRow(row...) + "\n")
 	}
 	if !l.wide || w < 70 {
-		for _, g := range gs {
-			b.WriteString(one(g, w, 2) + "\n")
-		}
-		b.WriteString(axis(w) + "\n")
-		return
+		return // Top-Prozesse nur in der großen Ansicht (z)
 	}
-	// breit: 2 × 2
-	gw := (w - 3) / 2
-	rows := 4
-	var cells []string
-	for _, g := range gs {
-		cells = append(cells, lipgloss.NewStyle().Width(gw).Render(one(g, gw, rows)+"\n"+axis(gw)))
-	}
-	for i := 0; i < len(cells); i += 2 {
-		row := cells[i]
-		if i+1 < len(cells) {
-			row = lipgloss.JoinHorizontal(lipgloss.Top, cells[i], "   ", cells[i+1])
-		}
-		b.WriteString(row + "\n\n")
-	}
+	b.WriteString("\n")
 	if len(cur.TopProcs) > 0 {
-		b.WriteString(st.Text.Bold(true).Render(i18n.T("Top-Prozesse")) + st.Muted.Render(i18n.T("  Anteil an der ganzen Maschine")) + "\n")
+		b.WriteString(a.sectionHead(i18n.T("Top-Prozesse"), a.sectionCount(i18n.T("Anteil an der ganzen Maschine")), w, nil) + "\n")
 		for _, p := range cur.TopProcs {
 			bw := 20
 			b.WriteString(st.Text.Render(fmt.Sprintf("%-18s ", trunc(p.Name, 18))) +
@@ -301,4 +327,30 @@ func fmtSpan(d time.Duration) string {
 		return fmt.Sprintf("%d min", int(d.Minutes()+0.5))
 	}
 	return fmt.Sprintf("%d s", int(d.Seconds()))
+}
+
+// zoomPct: Anteile (0 … 1) mit kleinen Werten würden als flacher Strich am
+// Boden kleben (RAM 6 %). Dann geht die Skala nur bis zur nächsten
+// Viertelstufe über dem Höchstwert; scale nennt sie („bis 25 %“), "" =
+// volle Skala.
+func zoomPct(vals []float64) ([]float64, string) {
+	hi := 0.0
+	for _, v := range vals {
+		hi = max(hi, v)
+	}
+	top := 1.0
+	for _, t := range []float64{0.1, 0.25, 0.5} {
+		if hi*1.15 <= t {
+			top = t
+			break
+		}
+	}
+	if top >= 1 {
+		return vals, ""
+	}
+	out := make([]float64, len(vals))
+	for i, v := range vals {
+		out[i] = v / top
+	}
+	return out, fmt.Sprintf(i18n.T("bis %d %%"), int(top*100+0.5))
 }
