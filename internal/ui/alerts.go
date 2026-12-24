@@ -479,7 +479,7 @@ func (a *App) mgrAlertLines(rb *strings.Builder, c domain.Connection, w int) {
 	}
 	s := a.s
 	id := c.ID
-	a.mgrSection(rb, i18n.T("Alarme"), s.Muted.Render(a.alertSourceNames()+" · "+ago(a.alr.at)))
+	a.mgrSection(rb, i18n.T("Alarme"), s.Muted.Render(a.alertSourceNames()+" · "+ago(a.alr.at)), w)
 	for i, x := range list {
 		if i == 4 {
 			rb.WriteString(s.Muted.Render(fmt.Sprintf(i18n.T("  … %d weitere"), len(list)-4)) + "\n")
