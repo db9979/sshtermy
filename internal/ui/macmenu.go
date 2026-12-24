@@ -79,6 +79,8 @@ func (a *App) MacMenu() []appmenu.Menu {
 			act(actFiles, "Dateien (SFTP)"),
 			act(actTunnels, "Tunnel"),
 			act(actHost, "Host-Übersicht"),
+			act(actDesktop, "Desktop öffnen (RDP/VNC)"),
+			act(actVSCode, "In VS Code öffnen"),
 			sep,
 			act(actCloseTab, "Tab schließen"),
 		}},
@@ -125,6 +127,7 @@ func (a *App) MacMenu() []appmenu.Menu {
 			act(actNextTab, "Tab vor"),
 			act(actTabList, "Alle Tabs …"),
 			act(actNextNotice, "Zum Tab, der sich gemeldet hat"),
+			act(actOverview, "Übersicht: wartet, läuft, zuletzt …"),
 			sep,
 			act(actDetach, "Tab in eigenes Fenster / zurückholen"),
 			sep,
@@ -203,6 +206,10 @@ func (a *App) menuMsg(id string) tea.Cmd {
 			return a.openNewTab()
 		case string(actLocal):
 			return a.openLocal("")
+		case string(actOverview):
+			if a.scr == scrTerminal || a.scr == scrManager {
+				return a.openOverview()
+			}
 		case string(actManager):
 			if a.scr == scrTerminal || a.scr == scrManager {
 				a.scr = scrManager

@@ -16,7 +16,7 @@
 ┃│   F10           to manager                       h / a       hardening check / key inventory   │┃
 ┃│   ⇧F1…F8        run quick command                u           tunnels: find, switch off         │┃
 ┃│   ⇧F10          Tab to own window (session       m           Alerts from Prometheus/Zabbix     │┃
-┃│                 stays open)                      i           Inventory & changes ( e  CSV)     │┃
+┃│                 stays open)                      o           connections: who talks to whom    │┃
 ┃│                                                                                                │┃
 ┃│   RED  Dangerous commands need  ⏎  twice or Alt+1…4 twice. AI suggestions are only inserted,   │┃
 ┃│        never run.                                                                              │┃

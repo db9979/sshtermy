@@ -14,16 +14,16 @@
 ┃│   F9             Quick commands (list)                     h / a       hardening check / key inventory             │┃
 ┃│   F9 → a         adopt a frequent command                  u           tunnels: find, switch off                   │┃
 ┃│   F10            to manager                                m           Alerts from Prometheus/Zabbix               │┃
-┃│   ⇧F1…F8         run quick command                         i           Inventory & changes ( e  CSV)               │┃
-┃│   ⇧F10           Tab to own window (session stays open)    p           Machine profile: what does it do?           │┃
-┃│   Tab / →        accept ghost text (history first)         w           History 24 h / 7 days                       │┃
-┃│   Alt+1…4        insert follow-up command                  ↑ ↓         choose backup                               │┃
-┃│   Alt+0          Error: Why? & Fix                         d           diff to previous                            │┃
-┃│   Alt+K          AI companion: off/quiet/chatty/coach      v           view backup                                 │┃
-┃│   Alt+J          Companion sidebar                         g           Warning limits                              │┃
-┃│   Alt+V          Task across several windows (AI sees      n           Network helpers: TLS, ports, subnet, cron   │┃
-┃│                  all)                                      t           graphs: 5 min / 1 h                         │┃
-┃│   Ctrl+T         choose layout (1…7)                       z           graphs large                                │┃
+┃│   ⇧F1…F8         run quick command                         o           connections: who talks to whom (live)       │┃
+┃│   ⇧F10           Tab to own window (session stays open)    i           Inventory & changes ( e  CSV)               │┃
+┃│   Tab / →        accept ghost text (history first)         p           Machine profile: what does it do?           │┃
+┃│   Alt+1…4        insert follow-up command                  w           History 24 h / 7 days                       │┃
+┃│   Alt+0          Error: Why? & Fix                         ↑ ↓         choose backup                               │┃
+┃│   Alt+K          AI companion: off/quiet/chatty/coach      d           diff to previous                            │┃
+┃│   Alt+J          Companion sidebar                         v           view backup                                 │┃
+┃│   Alt+V          Task across several windows (AI sees      g           Warning limits                              │┃
+┃│                  all)                                      n           Network helpers: TLS, ports, subnet, cron   │┃
+┃│   Ctrl+T         choose layout (1…7)                       t           graphs: 5 min / 1 h                         │┃
 ┃│                                                                                                                    │┃
 ┃│   RED  Dangerous commands need  ⏎  twice or Alt+1…4 twice. AI suggestions are only inserted, never run.            │┃
 ┃│   Esc  leads back to the terminal from every panel.                                                                │┃

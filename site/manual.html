@@ -55,7 +55,7 @@
   <ol>
     <li><b>Install</b> – see <a href="./#install">Install</a>. sshTermy is a single file for Windows, macOS and Linux.</li>
     <li><b>Create a master password.</b> On first start you choose a password for the encrypted store (Argon2id + AES-256-GCM). It is never saved. On Windows your Windows sign-in can unlock it as well (DPAPI).</li>
-    <li><b>Bring your connections:</b> <kbd>i</kbd> in the manager imports from <code>~/.ssh/config</code>, PuTTY, MobaXterm, Ansible inventories or CSV. Or press <kbd>n</kbd> for a new connection.</li>
+    <li><b>Bring your connections:</b> <kbd>i</kbd> in the manager imports from <code>~/.ssh/config</code>, PuTTY, MobaXterm, Ansible inventories or CSV; <kbd>l</kbd> there fetches servers live from Proxmox, NetBox, Hetzner Cloud or AWS and keeps them current. Or press <kbd>n</kbd> for a new connection.</li>
     <li><b>Set up AI</b> (optional): <kbd>s</kbd> in the manager. Pick a provider (your own server, Ollama, OpenAI, Claude); <kbd>Ctrl</kbd>+<kbd>T</kbd> tests it.</li>
     <li><b>Connect:</b> pick a connection, <kbd>⏎</kbd>. <kbd>F10</kbd> takes you back to the manager while the session keeps running.</li>
   </ol>
@@ -70,6 +70,7 @@
     <li><b>Folders and tags:</b> <kbd>o</kbd> creates folders (“Customer / Site” nests), drag with the mouse to reorder. <code>#tag</code> in the search filters.</li>
     <li><b>Jump host:</b> connect through another server; sshTermy remembers which jump host fits which network.</li>
     <li><b>Telnet, serial, local:</b> “Connection type” picks Telnet, a USB console cable or this computer's shell (<kbd>Alt</kbd>+<kbd>L</kbd>).</li>
+    <li><b>Desktop and VS Code:</b> <kbd>Alt</kbd>+<kbd>D</kbd> opens Remote Desktop (RDP) or VNC with your computer's own program, tunneled through the SSH connection (or the jump host of a PowerShell connection); the field “Desktop” under Advanced sets <code>rdp</code>, <code>vnc:5901</code>, <code>direct</code> or <code>off</code>. <kbd>Alt</kbd>+<kbd>P</kbd> opens the server in VS Code (Remote-SSH) via <code>~/.ssh/sshtermy_config</code>.</li>
     <li><b>PowerShell (WinRM):</b> Windows servers without SSH. “negotiate” (NTLM) works with domain accounts too; “kerberos” for servers that block NTLM: enter the computer name instead of an IP (<code>srv01.corp.local</code>), the user as <code>name@corp.local</code>. On Linux/macOS a ticket from <code>kinit</code> is enough, otherwise sshTermy asks for the password.</li>
     <li><b>Protection:</b> every connection counts as a production system (danger check, the agent asks before changes). Turn the “Protection” switch under “Organize” off only for test and lab systems.</li>
     <li><b>Note, start command, wake-up:</b> “Note” is just for you (the AI never sees it). Under “Advanced”: a start command typed once after login, and the MAC address for Wake-on-LAN (sshTermy usually remembers it when connecting).</li>

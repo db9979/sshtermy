@@ -131,6 +131,9 @@ func (a *App) agentGate(s *session, st *agent.Step) (bool, string) {
 	if safety.ReadOnly(st.Command, a.safetyKind(s)) && !(st.Elevated && g.level == lvlCareful) {
 		return true, ""
 	}
+	if _, ok := a.allowedAlways(s, st.Command); ok && (!g.approved || g.planHasCmd(st.Command)) {
+		return true, "" // „Immer erlauben“ für diese Verbindung (allowalways.go)
+	}
 	switch {
 	case g.approved && !g.planHasCmd(st.Command):
 		return false, i18n.T("nicht im freigegebenen Plan")
@@ -564,6 +567,10 @@ func (a *App) agentKey(s *session, key string) (tea.Cmd, bool) {
 	case "S":
 		if g.cur != nil {
 			return a.goalSkipWhy(s), true
+		}
+	case "a":
+		if a.canAllowAlways(s) {
+			return a.askAllowAlways(s), true
 		}
 	case "s", "n":
 		if g.cur != nil {

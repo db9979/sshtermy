@@ -113,6 +113,8 @@ var iconDefs = map[string]iconDef{
 	"folder":    {"[d]", "\uf07b", "▪"},     // folder
 	"grid":      {"[g]", "\uf00a", "┼"},     // th
 	"tasks":     {"[a]", "\uf0ae", "✓"},     // tasks
+	"desktop":   {"[D]", "\uf108", "▣"},     // desktop
+	"vscode":    {"[<]", "\uf121", "‹"},     // code
 }
 
 // ic: Symbol einer Menü-Aktion im eingestellten Stil.

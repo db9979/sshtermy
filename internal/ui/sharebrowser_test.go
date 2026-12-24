@@ -21,7 +21,7 @@ func TestShareBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv.Logf, srv.Open = t.Logf, true
+	srv.Logf, srv.Open = testLogf(t), true
 	ts := httptest.NewTLSServer(srv.Handler())
 	defer ts.Close()
 	fp := relay.CertFP(ts.Certificate().Raw)

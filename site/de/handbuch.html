@@ -55,7 +55,7 @@
   <ol>
     <li><b>Installieren</b> – siehe <a href="./#installieren">Installation</a>. sshTermy ist eine einzige Datei für Windows, macOS und Linux.</li>
     <li><b>Master-Passwort anlegen.</b> Beim ersten Start legst du ein Passwort für den verschlüsselten Store fest (Argon2id + AES-256-GCM). Es wird nie gespeichert. Unter Windows kann zusätzlich die Windows-Anmeldung entsperren (DPAPI).</li>
-    <li><b>Verbindungen holen:</b> <kbd>i</kbd> im Manager importiert aus <code>~/.ssh/config</code>, PuTTY, MobaXterm, Ansible-Inventaren oder CSV. Oder <kbd>n</kbd> für eine neue Verbindung.</li>
+    <li><b>Verbindungen holen:</b> <kbd>i</kbd> im Manager importiert aus <code>~/.ssh/config</code>, PuTTY, MobaXterm, Ansible-Inventaren oder CSV; <kbd>l</kbd> dort holt Server live aus Proxmox, NetBox, Hetzner Cloud oder AWS und hält sie aktuell. Oder <kbd>n</kbd> für eine neue Verbindung.</li>
     <li><b>KI einrichten</b> (optional): <kbd>s</kbd> im Manager. Anbieter wählen (eigener Server, Ollama, OpenAI, Claude), <kbd>Strg</kbd>+<kbd>T</kbd> testet.</li>
     <li><b>Verbinden:</b> Verbindung wählen, <kbd>⏎</kbd>. <kbd>F10</kbd> bringt dich zurück in den Manager, die Sitzung läuft weiter.</li>
   </ol>
@@ -70,6 +70,7 @@
     <li><b>Ordner und Tags:</b> <kbd>o</kbd> legt Ordner an („Kunde / Standort“ verschachtelt), Ziehen mit der Maus sortiert. <code>#tag</code> in der Suche filtert.</li>
     <li><b>Jump-Host:</b> Verbindung über einen anderen Server; sshTermy merkt sich, welcher Jump-Host für welches Netz passt.</li>
     <li><b>Telnet, seriell, lokal:</b> „Verbindungsart“ wählt Telnet, ein USB-Konsolenkabel oder die Shell dieses Rechners (<kbd>Alt</kbd>+<kbd>L</kbd>).</li>
+    <li><b>Desktop und VS Code:</b> <kbd>Alt</kbd>+<kbd>D</kbd> öffnet Remotedesktop (RDP) oder VNC mit dem Programm deines Rechners, getunnelt durch die SSH-Verbindung (bzw. den Jump-Host einer PowerShell-Verbindung); das Feld „Desktop“ unter Erweitert stellt <code>rdp</code>, <code>vnc:5901</code>, <code>direkt</code> oder <code>aus</code> ein. <kbd>Alt</kbd>+<kbd>P</kbd> öffnet den Server in VS Code (Remote-SSH) über <code>~/.ssh/sshtermy_config</code>.</li>
     <li><b>PowerShell (WinRM):</b> Windows-Server ohne SSH. „negotiate“ (NTLM) geht auch mit Domänenkonten; „kerberos“ für Server, die NTLM gesperrt haben: Rechnernamen statt IP eintragen (<code>srv01.firma.local</code>), Benutzer als <code>name@firma.local</code>. Unter Linux/macOS reicht ein Ticket von <code>kinit</code>, sonst fragt sshTermy nach dem Passwort.</li>
     <li><b>Schutz:</b> Jede Verbindung gilt als Produktivsystem (Gefahren-Check, Agent fragt bei Änderungen). Nur für Test- und Laborsysteme den Schalter „Schutz“ unter „Einordnung“ ausschalten.</li>
     <li><b>Notiz, Startbefehl, Aufwecken:</b> „Notiz“ ist nur für dich (die KI sieht sie nie). Unter „Erweitert“: ein Startbefehl, der nach dem Anmelden einmal getippt wird, und die MAC-Adresse für Wake-on-LAN (merkt sich sshTermy beim Verbinden meist selbst).</li>

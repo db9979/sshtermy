@@ -225,6 +225,7 @@ func Strip(c domain.Connection, o Options) domain.Connection {
 	c.FileMarks = nil           // gemerkte Ordner sind persönlich
 	c.Tasks = nil               // Aufgaben sind persönlich
 	c.Facts = nil               // Steckbrief-Bestätigungen bleiben hier
+	c.AllowCmds = nil           // „Immer erlauben“ gilt nur hier
 	return c
 }
 
@@ -237,7 +238,8 @@ func safeIncoming(c domain.Connection) domain.Connection {
 	c.ForwardAgent, c.ForwardX11 = false, false
 	c.GuardOff = false // Schutz abschalten geht nur hier im Formular
 	c.LocalShell, c.LocalDir = "", ""
-	c.StartCmd = "" // würde nach dem Anmelden von selbst getippt
+	c.StartCmd = ""   // würde nach dem Anmelden von selbst getippt
+	c.AllowCmds = nil // gäbe dem Agenten hier Befehle frei
 	for _, src := range []*string{&c.PassSource, &c.OTPSource} {
 		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(*src)), "cmd:") {
 			*src = ""

@@ -7,6 +7,7 @@
 
  Nothing found.  f  load file (PuTTY .reg export, MobaXterm.ini, .mxtsessions, ssh_config, Ansible
  inventory or CSV, also NetBox export).
+  l  fetch servers live from Proxmox, NetBox, Hetzner Cloud or AWS and keep them current.
  Export PuTTY: reg export HKCU\Software\SimonTatham\PuTTY putty.reg
 
 
@@ -26,5 +27,4 @@
 
 
 
-
- ⏎ import 0  Space on/off  a all/none  f load file  e export as CSV  Esc back
+ ⏎ import 0  Space on/off  a all/none  f load file  l live  e export  Esc back

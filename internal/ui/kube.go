@@ -219,15 +219,6 @@ func kubeHint(errs []string) string {
 	return ""
 }
 
-func containsStr(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
-}
-
 // ---------------------------------------------------------------- Zeilen
 
 func (a *App) kbMatch(parts ...string) bool {
