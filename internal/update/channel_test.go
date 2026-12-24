@@ -63,3 +63,27 @@ func TestCheckAged(t *testing.T) {
 		}
 	}
 }
+
+// Latest liefert das neueste Release auch dann, wenn es nicht neuer ist als
+// diese Version (Vermittler-Assistent stürzte sonst bei FetchAsset(nil) ab).
+func TestLatestEvenIfCurrent(t *testing.T) {
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"tag_name":"v0.0.1","html_url":"https://github.com/x"}`))
+	}))
+	defer ts.Close()
+	u, _ := url.Parse(ts.URL)
+	allowedHosts[u.Hostname()] = true
+	defer delete(allowedHosts, u.Hostname())
+	oldClient, oldBase := httpClient, apiBase
+	httpClient = func() *http.Client { return ts.Client() }
+	apiBase = ts.URL
+	defer func() { httpClient, apiBase = oldClient, oldBase }()
+
+	r, err := Latest(context.Background())
+	if err != nil || r == nil || r.Version != "0.0.1" {
+		t.Fatalf("Latest = %v, %v", r, err)
+	}
+	if _, err := FetchAsset(context.Background(), nil, "x"); err == nil {
+		t.Fatal("FetchAsset(nil) ohne Fehler")
+	}
+}

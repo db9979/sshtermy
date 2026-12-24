@@ -251,6 +251,25 @@ func Check(ctx context.Context) (*Release, error) {
 	return r.release(), nil
 }
 
+// Latest liefert das neueste veröffentlichte Release, auch wenn es nicht
+// neuer ist als diese Version (Check gibt dann nil zurück). Für Downloads,
+// die nichts mit dem eigenen Update zu tun haben, etwa die Linux-Datei für
+// einen Vermittler auf einem anderen Server.
+func Latest(ctx context.Context) (*Release, error) {
+	raw, err := get(ctx, apiBase+"/repos/"+version.Repo+"/releases/latest", acceptJSON, 1<<20)
+	if err != nil {
+		return nil, err
+	}
+	var r ghRelease
+	if err := json.Unmarshal(raw, &r); err != nil {
+		return nil, err
+	}
+	if r.Draft || r.Pre || r.Tag == "" {
+		return nil, errors.New(i18n.T("update: kein veröffentlichtes Release gefunden"))
+	}
+	return r.release(), nil
+}
+
 // CheckAged ist der Kanal „stabil“: das neueste Release, das seit
 // mindestens minAge veröffentlicht ist. Jede Änderung wird sofort ein
 // Release; wer wartet, bekommt nur Versionen, die andere schon eine Weile
@@ -339,6 +358,9 @@ func Apply(ctx context.Context, rel *Release) error {
 // (bei signierten Builds) die Signatur – z. B. die Linux-Datei für einen
 // Server, auf dem der Vermittler-Assistent einen Vermittler einrichtet.
 func FetchAsset(ctx context.Context, rel *Release, name string) ([]byte, error) {
+	if rel == nil {
+		return nil, errors.New(i18n.T("update: kein Release zum Herunterladen"))
+	}
 	binURL, ok1 := rel.assets[name]
 	sumURL, ok2 := rel.assets["checksums.txt"]
 	if !ok1 || !ok2 {
