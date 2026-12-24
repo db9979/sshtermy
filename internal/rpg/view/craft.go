@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/i18n"
@@ -353,6 +354,37 @@ func socketPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left,
 	return left, append(head, right...)
 }
 
+// matSample: solange der Beutel leer ist, die Werkstoffe in Bildern, damit
+// man weiß, wonach man Ausschau hält.
+func matSample(w, room int, st sty) []string {
+	const cell, picW, picH = 18, 14, 7
+	per := min(w/cell, 4)
+	if per < 2 {
+		return nil
+	}
+	mats := content.Get().Craft.Mats
+	var out []string
+	for at := 0; at < len(mats) && len(out)+picH+2 <= room; at += per {
+		block := make([]string, picH+2)
+		for _, m := range mats[at:min(at+per, len(mats))] {
+			p := Art{ID: "m/" + m.ID, Cols: picW, Rows: picH}.lines(st.base)
+			if p == nil {
+				return nil
+			}
+			p = append(p, st.muted.Render(ansi.Truncate(MatName(m.ID), cell-1, "…")))
+			for y := range block {
+				l := ""
+				if y < len(p) {
+					l = p[y]
+				}
+				block[y] += l + strings.Repeat(" ", max(0, cell-lipgloss.Width(l)))
+			}
+		}
+		out = append(out, block...)
+	}
+	return out
+}
+
 func pouchPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left, right []string) {
 	rows := g.PouchRows()
 	hero := &g.S.Hero
@@ -369,7 +401,10 @@ func pouchPage(g *game.Game, leftW, rightW, listH int, pic bool, st sty) (left, 
 		for _, l := range wrap(i18n.T("Der Beutel ist leer. Werkstoffe kommen aus zerlegten Gegenständen (x im Inventar), von besiegten Gegnern und beim Rasten im Grünen (Heilkraut)."), leftW) {
 			out = append(out, st.keys(st.muted, l))
 		}
-		return out, nil
+		if pic {
+			right = matSample(rightW, listH, st)
+		}
+		return out, right
 	}
 	id := rows[sel]
 	t := func(s string) string { return ansi.Truncate(s, rightW, "…") }

@@ -69,3 +69,24 @@ func TestCampGrows(t *testing.T) {
 		last = now
 	}
 }
+
+// TestNoDrillNoStill: wirkt ein Talent nicht im Kampf, gibt es keine
+// Vorführung und auch nicht ersatzweise den beschnittenen Helden.
+func TestNoDrillNoStill(t *testing.T) {
+	look := &content.Look{Race: "elf", Class: "magier"}
+	if HasStill(StillSpec{ID: "probe/decipher/2", Look: look}) {
+		t.Error("Vorführung ohne Ablauf")
+	}
+	if !HasStill(StillSpec{ID: "probe/dmg/2", Look: look}) {
+		t.Error("Vorführung fehlt")
+	}
+}
+
+// TestTalentPaintings: jedes Talent hat sein eigenes gemaltes Bild.
+func TestTalentPaintings(t *testing.T) {
+	for _, x := range content.Get().Talents {
+		if !HasStill(StillSpec{ID: "ta/" + x.ID}) {
+			t.Errorf("%s ohne gemaltes Bild", x.ID)
+		}
+	}
+}

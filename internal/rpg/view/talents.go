@@ -244,10 +244,19 @@ func talentDetail(g *game.Game, x content.Talent, w, room int, pic bool, st sty)
 	if !pic {
 		return out
 	}
-	// darüber die Vorführung, ohne Kampfwirkung ein großes Bild
+	// darüber die Vorführung und darunter, wenn Platz ist, das eigene Bild;
+	// ohne Kampfwirkung ein großes Bild
 	n := room - len(out) - 1
-	if show := talentShow(g, x, w, n, st); show != nil {
-		return append(append(centeredIn(show, w), ""), out...)
+	top := n
+	if n >= 13+12 { // so bleibt unter dem Text Platz für das eigene Bild
+		top = n - 12
+	}
+	if show := talentShow(g, x, w, top, st); show != nil {
+		out = append(append(centeredIn(show, w), ""), out...)
+		if l := (Art{ID: "ta/" + x.ID}).large(min(w, 44), room-len(out)-1, st.base, func() []string { return nil }); l != nil {
+			out = append(append(out, ""), centeredIn(l, w)...)
+		}
+		return out
 	}
 	for _, id := range []string{"ta/" + x.ID, talentPic(x)} {
 		if l := (Art{ID: id}).large(min(w, 44), min(n, 22), st.base, func() []string { return nil }); l != nil {
