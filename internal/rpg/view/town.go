@@ -108,7 +108,7 @@ func townMap(g *game.Game, p *game.TownPlan, w, h int, o Options) []string {
 			if x == t.X && y == t.Y {
 				ch, fg, bold = '@', hexc("#ffffff"), true
 			}
-			cw.put(ch, fg, bg, bold)
+			cw.field(ch, fg, bg, bold)
 		}
 		out = append(out, cw.String())
 	}

@@ -1,12 +1,15 @@
 package ui
 
 import (
+	"image/color"
+
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/gfx"
 	"github.com/db9979/sshtermy/internal/i18n"
+	"github.com/db9979/sshtermy/internal/rpg/view"
 )
 
 // Echte Grafik im eigenen Fenster (internal/gui, gfx): Rahmen rund mit
@@ -92,7 +95,11 @@ func (a *App) publishGfx() {
 	if a.gfxPop.W > 0 {
 		l.Pop, l.PopID = a.gfxPop, a.popSeq
 	}
-	l.Tome = a.lock == nil && a.intro == nil && a.scr == scrRPG
+	l.Tome = a.lock == nil && a.intro == nil && a.scr == scrRPG && !view.Board()
+	if a.lock == nil && a.intro == nil && a.scr == scrRPG && view.Board() {
+		r, g, b, _ := view.BoardPalette().Bg.RGBA()
+		l.Ground = color.RGBA{uint8(r >> 8), uint8(g >> 8), uint8(b >> 8), 255}
+	}
 	gfx.SetLayout(l)
 }
 

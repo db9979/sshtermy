@@ -22,6 +22,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/db9979/sshtermy/internal/domain"
 	"github.com/db9979/sshtermy/internal/gfx"
@@ -519,6 +520,9 @@ func (a *App) updateRPG(msg tea.Msg) tea.Cmd {
 		case key == "b" && r.g.S.UI.Screen == "" && r.g.S.Battle == nil:
 			a.rpgOpenStudio()
 			return nil
+		case key == "V" && r.g.S.UI.Screen == "":
+			a.rpgToggleLook()
+			return nil
 		case key == "I" && r.g.S.UI.Screen == "":
 			a.rpgOpenTell()
 			return nil
@@ -685,6 +689,11 @@ func (a *App) viewRPG() string {
 	t := a.s.T
 	p := view.Palette{Bg: t.Bg, Surface: t.Surface, Text: t.Text, Muted: t.Muted, Accent: t.Accent,
 		Gold: t.Warn, Danger: t.Danger, OK: t.OK, Border: t.Border}
+	board := a.rpgBoard()
+	view.SetBoard(board)
+	if board {
+		p = view.BoardPalette()
+	}
 	o := view.Options{Square: framesSetting != framesRund, English: i18n.English(), Cell: a.rpgCellZone,
 		Press: a.rpgPressZone, Pick: a.rpgPickZone, Pulse: a.rpg.pulse, Flash: a.rpg.flash, Alert: a.rpgAlert()}
 	if gfx.On() {
@@ -700,8 +709,19 @@ func (a *App) viewRPG() string {
 	stills.end()
 	if gfx.On() {
 		a.rpgBehind()
-		a.rpgBackdrop()
+		if board {
+			gfx.SetBackdrop("", nil)
+		} else {
+			a.rpgBackdrop()
+		}
 		img = view.MarkPixels(img, func(s string) string { return a.z.Mark(s, clickzone.Action{Raw: true}) })
+	}
+	if board { // der Grund gehört zum Bild, nicht zum Farbschema
+		rows := strings.Split(img, "\n")
+		for i, l := range rows {
+			rows[i] = fillDefaultColors(l+strings.Repeat(" ", max(0, a.w-ansi.StringWidth(l))), p.Text, p.Bg) + "\x1b[m"
+		}
+		img = strings.Join(rows, "\n")
 	}
 	return img
 }

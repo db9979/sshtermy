@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image"
+	"strings"
 	"sync"
 
 	"github.com/db9979/sshtermy/internal/gfx"
@@ -34,6 +35,15 @@ func rpgArt(a view.Art) ([]string, *image.NRGBA) {
 	if a.Cols <= 0 || a.Rows <= 0 || !scene.HasStill(s) {
 		return nil, nil
 	}
+	if view.Board() && !strings.HasPrefix(a.ID, "bild/") { // Malstube zeigt immer die gemalten Bilder
+		if !scene.HasBoardStill(s) {
+			return nil, nil
+		}
+		if gfx.On() {
+			return stills.plate(s, a.Cols, a.Rows), nil
+		}
+		return nil, scene.BoardStillImage(s, a.Cols, 2*a.Rows, a.Base)
+	}
 	if a.Chart != nil && !gfx.On() {
 		return nil, nil // im Terminal ist die Zeichenkarte schärfer
 	}
@@ -54,7 +64,10 @@ func (r *rpgStills) begin() {
 func (r *rpgStills) plate(s scene.StillSpec, cols, rows int) []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	key := s.Key()
+	key, board := s.Key(), view.Board() && !strings.HasPrefix(s.ID, "bild/")
+	if board {
+		key = "zeichen:" + key
+	}
 	at := 0
 	for n := 1; n < gfx.MaxSlots; n++ {
 		x := &r.slots[n]
@@ -73,7 +86,11 @@ func (r *rpgStills) plate(s scene.StillSpec, cols, rows int) []string {
 	}
 	x := &r.slots[at]
 	if sc, c, h := gfx.GetScene(at); x.key != key || sc == nil || c != cols || h != rows {
-		gfx.SetScene(at, scene.NewStill(s), cols, rows)
+		var sc gfx.Scene = scene.NewStill(s)
+		if board {
+			sc = scene.NewBoardStill(s)
+		}
+		gfx.SetScene(at, sc, cols, rows)
 		x.key, x.spec = key, s
 	}
 	x.used = r.tick

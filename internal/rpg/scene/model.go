@@ -39,6 +39,7 @@ type Model struct {
 	Slow     float64 // Zeitlupe: Aktionen laufen so viel langsamer (0 = normal)
 	HeroLamp []Lamp  // Licht, das er trägt (X, Y ohne Bedeutung)
 
+	board bool                                   // Zeichenansicht: jedes Ding steht auf seinem Feld
 	hoard func(x, y int) (fig string, open bool) // Podeste der Schatzkammer
 }
 

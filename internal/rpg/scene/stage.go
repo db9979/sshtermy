@@ -17,20 +17,21 @@ import (
 // Blick gleiten, Treffer und Zauber laufen nacheinander ab, Feuer und Wasser
 // bewegen sich. Ohne Bewegung (Einstellung) steht sofort der Endstand da.
 type Stage struct {
-	mu   sync.Mutex
-	lib  *lib
-	m    *Model
-	now  time.Time
-	x, y float64 // Blick, links oben
-	jump bool
-	cast map[string]*player
-	vis  map[[2]int]float32
-	last map[chunkAt]*pic // zuletzt gezeigte Bodenkachel je Stelle
-	seq  uint64
-	acts []playing
-	hits []hitting
-	n    int // laufende Nummer für Figuren ohne Kennung
-	t0   time.Time
+	board bool // Zeichenansicht (board.go)
+	mu    sync.Mutex
+	lib   *lib
+	m     *Model
+	now   time.Time
+	x, y  float64 // Blick, links oben
+	jump  bool
+	cast  map[string]*player
+	vis   map[[2]int]float32
+	last  map[chunkAt]*pic // zuletzt gezeigte Bodenkachel je Stelle
+	seq   uint64
+	acts  []playing
+	hits  []hitting
+	n     int // laufende Nummer für Figuren ohne Kennung
+	t0    time.Time
 
 	banner              Banner // läuft gerade oder zuletzt (banner.go)
 	shown               string

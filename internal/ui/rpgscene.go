@@ -16,11 +16,15 @@ const rpgSlot = 0
 // zurück, die das eigene Fenster durch die Szene ersetzt.
 func (a *App) rpgScene(gr view.Grid, iw, ih int) []string {
 	r := a.rpg
-	if r.stage == nil {
+	board := view.Board()
+	if r.stage == nil || r.stage.Board() != board {
 		r.stage = scene.NewStage()
+		if board {
+			r.stage = scene.NewBoard()
+		}
 	}
 	win := scene.Window{Plane: gr.Plane, X0: gr.X0, Y0: gr.Y0, CW: gr.CW, CH: gr.CH,
-		Cols: float64(iw) / float64(gr.CW), Rows: float64(ih) / float64(gr.CH)}
+		Board: board, Cols: float64(iw) / float64(gr.CW), Rows: float64(ih) / float64(gr.CH)}
 	if gr.Plane == view.PlaneDig {
 		r.stage.Set(scene.BuildDig(r.edit.DigView(), win), time.Now())
 	} else {
@@ -39,7 +43,7 @@ func (a *App) rpgScene(gr view.Grid, iw, ih int) []string {
 // Ort, an dem der Held gerade ist (Karte, Gruft, Ort oder Kampf).
 func (a *App) rpgBehind() {
 	r := a.rpg
-	if r.staged || r.g == nil || r.g.W == nil {
+	if r.staged || view.Board() || r.g == nil || r.g.W == nil {
 		gfx.SetBackScene(nil, 0, 0)
 		r.behind = nil
 		return

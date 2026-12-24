@@ -27,7 +27,11 @@ func spriteLines(id string, base rgb) []string {
 	}
 	col := func(ch byte) (rgb, bool) {
 		if s, ok := sp.Pal[string(ch)]; ok {
-			return hexc(s), true
+			if c := hexc(s); Board() {
+				return ink(c), true
+			} else {
+				return c, true
+			}
 		}
 		return base, false
 	}

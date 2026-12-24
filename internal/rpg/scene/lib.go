@@ -101,6 +101,13 @@ func (l *lib) get(k any, rank int, now time.Time, fn func() (*image.NRGBA, float
 	return nil
 }
 
+// waiting: Bilder sind noch in Arbeit.
+func (l *lib) waiting() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.busy > 0 || len(l.jobs) > 0
+}
+
 func (l *lib) work() {
 	done := false
 	defer func() {

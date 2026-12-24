@@ -18,6 +18,7 @@ const (
 	matFace // Mauer, deren Vorderseite man sieht
 	matPool // Wasser, Eis oder Lava unter den Kammern
 	matRoad // festgetretener Weg
+	matRoof // Dach im Ortsplan (nur Zeichenansicht)
 	matTall // untere Hälfte einer zwei Felder hohen Wand, darüber matFace mit Tall
 )
 

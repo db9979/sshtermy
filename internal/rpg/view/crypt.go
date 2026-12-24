@@ -29,6 +29,9 @@ var (
 func cryptCell(t game.CTile) (ch rune, fg, bg rgb, bold bool) {
 	switch t {
 	case game.CWall:
+		if Board() {
+			return '▓', cBoneFg, cWallBg, false
+		}
 		return '▓', cWallFg, cWallBg, false
 	case game.CBones:
 		return ',', cBoneFg, cFloorBg, false
@@ -106,7 +109,7 @@ func cryptRows(g *game.Game, iw, ih int, st sty, o Options) []string {
 	for r, row := range zoomed(wg, cw, ch, iw, ih, base) {
 		var w cellWriter
 		for _, m := range row {
-			w.put(m.ch, m.fg, m.bg, m.bold)
+			w.field(m.ch, m.fg, m.bg, m.bold)
 		}
 		out[r] = w.String()
 	}

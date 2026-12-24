@@ -147,7 +147,7 @@ func digMap(e *adventure.Editor, iw, ih int, p Palette, o Options) []string {
 	for _, row := range zoomed(wg, gr.CW, gr.CH, iw, ih, base) {
 		var w cellWriter
 		for _, m := range row {
-			w.put(m.ch, m.fg, m.bg, m.bold)
+			w.field(m.ch, m.fg, m.bg, m.bold)
 		}
 		out = append(out, w.String())
 	}

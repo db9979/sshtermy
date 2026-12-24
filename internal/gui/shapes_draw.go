@@ -29,6 +29,9 @@ func (w *window) analyze(cells []uv.Cell, cw, ch int, dFg, dBg color.RGBA) *shap
 // borderBg: Hintergrund einer Randzelle = der Grund außerhalb des Rahmens
 // (die Ecken sind rund, außen scheint durch, was daneben liegt).
 func (w *window) borderBg(sh *shapes, cells []uv.Cell, cw, ch, x, y int, dFg, dBg color.RGBA) color.RGBA {
+	if g := gfx.CurrentLayout().Ground; g.A > 0 {
+		dBg = g
+	}
 	for i, f := range sh.frames {
 		if x < f.x0 || x > f.x1 || y < f.y0 || y > f.y1 {
 			continue

@@ -44,6 +44,7 @@ type rpgTell struct {
 	// Ereignisbilder (rpgpics.go)
 	ImageModel string // Modell der Bild-KI
 	ImageURL   string // leer: Adresse der eingestellten KI
+	Painted    bool   // gemalte Ansicht statt Zeichen (Taste V)
 	picSeen    uint64
 	picRun     string
 	picErr     string
