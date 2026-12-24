@@ -1149,23 +1149,23 @@ func worldActions(g *game.Game) [][2]string {
 	return acts
 }
 
-// actionRows: Aktionen in Zeilen hintereinander (wenig Platz).
+// actionRows: Aktionen in Zeilen hintereinander (wenig Platz). Passt eine noch
+// in eine der letzten Zeilen, rückt sie dort hinein.
 func (st sty) actionRows(g *game.Game, w int) []string {
 	var rows []string
-	cur := ""
 	sep := st.muted.Render(" · ")
+next:
 	for _, a := range worldActions(g) {
 		c := st.press(st.key.Render(a[0])+" "+st.muted.Render(a[1]), a[0])
-		if cur != "" && lipgloss.Width(cur+sep+c) > w {
-			rows = append(rows, cur)
-			cur = ""
+		for i := max(0, len(rows)-6); i < len(rows); i++ {
+			if lipgloss.Width(rows[i]+sep+c) <= w {
+				rows[i] += sep + c
+				continue next
+			}
 		}
-		if cur != "" {
-			cur += sep
-		}
-		cur += c
+		rows = append(rows, c)
 	}
-	return append(rows, cur)
+	return rows
 }
 
 // chipRows: alle Aktionen nur als Knöpfe, so dicht wie möglich.
@@ -1353,7 +1353,15 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	}
 	for r := len(rows); r < ih; r++ {
 		var cw cellWriter
-		for _, m := range grid[r] {
+		for c, m := range grid[r] {
+			if x, y := x0+int(math.Floor(float64(c-ox)*s)), y0+int(math.Floor(float64(2*r+1-oy)*s)); m.ch == '▀' && Board() {
+				ch, fg := ' ', rgb{}
+				if g.W.In(x, y) && g.Seen(x, y) {
+					_, ch, fg = cellColors(g.W.At(x, y))
+				}
+				cw.field(ch, fg, m.fg, false)
+				continue
+			}
 			cw.put(m.ch, m.fg, m.bg, m.bold)
 		}
 		rows = append(rows, o.cell(cw.String(), gr, r))
@@ -1370,7 +1378,7 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 	}
 	for _, z := range []int{game.ZoneBad, game.ZoneDead} {
 		if !g.NeedsHero() && !g.Deep() {
-			lg.text("█", zoneTint(looks[world.Plain].hi, z), base, false)
+			lg.text("█", legendInk(zoneTint(looks[world.Plain].hi, z), -1-z), base, false)
 			lg.text(" "+ZoneName(z)+"  ", toRGB(p.Muted), base, false)
 		}
 	}
@@ -1378,8 +1386,11 @@ func overview(g *game.Game, w, h int, p Palette, st sty, o Options) []string {
 		if lg.n+3+len([]rune(BiomeName(b))) > iw {
 			break
 		}
-		l := looks[b]
-		lg.text("█", l.hi, base, false)
+		hue := legendInk(looks[b].hi, int(b))
+		if b == world.Forest && Board() && o.Scene != nil && g.Season() == game.Autumn {
+			hue = hexc("#f06828")
+		}
+		lg.text("█", hue, base, false)
 		lg.text(" "+BiomeName(b)+"  ", toRGB(p.Muted), base, false)
 	}
 	rows = append(rows, lg.String())

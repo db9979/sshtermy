@@ -192,3 +192,86 @@ func boardActors() []Actor {
 	}
 	return append(out, Actor{Fig: game.Deer}, Actor{Fig: "hase"})
 }
+
+// TestMosaics: jedes Ding und jede Figur hat ein Zeichen, das man sieht, in
+// zwei verschiedenen Farben.
+func TestMosaics(t *testing.T) {
+	check := func(name string, m mosaic) {
+		n := 0
+		for _, row := range m.px {
+			for _, v := range row {
+				n += int(b2f(v > 0))
+			}
+		}
+		if n < 14 {
+			t.Errorf("%s: nur %d Punkte", name, n)
+		}
+		if m.c1 == m.c2 || kin[m.c1] == m.c2 && crowns[name][0] == 0 && dyes[name][0] == 0 {
+			t.Errorf("%s: Farben %d und %d kaum zu unterscheiden", name, m.c1, m.c2)
+		}
+	}
+	for _, f := range boardThings() {
+		if _, drawn := drawnMosaics[f]; !drawn {
+			check(f, thingMosaic(f, 0))
+		}
+	}
+	for _, a := range boardActors() {
+		name := a.Fig
+		if a.Look != nil {
+			name = a.Look.Class
+		}
+		check(name, actorMosaic(&a))
+	}
+}
+
+// TestBoardStill: in der Zeichenansicht bewegt sich ohne Zug nichts, und
+// jedes Feld liegt dort, wo ein Klick es sucht.
+func TestBoardStill(t *testing.T) {
+	g := demo(t)
+	explore(g)
+	w := boardWindow("welt", g.S.Pos.X-10, g.S.Pos.Y-5, 20, 10)
+	w.Board = true
+	s := NewBoard()
+	s.lib.inner = true
+	now := time.Unix(1000, 0)
+	s.Set(Build(g, w), now)
+	v := gfx.View{W: 800, H: 600, CellW: 10, CellH: 20, Motion: 2}
+	a := s.Compose(v, now.Add(2*time.Second))
+	if a.Next != 0 {
+		t.Errorf("Bild steht nicht, nächstes nach %s", a.Next)
+	}
+	one, two := Raster(a, 800, 600), Raster(s.Compose(v, now.Add(5*time.Second)), 800, 600)
+	if !slices.Equal(one.Pix, two.Pix) {
+		t.Error("ohne Zug verändert sich das Bild")
+	}
+	// sein Feld ist heller hinterlegt
+	if c := one.NRGBAAt(10*40+1, 5*60+1); c.G <= inks[inkGround].G+8 {
+		t.Errorf("Held steht nicht auf seinem Feld: %v", c)
+	}
+}
+
+// TestChartBoard: jedes Gelände ist auf der Landkarte zu sehen, Unbekanntes
+// bleibt leer.
+func TestChartBoard(t *testing.T) {
+	count := func(kind world.Biome, seen bool) int {
+		c := &game.Chart{W: 12, H: 12, Wide: 12, High: 12, Cells: make([]game.ChartCell, 144)}
+		for i := range c.Cells {
+			c.Cells[i] = game.ChartCell{C: [3]uint8{80, 120, 60}, Kind: kind, Seen: seen}
+		}
+		img, n := chartBoard(c, 320, 480, 24), 0
+		for y := range 480 {
+			for x := range 320 {
+				n += int(b2f(img.NRGBAAt(x, y) != inks[inkGround]))
+			}
+		}
+		return n
+	}
+	for b := range chartInks {
+		if n := count(b, true); n < 300 {
+			t.Errorf("Gelände %d: nur %d Bildpunkte", b, n)
+		}
+	}
+	if n := count(world.Forest, false); n > 0 {
+		t.Errorf("Unbekanntes ist zu sehen: %d", n)
+	}
+}

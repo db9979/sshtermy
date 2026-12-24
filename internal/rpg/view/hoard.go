@@ -45,7 +45,7 @@ func hoardCard(g *game.Game, it game.Item, i, w, picH int, st sty) []string {
 	}
 	no := st.muted.Render(strconv.Itoa(i + 1))
 	if on {
-		no = st.accent.Render("▶ " + strconv.Itoa(i+1) + " ◀")
+		no = st.accent.Render("▸ " + strconv.Itoa(i+1) + " ◂")
 	}
 	head := mid(no)
 	if on {
@@ -150,8 +150,8 @@ func hoardSide(g *game.Game, w int, st sty) []string {
 		return wrapped(st.muted, i18n.T("Die Käfige sind zu. Hier gibt es nichts mehr."), w)
 	}
 	out := append(wrapped(st.gold, i18n.T("Eine Schatzkammer: einer von vier darf mit."), w), st.keyRows(st.gold, i18n.T("Enter Schätze ansehen"), w)...)
-	if nearMob(g) < 0 && w >= SpriteCols {
-		out = append(out, spriteLines("x/schatzkammer", st.base)...)
+	if nearMob(g) < 0 && w >= 24 && hasScene("x_schatzkammer") {
+		out = append(append(out, ""), Art{ID: "x/schatzkammer", Cols: w, Rows: sceneRows(w)}.lines(st.base)...)
 	}
 	return out
 }

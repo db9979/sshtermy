@@ -285,8 +285,8 @@ var dyes = map[string][2]inkID{
 	"truhe": {inkBrown, inkAmber}, "treppe_hinab": {inkGrey, inkYellow}, "treppe_hinauf": {inkGrey, inkYellow},
 	"brunnen": {inkGrey, inkSky}, "knochen": {inkGrey, inkWhite}, "laterne": {inkBrown, inkYellow}, "fackel": {inkBrown, inkOrange},
 	"schrein": {inkGrey, inkSky}, "raetsel": {inkGrey, inkPurple}, "altar": {inkGrey, inkRed}, "haus": {inkBrown, inkRust}, "turm": {inkGrey, inkAmber},
-	"ruine": {inkGrey, inkMoss}, "sockel_zu": {inkGrey, inkBrown}, "sockel_leer": {inkGrey, inkBrown}, "heu": {inkYellow, inkAmber},
-	"tisch": {inkBrown, inkAmber}, "bank": {inkBrown, inkAmber}, "stuhl": {inkBrown, inkAmber}, "kiste": {inkBrown, inkAmber}, "zaun": {inkBrown, inkRust},
+	"ruine": {inkGrey, inkMoss}, "sockel_zu": {inkBrown, inkGrey}, "sockel_leer": {inkBrown, inkGrey}, "heu": {inkYellow, inkAmber},
+	"regal": {inkBrown, inkAmber}, "tisch": {inkBrown, inkAmber}, "bank": {inkBrown, inkAmber}, "stuhl": {inkBrown, inkAmber}, "kiste": {inkBrown, inkAmber}, "zaun": {inkBrown, inkRust},
 }
 
 // crowns: Bäume haben eine Krone und einen Stamm.
@@ -359,6 +359,8 @@ func actorMosaic(a *Actor) mosaic {
 
 // drawnMosaics: von Hand gesetzte Zeichen.
 var drawnMosaics = map[string]mosaic{
+	"fass":   handMosaic(inkBrown, inkAmber, "................", "................", "................", "................", "................", "................", "................", "....11111111....", "...1222222221...", "...1122222211...", "..111111111111..", "..222222222222..", "..11.111.11.11..", ".111.111.11.111.", ".111.111.11.111.", ".111.111.11.111.", ".111.111.11.111.", "..11.111.11.11..", "..222222222222..", "..11.111.11.11..", "...1.111.11.1...", "...1111111111...", "................", "................"),
+	"banner": handMosaic(inkRed, inkYellow, "................", ".22222222222222.", "..1..........1..", "..111111111111..", "..111111111111..", "..111111111111..", "..111112211111..", "..111122221111..", "..111222222111..", "..112222222211..", "..111222222111..", "..111122221111..", "..111112211111..", "..111112211111..", "..111111111111..", "..111111111111..", "..111111111111..", "..111111111111..", "..1111.11.1111..", "..111..11..111..", "..11...11...11..", "..1....11....1..", "................", "................"),
 	"tuer": handMosaic(inkBrown, inkAmber,
 		"................", "................", "..111111111111..", ".11111111111111.", ".11..........11.", ".11.11.11.11.11.", ".11.11.11.11.11.", ".11.11.11.11.11.",
 		".11.11.11.11.11.", ".11.11.11.11.11.", ".11..........11.", ".11.11.11.22.11.", ".11.11.11.22.11.", ".11.11.11.11.11.", ".11.11.11.11.11.", ".11.11.11.11.11.",

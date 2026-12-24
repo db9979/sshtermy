@@ -72,7 +72,7 @@ func TestHoardScreen(t *testing.T) {
 		for i, it := range g.Hoard().Items {
 			g.S.UI.Sel = i
 			out := strings.Join(strings.Fields(ansi.Strip(Render(g, 120, 40, pal, Options{}))), " ")
-			for _, want := range []string{"Vier Schätze", "Enter diesen nehmen", "Gewicht", "▶ " + string(rune('1'+i)) + " ◀"} {
+			for _, want := range []string{"Vier Schätze", "Enter diesen nehmen", "Gewicht", "▸ " + string(rune('1'+i)) + " ◂"} {
 				if !strings.Contains(out, want) {
 					t.Errorf("%s %d: %q fehlt\n%s", class, i, want, out)
 				}

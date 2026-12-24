@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/db9979/sshtermy/internal/gfx"
+	"github.com/db9979/sshtermy/internal/rpg/content"
 	"github.com/db9979/sshtermy/internal/rpg/paint"
 )
 
@@ -16,9 +17,44 @@ type boardStill struct {
 }
 
 // HasBoardStill: gibt es zu diesem Bild ein Zeichen? Gegenstände und Zauber
-// behalten ihr Pixelbild.
+// zeigen ihr Pixelbild in den Farben der Zeichenansicht.
 func HasBoardStill(s StillSpec) bool {
-	return s.Chart == nil && (s.Look != nil && s.ID == "" || s.ID != "" && paint.Has("frei/"+s.painted2D()))
+	return s.Chart != nil || (s.cut() || s.sprite())
+}
+
+// cut: Figur oder Ding mit freigestelltem Bild.
+func (s StillSpec) cut() bool {
+	return (s.Look != nil && s.ID == "" || s.ID != "" && paint.Has("frei/"+s.painted2D()))
+}
+
+func (s StillSpec) sprite() bool {
+	sp, ok := content.Get().Sprite(s.ID)
+	return ok && len(sp.Px) >= content.SpriteH
+}
+
+// spriteInks: das Pixelbild in den Farben der Zeichenansicht.
+func (s *boardStill) spriteInks(w, h int) *image.NRGBA {
+	sp, _ := content.Get().Sprite(s.ID)
+	img := image.NewNRGBA(image.Rect(0, 0, w, h))
+	k := max(min(w/content.SpriteW, h/content.SpriteH), 1)
+	ox, oy := (w-k*content.SpriteW)/2, (h-k*content.SpriteH)/2
+	pal := map[string]inkID{}
+	for key, c := range sp.Pal {
+		q := hx(c)
+		if hi := max(q.r, q.g, q.b); hi < 0.2 || s.Pale || s.Shadow {
+			pal[key] = inkDim
+		} else {
+			pal[key] = inkFor(q.mul(max(1, 0.745/hi)), inkGround)
+		}
+	}
+	for y := range k * content.SpriteH {
+		for x := range k * content.SpriteW {
+			if c, ok := pal[string(sp.Px[y/k][x/k])]; ok && image.Pt(ox+x, oy+y).In(img.Rect) {
+				img.SetNRGBA(ox+x, oy+y, inks[c])
+			}
+		}
+	}
+	return img
 }
 
 // NewBoardStill: die Figur als Zeichen.
@@ -41,8 +77,23 @@ func (s *boardStill) image(w, h int) *image.NRGBA {
 
 func (s *boardStill) Compose(v gfx.View, now time.Time) *gfx.Frame {
 	f := &gfx.Frame{Clear: true, Ambient: [3]float32{1, 1, 1}}
+	if s.Chart != nil || !s.cut() { // Karte oder Pixelbild: füllt die ganze Fläche
+		w, h := max(int(v.W), 1), max(int(v.H), 1)
+		p := s.lib.get(stillKey{"zeichen:" + s.Key(), w, h}, 0, now, func() (*image.NRGBA, float64, float64) {
+			if s.Chart != nil {
+				return chartBoard(s.Chart, w, h, v.CellH), 0, 0
+			}
+			return s.spriteInks(w, h), 0, 0
+		})
+		if p == nil {
+			f.Next = 40 * time.Millisecond
+			return f
+		}
+		f.Base = append(f.Base, gfx.Op{Img: p.img, X: float64(w) / 2, Y: float64(h) / 2, W: float64(w), H: float64(h), A: 1, Tint: [3]float32{1, 1, 1}})
+		return f
+	}
 	k := min(v.W/mosW, v.H/(mosH+1)) // ein Punkt Luft, falls Bilder übereinander stehen
-	if q := math.Floor(k); q >= 2 { // ganze Punkte sind am schärfsten
+	if q := math.Floor(k); q >= 2 {  // ganze Punkte sind am schärfsten
 		k = q
 	}
 	w, h := max(int(k*mosW), 1), max(int(k*mosH), 1)
@@ -60,7 +111,7 @@ func (s *boardStill) Compose(v gfx.View, now time.Time) *gfx.Frame {
 // Zeile. nil, wenn es dafür zu klein ist.
 func BoardStillImage(s StillSpec, w, h int, base [3]uint8) *image.NRGBA {
 	k := min(w/mosW, h/mosH)
-	if k < 1 {
+	if k < 1 || s.Chart != nil || !s.cut() {
 		return nil
 	}
 	out := image.NewNRGBA(image.Rect(0, 0, w, h))

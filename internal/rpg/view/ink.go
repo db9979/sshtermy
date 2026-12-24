@@ -9,6 +9,8 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/db9979/sshtermy/internal/rpg/content"
+	"github.com/db9979/sshtermy/internal/rpg/game"
+	"github.com/db9979/sshtermy/internal/rpg/world"
 )
 
 // Zeichenansicht: Karte, Gruft, Ort und Kampf stehen mit wenigen kräftigen
@@ -65,6 +67,24 @@ func ink(c rgb) rgb {
 	}
 	inkMemo.Store(c, at)
 	return at
+}
+
+// legendInk: Farbe eines Geländes in der Legende, so wie seine Zeichen auf der
+// Karte stehen (scene/boardchart.go). Zonen zählen als -1-Zone.
+func legendInk(c rgb, what int) rgb {
+	if !Board() {
+		return c
+	}
+	if q, ok := legendInks[what]; ok {
+		return q
+	}
+	return ink(c)
+}
+
+var legendInks = map[int]rgb{
+	-1 - game.ZoneBad: hexc("#a84c30"), -1 - game.ZoneDead: hexc("#ac58d0"),
+	int(world.Forest): hexc("#38c040"), int(world.Plain): hexc("#1c902c"), int(world.Steppe): hexc("#988460"), int(world.Swamp): hexc("#80a030"),
+	int(world.Hill): hexc("#988460"), int(world.Mount): hexc("#b0c8c0"), int(world.Snow): hexc("#ffffff"), int(world.Sand): hexc("#d0c048"), int(world.Water): hexc("#3098f0"),
 }
 
 func (c rgb) luma() float64 {
