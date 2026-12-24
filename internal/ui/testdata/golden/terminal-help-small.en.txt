@@ -8,15 +8,15 @@
 ┃│   F2            Goal mode (agent)                r / ⏎       query                             │┃
 ┃│   F3            Ask AI                           b           back up switch config             │┃
 ┃│   F4            Tunnel                           c           Containers (Docker, Podman, k8s)  │┃
-┃│   F5            Files (SFTP)                     l           Log view                          │┃
-┃│   F6            Host overview                    s           security check · switch:          │┃
-┃│   F7 / F8       switch tab                                   firmware                          │┃
-┃│   F9            Quick commands (list)            h / a       hardening check / key inventory   │┃
-┃│   F9 → a        adopt a frequent command         u           tunnels: find, switch off         │┃
-┃│   F10           to manager                       m           Alerts from Prometheus/Zabbix     │┃
-┃│   ⇧F1…F8        run quick command                o           connections: who talks to whom    │┃
-┃│   ⇧F10          Tab to own window (session                   (live)                            │┃
-┃│                 stays open)                      i           Inventory & changes ( e  CSV)     │┃
+┃│   F5            Files (SFTP)                     K           Kubernetes: workloads, pods,      │┃
+┃│   F6            Host overview                                nodes                             │┃
+┃│   F7 / F8       switch tab                       l           Log view                          │┃
+┃│   F9            Quick commands (list)            s           security check · switch:          │┃
+┃│   F9 → a        adopt a frequent command                     firmware                          │┃
+┃│   F10           to manager                       h / a       hardening check / key inventory   │┃
+┃│   ⇧F1…F8        run quick command                u           tunnels: find, switch off         │┃
+┃│   ⇧F10          Tab to own window (session       m           Alerts from Prometheus/Zabbix     │┃
+┃│                 stays open)                      o           connections: who talks to whom    │┃
 ┃│                                                                                                │┃
 ┃│   RED  Dangerous commands need  ⏎  twice or Alt+1…4 twice. AI suggestions are only inserted,   │┃
 ┃│        never run.                                                                              │┃

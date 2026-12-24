@@ -165,8 +165,8 @@ export const de = {
     ]},
     { t: 'Host-Übersicht', ic: '▣', key: 'F6', rows: [
       ['r / ⏎ · b · p', 'abfragen · Config sichern · Steckbrief'],
-      ['↑ / ↓ · d · v', 'Stand wählen · Diff · ansehen'],
-      ['c · g · t/w · z', 'Container · Grenzen · Zeitraum · groß'],
+      ['↑/↓ · d · v · z', 'Stand · Diff · ansehen · groß'],
+      ['c · K · g · t/w', 'Container · k8s · Grenzen · Zeitraum'],
       ['c → l · d · X · M', 'Container: Logs · Details · aufräumen · Karte'],
       ['h·a·u·i·o', 'Härtung · Keys · Tunnel · Inv. · Live'],
       ['Alt+E / l', 'Log-Blick: n neu · t Zeit · b KI · w Wache · s Syslog'],
@@ -358,8 +358,8 @@ export const en = {
     ]},
     { t: 'Host overview', ic: '▣', key: 'F6', rows: [
       ['r / ⏎ · b · p', 'query · back up config · machine profile'],
-      ['↑ / ↓ · d · v', 'pick state · diff · view'],
-      ['c · g · t · z · w', 'containers · limits · range · large · 7 days'],
+      ['↑/↓ · d · v · z', 'state · diff · view · large'],
+      ['c · K · g · t · w', 'containers · k8s · limits · range · 7 days'],
       ['c → l · d · X · M', 'containers: logs · details · clean up · map'],
       ['h·a·u·i·o', 'hardening · keys · tunnels · inv. · live'],
       ['Alt+E / l', "log view: n new · t time · b AI · w watch · s syslog"],

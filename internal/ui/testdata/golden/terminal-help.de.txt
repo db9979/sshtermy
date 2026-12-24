@@ -8,21 +8,21 @@
 ┃│   F2             Ziel-Modus (Agent)                        r / ⏎       abfragen                                    │┃
 ┃│   F3             KI fragen                                 b           Switch-Config sichern                       │┃
 ┃│   F4             Tunnel                                    c           Container (Docker, Podman, k8s)             │┃
-┃│   F5             Dateien (SFTP)                            l           Log-Blick                                   │┃
-┃│   F6             Host-Übersicht                            s           Sicherheitscheck · Switch: Firmware         │┃
-┃│   F7 / F8        Tab wechseln                              h / a       Härtungs-Check / Schlüssel-Inventar         │┃
-┃│   F9             Schnellbefehle (Liste)                    u           Tunnel: aufspüren, abschalten               │┃
-┃│   F9 → a         häufigen Befehl übernehmen                m           Alarme aus Prometheus/Zabbix                │┃
-┃│   F10            zum Manager                               o           Verbindungen: wer redet mit wem (live)      │┃
-┃│   ⇧F1…F8         Schnellbefehl ausführen                   i           Inventar & Änderungen ( e  CSV)             │┃
-┃│   ⇧F10           Tab in eigenes Fenster (Sitzung bleibt    p           Steckbrief: was macht die Maschine?         │┃
-┃│                  offen)                                    w           Verlauf 24 h / 7 Tage                       │┃
-┃│   Tab / →        Ghost-Text übernehmen (zuerst aus dem     ↑ ↓         Sicherung wählen                            │┃
-┃│                  Verlauf)                                  d           Diff zur Vorversion                         │┃
-┃│   Alt+1…4        Folgebefehl einfügen                      v           Sicherung ansehen                           │┃
-┃│   Alt+0          Fehler: Warum? & Fix                      g           Grenzwerte für Warnungen                    │┃
-┃│   Alt+K          KI-Begleiter:                             n           Netz-Helfer: TLS, Ports, Subnetz, Cron      │┃
-┃│                  Aus/Leise/Gesprächig/Coach                t           Graphen: 5 min / 1 h                        │┃
+┃│   F5             Dateien (SFTP)                            K           Kubernetes: Workloads, Pods, Knoten         │┃
+┃│   F6             Host-Übersicht                            l           Log-Blick                                   │┃
+┃│   F7 / F8        Tab wechseln                              s           Sicherheitscheck · Switch: Firmware         │┃
+┃│   F9             Schnellbefehle (Liste)                    h / a       Härtungs-Check / Schlüssel-Inventar         │┃
+┃│   F9 → a         häufigen Befehl übernehmen                u           Tunnel: aufspüren, abschalten               │┃
+┃│   F10            zum Manager                               m           Alarme aus Prometheus/Zabbix                │┃
+┃│   ⇧F1…F8         Schnellbefehl ausführen                   o           Verbindungen: wer redet mit wem (live)      │┃
+┃│   ⇧F10           Tab in eigenes Fenster (Sitzung bleibt    i           Inventar & Änderungen ( e  CSV)             │┃
+┃│                  offen)                                    p           Steckbrief: was macht die Maschine?         │┃
+┃│   Tab / →        Ghost-Text übernehmen (zuerst aus dem     w           Verlauf 24 h / 7 Tage                       │┃
+┃│                  Verlauf)                                  ↑ ↓         Sicherung wählen                            │┃
+┃│   Alt+1…4        Folgebefehl einfügen                      d           Diff zur Vorversion                         │┃
+┃│   Alt+0          Fehler: Warum? & Fix                      v           Sicherung ansehen                           │┃
+┃│   Alt+K          KI-Begleiter:                             g           Grenzwerte für Warnungen                    │┃
+┃│                  Aus/Leise/Gesprächig/Coach                n           Netz-Helfer: TLS, Ports, Subnetz, Cron      │┃
 ┃│                                                                                                                    │┃
 ┃│   ROT  Gefährliche Befehle brauchen zweimal  ⏎  bzw. zweimal Alt+1…4. KI-Vorschläge werden nur eingefügt, nie      │┃
 ┃│        ausgeführt.                                                                                                 │┃

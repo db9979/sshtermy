@@ -699,6 +699,8 @@ func (a *App) palActsTerminal(add palAdd, s *session, inTerm bool) {
 		if a.containersOK(s) {
 			add("session", palItem{icon: ic("host"), label: i18n.T("Container (Docker, Podman, Kubernetes)"), hint: i18n.T("F6 c"),
 				keys: "docker podman kubernetes k8s kubectl pods container logs compose stats cpu ram prune aufräumen proxy karte traefik caddy nginx ereignisse events", run: func() tea.Cmd { return a.openContainers(s) }})
+			add("session", palItem{icon: ic("host"), label: i18n.T("Kubernetes (Workloads, Pods, Knoten)"), hint: i18n.T("F6 K"),
+				keys: "kubernetes k8s kubectl k3s microk8s openshift oc pods deployments statefulsets daemonsets services dienste knoten nodes namespace kontext context rollout scale skalieren cordon drain port-forward events warnungen cluster", run: func() tea.Cmd { return a.openKube(s) }})
 		}
 		if s.client != nil {
 			add("session", palItem{icon: ic("open"), label: i18n.T("Server-Datei im eigenen Editor öffnen …"), hint: i18n.T("F5 e"),

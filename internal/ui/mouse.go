@@ -172,7 +172,7 @@ func (a *App) mouse(msg tea.MouseMsg) tea.Cmd {
 			return nil
 		}
 		switch a.scr {
-		case scrManager, scrThemes, scrLogs, scrLogScan, scrVuln, scrCmdSets, scrKeys, scrImport, scrScan, scrTeam, scrBroadcast, scrDocker, scrConns, scrIsrc:
+		case scrManager, scrThemes, scrLogs, scrLogScan, scrVuln, scrCmdSets, scrKeys, scrImport, scrScan, scrTeam, scrBroadcast, scrDocker, scrConns, scrIsrc, scrKube:
 			// Listen: das Rad wirkt wie ↑/↓
 			return a.pressKey(wheelKey(up))
 		case scrRPG:

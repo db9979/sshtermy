@@ -241,6 +241,7 @@ var helpSections = []helpSection{
 		{"r / ⏎", "abfragen"},
 		{"b", "Switch-Config sichern"},
 		{"c", "Container (Docker, Podman, k8s)"},
+		{"K", "Kubernetes: Workloads, Pods, Knoten"},
 		{"l", "Log-Blick"},
 		{"s", "Sicherheitscheck · Switch: Firmware"},
 		{"h / a", "Härtungs-Check / Schlüssel-Inventar"},
@@ -281,6 +282,15 @@ var helpSections = []helpSection{
 		{"e", "Compose-Datei bearbeiten (prüfen + Diff)"},
 		{"X / E / M", "aufräumen / Ereignisse / Proxy-Karte"},
 		{"/", "suchen · in den Logs: Regex-Filter"},
+	}},
+	{hcHost, "▣", "Kubernetes", "F6 K", false, [][2]string{
+		{"Tab / 1…5", "Workloads, Pods, Dienste, Knoten, Warnungen"},
+		{"n / c / f", "Namespace / Kontext / nur Probleme"},
+		{"⏎", "Pods des Workloads · Shell im Pod"},
+		{"l / d", "Logs im Terminal / beschreiben"},
+		{"k", "KI: warum läuft der Pod nicht?"},
+		{"s / R / U", "skalieren / Neustart / zurückrollen einfügen"},
+		{"p / o / D", "Port weiterleiten / Knoten sperren / leeren"},
 	}},
 	{hcFiles, "▤", "Dateien", "F5", false, [][2]string{
 		{"Tab", "Seite wechseln"},
@@ -492,7 +502,7 @@ func (a *App) helpContext() helpCtx {
 		return hcLogScan
 	case scrVuln:
 		return hcVuln
-	case scrDocker, scrConns:
+	case scrDocker, scrConns, scrKube:
 		return hcHost
 	case scrBroadcast:
 		return hcBroadcast
@@ -617,7 +627,7 @@ type helpTabDef struct {
 }
 
 var helpTabs = []helpTabDef{
-	{"Terminal", []string{"Terminal", "Suche im Verlauf", "Tunnel", "Host-Übersicht", "Verbindungen", "Container", "Dateien", "Gefahren & Aufnahme", "Systemprofil"}},
+	{"Terminal", []string{"Terminal", "Suche im Verlauf", "Tunnel", "Host-Übersicht", "Verbindungen", "Container", "Kubernetes", "Dateien", "Gefahren & Aufnahme", "Systemprofil"}},
 	{"KI", []string{"Ziel-Modus", "KI fragen", "KI-Begleiter", "Vorgang über mehrere Fenster", "KI-Einstellungen"}},
 	{"Manager", []string{"Verbindungs-Manager", "Broadcast", "Netzwerk-Scan"}},
 	{"Logs", []string{"Log-Blick", "Sicherheitscheck", "Schlüssel-Inventar", "Steckbrief", "Patch-Runde", "Sitzungsprotokolle", "Aufnahme abspielen"}},
