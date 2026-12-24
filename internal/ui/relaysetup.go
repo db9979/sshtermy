@@ -303,7 +303,9 @@ func setupUpload(x *session, p *setupPlan) error {
 	} else {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 		defer cancel()
-		rel, err := update.Check(ctx)
+		// Nicht update.Check: das gibt nil zurück, wenn diese Version schon
+		// die neueste ist, und FetchAsset stürzte dann ab.
+		rel, err := update.Latest(ctx)
 		if err != nil {
 			return err
 		}
